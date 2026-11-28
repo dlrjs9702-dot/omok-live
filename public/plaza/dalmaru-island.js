@@ -711,9 +711,31 @@
      blocks are in, else made as ever) */
   let naturePreset = null; const presetNature = (made, blocks) => { naturePreset = made && { made, blocks }; };
   const natureBlockCount = () => natureBlocks.length;
+  /* 1.10.442 ④ L1 섬 배치 (notes docs/engine-borrow-feasibility-20261122.md §1-3, 결정 62 · 64): what an administrator moved or took away, put over
+     what the rules made -- `{ rev, moves: [{ key, x, z, yaw? }], removes: [key] }`, a key the group and the spot it was made at (0.01 m). Nothing set:
+     nature() is what it always was (the same object -- the boot cache's own). Set: a new object, so every cache made from nature() (its solids,
+     the fruit trees, the islanders' grid's list) is made again from it; a key no longer made (the rules changed) is an orphan, left out and told.
+     The groups an administrator may touch (결정 64 1 A: 자연물 · 작은 소품; the tufts not yet -- the weeds are counted from them at the start) */
+  const LAYOUT_GROUPS = ['trees', 'bushes', 'rocks', 'logs', 'flowers', 'palms', 'lampSpots'];
+  const layoutKey = (group, p) => p.layoutKey || `${group}:${p.x.toFixed(2)}:${p.z.toFixed(2)}`;
+  let natureBase = null; let layoutEdits = null; let layoutReport = { rev: 0, moved: 0, removed: 0, orphans: [] };
+  function overlayNature(made) {
+    if (!layoutEdits) { layoutReport = { rev: 0, moved: 0, removed: 0, orphans: [] }; return made; }
+    const moves = new Map(layoutEdits.moves.map((m) => [m.key, m])); const removes = new Set(layoutEdits.removes); const found = new Set(); const out = { ...made };
+    for (const g of LAYOUT_GROUPS) if (Array.isArray(made[g])) out[g] = made[g].flatMap((p) => { const k = layoutKey(g, p); if (removes.has(k)) { found.add(k); return []; } const m = moves.get(k); if (!m) return [p]; found.add(k); return [{ ...p, x: m.x, z: m.z, ...(Number.isFinite(m.yaw) ? { yaw: m.yaw } : {}), layoutKey: k, hx: p.hx ?? p.x, hz: p.hz ?? p.z /* (the spot it was made at: its kind, look and the like read from there -- the same tree, moved) */ }]; });
+    const orphans = [...moves.keys(), ...removes].filter((k) => !found.has(k));
+    layoutReport = { rev: layoutEdits.rev, moved: [...moves.keys()].filter((k) => found.has(k)).length, removed: [...removes].filter((k) => found.has(k)).length, orphans };
+    return out;
+  }
+  const cleanLayout = (v) => { if (!v || typeof v !== 'object') return null; const keyOk = (k) => typeof k === 'string' && k.length <= 64 && LAYOUT_GROUPS.includes(k.split(':')[0]); const num = (x) => Number.isFinite(Number(x)) ? Math.round(Number(x) * 100) / 100 : null;
+    const moves = (Array.isArray(v.moves) ? v.moves : []).filter((m) => keyOk(m?.key) && num(m.x) !== null && num(m.z) !== null).map((m) => ({ key: m.key, x: num(m.x), z: num(m.z), ...(num(m.yaw) !== null ? { yaw: num(m.yaw) } : {}) }));
+    const removes = [...new Set((Array.isArray(v.removes) ? v.removes : []).filter(keyOk))]; return moves.length || removes.length ? { rev: Number(v.rev) | 0, moves, removes } : null; };
+  /* (set before the first nature() -- a page, from GET /api/island/layout-edits -- or after it -- the server, once its database is up, before it takes a request) */
+  function setLayout(v) { layoutEdits = cleanLayout(v); if (natureBase) natureCache = overlayNature(natureBase); return { ...layoutReport, orphans: [...layoutReport.orphans] }; }
+  const layoutNow = () => ({ ...layoutReport, orphans: [...layoutReport.orphans] });
   function nature() {
     if (natureCache) return natureCache;
-    if (naturePreset) { const p = naturePreset; naturePreset = null; if (p.blocks === natureBlocks.length) return (natureCache = p.made); }
+    if (naturePreset) { const p = naturePreset; naturePreset = null; if (p.blocks === natureBlocks.length) { natureBase = p.made; return (natureCache = overlayNature(p.made)); } }
     let seed = 0x5a1d0e; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     const R = D.R_OUT + 5;
   const built = (x, z) => onHouse(x, z) || ISLE_GARDENS.some((g) => Math.hypot(x - g.x, z - g.z) < 4) || BUILDINGS.some((b) => Math.hypot(x - b.x, z - b.z) < (b.kind === 'facade' ? 18 : b.kind === 'hall' ? 13 : 7))
@@ -899,13 +921,33 @@
       } }
     g4.grass.push(...I2.grass); g4.logs.push(...I2.logs);
     natureCache = { ...g4, forest, trees: [...keptTrees, ...I2.trees], flowers: [...flowers.filter((p) => !blocked(p, 0.3) && roadClear(p, 0.2)), ...I2.flowers], bushes: [...keptBushes, ...I2.bushes], tufts: tufts.filter((t) => !onBank(t, 0.5) && roadClear(t, 0.2)), rocks: [...rocks.filter((r) => slopeAt(r.x, r.z) < 1 && walkDist(r.x, r.z) > 1.5 && roadClear(r, r.s) && !byWideBridge(r.x, r.z, 0.8 * r.s)), ...I2.rocks] /* (묶음 1: none on a cliff face -- set at the ground under its middle, it hung in the air there; 6회차 1: none on a walk) */, posts: [], lampSpots };
+    natureBase = natureCache; natureCache = overlayNature(natureBase); /* (442 L1) */
     return natureCache;
   }
   // the trees fruit is picked from (island-terrain's rule): 20 spaced ones and every fruit-kind tree, each with a free
   // spot at its trunk; fruit trees are kept clear of walks, buildings and the plaza
-  let harvestOf = null; let harvestCache = [];
+  let harvestOf = null; let harvestCache = []; let harvestBaseOf = null; let harvestBase = [];
+  /* (1.10.442 ④ L1: with an administrator's edits, the fruit trees the rules picked from their own nature -- one moved goes along (its trunk's free
+     spot looked for again), one taken away is gone, one whose spot a moved neighbour now covers drops; none picked anew, so a tree moved here turns no
+     tree over there into a fruit tree or back (test/layout-442: the grid made round the move = the whole grid made again)) */
   function harvestTrees() {
     const n = nature(); if (harvestOf === n) return harvestCache;
+    if (natureBase && n !== natureBase) {
+      if (harvestBaseOf !== natureBase) { harvestBase = harvestPicks(natureBase); harvestBaseOf = natureBase; }
+      const now = new Map(); for (const t of n.trees) now.set(layoutKey('trees', t), t); const approachOf = approachIn(n); const out = [];
+      for (const h of harvestBase) { const t = now.get(layoutKey('trees', h)); const p = t && approachOf(t); if (p) out.push({ ...h, x: t.x, z: t.z, approach: p }); }
+      harvestOf = n; harvestCache = out; return out;
+    }
+    const out = harvestPicks(n); harvestOf = n; harvestCache = out; if (n === natureBase) { harvestBaseOf = n; harvestBase = out; } return out;
+  }
+  const approachIn = (n) => (t) => {
+      const p = { x: t.x, z: t.z + 0.5 * t.s + 0.55 }; // (문제 기록 13: just outside the trunk -- the tree is walked round like the rest)
+      if (inPlaza(p.x, p.z, 4) || !walkable(p.x, p.z) || walkDist(p.x, p.z) < 1.5 || D.riverDist(p.x, p.z) < 3 || D.lakeDist(p.x, p.z) < 3) return null;
+      if (n.trees.some((o) => o !== t && Math.hypot(p.x - o.x, p.z - o.z) < 0.75 * o.s + 0.91) || n.bushes.some((o) => Math.hypot(p.x - o.x, p.z - o.z) < 0.75 * o.s + 0.91)) return null;
+      if (BUILDINGS.some((b) => Math.hypot(p.x - b.x, p.z - b.z) < (b.kind === 'hall' ? 14 : b.kind === 'facade' ? 18 : 7))) return null;
+      return p;
+    };
+  function harvestPicks(n) {
     const out = [];
     const approachOf = (t) => {
       const p = { x: t.x, z: t.z + 0.5 * t.s + 0.55 }; // (문제 기록 13: just outside the trunk -- the tree is walked round like the rest)
@@ -917,7 +959,7 @@
     const add = (t, p) => out.push({ x: t.x, z: t.z, s: 1, yaw: -Math.atan2(0.515, 0.53), approach: p });
     for (const t of n.trees) { if (out.length === 20) break; const p = approachOf(t); if (!p || out.some((o) => Math.hypot(t.x - o.x, t.z - o.z) < 14)) continue; add(t, p); }
     for (const t of n.trees) { if (t.isle2 || C.treeKind(t) !== 'fruit' || out.some((o) => Math.hypot(o.x - t.x, o.z - t.z) < 5)) continue; const p = approachOf(t); if (p) add(t, p); } /* (N1: none on 새 섬 -- what grows there is N2's) */
-    harvestOf = n; harvestCache = out; return out;
+    return out;
   }
   // the shore within a few metres of the water (sea or 윤슬만, not the cliffs) -- where the tide leaves things, and the
   // views: a 2 m sample, worked out once
@@ -935,9 +977,10 @@
   function rockKind(r) {
     const n = nature();
     if (rockKindOf !== n) {
-      const shore = (o) => D.coastDist(o.x, o.z) < 4 && hashK(o.x, o.z, 31) < 0.5;
-      const inland = n.rocks.filter((o) => !shore(o)); const crystals = new Set(inland.slice().sort((a, b) => hashK(a.x, a.z, 43) - hashK(b.x, b.z, 43)).slice(0, 3));
-      rockKindMap = new Map(n.rocks.map((o) => [o, shore(o) ? 'shore' : crystals.has(o) ? 'rock_stack' : hashK(o.x, o.z, 41) < 0.3 ? ['rock_lump', 'rock_small', 'rock_block'][Math.min(2, Math.floor(hashK(o.x, o.z, 42) * 3))] : `rock${Math.min(2, Math.floor(hashK(o.x, o.z, 17) * 3))}`]));
+      const hx = (o) => o.hx ?? o.x; const hz = (o) => o.hz ?? o.z; /* (442 L1: a moved rock keeps its kind -- read at the spot it was made) */
+      const shore = (o) => D.coastDist(hx(o), hz(o)) < 4 && hashK(hx(o), hz(o), 31) < 0.5;
+      const inland = n.rocks.filter((o) => !shore(o)); const crystals = new Set(inland.slice().sort((a, b) => hashK(hx(a), hz(a), 43) - hashK(hx(b), hz(b), 43)).slice(0, 3));
+      rockKindMap = new Map(n.rocks.map((o) => [o, shore(o) ? 'shore' : crystals.has(o) ? 'rock_stack' : hashK(hx(o), hz(o), 41) < 0.3 ? ['rock_lump', 'rock_small', 'rock_block'][Math.min(2, Math.floor(hashK(hx(o), hz(o), 42) * 3))] : `rock${Math.min(2, Math.floor(hashK(hx(o), hz(o), 17) * 3))}`]));
       rockKindOf = n;
     }
     return rockKindMap.get(r) || null;
@@ -1031,7 +1074,7 @@
        (the main ground leaves those out -- no cell drawn twice); its own ground maps over this square */
     GROUND2: Object.freeze({ x0: 215, z0: 72.5, size: 305, seg: 122 }), isle2Cell: (x, z) => D.newIsleCoast(x, z) > -14, NEW_ISLE: ISLE2, ANCIENT /* (1.10.367 별지기 느티) */, isle2Zone, ISLE2_ZONES /* (1.10.369 구역) */, onIsle2, isle2Clear, isle2Open, isle2OpenWarm: (ms = 20) => openStep(ms) /* (Codex 361~370 #16) */, ISLE2_BRIDGE_HEAD: Object.freeze({ x: 233, z: 228 }) /* (1.10.369 막혔을 때: 별마루섬's own way out) */,
     ROAD, roadDist, roadFoot, /* (T1 고침: the taxi road's band -- the scene's grass and decor, the shore and cover maps keep off it) */ SPAWN: { x: PL.spawn.x, z: PL.spawn.z }, PLAZA_R: 0, PLAZA_H: P.h,
-    seasonZoneAt, seasonAt, nature, presetNature, natureBlockCount, natureSolids, rockKind, rockBlocks, logRounds, harvestTrees, shoreSpots, AREAS, WATERFRONT, STRUCTURES, FACADE,
+    seasonZoneAt, seasonAt, nature, presetNature, natureBlockCount, setLayout, layoutNow, layoutKey, LAYOUT_GROUPS /* (442 L1) */, natureSolids, rockKind, rockBlocks, logRounds, harvestTrees, shoreSpots, AREAS, WATERFRONT, STRUCTURES, FACADE,
     structureSolids, RECORD_TOWER, AUCTION_BOARD, paving, addNatureBlock, addTreeBlock: addNatureBlock, NICHES: PL.niches, SPOTS, facilityDoor, COTTAGES, BUILDINGS, RESERVED_LOTS: [], STATUE_SPOTS: [], plazaProps, villageSolids, inVillage: (x, z) => villageSolids().some((v) => Math.hypot(x - v.x, z - v.z) < v.r + 0.8),
     HALLOWEEN_FIELDS: PL.halloween.fields, HALLOWEEN_EXTRAS: PL.halloween.extras, dalmaru: D, VILLAGE, MUSEUM, FARM, CONTEST_STATUE,
     TOWNHALL, townhallLocal, townhallWorld, inTownhall, inTownhallYard,

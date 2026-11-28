@@ -11149,6 +11149,7 @@ async function requestHandler(req, res) {
     // loads twice to learn the map; on 지금 섬 nothing (the administrator's preview keeps its own way)
     if (pathname === '/plaza/island-live.js') { res.writeHead(200, securityHeaders({ 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' })); return res.end("self.GC_ISLAND_MAP = 'dalmaru'; self.GC_ISLAND_LIVE = true;\n"); }
     if (pathname === '/api/island/npc-grid') return serveNpcGrid(req, res);
+    if (pathname === '/api/island/layout-edits') return sendJson(res, 200, { ok: true, rev: layoutApplied.rev, edits: layoutEditsNow }); /* (442 L1: as applied at this start -- the pages put the same over their island) */
     if (await serveVendor(req, res, pathname)) return;
     if (await serveStatic(res, pathname, req)) return;
   }
@@ -11168,6 +11169,19 @@ async function storageLog() {
 // 364 켜짐 시간 (Render: npm start → listen ~80 s, here ~9 s): a [boot] line at each stage, ms since the process began, so the
 // next start on Render says where its time goes (the code's load -- the island's grids --, the stores, the rest)
 const bootMarks = []; const bootMark = (stage) => { bootMarks.push(`${stage} ${Math.round(process.uptime() * 1000)}`); };
+/* 1.10.442 ④ L1 섬 배치 (notes docs/engine-borrow-feasibility-20261122.md §1-3, 결정 62 · 64 4 A: the database only): an administrator's moves and
+   removals (world value `layoutEdits`), put over the rules' nature once the database is up and before a request -- the boot cache stays the rules'
+   own; the islanders' grid made again only round what moved (IslandNpcs.regridAround); the pages get the same (GET /api/island/layout-edits).
+   A key the rules no longer make is an orphan: left out, counted in the [layout] line (no account in it) */
+let layoutApplied = { rev: 0, moved: 0, removed: 0, orphans: [] }; let layoutEditsNow = null;
+async function applyLayoutEdits() {
+  const v = await pointStore.worldValue('layoutEdits').catch(() => null); if (!v || (!v.moves?.length && !v.removes?.length)) return;
+  const was = new Map(); const n0 = IslandTerrain.nature(); for (const g of IslandTerrain.LAYOUT_GROUPS || []) for (const p of n0[g] || []) was.set(IslandTerrain.layoutKey(g, p), p);
+  layoutApplied = IslandTerrain.setLayout(v); layoutEditsNow = v;
+  const points = [...(v.moves || []).flatMap((m) => [was.get(m.key), { x: m.x, z: m.z }]), ...(v.removes || []).map((k) => was.get(k))].filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.z));
+  const cells = IslandNpcs.regridAround(points);
+  console.log(`[layout] rev=${layoutApplied.rev} moved=${layoutApplied.moved} removed=${layoutApplied.removed} orphans=${layoutApplied.orphans.length} cells=${cells}`);
+}
 async function main() {
   bootMark(`modules(boot-cache ${bootCacheUsed ? 'read' : `made: ${BootCache.readWhy() === 'read' ? 'blocks' : BootCache.readWhy()}`})`); /* (385: none = the build's file not here -- made and written now) */
   // v1.10.256 주소 옮기기: the old service, MOVED_TO set, only points to the new address -- before any store opens the database
@@ -11192,6 +11206,7 @@ async function main() {
   bootMark('stores-before-points');
   pointStore = await createPointStore({ dataDir: DATA_DIR, databaseUrl: DATABASE_URL, initialGrant: process.env.NODE_ENV === 'test' ? 100_000 : undefined });
   bootMark('points');
+  await applyLayoutEdits().catch((error) => console.error('[layout] 덧입히기 실패:', error.message)); bootMark('layout'); /* (442 L1: before the gathering, events and weeds read the island) */
   await require('./lib/nickname-recovery').recoverNicknamePayments(pointStore, accessStore);
   for (const [account, debt] of Object.entries(await pointStore.taxDebts())) taxDebt.set(account, debt); // v1.10.86
   walkerTimeMode = (await pointStore.worldValue('time'))?.mode || 'auto'; // (R3 ③: the islanders' round by the held time of day)

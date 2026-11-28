@@ -47,19 +47,41 @@
   function buildGridSlice(ms = 8) {
     if (grid) return true;
     const until = (typeof performance !== 'undefined' ? performance : Date).now() + ms;
-    if (!building) {
-      const solids = [...T.natureSolids(), ...T.villageSolids().map((v) => ({ x: v.x, z: v.z, r: v.r })), ...(T.structureSolids?.() || []), ...(T.HOME_LOTS || []).map((l) => ({ x: l.x, z: l.z, r: 4.4 }))]; // (v1.10.93 마을 소품; 달마루섬 구조물; 묶음 4: the house lots, bought or not -- a house may stand there any day)
-      const near = new Map(); // a coarse bucket of the nature solids
-      for (const s of solids) { const k = `${Math.floor(s.x / 6)},${Math.floor(s.z / 6)}`; if (!near.has(k)) near.set(k, []); near.get(k).push(s); }
-      const props = T.plazaProps();
-      building = { j: 0, blocked: new Uint8Array(N * N), cost: new Float32Array(N * N), near, spots: T.BUILDINGS /* v1.10.13: the cottages too */, sceneProps: [...props.benches, ...props.lamps, ...props.beds, ...T.RESERVED_LOTS.map((l) => ({ x: l.x, z: l.z, r: 3.2 }))] };
-    }
-    const { blocked, cost, near, spots, sceneProps } = building;
+    if (!building) building = { j: 0, blocked: new Uint8Array(N * N), cost: new Float32Array(N * N), ...gridContext() };
+    const { blocked, cost } = building;
     for (; building.j < N; building.j += 1) {
       if ((typeof performance !== 'undefined' ? performance : Date).now() > until) return false; // (a row: about 5 ms on a quick PC)
       const j = building.j;
       for (let i = 0; i < N; i += 1) {
-        const x = -EXTENT + (i + 0.5) * CELL; const z = -EXTENT + (j + 0.5) * CELL; const id = j * N + i;
+        const id = j * N + i;
+        blocked[id] = cellBad(i, j, building) ? 1 : 0;
+        cost[id] = 2.4;
+      }
+    }
+    for (const curve of T.streamCurves) for (const [x, z] of curve) streamCells(x, z, blocked); // the streams (bridges stay open)
+    gridCosts(cost);
+    grid = { blocked, cost, comp: connect(blocked) }; building = null;
+    return true;
+  }
+  /* (1.10.442 ④ L1: the grid's own pieces, so a few cells can be made again -- an administrator's moved tree: regridAround) */
+  function gridContext() {
+    const solids = [...T.natureSolids(), ...T.villageSolids().map((v) => ({ x: v.x, z: v.z, r: v.r })), ...(T.structureSolids?.() || []), ...(T.HOME_LOTS || []).map((l) => ({ x: l.x, z: l.z, r: 4.4 }))]; // (v1.10.93 마을 소품; 달마루섬 구조물; 묶음 4: the house lots, bought or not -- a house may stand there any day)
+    const near = new Map(); // a coarse bucket of the nature solids
+    for (const s of solids) { const k = `${Math.floor(s.x / 6)},${Math.floor(s.z / 6)}`; if (!near.has(k)) near.set(k, []); near.get(k).push(s); }
+    const props = T.plazaProps();
+    return { near, spots: T.BUILDINGS /* v1.10.13: the cottages too */, sceneProps: [...props.benches, ...props.lamps, ...props.beds, ...T.RESERVED_LOTS.map((l) => ({ x: l.x, z: l.z, r: 3.2 }))] };
+  }
+  function streamCells(x, z, blocked, only = null) {
+    const reach = T.STREAM_HALF + (T.riverExtra?.(x, z) || 0) + 0.25 + MARGIN + 0.6; const [i0, j0] = cellOf(x - reach, z - reach); const [i1, j1] = cellOf(x + reach, z + reach);
+    for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j += 1) for (let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i += 1) {
+      if (only && !only(i, j)) continue; const c = centre(i, j); if (T.streamDist(c.x, c.z) < T.STREAM_HALF + 0.25 + MARGIN && !onAnyBridge(c.x, c.z)) blocked[j * N + i] = 1;
+    }
+  }
+  function cellBad(i, j, ctx) {
+    const { near, spots, sceneProps } = ctx;
+    {
+      {
+        const x = -EXTENT + (i + 0.5) * CELL; const z = -EXTENT + (j + 0.5) * CELL;
         const stair = DAL && T.onStairs(x, z); // (묶음 1 주민 동산 순환: the ridge's stairs, their treads (a diagonal strip of the 1.5 m grid needs most of the 3 m to join up) -- the islanders go up to the ridge too)
         let bad = DAL ? ((stair ? !(stair.v > 0.3 && stair.v < 3.1) : (!onAnyBridge(x, z) && (T.coastDist(x, z) < 2.2 + MARGIN || !T.walkable(x, z) || [[MARGIN, 0], [-MARGIN, 0], [0, MARGIN], [0, -MARGIN]].some(([dx, dz]) => !T.walkable(x + dx, z + dz))))) || Math.hypot(x - PC.x, z - PC.z) < 4.4)
           : T.coastDist(x, z) < 2.2 + T.cliffAt(x, z) * 1.2 + MARGIN || Math.hypot(x - T.POND.x, z - T.POND.z) < T.POND.r + 0.2 + MARGIN || Math.hypot(x, z) < 4.4;
@@ -75,16 +97,11 @@
         }
         if (!bad) for (let a = -1; a <= 1 && !bad; a += 1) for (let b = -1; b <= 1 && !bad; b += 1) for (const s of near.get(`${Math.floor(x / 6) + a},${Math.floor(z / 6) + b}`) || []) if (Math.hypot(x - s.x, z - s.z) < s.r + (s.rail ? 0.15 : 0.5)) { bad = true; break; } // (a stair rail: a thin post the walkers step round themselves)
         if (bad && DAL && [[0, 0], [0.75, 0], [-0.75, 0], [0, 0.75], [0, -0.75]].every(([dx, dz]) => T.walkable(x + dx, z + dz))) { /* (the whole cell standable) */ const S = T.STAIRS; const dx = x - S.x; const dz = z - S.z; const u = dx * S.ux + dz * S.uz; const v = dx * S.nx + dz * S.nz; if ((u > -0.5 && u < 2.2 && v > 0 && v < 4.6) || (u > 32.5 && u < 36.5 && v > -9 && v < 1)) bad = false; } // (the stairs' foot -- it faces the 관공서 front's side, the rail starts 1.1 m up -- and the landing at their top onto the ridge, a fill 4 m wide: the ways on and off, open to the islanders)
-        blocked[id] = bad ? 1 : 0;
-        cost[id] = 2.4;
+        return bad;
       }
     }
-    for (const curve of T.streamCurves) for (const [x, z] of curve) { // the streams (bridges stay open)
-      const reach = T.STREAM_HALF + (T.riverExtra?.(x, z) || 0) + 0.25 + MARGIN + 0.6; const [i0, j0] = cellOf(x - reach, z - reach); const [i1, j1] = cellOf(x + reach, z + reach);
-      for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j += 1) for (let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i += 1) {
-        const c = centre(i, j); if (T.streamDist(c.x, c.z) < T.STREAM_HALF + 0.25 + MARGIN && !onAnyBridge(c.x, c.z)) blocked[j * N + i] = 1;
-      }
-    }
+  }
+  function gridCosts(cost) {
     for (const w of T.walkCurves) for (const [x, z] of w.pts) { // the walks are preferred (cheaper to step on)
       const r = w.w / 2; const [i0, j0] = cellOf(x - r, z - r); const [i1, j1] = cellOf(x + r, z + r);
       for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j += 1) for (let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i += 1) {
@@ -112,8 +129,6 @@
         if (d < LANE + 0.2) { if (crossingAt(c.x, c.z)) cost[id] = 1; else if (!onAnyBridge(c.x, c.z) || onWideBridge(c.x, c.z)) cost[id] = TAXI_ROAD_COST; } else if (d <= ROADW && cost[id] !== TAXI_ROAD_COST) cost[id] = 1;
       }
     }
-    grid = { blocked, cost, comp: connect(blocked) }; building = null;
-    return true;
   }
   // the connected parts (4 ways: a diagonal step needs both sides free, so it never joins two parts): a path between two
   // parts is known to be none at once -- each failed search went over the whole island (the 아침 rounds by the pier, 9 s)
@@ -137,6 +152,18 @@
     buildGrid(); const out = new Uint8Array(Math.ceil((N * N) / 4));
     for (let id = 0; id < N * N; id += 1) out[id >> 2] |= (grid.blocked[id] ? 1 : grid.cost[id] === TAXI_ROAD_COST ? 3 : grid.cost[id] === 1 ? 2 : 0) << ((id & 3) * 2); /* (317: 3 the taxi road's middle -- a blocked cell needs no walk bit) */
     return out;
+  }
+  /* (1.10.442 ④ L1, notes engine-borrow §1-3: an administrator's moved or removed tree -- only the cells within `reach` of where it was and where it is
+     made again, from the solids as they are now (a cell's own test sees circles within one 6 m bucket of it: 4 m covers the biggest), their step
+     costs from a fresh pass (a packed grid keeps none for a blocked cell), then the connected parts and the rounds afresh. test/layout-442: the
+     same as the whole grid made again) */
+  function regridAround(points, reach = 4) {
+    buildGrid(); if (!points?.length) return 0; const ctx = gridContext(); const fresh = new Float32Array(N * N).fill(2.4); gridCosts(fresh);
+    const mark = new Uint8Array(N * N); let n = 0;
+    for (const p of points) { const [i0, j0] = cellOf(p.x - reach, p.z - reach); const [i1, j1] = cellOf(p.x + reach, p.z + reach);
+      for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j += 1) for (let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i += 1) { const id = j * N + i; if (mark[id]) continue; mark[id] = 1; n += 1; grid.blocked[id] = cellBad(i, j, ctx) ? 1 : 0; grid.cost[id] = fresh[id]; } }
+    for (const curve of T.streamCurves) for (const [x, z] of curve) streamCells(x, z, grid.blocked, (i, j) => mark[j * N + i] === 1);
+    grid.comp = connect(grid.blocked); grid.main = null; stops = null; rounds.clear(); return n;
   }
   // -> false (and nothing changed) when the bytes are not this island's size (another map: the administrator's preview)
   function useGrid(bytes) {
@@ -596,7 +623,7 @@
   // the islanders walking about the island now (X2 선물 배달 picks from these) -- all of them for now; 주민 근무표 changes
   // only this when some keep a shop part of the day
   const walking = () => Array.from({ length: count() }, (_, n) => n);
-  return { get COUNT() { return count(); }, WALKER, round, at, residentAt, walking, homeOf, hangout, setPhaseOf, findPath, stopPlaces, buildGrid, buildGridSlice, packGrid, useGrid, hasGrid: () => Boolean(grid), createWalkers, pointMemo /* (1.10.354; tests) */, free: (x, z) => { buildGrid(); const [i, j] = cellOf(x, z); return free(i, j); },
+  return { get COUNT() { return count(); }, WALKER, round, at, residentAt, walking, homeOf, hangout, setPhaseOf, findPath, stopPlaces, buildGrid, buildGridSlice, packGrid, useGrid, regridAround /* (442 L1) */, hasGrid: () => Boolean(grid), createWalkers, pointMemo /* (1.10.354; tests) */, free: (x, z) => { buildGrid(); const [i, j] = cellOf(x, z); return free(i, j); },
     /* (369 검토 #7: the unstuck move's spot on the island's main connected part -- not a pocket walled in like the one it left) */
     open: (x, z) => { buildGrid(); const [i, j] = cellOf(x, z); if (!free(i, j)) return false; if (grid.main == null) { const n = new Map(); for (const c of grid.comp) if (c >= 0) n.set(c, (n.get(c) || 0) + 1); grid.main = [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? -1; } return grid.comp[j * N + i] === grid.main; } };
 }));
