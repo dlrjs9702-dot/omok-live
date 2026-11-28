@@ -7121,6 +7121,12 @@ async function requestHandler(req, res) {
     const body = await parseJson(req); const kept = clientReports.add({ kind: body.kind, text: body.text, fps: body.fps, tier: body.tier, scale: body.scale, long: body.long /* (1.10.440 ④ P2) */, device: body.device });
     return sendJson(res, 200, { ok: true, kept });
   }
+  /* (1.10.441 ④ C1, notes engine-borrow §2-3: what the server keeps the islanders, events and gathering off -- the screen must block each too
+     (dalmaru-walk: every one's middle blocked on the page); the house lots left out, open ground to walk until a house stands) */
+  if (process.env.NODE_ENV === 'test' && pathname === '/api/test/island/solids' && req.method === 'GET') {
+    const T = IslandTerrain; const r2 = (v) => Math.round(v * 100) / 100; const pack = (list, kind) => list.map((o) => [r2(o.x), r2(o.z), r2(o.r), kind]);
+    return sendJson(res, 200, { ok: true, solids: [...pack(T.natureSolids(), 'nature'), ...pack(T.villageSolids(), 'village'), ...pack(T.structureSolids?.() || [], 'structure')] });
+  }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/client-report' && req.method === 'GET') return sendJson(res, 200, { ok: true, line: clientReports.line(clientLoggedDay || 'test', require('./package.json').version) });
   // 1.10.322 편의 1 U3 「막혔을 때 대청마당으로」 (notes mokpo-onxdo-ui-ideas-20261115): stuck in a wall or a thing -- the server puts
   // me on a free spot by 대청마당's arrival place; not in a room, a taxi or a train (their own ways out), once in 20 s

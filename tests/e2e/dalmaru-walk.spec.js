@@ -26,6 +26,11 @@ test('달마루섬 2단계: 보이는 것 = 막는 것, 뜨거나 묻힌 것 없
   expect(r.sunk).toEqual([]);
   expect(r.unreachable).toEqual([]);
   expect(r.reachedCells).toBeGreaterThan(30000);
+  // (1.10.441 ④ C1) what the server keeps the islanders off -- nature, village, structures -- blocks on the screen too: each one's middle
+  const server = (await get(request, '/api/test/island/solids', who.token)).data.solids; expect(server.length).toBeGreaterThan(5000);
+  /* (one there but off just now -- the book cart put away -- counts: solidsAt's `any`) */
+  const missed = await page.evaluate((list) => { const d = window.PlazaDebug(); return list.filter(([x, z]) => !d.solidsAt(x, z, true)); }, server);
+  expect(missed.slice(0, 20)).toEqual([]);
   // 3단계 영웅마루: the donors' 1st and 2nd and the contest's winner carved into the niches -- one stone each
   const N = await page.evaluate(() => window.IslandTerrain.NICHES);
   await page.evaluate(() => window.PlazaDebug().carveStatues([{ rank: 1, name: '일등', look: {} }, { rank: 2, name: '이등', look: {} }, { contest: true, name: '우승', look: {} }], '2026-W42'));
