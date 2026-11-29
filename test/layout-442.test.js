@@ -49,5 +49,5 @@ test('442 L1 서버 · 화면: DB가 준비된 뒤 요청 전에 덧입힘, 화�
   assert.match(server, /bootMark\('points'\);\n\s*await applyLayoutEdits\(\)/, 'points 바로 뒤');
   assert.match(server, /worldValue\('layoutEdits'\)/); assert.match(server, /IslandNpcs\.regridAround\(points\)/); assert.match(server, /console\.log\(`\[layout\] rev=\$\{layoutApplied\.rev\} moved=/);
   assert.match(server, /pathname === '\/api\/island\/layout-edits'\) return sendJson\(res, 200, \{ ok: true, rev: layoutApplied\.rev, edits: layoutEditsNow \}\)/);
-  assert.match(app, /setLayout\?\.\(layout\?\.edits \|\| null\)[^\n]*\n\s*plaza\.controller = mod\.createPlaza/, '섬을 만들기 바로 전');
+  assert.match(app, /setLayout\?\.\(layout\?\.edits \|\| null\)[^\n]*\n(?:[^\n]*pending[^\n]*\n)?\s*plaza\.controller = mod\.createPlaza/, '섬을 만들기 바로 전');
 });

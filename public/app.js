@@ -2101,11 +2101,13 @@
     const sceneModule = import('/plaza/plaza-scene.js').catch((error) => { throw Object.assign(error, { code: 'module' }); });
     // (my look waited for with the scene: the island starts in it -- on a slow line it came seconds after the island did)
     /* (1.10.442 ④ L1: what an administrator moved or took away on the island, put over the rules' own before the island is made -- the server's same) */
-    const layoutToday = fetch('/api/island/layout-edits').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    /* (443 A1: an administrator's page what is saved -- before the next start shows it to everyone) */
+    const layoutToday = (sessionRole === 'admin' ? api('/api/admin/layout').then((d) => ({ edits: d.saved || null, pending: Boolean(d.saved && d.saved.rev !== d.applied?.rev) })) : fetch('/api/island/layout-edits').then((r) => (r.ok ? r.json() : null))).catch(() => null);
     plaza.loading = Promise.all([sceneModule, spotToday, skinsToday, layoutToday]).then(([mod, savedSpot, skins, layout]) => {
       const startAt = savedSpot;
       plaza.loading = null;
       try { globalThis.IslandTerrain?.setLayout?.(layout?.edits || null); } catch { /* (an old page's terrain: as it was) */ }
+      if (layout?.pending) setTimeout(() => showToast('섬 배치: 저장한 것이 보여요 · 다음 재시작 때 모두에게'), 4000);
       plaza.controller = mod.createPlaza(plazaStage, { // throws (with a code) when the island cannot start
         startAt,
         facilities: PLAZA_FACILITIES.filter((f) => !f.admin || sessionRole === 'admin').map(({ id, name }) => ({ id, name })),
@@ -4807,6 +4809,62 @@
   /* 1.10.439 ④ 폰 실측 P1 「성능 재기」 (notes docs/engine-borrow-feasibility-20261122.md §3-4, 결정 62: 관리자만): the window shut -- over the island
      nothing is drawn -- about a minute over five places (plaza perfRun), the table in a window after, one `[perf]` line on the server (the device's
      kind and GPU, no account) */
+  /* 1.10.443 ④ A1 관리자 배치 ① (notes docs/engine-borrow-feasibility-20261122.md §1-4, 결정 64 전부 A): on the island, the administrator presses the ground
+     by a tree, bush, rock, log, flower, palm or lamp spot -- the nearest within its size is picked (white ring); it follows the mouse (green, or red with
+     why: the rules' own layoutMisfit), R or ↻ turns it, a click or ✓ puts it, 🗑 takes it away, Esc lets go. What is changed stays in a list, each one
+     undone on its own, until 저장: the server holds every move to the same tests and saves all or none (a refusal names each one and why). Seen by
+     everyone after the next restart; this page shows what is saved at once (it opens again on it). PC only (the box is hidden on a touch screen) */
+  const LAYOUT_NAMES = { trees: '나무', bushes: '덤불', rocks: '바위', logs: '통나무', flowers: '꽃', palms: '야자', lampSpots: '가로등 자리' };
+  let layoutOn = null; // { rev, moves: Map key -> move, removes: Set, held: { key, group, item, x, z, yaw, why } }
+  const layoutT = () => window.IslandTerrain;
+  function layoutPick(pt) {
+    const T = layoutT(); const n = T.nature(); let best = null;
+    for (const g of T.LAYOUT_GROUPS) for (const p of n[g] || []) { const d = Math.hypot(p.x - pt.lx, p.z - pt.lz); const r = T.layoutRadius(g, p) + 0.4; if (d < r && (!best || d < best.d)) best = { d, g, p }; }
+    if (!best) return null; const key = T.layoutKey(best.g, best.p); const base = T.layoutItem(key); if (!base) return null;
+    return { key, group: best.g, item: base.item, x: best.p.x, z: best.p.z, yaw: best.p.yaw ?? 0, why: null };
+  }
+  function layoutShow() {
+    const t = layoutOn; if (!t) return; const T = layoutT(); const h = t.held; const marks = [];
+    for (const m of t.moves.values()) { const it = T.layoutItem(m.key); if (it) marks.push({ x: m.x, z: m.z, r: T.layoutRadius(it.group, it.item), tone: 'moved' }); }
+    for (const k of t.removes) { const it = T.layoutItem(k); if (it) marks.push({ x: it.item.x, z: it.item.z, r: T.layoutRadius(it.group, it.item), tone: 'gone' }); }
+    if (h) { const r = T.layoutRadius(h.group, h.item); const from = t.moves.get(h.key) || h.item; marks.push({ x: from.x, z: from.z, r, tone: 'pick' }, { x: h.x, z: h.z, r, tone: h.why ? 'bad' : 'ok' }); }
+    plaza.controller?.layoutMarks?.(marks);
+    const status = placeBar.querySelector('.placeStatus'); if (status) { status.textContent = h ? `${LAYOUT_NAMES[h.group]} · ${h.why || '여기에 놓을 수 있어요'}` : t.note || '옮길 것을 눌러 들어요.'; status.classList.toggle('bad', Boolean(h?.why)); status.dataset.at = h ? `${h.x},${h.z}` : ''; }
+    for (const b of placeBar.querySelectorAll('.placeHeld')) b.disabled = !h; const put = placeBar.querySelector('.placePut'); if (put) put.disabled = !h || Boolean(h.why);
+    const save = placeBar.querySelector('.layoutSave'); if (save) save.disabled = !t.dirty;
+    const list = placeBar.querySelector('.layoutList'); if (list) { list.replaceChildren(); const item = (label, undo) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'placeBtn placePiece'; b.textContent = `${label} ✕`; b.addEventListener('click', () => { undo(); t.dirty = true; layoutShow(); }); list.append(b); };
+      for (const m of t.moves.values()) { const it = T.layoutItem(m.key); item(`${LAYOUT_NAMES[it?.group] || '?'} 옮김`, () => t.moves.delete(m.key)); }
+      for (const k of t.removes) { const it = T.layoutItem(k); item(`${LAYOUT_NAMES[it?.group] || '?'} 지움`, () => t.removes.delete(k)); } }
+  }
+  function layoutAim(pt) { const t = layoutOn; if (!t?.held || !pt) return; const h = t.held; h.x = pt.lx; h.z = pt.lz; h.why = layoutT().layoutMisfit(h.group, h.item, h.x, h.z); layoutShow(); }
+  function layoutPut() { const t = layoutOn; const h = t?.held; if (!h || h.why) return; t.moves.set(h.key, { key: h.key, x: h.x, z: h.z, ...(h.yaw ? { yaw: Math.round(h.yaw * 100) / 100 } : {}) }); t.removes.delete(h.key); t.held = null; t.dirty = true; layoutShow(); }
+  function layoutClick(pt) { const t = layoutOn; if (!t) return; if (t.held) { layoutAim(pt); layoutPut(); return; } const p = layoutPick(pt); if (!p) return; t.held = p; layoutAim(pt); }
+  function layoutTurn() { const h = layoutOn?.held; if (!h) return; h.yaw = (h.yaw || 0) + Math.PI / 12; layoutShow(); }
+  function layoutRemove() { const t = layoutOn; const h = t?.held; if (!h) return; t.removes.add(h.key); t.moves.delete(h.key); t.held = null; t.dirty = true; layoutShow(); }
+  function layoutCancel() { const t = layoutOn; if (!t) return; if (t.held) { t.held = null; layoutShow(); return; } closeLayoutTool(); }
+  function closeLayoutTool() { if (!layoutOn) return; layoutOn = null; plaza.controller?.placeTool?.(null); document.body.classList.remove('placing'); placeBar.classList.add('hidden'); placeBar.classList.remove('holding'); placeBar.replaceChildren(); document.removeEventListener('keydown', layoutKey, true); }
+  function layoutKey(event) { if (!layoutOn || event.target?.closest?.('input, textarea')) return; const k = event.key; if (k === 'Escape') { event.preventDefault(); layoutCancel(); } else if (k === 'r' || k === 'R') { event.preventDefault(); layoutTurn(); } else if (k === 'Delete') { event.preventDefault(); layoutRemove(); } else if (k === 'Enter') { event.preventDefault(); layoutPut(); } }
+  async function layoutSave() {
+    const t = layoutOn; if (!t || t.busy) return; t.busy = true;
+    try { const r = await api('/api/admin/layout', { method: 'POST', body: JSON.stringify({ rev: t.rev, moves: [...t.moves.values()], removes: [...t.removes] }) }); t.saved = r.saved; showToast('저장했어요 · 다음 재시작 때 모두에게 보여요'); closeLayoutTool(); }
+    catch (error) { const m = error.data?.misfits || []; t.note = m.length ? m.slice(0, 3).map((x) => `${LAYOUT_NAMES[x.key.split(':')[0]] || '?'}: ${x.why}`).join(' · ') : error.message; t.held = null; layoutShow(); }
+    finally { if (layoutOn === t) t.busy = false; }
+  }
+  async function openLayoutTool() {
+    if (!document.body.classList.contains('plazaMode') || !plaza.controller?.layoutMarks || !layoutT()?.layoutMisfit) { showToast('섬에서 눌러 주세요.'); return; }
+    let d; try { d = await api('/api/admin/layout'); } catch (error) { showToast(error.message); return; }
+    if (plazaDialog.open) await new Promise((done) => { plazaDialog.addEventListener('close', () => setTimeout(done, 0), { once: true }); plazaDialog.close(); });
+    layoutOn = { rev: d.saved?.rev || 0, moves: new Map((d.saved?.moves || []).map((m) => [m.key, m])), removes: new Set(d.saved?.removes || []), held: null, dirty: false, note: null, busy: false };
+    document.body.classList.add('placing'); document.addEventListener('keydown', layoutKey, true);
+    plaza.controller.placeTool({ kind: 'island', onAim: layoutAim, onClick: layoutClick, onPress: () => false, onCancel: layoutCancel, onEnd: closeLayoutTool });
+    const pb = (icon, word, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = `placeBtn ${cls}`; const i = document.createElement('span'); i.className = 'placeIc'; i.textContent = icon; const w = document.createElement('span'); w.className = 'placeWord'; w.textContent = word; b.append(i, w); b.addEventListener('click', fn); return b; };
+    const status = document.createElement('div'); status.className = 'placeStatus'; status.setAttribute('aria-live', 'polite'); const list = document.createElement('div'); list.className = 'layoutList';
+    const row = document.createElement('div'); row.className = 'placeRow';
+    row.append(pb('↻', '돌리기', 'placeHeld', layoutTurn), pb('🗑', '지우기', 'placeHeld', layoutRemove), pb('✓', '놓기', 'primary placePut', layoutPut), pb('💾', '저장', 'layoutSave', layoutSave), pb('✕', '끝', '', closeLayoutTool));
+    placeBar.replaceChildren(status, list, row); placeBar.classList.remove('hidden'); placeBar.classList.add('holding'); layoutShow();
+  }
+  byId('layoutEditBtn')?.addEventListener('click', () => { openLayoutTool(); });
+  window.LayoutTool = { screen: (x, z) => plaza.controller?.placeScreen?.(x, z, 0) || null, ground: (cx, cy) => plaza.controller?.placePoint?.(cx, cy) || null, state: () => (layoutOn ? { held: layoutOn.held && { key: layoutOn.held.key, x: layoutOn.held.x, z: layoutOn.held.z, why: layoutOn.held.why }, moves: [...layoutOn.moves.values()], removes: [...layoutOn.removes], note: layoutOn.note } : null) }; // (tests)
   const PERF_PLACE = { plaza: '대청마당', stop: '정류장 앞', bridge: '별마루다리', street: '마을 거리', forest: '숲' };
   byId('perfRunBtn')?.addEventListener('click', async () => {
     const c = plaza.controller; if (!c?.perfRun || !document.body.classList.contains('plazaMode')) { showToast('섬에서 눌러 주세요.'); return; }

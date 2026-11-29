@@ -3958,6 +3958,8 @@ body.islandMining .quickBar,body.islandMining #toast{visibility:hidden}
 .perfTable{display:block;overflow-x:auto;width:100%;border-collapse:collapse;font-size:.82rem;font-variant-numeric:tabular-nums;color:var(--isle-ink)}
 .perfTable th,.perfTable td{padding:4px 8px;border-bottom:1px solid var(--isle-line);text-align:right;white-space:nowrap}
 .perfTable th:first-child,.perfTable td:first-child{text-align:left}
+@media (pointer:coarse){#layoutBox{display:none}} /* (443 A1 섬 배치: PC만, 결정 64 2 A) */
+.layoutList{display:flex;gap:6px;flex-wrap:wrap;max-height:4.6em;overflow:auto}
 /* (1.10.437 문제 기록 a5c63780 「재료 사기 중 화면 크기에 따라 칸이 창 밖으로」: two lines a row -- the name and price across, then the count and
    the buttons, which wrap whole; nothing squashed (the count's number cut, 「1 / 개」 broken in two)) */
 .oreShopRow{flex-wrap:wrap;align-items:center;justify-content:flex-start;row-gap:6px;gap:6px}

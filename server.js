@@ -5267,7 +5267,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.444' });
+    return sendJson(res, 200, { ok: true, version: '1.10.445' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -6734,6 +6734,36 @@ async function requestHandler(req, res) {
     if (!out.applied) return sendError(res, 409, 'UNDO_GONE', '되돌릴 수 있는 시간이 지났어요.');
     if (!out.release) await worldEdit(async () => { const log = (await pointStore.worldValue('discardLog')) || []; log.push({ at: nowMs(), account, name: await accountName(account).catch(() => ''), itemId: out.gone.itemId, qty: out.gone.qty, undo: true }); await pointStore.setWorldValue('discardLog', log.slice(-500)); }).catch(() => {});
     return sendJson(res, 200, { ok: true, bag: out.bag });
+  }
+  /* 1.10.443 ④ A1 관리자 배치 ① (notes engine-borrow §1-4, 결정 64: 자연물 · 작은 소품, PC만, 걸리면 막고 이유, DB에만, 저장 전 하나씩 취소만): what is
+     saved (world value `layoutEdits`) and what this start applied; a save is the whole set -- every move held to the rules' tests (layoutMisfit) and
+     kept off the islanders' stopping places -- or nothing, with each one that failed and why. Seen by everyone at the next start (applyLayoutEdits).
+     `layoutLog`: the last 200 saves (when, by whom, the rev, the counts and the set before) in the database only; the server's log a line of counts */
+  if (pathname === '/api/admin/layout' && req.method === 'GET') {
+    if (!requireAdmin(req, res)) return;
+    const saved = await pointStore.worldValue('layoutEdits').catch(() => null);
+    return sendJson(res, 200, { ok: true, saved: saved || null, applied: { rev: layoutApplied.rev, moved: layoutApplied.moved, removed: layoutApplied.removed, orphans: layoutApplied.orphans } });
+  }
+  if (pathname === '/api/admin/layout' && req.method === 'POST') {
+    const session = requireAdmin(req, res); if (!session) return;
+    const body = await parseJson(req).catch(() => null); if (!body || typeof body !== 'object') return sendError(res, 400, 'BAD_LAYOUT', '배치 값이 올바르지 않아요.');
+    const was = (await pointStore.worldValue('layoutEdits').catch(() => null)) || null; const rev = Number(was?.rev) || 0;
+    if ((Number(body.rev) || 0) !== rev) return sendError(res, 409, 'LAYOUT_STALE', '그사이 다른 저장이 있었어요. 다시 열어 주세요.');
+    const moves = Array.isArray(body.moves) ? body.moves.slice(0, 400) : []; const removes = Array.isArray(body.removes) ? [...new Set(body.removes)].slice(0, 400) : [];
+    const stops = IslandNpcs.stopPlaces(); const misfits = [];
+    for (const m of moves) {
+      const it = IslandTerrain.layoutItem(m?.key); const x = Math.round(Number(m?.x) * 100) / 100; const z = Math.round(Number(m?.z) * 100) / 100;
+      const why = !it ? '없는 것이에요' : IslandTerrain.layoutMisfit(it.group, it.item, x, z) || (stops.some((s) => Math.hypot(s.x - x, s.z - z) < IslandTerrain.layoutRadius(it.group, it.item) + 1) ? '주민이 서는 자리예요' : null);
+      if (why) misfits.push({ key: String(m?.key).slice(0, 64), why });
+    }
+    for (const k of removes) if (!IslandTerrain.layoutItem(k)) misfits.push({ key: String(k).slice(0, 64), why: '없는 것이에요' });
+    if (misfits.length) return sendJson(res, 422, { ok: false, code: 'LAYOUT_MISFIT', message: '놓을 수 없는 자리가 있어요.', misfits });
+    const next = { rev: rev + 1, moves: moves.map((m) => ({ key: m.key, x: Math.round(Number(m.x) * 100) / 100, z: Math.round(Number(m.z) * 100) / 100, ...(Number.isFinite(Number(m.yaw)) && m.yaw !== null && m.yaw !== '' ? { yaw: Math.round(Number(m.yaw) * 100) / 100 } : {}) })), removes };
+    await pointStore.setWorldValue('layoutEdits', next);
+    const log = ((await pointStore.worldValue('layoutLog').catch(() => null)) || []).slice(-199); log.push({ at: new Date().toISOString(), by: session.guestKeyId || null, rev: next.rev, moved: next.moves.length, removed: next.removes.length, before: was });
+    await pointStore.setWorldValue('layoutLog', log).catch(() => {});
+    console.log(`[layout] saved rev=${next.rev} moved=${next.moves.length} removed=${next.removes.length}`);
+    return sendJson(res, 200, { ok: true, saved: next });
   }
   /* 1.10.439 ④ 폰 실측 P1 「성능 재기」 (notes engine-borrow §3-4, 결정 62: 관리자만): the run's table as one `[perf]` log line -- the device's kind, its GPU,
      its numbers; never an account, a name or a place of anyone. Numbers only, a row's place one of five words; once a minute */
@@ -11360,7 +11390,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.444 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.445 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

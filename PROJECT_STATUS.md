@@ -13,6 +13,14 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.445 ④ A1 관리자 배치 ① — 섬 배치 도구 · 서버 검사 · 저장 · 기록 (결정 62 · 64)
+
+- 관리자 섬 운영의 「섬 배치」(PC만, 폰에서는 숨김): 섬 모드에서 나무 · 덤불 · 바위 · 통나무 · 꽃 · 야자 · 가로등 자리를 골라 옮기기 · 돌리기(R) · 치우기(Delete), 하나씩 되돌리기, 저장(💾). 놓는 동안 걸어 다닐 수 있음. 놓은 자리는 고리로 표시.
+- 놓는 규칙(`layoutMisfit`): 원래 자리는 됨. 대청마당 · 섬 밖 · 택시 길 · 걷는 길 · 건물 · 주민이 서는 자리는 이유와 함께 안 됨.
+- 서버 `GET`/`POST /api/admin/layout`: 관리자만, 전부 아니면 하나도(걸린 것마다 이유, 422 LAYOUT_MISFIT), 그사이 다른 저장이 있으면 409 LAYOUT_STALE. DB 세계 값 `layoutEdits`에만 저장, 최근 200번은 `layoutLog`(DB만). 서버 로그는 숫자만 `[layout] saved rev moved removed`.
+- 저장한 배치는 다음 서버 시작 때 모두에게(442 L1 덧입히기). 관리자 화면은 저장한 것을 바로 보여 주고, 아직 안 올라간 것은 알림.
+- 시험: 유닛 layout-443(놓는 규칙 · 저장 · 화면), e2e admin-issue-log에 배치 흐름.
+
 ## v1.10.444 Codex 433~440 검토 P2 · P3 (결정 104 A, notes docs/codex-review-433-440.md)
 
 - #8 점수 퍼즐: 기록 저장 뒤의 대회 · 내기 · 주간 순위가 한 번 실패해도 `run.saving`을 `finally`로 풀어 재시도가 「저장 중」에 갇히지 않음(그 판 ID로 저장된 점수에서 뒤처리를 다시).
@@ -36,10 +44,3 @@
 - #5 호랑이 잡힘: 잡힘 ID를 48시간(미처리 재시도 24시간보다 길게, 최대 500개) 끝난 것으로 남기고, 미처리 목록에서 지우기가 실패하면 5번까지 다시.
 - #7 통 구매: `to` 없이 온 요청(옛 화면)은 돈을 받지 않고 `STALE_BOX`(새로 고친 뒤 다시) — 응답이 끊긴 뒤 다음 단계까지 두 번 결제되던 것.
 - 시험: 유닛 codex-p1-443(택시 저장 실패 → 같은 ID로 요금 한 번 · 수조 20분 뒤 넣기와 어종 다름 거절 · 두 탭 되돌리기 JSON · PostgreSQL · 호랑이 · 통), bag-grow(to 없는 구매 거절).
-
-## v1.10.442 ④ L1 섬 배치 바탕 — 손댄 것 덧입히기 (결정 62 · 64)
-
-- 자료: DB 세계 값 `layoutEdits` = `{ rev, moves: [{ key, x, z, yaw? }], removes: [key] }`. 열쇠는 「묶음:원래 x:원래 z」(0.01 m). 손댈 수 있는 묶음(결정 64 1 A): 나무 · 덤불 · 바위 · 통나무 · 꽃 · 야자 · 가로등 자리 — 풀포기는 잡초가 시작할 때 그것으로 세어져 아직 뺌.
-- 덧입히기(dalmaru-island `setLayout`): 비어 있으면 `nature()`가 지금과 같은 것(부팅 캐시 그대로). 있으면 새 것을 만들어, 그것에서 만드는 모든 것(막는 원 · 열매 나무 · 주민 격자 목록)을 다시. 옮긴 것은 원래 자리를 `hx · hz`로 들고 있어 종류 · 모양이 그대로(나무 `treeKind` · 바위 `rockKind`). 열매 나무는 규칙의 선택을 그대로 옮겨 감(옮긴 나무만 따라가고 새로 고르지 않음 — 한 나무를 옮겨도 다른 곳 열매 나무가 바뀌지 않음). 못 찾는 열쇠는 주인 잃은 것(덧입히지 않고 셈).
-- 서버 시작: DB가 준비된 뒤(`points`) 요청 전에 읽어 덧입히고, 주민 격자는 옮긴 둘레 4 m 칸만 다시(`IslandNpcs.regridAround` — 칸 판정을 `cellBad` · 물줄기 · 걸음값으로 나눔), `[layout] rev=… moved=… removed=… orphans=… cells=…` 한 줄. 화면은 `GET /api/island/layout-edits`를 섬을 만들기 바로 전에 같은 덧입히기.
-- 시험: 유닛 layout-442(빈 값 같음 · 옮김 · 지움 · 주인 잃은 것 · 막는 원 따라감 · 둘레만 다시 만든 격자 = 전체 다시 · 서버가 DB 값을 읽어 화면에 줌), e2e dalmaru-walk · resident-roster · resident-greet.
