@@ -202,6 +202,6 @@ test('434 Codex P2·P3 서버: P2-11(행사 밭 동시 수확) · P2-12/13(채�
   // P2-15 & P2-17: static verification of atomic quickbar re-read inside worldEdit and tigerPending per-id mutation + retry
   const srvSrc = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
   assert.match(srvSrc, /await worldEdit\(async \(\) => \{\s*const cur = IslandItems\.quickSlots\(\(await pointStore\.worldValue\(`quick:\$\{account\}`\)\)/);
-  assert.match(srvSrc, /const tigerPendingMutate = \(id, entry\) => worldEdit/);
+  assert.match(srvSrc, /const tigerPendingMutate = \(id, entry(?:, tries = 0)?\) => worldEdit/);
   assert.match(srvSrc, /tigerResumeTimer = setTimeout/);
 });
