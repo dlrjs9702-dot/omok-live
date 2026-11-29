@@ -13,6 +13,13 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.442 ④ L1 섬 배치 바탕 — 손댄 것 덧입히기 (결정 62 · 64)
+
+- 자료: DB 세계 값 `layoutEdits` = `{ rev, moves: [{ key, x, z, yaw? }], removes: [key] }`. 열쇠는 「묶음:원래 x:원래 z」(0.01 m). 손댈 수 있는 묶음(결정 64 1 A): 나무 · 덤불 · 바위 · 통나무 · 꽃 · 야자 · 가로등 자리 — 풀포기는 잡초가 시작할 때 그것으로 세어져 아직 뺌.
+- 덧입히기(dalmaru-island `setLayout`): 비어 있으면 `nature()`가 지금과 같은 것(부팅 캐시 그대로). 있으면 새 것을 만들어, 그것에서 만드는 모든 것(막는 원 · 열매 나무 · 주민 격자 목록)을 다시. 옮긴 것은 원래 자리를 `hx · hz`로 들고 있어 종류 · 모양이 그대로(나무 `treeKind` · 바위 `rockKind`). 열매 나무는 규칙의 선택을 그대로 옮겨 감(옮긴 나무만 따라가고 새로 고르지 않음 — 한 나무를 옮겨도 다른 곳 열매 나무가 바뀌지 않음). 못 찾는 열쇠는 주인 잃은 것(덧입히지 않고 셈).
+- 서버 시작: DB가 준비된 뒤(`points`) 요청 전에 읽어 덧입히고, 주민 격자는 옮긴 둘레 4 m 칸만 다시(`IslandNpcs.regridAround` — 칸 판정을 `cellBad` · 물줄기 · 걸음값으로 나눔), `[layout] rev=… moved=… removed=… orphans=… cells=…` 한 줄. 화면은 `GET /api/island/layout-edits`를 섬을 만들기 바로 전에 같은 덧입히기.
+- 시험: 유닛 layout-442(빈 값 같음 · 옮김 · 지움 · 주인 잃은 것 · 막는 원 따라감 · 둘레만 다시 만든 격자 = 전체 다시 · 서버가 DB 값을 읽어 화면에 줌), e2e dalmaru-walk · resident-roster · resident-greet.
+
 ## v1.10.441 ④ C1 · C2 — 막는 것 한 곳에서 · 쓸어 가며 검사 (결정 62 「5 B」)
 
 - C1 막는 것 한 곳에서: 서버가 주민 · 이벤트 · 채집을 비키게 하는 원(자연물 · 마을 · 구조물, 8,096개)마다 화면에서도 막는지 e2e dalmaru-walk가 봄(`GET /api/test/island/solids`, 화면 `solidsAt(x, z, any)` — 지금 꺼져 있는 것(책수레)도 있는 것으로). 처음 돌리니 49개가 화면에 없었음: 48개는 화면이 땅에 놓지 않아(island.js `settled`) 그리지도 막지도 않는 통나무 — 공유 `natureSolids`도 같은 `settledSpot`으로(바위처럼), 1개는 꺼진 책수레.
@@ -27,13 +34,3 @@
 - 「성능 재기」 그리기 수: PC 높음은 후처리를 거치며 그릴 때마다 수를 다시 세서 1로 나오던 것 → 한 프레임 전체를 셈(높음 239~407).
 - `[perf]` 줄에도 `long` %.
 - 시험: 유닛 client-report(긴 프레임 비율) · perf-439.
-
-## v1.10.439 ④ 엔진 대신 셋 P1 — 폰 실측 · 성능 재기 · 장면 계산 줄이기 (결정 62 · 101 · 102)
-
-- 장면 위치 계산 줄이기(plaza-scene): 장면 자체는 위치 행렬을 다시 만들지 않고(`scene.matrixAutoUpdate = false`), 장면에 바로 붙는 물체마다 `childadded`로 감싸서 숨겨진 물체는 건너뛰고 다시 보일 때 한 번 강제 갱신. 택시 정류장 표지 · 도로 표지 · 탑승 표시 · 차선 · 광장 택시 길은 처음 한 번 계산 뒤 고정(island-taxi-scene). 한 프레임 `updateMatrixWorld` 호출 16,213 → 6,502(PC).
-- 결정 101: 자동 화질이 한 단계 내리는 기준 — 손가락 화면(`(pointer:coarse)`)만 느린 시간 30 % 넘으면, PC는 그대로 50 %.
-- 관리자 「성능 재기」(관리자 창): 섬에서 누르면 약 1분 동안 다섯 곳(대청마당 · 정류장 앞 · 별마루다리 · 마을 거리 · 숲) × 화질 낮음 · 높음(정류장은 건물 비침 켬 · 끔)을 재서 표(fps · p95 · 50 ms 넘은 프레임 · 스크립트 ms · 그리기 수)로 보여 주고, `POST /api/admin/perf`로 서버 로그 `[perf]` 한 줄(이름 · 아이디 없음, 60초에 한 번).
-- 프레임 시간이 거꾸로 가면 0으로(시험의 가짜 시계가 진짜 시간보다 작게 시작할 때 내 위치가 NaN이 되던 것).
-- e2e island-assets:334 「동작 줄이기에서도 수동 시점과 이동 유지」: main에서도 4~8번에 1번 실패 — 가짜 시계 설치 직후 프레임이 아직 진짜 시간이라 키가 먼저 들어가고, `fastForward`가 프레임을 한 번씩만 돌려 부하 속 걷기 0.12 m. `runFor`로 바꿔 3명 동시 10/10.
-- 폰 실측(S21+, 결정 102): 높음 다섯 곳 59.6~59.7 fps(27.6 °C), 이어서 자동 세 바퀴 내내 높음 유지 58.5~59.7 fps · 50 ms 넘은 프레임 0~1(33 °C까지). 스크립트 중앙값은 식었을 때 10~11 ms, 데워지면 12~18 ms — 순서를 바꿔도(자동 → 높음) 같아서 화질 모드가 아니라 온도 탓. 이번엔 느린 프레임이 30 %에 못 미쳐 자동이 내려갈 일이 없었음(내려가는 기준은 유닛으로만 확인).
-- 시험: 유닛 perf-439, e2e island-assets · island-taxi-stops · island-taxi-yield · island-view-modes · plaza · island-map · island-solids · economy-admin · admin-issue-log.

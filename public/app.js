@@ -2100,9 +2100,12 @@
     try { localStorage.removeItem('gc.islandMap'); } catch {} // (묶음 3: the old preview's mark, gone with it)
     const sceneModule = import('/plaza/plaza-scene.js').catch((error) => { throw Object.assign(error, { code: 'module' }); });
     // (my look waited for with the scene: the island starts in it -- on a slow line it came seconds after the island did)
-    plaza.loading = Promise.all([sceneModule, spotToday, skinsToday]).then(([mod, savedSpot, skins]) => {
+    /* (1.10.442 ④ L1: what an administrator moved or took away on the island, put over the rules' own before the island is made -- the server's same) */
+    const layoutToday = fetch('/api/island/layout-edits').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    plaza.loading = Promise.all([sceneModule, spotToday, skinsToday, layoutToday]).then(([mod, savedSpot, skins, layout]) => {
       const startAt = savedSpot;
       plaza.loading = null;
+      try { globalThis.IslandTerrain?.setLayout?.(layout?.edits || null); } catch { /* (an old page's terrain: as it was) */ }
       plaza.controller = mod.createPlaza(plazaStage, { // throws (with a code) when the island cannot start
         startAt,
         facilities: PLAZA_FACILITIES.filter((f) => !f.admin || sessionRole === 'admin').map(({ id, name }) => ({ id, name })),

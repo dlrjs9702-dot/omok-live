@@ -483,7 +483,7 @@
   // and the server alike (it was island.js's own pick, so 12 trees bore fruit nobody could pick)
   const TREE_SHARES = [['round', 0.3], ['tiered', 0.18], ['pine', 0.16], ['tall', 0.12], ['blossom', 0.06], ['fruit', 0.06], ['sapling', 0.08], ['stump', 0.04]];
   const treeHash = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
-  function treeKind(t) { let r = treeHash(t.x, t.z); for (const [kind, share] of TREE_SHARES) { r -= share; if (r <= 0) return kind; } return 'round'; }
+  function treeKind(t) { let r = treeHash(t.hx ?? t.x, t.hz ?? t.z); /* (442 L1: a moved tree keeps its kind) */ for (const [kind, share] of TREE_SHARES) { r -= share; if (r <= 0) return kind; } return 'round'; }
   let harvestNature = null; let harvestCache = null;
   // The trees fruit is picked from: the 20 spaced ones of v1.10.50 (same places, same order) and every other tree drawn
   // as a fruit tree. Each needs a free spot to stand at its trunk; a fruit-kind tree without one is drawn plain.
