@@ -21,6 +21,62 @@ const turnAt = (kind, s) => (TURN[kind] || 0) * (Math.PI / 2) * s01(0.06, 0.5, s
 const lungeAt = (id, s) => (LUNGE[id] || 0) * s01(0.14, 0.52, s);
 const angleTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 
+/* D 엉덩이 등뼈 휘기 (결정 18, assets 166 HANDOFF.md; its lib166.mjs pathBends/bend): the hips follow the path the chest went along. The chest
+   joint's ground point kept every 0.15 m; the Spine and Hips joints read that far back along it; each joint's turn (clamped) eased in and
+   weighted by the clip; Hips, Spine, Chest and Tail1 turned about the world's up, then Hips moved so the chest stays where it was. Distances in
+   game m (x2.4), from the files (bones.json); limits in degrees (limits.json) */
+const BEND = {
+  ure: { chest: 0.518, cs: 1.096, sh: 1.211, ht: 0.867, t12: 0.843 },
+  angae: { chest: 0.415, cs: 0.877, sh: 0.969, ht: 0.694, t12: 0.674 },
+};
+const BEND_LIM = { c: 12, s: 15, t: 30 }; const BEND_STEP = 0.15; const BEND_TAU = 0.12; const D2R = Math.PI / 180;
+const BEND_OFF = new Set(['Pounce', 'Swipe', 'TurnSwipe', 'TurnSwipeL', 'Lunge', 'Nap', 'Doze', 'Crouch']); /* (0 within 0.15 s) */
+const BEND_PARTS = ['Hips', 'Spine', 'Chest', 'Tail1'];
+const UP = new THREE.Vector3(0, 1, 0); const bq = new THREE.Quaternion(); const bp = new THREE.Quaternion(); const bv = new THREE.Vector3(); const bw = new THREE.Vector3();
+function pointBack(hist, d) {
+  let acc = 0;
+  for (let k = 1; k < hist.length; k += 1) { const a = hist[k - 1]; const b = hist[k]; const seg = Math.hypot(b[0] - a[0], b[1] - a[1]); if (acc + seg >= d && seg > 1e-9) { const u = (d - acc) / seg; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; } acc += seg; }
+  const a = hist[hist.length - 2] || hist[0]; const b = hist[hist.length - 1]; const seg = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  return [b[0] + ((b[0] - a[0]) / seg) * (d - acc), b[1] + ((b[1] - a[1]) / seg) * (d - acc)];
+}
+const turnOf = (f, g) => Math.atan2(f[0] * g[1] - f[1] * g[0], f[0] * g[0] + f[1] * g[1]) / D2R;
+export function pathBends(hist, heading, L, lim = BEND_LIM) {
+  const p0 = hist[0]; const p1 = pointBack(hist, L.cs); const p2 = pointBack(hist, L.cs + L.sh);
+  const dS = [p0[0] - p1[0], p0[1] - p1[1]]; const dH = [p1[0] - p2[0], p1[1] - p2[1]];
+  const hl = Math.hypot(dH[0], dH[1]) || 1; const p3 = [p2[0] - (dH[0] / hl) * L.ht, p2[1] - (dH[1] / hl) * L.ht]; const p4 = pointBack(hist, L.cs + L.sh + L.ht + L.t12);
+  const dT = [p3[0] - p4[0], p3[1] - p4[1]]; const clamp = (x, m) => Math.max(-m, Math.min(m, x));
+  return { c: clamp(turnOf(heading, dS), lim.c), s: clamp(turnOf(dS, dH), lim.s), t: clamp(turnOf(dH, dT), lim.t) };
+}
+function turnWorld(bone, ang) { if (!ang) return; bone.parent.getWorldQuaternion(bp); bq.setFromAxisAngle(UP, ang); bone.quaternion.premultiply(bp.clone().invert().multiply(bq).multiply(bp)); bone.updateWorldMatrix(false, true); }
+/* (166 §3-6: no clip has a Hips position track and many of these turns are one value -- the mixer would not write them again, so each frame the
+   bones are put back as the clip left them before its update and kept after it; the bend only on a frame whose update kept them) */
+export function bender(c, id) {
+  const L = BEND[id]; const b = { hist: [], a: { c: 0, s: 0, t: 0 }, w: 0, stillFor: 0, last: null, bones: null, kept: null, fresh: false };
+  const bonesOf = () => { if (b.bones !== null) return b.bones; const found = {}; c.root.traverse((o) => { if (o.isBone && BEND_PARTS.includes(o.name) && !found[o.name]) found[o.name] = o; }); b.bones = BEND_PARTS.every((n) => found[n]) ? found : false; return b.bones; };
+  c.beforeMix = () => { if (!b.kept) return; const B = bonesOf(); if (!B) return; B.Hips.position.copy(b.kept.hips); for (const n of BEND_PARTS) B[n].quaternion.copy(b.kept[n]); };
+  c.afterMix = () => { const B = bonesOf(); if (!B) return; if (!b.kept) b.kept = { hips: new THREE.Vector3(), ...Object.fromEntries(BEND_PARTS.map((n) => [n, new THREE.Quaternion()])) }; b.kept.hips.copy(B.Hips.position); for (const n of BEND_PARTS) b.kept[n].copy(B[n].quaternion); b.fresh = true; };
+  return function bend(dt, yaw, clip) {
+    if (!b.fresh) return null; b.fresh = false; const B = bonesOf(); if (!B) return null;
+    const fx = Math.sin(yaw); const fz = Math.cos(yaw); const p = c.root.position; const at = [p.x + fx * L.chest, p.z + fz * L.chest];
+    const moved = b.last ? Math.hypot(at[0] - b.last[0], at[1] - b.last[1]) : 0; b.last = at; b.stillFor = moved > 0.002 ? 0 : b.stillFor + dt;
+    /* (hist[0] the chest now, each frame; hist[1] on the points kept -- a new one when the chest is 0.15 m from the last) */
+    if (b.hist.length < 2) b.hist = [at, at.slice()]; else { b.hist[0] = at; if (Math.hypot(at[0] - b.hist[1][0], at[1] - b.hist[1][1]) >= BEND_STEP) b.hist.unshift(at.slice()); }
+    { let acc = 0; for (let k = 1; k < b.hist.length; k += 1) { acc += Math.hypot(b.hist[k][0] - b.hist[k - 1][0], b.hist[k][1] - b.hist[k - 1][1]); if (acc > L.cs + L.sh + L.ht + L.t12 + 1) { b.hist.length = k + 1; break; } } }
+    /* (the weight: none in the attacks, lying down and the crouch -- 0.15 s; walking and stalking 1, the run 0.6 (its paws gather), 0.3 s;
+       standing still 1.5 s, let go over 1 s and the path forgotten -- no jump when it walks on) */
+    const goal = BEND_OFF.has(clip) ? 0 : b.stillFor > 1.5 ? 0 : clip === 'Run' ? 0.6 : 1; const rate = BEND_OFF.has(clip) ? 1 / 0.15 : b.stillFor > 1.5 ? 1 : 1 / 0.3;
+    b.w = goal > b.w ? Math.min(goal, b.w + rate * dt) : Math.max(goal, b.w - rate * dt);
+    if (b.w === 0 && b.stillFor > 1.5) b.hist = [at];
+    const want = b.hist.length > 1 ? pathBends(b.hist, [fx, fz], L) : { c: 0, s: 0, t: 0 }; const k = 1 - Math.exp(-dt / BEND_TAU);
+    for (const j of ['c', 's', 't']) b.a[j] += (want[j] - b.a[j]) * k;
+    const cc = b.a.c * b.w; const ss = b.a.s * b.w; const tt = b.a.t * b.w; if (Math.abs(cc) + Math.abs(ss) + Math.abs(tt) < 0.01) return { c: 0, s: 0, t: 0, w: b.w };
+    c.root.updateMatrixWorld(true); B.Chest.getWorldPosition(bv);
+    turnWorld(B.Hips, -(cc + ss) * D2R); turnWorld(B.Spine, (-cc + (cc + ss)) * D2R); turnWorld(B.Chest, cc * D2R); turnWorld(B.Tail1, -tt * D2R);
+    B.Chest.getWorldPosition(bw); const par = B.Hips.parent; B.Hips.position.add(par.worldToLocal(bv.clone()).sub(par.worldToLocal(bw.clone()))); B.Hips.updateWorldMatrix(false, true);
+    return { c: cc, s: ss, t: tt, w: b.w };
+  };
+}
+
 export function createTigerView({ scene, assets, heightAt, serverNow, lowFiles = () => false, T = globalThis.IslandTerrain }) {
   const shown = new Map(); /* id -> { c, s (server state), x, z, yaw } */ let list = []; let warnState = null; let sharedNormal = false;
   const I = T?.dalmaru?.NEW_ISLE; const camp = I?.camp; const peak = I?.peak;
@@ -32,7 +88,7 @@ export function createTigerView({ scene, assets, heightAt, serverNow, lowFiles =
       play(name, again = false) { c.want = name; if (!c.mixer) return; inPlace(c); if (c.now === name && !again) return; const next = c.actions[name] || c.actions.Idle; if (!next) return; const once = ONCE.has(name);
         if (c.now === name) { next.stop(); next.reset(); next.setEffectiveWeight(1); next.play(); return; } /* (tiger review #7: the same attack again from its start at full weight -- no 0.1 s of the bind pose between) */
         next.reset(); next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); next.clampWhenFinished = once; next.fadeIn(name === 'Run' && c.now === 'Stalk' ? 0.35 : once ? 0.1 : 0.2).play(); /* (379 assets 158: into the Pounce in 0.1 s; 382 the attacks too) */ if (c.now !== name) c.actions[c.now]?.fadeOut(0.2); c.now = name; } };
-    scene.add(c.root); assets.creature([def.model], c); return c;
+    c.bend = bender(c, id); scene.add(c.root); assets.creature([def.model], c); return c;
   }
   // the Pounce's and the Lunge's forward root motion out (the server's leap and lunge move the tiger); 382 the turning swipes' root turn out (the
   // tiger itself turned by the same curve, so the Idle after never turns it back) -- once a clip
@@ -88,6 +144,7 @@ export function createTigerView({ scene, assets, heightAt, serverNow, lowFiles =
       /* (379: the Run at the server's pace from the server's start -- its stride where the server reads it, so a pounce leaves it at 0.40~0.55 s) */
       if (a && st.clip === 'Run' && h.runAt !== st.at) { h.runAt = st.at; const d = a.getClip().duration || 0.6; a.time = ((((tNow - st.at) / 1000) * (def.speed / def.run)) % d + d) % d; }
       if (a) a.timeScale = st.clip === 'Run' ? def.speed / def.run : st.clip === 'Walk' ? Math.max(0.6, Math.min(1.5, (st.sp || def.walk) / def.walk)) : st.clip === 'Stalk' ? Math.max(0.6, Math.min(1.6, (st.sp || def.stalk) / def.stalk)) : 1;
+      h.bent = h.c.bend(dt, h.yaw, h.c.now) || h.bent; /* (D 에셋 166: the hips along the chest's path) */
     }
     for (const [id, h] of shown) if (!list.some((s) => s.id === id)) { h.c.root.visible = false; h.runAt = null; }
     shareNormal();
@@ -119,5 +176,5 @@ export function createTigerView({ scene, assets, heightAt, serverNow, lowFiles =
   }
   function dispose() { for (const [, h] of shown) { h.c.gone = true; h.c.root.removeFromParent(); } shown.clear(); edge?.remove(); edge = null; audio?.close?.().catch?.(() => {}); audio = null; }
   return { set, step, dispose, warn: () => warnState,
-    debug: () => ({ list: list.map((s) => ({ id: s.id, clip: s.clip, x: s.x, z: s.z })), shown: [...shown].map(([id, h]) => ({ id, visible: h.c.root.visible, loaded: Boolean(h.c.mixer), clip: h.c.now, low: h.c.low, x: Math.round(h.x * 100) / 100, z: Math.round(h.z * 100) / 100, y: Math.round(h.c.root.position.y * 100) / 100 })), sharedNormal, warn: warnState }) };
+    debug: () => ({ list: list.map((s) => ({ id: s.id, clip: s.clip, x: s.x, z: s.z })), shown: [...shown].map(([id, h]) => ({ id, visible: h.c.root.visible, loaded: Boolean(h.c.mixer), clip: h.c.now, low: h.c.low, x: Math.round(h.x * 100) / 100, z: Math.round(h.z * 100) / 100, y: Math.round(h.c.root.position.y * 100) / 100, bend: h.bent ? { c: +h.bent.c.toFixed(2), s: +h.bent.s.toFixed(2), t: +h.bent.t.toFixed(2), w: +h.bent.w.toFixed(2) } : null })), sharedNormal, warn: warnState }) };
 }
