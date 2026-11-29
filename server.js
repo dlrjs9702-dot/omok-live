@@ -6735,6 +6735,36 @@ async function requestHandler(req, res) {
     if (!out.release) await worldEdit(async () => { const log = (await pointStore.worldValue('discardLog')) || []; log.push({ at: nowMs(), account, name: await accountName(account).catch(() => ''), itemId: out.gone.itemId, qty: out.gone.qty, undo: true }); await pointStore.setWorldValue('discardLog', log.slice(-500)); }).catch(() => {});
     return sendJson(res, 200, { ok: true, bag: out.bag });
   }
+  /* 1.10.443 ④ A1 관리자 배치 ① (notes engine-borrow §1-4, 결정 64: 자연물 · 작은 소품, PC만, 걸리면 막고 이유, DB에만, 저장 전 하나씩 취소만): what is
+     saved (world value `layoutEdits`) and what this start applied; a save is the whole set -- every move held to the rules' tests (layoutMisfit) and
+     kept off the islanders' stopping places -- or nothing, with each one that failed and why. Seen by everyone at the next start (applyLayoutEdits).
+     `layoutLog`: the last 200 saves (when, by whom, the rev, the counts and the set before) in the database only; the server's log a line of counts */
+  if (pathname === '/api/admin/layout' && req.method === 'GET') {
+    if (!requireAdmin(req, res)) return;
+    const saved = await pointStore.worldValue('layoutEdits').catch(() => null);
+    return sendJson(res, 200, { ok: true, saved: saved || null, applied: { rev: layoutApplied.rev, moved: layoutApplied.moved, removed: layoutApplied.removed, orphans: layoutApplied.orphans } });
+  }
+  if (pathname === '/api/admin/layout' && req.method === 'POST') {
+    const session = requireAdmin(req, res); if (!session) return;
+    const body = await parseJson(req).catch(() => null); if (!body || typeof body !== 'object') return sendError(res, 400, 'BAD_LAYOUT', '배치 값이 올바르지 않아요.');
+    const was = (await pointStore.worldValue('layoutEdits').catch(() => null)) || null; const rev = Number(was?.rev) || 0;
+    if ((Number(body.rev) || 0) !== rev) return sendError(res, 409, 'LAYOUT_STALE', '그사이 다른 저장이 있었어요. 다시 열어 주세요.');
+    const moves = Array.isArray(body.moves) ? body.moves.slice(0, 400) : []; const removes = Array.isArray(body.removes) ? [...new Set(body.removes)].slice(0, 400) : [];
+    const stops = IslandNpcs.stopPlaces(); const misfits = [];
+    for (const m of moves) {
+      const it = IslandTerrain.layoutItem(m?.key); const x = Math.round(Number(m?.x) * 100) / 100; const z = Math.round(Number(m?.z) * 100) / 100;
+      const why = !it ? '없는 것이에요' : IslandTerrain.layoutMisfit(it.group, it.item, x, z) || (stops.some((s) => Math.hypot(s.x - x, s.z - z) < IslandTerrain.layoutRadius(it.group, it.item) + 1) ? '주민이 서는 자리예요' : null);
+      if (why) misfits.push({ key: String(m?.key).slice(0, 64), why });
+    }
+    for (const k of removes) if (!IslandTerrain.layoutItem(k)) misfits.push({ key: String(k).slice(0, 64), why: '없는 것이에요' });
+    if (misfits.length) return sendJson(res, 422, { ok: false, code: 'LAYOUT_MISFIT', message: '놓을 수 없는 자리가 있어요.', misfits });
+    const next = { rev: rev + 1, moves: moves.map((m) => ({ key: m.key, x: Math.round(Number(m.x) * 100) / 100, z: Math.round(Number(m.z) * 100) / 100, ...(Number.isFinite(Number(m.yaw)) && m.yaw !== null && m.yaw !== '' ? { yaw: Math.round(Number(m.yaw) * 100) / 100 } : {}) })), removes };
+    await pointStore.setWorldValue('layoutEdits', next);
+    const log = ((await pointStore.worldValue('layoutLog').catch(() => null)) || []).slice(-199); log.push({ at: new Date().toISOString(), by: session.guestKeyId || null, rev: next.rev, moved: next.moves.length, removed: next.removes.length, before: was });
+    await pointStore.setWorldValue('layoutLog', log).catch(() => {});
+    console.log(`[layout] saved rev=${next.rev} moved=${next.moves.length} removed=${next.removes.length}`);
+    return sendJson(res, 200, { ok: true, saved: next });
+  }
   /* 1.10.439 ④ 폰 실측 P1 「성능 재기」 (notes engine-borrow §3-4, 결정 62: 관리자만): the run's table as one `[perf]` log line -- the device's kind, its GPU,
      its numbers; never an account, a name or a place of anyone. Numbers only, a row's place one of five words; once a minute */
   if (pathname === '/api/admin/perf' && req.method === 'POST') {

@@ -736,15 +736,35 @@
   /* (set before the first nature() -- a page, from GET /api/island/layout-edits -- or after it -- the server, once its database is up, before it takes a request) */
   function setLayout(v) { layoutEdits = cleanLayout(v); if (natureBase) natureCache = overlayNature(natureBase); return { ...layoutReport, orphans: [...layoutReport.orphans] }; }
   const layoutNow = () => ({ ...layoutReport, orphans: [...layoutReport.orphans] });
+  /* (the rules' own "built here" -- houses, gardens, buildings, pads, the stairs, the top, the lighthouse, the piers, the village's pieces, the heroes'
+     yard: 1.10.443 A1 moved out of nature() as it was, so an administrator's move is held to it too) */
+  const built = (x, z) => onHouse(x, z) || ISLE_GARDENS.some((g) => Math.hypot(x - g.x, z - g.z) < 4) || BUILDINGS.some((b) => Math.hypot(x - b.x, z - b.z) < (b.kind === 'facade' ? 18 : b.kind === 'hall' ? 13 : 7))
+      || PADS.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + 1.5) || onStairs(x, z) || Math.hypot(x - TOP.x, z - TOP.z) < 6
+      || Math.hypot(x - PL.lighthouse.x, z - PL.lighthouse.z) < 6 || Math.hypot(x - PL.pier.x, z - PL.pier.z) < 6 || Math.hypot(x - PL.dock.x, z - PL.dock.z) < 8
+      || villageSolids().some((v) => Math.hypot(x - v.x, z - v.z) < v.r + 2) || heroYard(x, z);
+  /* 1.10.443 ④ A1 관리자 배치 ① (notes engine-borrow §1-3 검사, 결정 64 3 A: 걸리면 저장을 막고 이유): where a moved piece may not stand, and why -- the
+     page tries it before it puts one down, the server again over every move it is sent. The rules' own tests (walkable, the taxi's band, the walks,
+     built, the plaza, a bridge) at the piece's own size */
+  const LAYOUT_R = { trees: (p) => 0.75 * (p.s || 1), bushes: (p) => 0.75 * (p.s || 1), rocks: (p) => 0.8 * (p.s || 1), logs: () => 1.1, flowers: () => 0.3, palms: (p) => 0.3 * (p.s || 1), lampSpots: () => 0.3 };
+  const layoutRadius = (group, p) => (LAYOUT_R[group] || (() => 0.5))(p || {});
+  function layoutMisfit(group, p, x, z) {
+    if (!LAYOUT_GROUPS.includes(group) || !p) return '옮길 수 없는 것이에요'; const r = layoutRadius(group, p);
+    if (!Number.isFinite(x) || !Number.isFinite(z) || !walkable(x, z) || !walkable(x + r, z) || !walkable(x - r, z) || !walkable(x, z + r) || !walkable(x, z - r)) return '설 수 없는 땅이에요';
+    if (!taxiClear(x, z, r)) return '택시 길이에요';
+    if (group !== 'flowers' && walkDist(x, z) < 0.5 + r) return '걷는 길 위예요';
+    if (inPlaza(x, z, 1)) return '대청마당이에요';
+    if (onBridge(x, z)) return '다리 위예요';
+    if (built(x, z)) return '건물 · 시설 자리예요';
+    return null;
+  }
+  /* (a key's piece as the rules made it -- the one an administrator picks and moves again) */
+  function layoutItem(key) { const g = String(key).split(':')[0]; if (!LAYOUT_GROUPS.includes(g)) return null; const n = natureBase || nature(); const p = (n[g] || []).find((o) => layoutKey(g, o) === key); return p ? { group: g, item: p } : null; }
+  const layoutEditsNow = () => (layoutEdits ? { rev: layoutEdits.rev, moves: layoutEdits.moves.map((m) => ({ ...m })), removes: [...layoutEdits.removes] } : null);
   function nature() {
     if (natureCache) return natureCache;
     if (naturePreset) { const p = naturePreset; naturePreset = null; if (p.blocks === natureBlocks.length) { natureBase = p.made; return (natureCache = overlayNature(p.made)); } }
     let seed = 0x5a1d0e; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     const R = D.R_OUT + 5;
-  const built = (x, z) => onHouse(x, z) || ISLE_GARDENS.some((g) => Math.hypot(x - g.x, z - g.z) < 4) || BUILDINGS.some((b) => Math.hypot(x - b.x, z - b.z) < (b.kind === 'facade' ? 18 : b.kind === 'hall' ? 13 : 7))
-      || PADS.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + 1.5) || onStairs(x, z) || Math.hypot(x - TOP.x, z - TOP.z) < 6
-      || Math.hypot(x - PL.lighthouse.x, z - PL.lighthouse.z) < 6 || Math.hypot(x - PL.pier.x, z - PL.pier.z) < 6 || Math.hypot(x - PL.dock.x, z - PL.dock.z) < 8
-      || villageSolids().some((v) => Math.hypot(x - v.x, z - v.z) < v.r + 2) || heroYard(x, z);
     const clearOf = (x, z) => walkableBefore(x, z) && D.coastDist(x, z) > 5 && slopeBefore(x, z) < 0.35 && D.riverDist(x, z) > 2.5 && D.lakeDist(x, z) > 3
       && !inPlaza(x, z, 4) && !onBridge(x, z) && walkDist(x, z) > 1.6 && !built(x, z);
     const trees = [];
@@ -1077,7 +1097,7 @@
        (the main ground leaves those out -- no cell drawn twice); its own ground maps over this square */
     GROUND2: Object.freeze({ x0: 215, z0: 72.5, size: 305, seg: 122 }), isle2Cell: (x, z) => D.newIsleCoast(x, z) > -14, NEW_ISLE: ISLE2, ANCIENT /* (1.10.367 별지기 느티) */, isle2Zone, ISLE2_ZONES /* (1.10.369 구역) */, onIsle2, isle2Clear, isle2Open, isle2OpenWarm: (ms = 20) => openStep(ms) /* (Codex 361~370 #16) */, ISLE2_BRIDGE_HEAD: Object.freeze({ x: 233, z: 228 }) /* (1.10.369 막혔을 때: 별마루섬's own way out) */,
     ROAD, roadDist, roadFoot, /* (T1 고침: the taxi road's band -- the scene's grass and decor, the shore and cover maps keep off it) */ SPAWN: { x: PL.spawn.x, z: PL.spawn.z }, PLAZA_R: 0, PLAZA_H: P.h,
-    seasonZoneAt, seasonAt, nature, presetNature, natureBlockCount, setLayout, layoutNow, layoutKey, LAYOUT_GROUPS /* (442 L1) */, natureSolids, rockKind, rockBlocks, logRounds, harvestTrees, shoreSpots, AREAS, WATERFRONT, STRUCTURES, FACADE,
+    seasonZoneAt, seasonAt, nature, presetNature, natureBlockCount, setLayout, layoutNow, layoutKey, LAYOUT_GROUPS /* (442 L1) */, layoutMisfit, layoutRadius, layoutItem, layoutEditsNow /* (443 A1) */, natureSolids, rockKind, rockBlocks, logRounds, harvestTrees, shoreSpots, AREAS, WATERFRONT, STRUCTURES, FACADE,
     structureSolids, RECORD_TOWER, AUCTION_BOARD, paving, addNatureBlock, addTreeBlock: addNatureBlock, NICHES: PL.niches, SPOTS, facilityDoor, COTTAGES, BUILDINGS, RESERVED_LOTS: [], STATUE_SPOTS: [], plazaProps, villageSolids, inVillage: (x, z) => villageSolids().some((v) => Math.hypot(x - v.x, z - v.z) < v.r + 0.8),
     HALLOWEEN_FIELDS: PL.halloween.fields, HALLOWEEN_EXTRAS: PL.halloween.extras, dalmaru: D, VILLAGE, MUSEUM, FARM, CONTEST_STATUE,
     TOWNHALL, townhallLocal, townhallWorld, inTownhall, inTownhallYard,

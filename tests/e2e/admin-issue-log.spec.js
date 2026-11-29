@@ -89,6 +89,32 @@ test('문제 기록: 관리자 메뉴에서 적으면 화면 정보·사진과 �
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.locator('#accountDetail button', { hasText: '포인트 지급' }).click(); await expect(page.locator('#pointGrantDialog')).toBeVisible();
   expect(await paperCheck('#pointGrantDialog')).toEqual({ low: [], navy: [] });
+  /* (1.10.443 ④ A1 섬 배치, 결정 64: the 섬 운영 tab's 섬 배치 -- a bush by me pressed, carried to a free spot beside it (green), put, saved: the saved set
+     holds it, everyone sees it after the next start; the page opens again on what is saved) */
+  await page.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); }); await expect(page.locator('#plazaDialog')).toBeHidden();
+  const pick = await page.evaluate(() => { const T = window.IslandTerrain; const me = window.PlazaDebug(); const n = T.nature();
+    const near = n.bushes.map((b) => ({ b, d: Math.hypot(b.x - me.x, b.z - me.z) })).filter((o) => o.d < 120).sort((p, q) => p.d - q.d);
+    for (const { b } of near) for (const [dx, dz] of [[1.5, 0], [0, 1.5], [-1.5, 0], [0, -1.5], [2.5, 0], [0, 2.5]]) { const x = Math.round((b.x + dx) * 100) / 100; const z = Math.round((b.z + dz) * 100) / 100; if (!T.layoutMisfit('bushes', b, x, z)) return { key: T.layoutKey('bushes', b), from: { x: b.x, z: b.z }, to: { x, z } }; }
+    return null; });
+  expect(pick).toBeTruthy();
+  /* (there in hops under 30 m -- a longer jump is a place change, its loading cover over the screen while the models near it stream in) */
+  await page.evaluate(async ({ x, z }) => { const d = window.PlazaDebug(); for (let k = 0; k < 40; k += 1) { const dx = x - d.x; const dz = z + 6 - d.z; const L = Math.hypot(dx, dz); if (L < 0.5) break; const s = Math.min(1, 18 / L); d.teleport(d.x + dx * s, d.z + dz * s); await new Promise((r) => setTimeout(r, 300)); } }, pick.from); await page.waitForTimeout(800);
+  await page.keyboard.press('Escape'); await page.locator('#adminWindowBtn').click(); await page.locator('#adminTabs [data-tab="island"]').click(); await page.locator('#layoutBox').evaluate((d) => { d.open = true; }); await page.locator('#layoutEditBtn').click();
+  await expect(page.locator('#placeBar')).toBeVisible(); await expect(page.locator('#plazaDialog')).toBeHidden();
+  const lay = (x, z) => page.evaluate(([a, b]) => window.LayoutTool.screen(a, b), [x, z]); const st = () => page.evaluate(() => window.LayoutTool.state());
+  /* (the camera turned till the bush is on the screen and the ground under its screen point is the bush's) */
+  await expect.poll(async () => { for (const yaw of [0, Math.PI, Math.PI / 2, -Math.PI / 2]) { await page.evaluate((y) => window.PlazaDebug().setCamYaw(y), yaw); await page.waitForTimeout(500);
+    const s = await lay(pick.from.x, pick.from.z); if (!s || s.x < 40 || s.x > 1240 || s.y < 80 || s.y > 640) continue; const g = await page.evaluate(([a, b]) => window.LayoutTool.ground(a, b), [s.x, s.y]); if (g && Math.hypot(g.lx - pick.from.x, g.lz - pick.from.z) < 0.6) return true; } return false; }, { timeout: 20000 }).toBe(true);
+  /* (the place's loading cover gone first -- a 30 m jump brings it) */
+  await expect.poll(async () => { const s = await lay(pick.from.x, pick.from.z); return page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, [s.x, s.y]); }, { timeout: 30000 }).toBe('CANVAS');
+  await expect.poll(async () => { const s = await lay(pick.from.x, pick.from.z); await page.mouse.click(s.x, s.y); await page.waitForTimeout(300); return (await st()).held?.key; }, { timeout: 15000 }).toBe(pick.key);
+  await expect.poll(async () => { const s = await lay(pick.to.x, pick.to.z); await page.mouse.move(s.x, s.y, { steps: 3 }); await page.waitForTimeout(250); const h = (await st()).held; return h && Math.hypot(h.x - pick.to.x, h.z - pick.to.z) < 0.4 && !h.why; }, { timeout: 15000 }).toBe(true);
+  await page.locator('#placeBar .placePut').click(); await expect.poll(async () => (await st()).moves.map((m) => m.key)).toEqual([pick.key]);
+  await expect(page.locator('#placeBar .layoutList button')).toHaveCount(1);
+  const [saved] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/admin/layout') && r.request().method() === 'POST'), page.locator('#placeBar .layoutSave').click()]);
+  expect(saved.status()).toBe(200);
+  const now = (await get(request, '/api/admin/layout', admin)).data; expect(now.saved.rev).toBe(1); expect(now.saved.moves[0].key).toBe(pick.key); expect(now.applied.rev).toBe(0);
+  await expect(page.locator('#placeBar')).toBeHidden(); await expect(page.locator('body')).toContainText('다음 재시작 때 모두에게 보여요');
   await expectNoScriptError(page);
   await context.close();
 });
