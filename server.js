@@ -7763,7 +7763,7 @@ async function requestHandler(req, res) {
         /* (what fits in the bag back; what doesn't stays in the box -- never lost: empty some of the bag and 그만두기 again) */
         let next = bag.map((e) => ({ ...e })); const back = {}; const left = {};
         for (const [id, n] of Object.entries(d.box.given || {})) { if (!(n > 0)) continue; const put = IslandItems.addToBag(next, id, n, undefined, null, cap); if (put) { next = put; back[id] = n; } else left[id] = n; }
-        if (!Object.keys(back).length) return { error: 'BAG_FULL' };
+        if (!Object.keys(back).length) return { error: 'FULL', itemId: Object.keys(left)[0] };
         return { doc: { ...d, box: Object.keys(left).length ? { target: d.box.target, given: left } : null, done }, bagNext: next, back, left };
       }
       if ((d.owned || []).includes(target)) return { error: 'OWNED' };
@@ -7781,7 +7781,7 @@ async function requestHandler(req, res) {
     if (out?.error === 'BUSY') { const [bp, bs] = out.busy.split(':'); return sendError(res, 409, 'BOX_BUSY', `재료 상자에 「${E.shapeName(bp, bs)}」 재료가 들어 있어요. 먼저 그만두기로 돌려받아 주세요.`); }
     if (out?.error === 'NOTHING') return sendError(res, 409, 'NEED_ITEMS', `넣을 재료가 가방에 없어요: ${E.recipe(target, scale).map(([id, q]) => `${IslandItems.ITEMS[id]?.name || id} ${q}`).join(' · ')}`);
     if (!out?.doc) return sendError(res, 409, 'BOX_FAILED', '재료를 넣지 못했어요. 다시 시도해 주세요.');
-    if (out?.error === 'BAG_FULL') return sendError(res, 409, 'BAG_FULL', '가방이 가득 차서 돌려받을 수 없어요. 가방을 조금 비우고 다시 해 주세요.');
+    if (out?.error === 'FULL') return bagFull(res, out.itemId); /* (nothing fits back -- the box keeps it all) */
     broadcastIsland('homes', { lot: lot.id });
     return sendJson(res, 200, { ok: true, ...(cancel ? { back: out.back, left: out.left } : { target, given: out.given, need: E.recipe(target, scale), done: Boolean(out.full) }), bag: out.bag });
   }

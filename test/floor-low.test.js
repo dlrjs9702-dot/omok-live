@@ -33,6 +33,7 @@ test('Low로 바뀌어도 넓은 바닥이 사라지지 않는다 (가구점·�
   const lost = []; let wide = 0;
   for (const [id, entry] of Object.entries(assets.REGISTRY)) {
     if (typeof entry.url !== 'string' || typeof entry.low?.url !== 'string') continue;
+    if (/^home2\.scaffold\./.test(id)) continue; /* (452 assets 165: a roof's work scaffold -- its planks thin in the Low by design, there 2 hours; not a floor one stands on) */
     const high = await upArea(entry.url); if (high < 10) continue; wide += 1;
     const low = await upArea(entry.low.url); if (low < high * 0.67) lost.push(`${id} ${high.toFixed(0)}->${low.toFixed(0)}m2`);
   }
