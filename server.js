@@ -3305,7 +3305,7 @@ function scheduleAiMove(room) {
     ai.thinking = false;
     syncGamePause(room, false); // the person may have dropped while the AI thought (Codex review): then the idle tick asks again
     if (rooms.get(room.id) !== room || room.game !== g || g.round !== round || g.moves.length !== moves || g.status !== 'playing' || g.turn !== ai.seat || g.paused) return;
-    const verdict = move && (getGame(room.gameType)).applyMove(g, move.x, move.y, ai.seat, nowIso());
+    const verdict = move && (getGame(room.gameType)).applyMove(g, move.x, move.y, ai.seat, nowIso(), move.push ? { push: move.push } : null); /* (448 달무리 사목: its push) */
     if (!verdict?.legal) { console.error('AI 착수 실패:', room.gameType, JSON.stringify(move)); return; }
     if (verdict.passed) appendSystemMessage(room, `${verdict.passed === 'black' ? '흑' : '백'}은 둘 수 있는 곳이 없어 자동으로 패스했습니다.`);
     aiMoved(room);

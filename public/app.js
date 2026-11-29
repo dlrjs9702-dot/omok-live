@@ -7230,7 +7230,7 @@
   const roomStakes = () => !document.getElementById('roomStakesChoices').classList.contains('hidden') && document.querySelector('input[name="roomStakes"]:checked')?.value === '1';
   function syncRoomAiChoices() {
     const ai = document.getElementById('roomAiChoices');
-    ai.classList.toggle('hidden', !(['connect4', 'othello', 'yut'].includes(selectedGameType) || (selectedGameType === 'omok' && omokMode() === '1v1'))); /* (윷놀이 실제 규칙 A: the 2-player AI) */
+    ai.classList.toggle('hidden', !(['connect4', 'orbit4', 'othello', 'yut'].includes(selectedGameType) || (selectedGameType === 'omok' && omokMode() === '1v1'))); /* (윷놀이 실제 규칙 A: the 2-player AI) */
     const withAi = !ai.classList.contains('hidden') && Boolean(document.querySelector('input[name="roomAi"]:checked')?.value);
     document.getElementById('yutPlayerChoices')?.classList.toggle('hidden', selectedGameType !== 'yut'); /* (윷놀이 B: 2·3·4명 -- with AI: me and the AIs) */
     document.getElementById('roomStakesChoices').classList.toggle('hidden', ['gostop', 'rpg', 'pictionary', 'liar', 'twentyquestions', 'pandemic'].includes(selectedGameType) || withAi);

@@ -53,6 +53,15 @@ test('게임방 AI: 자리를 고르면 AI가 맞은편에, 두면 AI가 받아 
   state = await room();
   assert.equal(state.game.status, 'playing');
   assert.ok(state.participants.some((p) => p.label === 'AI · 보통' && p.seat === 'white'));
+  // 448 달무리 사목 ② AI: the AI takes 달 and places first, then answers mine -- practice too
+  await req('/api/room/leave', a, {}); await req('/api/room/leave', b, {});
+  const orb = await req('/api/rooms', a, { gameType: 'orbit4', ai: 'hard' }); assert.equal(orb.status, 201, JSON.stringify(orb.data));
+  assert.equal((await req('/api/room/choose-role', a, { choice: 'white' })).status, 200);
+  state = await waitFor(async () => { const s = await room(); return stones(s).length === 1 && s; }, '달무리 AI가 먼저 두지 않았습니다');
+  assert.ok(state.participants.some((p) => p.label === 'AI · 어려움' && p.seat === 'black'));
+  const cell = state.game.legalMoves[0]; assert.equal((await req('/api/room/move', a, { x: cell[0], y: cell[1] })).status, 200);
+  state = await waitFor(async () => { const s = await room(); return stones(s).length === 3 && s; }, '달무리 AI가 받아 두지 않았습니다');
+  assert.equal(state.game.turn, 'white'); assert.equal(await balance(), before);
   // 윷놀이 (v1.10.307 실제 규칙 A, notes docs/yut-real-rules-20261109.md 2): the AI throws on its turn, uses its kept results,
   // then the turn is mine -- practice too
   await req('/api/room/leave', a, {}); await req('/api/room/leave', b, {});
