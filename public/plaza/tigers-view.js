@@ -33,7 +33,7 @@ const BEND = {
   ure: { chest: 0.518, cs: 1.096, sh: 1.211, ht: 0.867, t12: 0.843 },
   angae: { chest: 0.415, cs: 0.877, sh: 0.969, ht: 0.694, t12: 0.674 },
 };
-const BEND_LIM = { c: 12, s: 15, t: 30 }; const BEND_STEP = 0.15; const BEND_TAU = 0.12; const D2R = Math.PI / 180;
+const BEND_LIM = { c: 12, s: 15, t: 30 }; const BEND_STEP = 0.15; const BEND_JUMP = 2.5; /* (m in a frame: 13 m/s at 10 fps is 1.3) */ const BEND_TAU = 0.12; const D2R = Math.PI / 180;
 const BEND_OFF = new Set(['Pounce', 'Swipe', 'TurnSwipe', 'TurnSwipeL', 'Lunge', 'Nap', 'Doze', 'Crouch']); /* (0 within 0.15 s) */
 const BEND_PARTS = ['Hips', 'Spine', 'Chest', 'Tail1'];
 const UP = new THREE.Vector3(0, 1, 0); const bq = new THREE.Quaternion(); const bp = new THREE.Quaternion(); const bv = new THREE.Vector3(); const bw = new THREE.Vector3();
@@ -51,7 +51,7 @@ export function pathBends(hist, heading, L, lim = BEND_LIM) {
   const dT = [p3[0] - p4[0], p3[1] - p4[1]]; const clamp = (x, m) => Math.max(-m, Math.min(m, x));
   return { c: clamp(turnOf(heading, dS), lim.c), s: clamp(turnOf(dS, dH), lim.s), t: clamp(turnOf(dH, dT), lim.t) };
 }
-function turnWorld(bone, ang) { if (!ang) return; bone.parent.getWorldQuaternion(bp); bq.setFromAxisAngle(UP, ang); bone.quaternion.premultiply(bp.clone().invert().multiply(bq).multiply(bp)); bone.updateWorldMatrix(false, true); }
+function turnWorld(bone, ang) { if (!ang) return; bone.parent.getWorldQuaternion(bp); bq.setFromAxisAngle(UP, ang); bone.quaternion.premultiply(bp.clone().invert().multiply(bq).multiply(bp)); } /* (the next getWorld* call updates the chain it reads) */
 /* (166 §3-6: no clip has a Hips position track and many of these turns are one value -- the mixer would not write them again, so each frame the
    bones are put back as the clip left them before its update and kept after it; the bend only on a frame whose update kept them) */
 export function bender(c, id) {
@@ -63,6 +63,7 @@ export function bender(c, id) {
     if (!b.fresh) return null; b.fresh = false; const B = bonesOf(); if (!B) return null;
     const fx = Math.sin(yaw); const fz = Math.cos(yaw); const p = c.root.position; const at = [p.x + fx * L.chest, p.z + fz * L.chest];
     const moved = b.last ? Math.hypot(at[0] - b.last[0], at[1] - b.last[1]) : 0; b.last = at; b.stillFor = moved > 0.002 ? 0 : b.stillFor + dt;
+    if (moved > BEND_JUMP) { b.hist = []; b.a = { c: 0, s: 0, t: 0 }; } /* (447 Codex #601 ②: seen again after a while, or put somewhere -- no path drawn across the gap) */
     /* (hist[0] the chest now, each frame; hist[1] on the points kept -- a new one when the chest is 0.15 m from the last) */
     if (b.hist.length < 2) b.hist = [at, at.slice()]; else { b.hist[0] = at; if (Math.hypot(at[0] - b.hist[1][0], at[1] - b.hist[1][1]) >= BEND_STEP) b.hist.unshift(at.slice()); }
     { let acc = 0; for (let k = 1; k < b.hist.length; k += 1) { acc += Math.hypot(b.hist[k][0] - b.hist[k - 1][0], b.hist[k][1] - b.hist[k - 1][1]); if (acc > L.cs + L.sh + L.ht + L.t12 + 1) { b.hist.length = k + 1; break; } } }
@@ -74,9 +75,10 @@ export function bender(c, id) {
     const want = b.hist.length > 1 ? pathBends(b.hist, [fx, fz], L) : { c: 0, s: 0, t: 0 }; const k = 1 - Math.exp(-dt / BEND_TAU);
     for (const j of ['c', 's', 't']) b.a[j] += (want[j] - b.a[j]) * k;
     const cc = b.a.c * b.w; const ss = b.a.s * b.w; const tt = b.a.t * b.w; if (Math.abs(cc) + Math.abs(ss) + Math.abs(tt) < 0.01) return { c: 0, s: 0, t: 0, w: b.w };
-    c.root.updateMatrixWorld(true); B.Chest.getWorldPosition(bv);
+    /* (447 Codex #601 ③: only the chain each step reads -- getWorld* brings a bone's ancestors up to date; the drawing updates the rest once) */
+    B.Chest.getWorldPosition(bv);
     turnWorld(B.Hips, -(cc + ss) * D2R); turnWorld(B.Spine, (-cc + (cc + ss)) * D2R); turnWorld(B.Chest, cc * D2R); turnWorld(B.Tail1, -tt * D2R);
-    B.Chest.getWorldPosition(bw); const par = B.Hips.parent; B.Hips.position.add(par.worldToLocal(bv.clone()).sub(par.worldToLocal(bw.clone()))); B.Hips.updateWorldMatrix(false, true);
+    B.Chest.getWorldPosition(bw); const par = B.Hips.parent; B.Hips.position.add(par.worldToLocal(bv.clone()).sub(par.worldToLocal(bw.clone())));
     return { c: cc, s: ss, t: tt, w: b.w };
   };
 }
@@ -149,7 +151,7 @@ export function createTigerView({ scene, assets, heightAt, serverNow, lowFiles =
       if (a && again && st.attack) a.time = Math.max(0, Math.min(a.getClip().duration, (tNow - st.attack.at) / 1000)); /* (in step with the server's start) */
       /* (379: the Run at the server's pace from the server's start -- its stride where the server reads it, so a pounce leaves it at 0.40~0.55 s) */
       if (a && st.clip === 'Run' && h.runAt !== st.at) { h.runAt = st.at; const d = a.getClip().duration || 0.6; a.time = ((((tNow - st.at) / 1000) * (def.speed / def.run)) % d + d) % d; }
-      if (a && st.hop && st.clip === 'Pounce') { if (h.hopAt !== st.hop.at) { h.hopAt = st.hop.at; a.time = Math.max(0, Math.min(a.getClip().duration, ((tNow - st.hop.at) / 1000) * HOP_RATE)); } a.timeScale = HOP_RATE; } /* (446: the hop's Pounce from its start, at 0.75) */
+      if (a && st.hop && st.clip === 'Pounce') { a.time = Math.max(0, Math.min(a.getClip().duration, ((tNow - st.hop.at) / 1000) * HOP_RATE)); a.timeScale = HOP_RATE; } /* (446: the hop's Pounce at the server's time, at 0.75 -- 447 Codex #601 ①: set every frame; the mixer's 50 ms step cap left it half way at 10 fps) */
       else if (a) a.timeScale = st.clip === 'Run' ? def.speed / def.run : st.clip === 'Walk' ? Math.max(0.6, Math.min(1.5, (st.sp || def.walk) / def.walk)) : st.clip === 'Stalk' ? Math.max(0.6, Math.min(1.6, (st.sp || def.stalk) / def.stalk)) : 1;
       h.bent = h.c.bend(dt, h.yaw, h.c.now) || h.bent; /* (D 에셋 166: the hips along the chest's path) */
     }
