@@ -1540,9 +1540,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function startWalkOn(c, bs) {
     const b = boatsState?.boats?.find((x) => x.id === bs.id); const o = boatOf(bs.id); const s = c.root.position;
     if (!b || !o?.pose || !BT.DOCKS[b.at] || !['hold', 'docked', 'back'].includes(b.phase)) return false; /* (seen first already out at sea: sat at once) */
-    /* (1.10.443 Codex 433~440 #12: where the server lets one board (nearDock, the float and its arm) is where the walk on starts -- from the unloading end
-       to the outer boarding berth's boat was 17.3 m, past the 16 m this used: sat at once) */
-    const e = BT.exitOf(b.at, b.berth); if (!(BT.nearDock?.(b.at, s.x, s.z, 2.5) ?? Math.hypot(e.x - s.x, e.z - s.z) <= 16)) return false;
+    const e = BT.exitOf(b.at, b.berth); if (Math.hypot(e.x - s.x, e.z - s.z) > 16) return false;
     const N = BT.NODES; const seat = N.seats[bs.seat]; const near = [-1, 1].map((k) => { const p = BT.worldOf(o.pose, [k * N.beam / 2, 0, N.gateZ]); return Math.hypot(p.x - e.x, p.z - e.z); });
     const k = near[0] < near[1] ? -1 : 1; const stand = seat[2] - 0.45; /* (in front of the seat -- the bow -Z) */
     walkOns.set(c, { id: bs.id, d: 0, on: false, pts: [{ w: [s.x, s.z] }, { w: [e.x, e.z] }, { m: [k * (N.beam / 2 - 0.2), N.gateZ], gate: true }, { m: [0, N.gateZ] }, { m: [0, stand] }, { m: [seat[0], stand] }] });
