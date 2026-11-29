@@ -85,6 +85,21 @@ test('내 집: 민원 창구에서 신청 → 섬에 집 → 꾸미기(놓기·�
   await post(request, '/api/test/home/paint-done', a.token, {});
   await expect.poll(() => b.page.evaluate((id) => window.PlazaDebug().homes()[id], lot), { timeout: 15000 }).toMatch(/:orange:false:/);
   await expect.poll(() => page.evaluate((id) => window.PlazaDebug().homes()[id], lot), { timeout: 15000 }).toMatch(/:orange:true:/);
+  // 1.10.452 집 꾸미기 ②: the door's shape -- 유리 낀 문 not mine yet: its materials into the box in two goes (half, then the rest -- made, 「가짐」),
+  // then chosen: 30 minutes' work, after which it is the house's door
+  expect((await post(request, '/api/test/island/give', a.token, { itemId: 'ore_crystal', qty: 10 })).status).toBe(200);
+  for (const [itemId, qty] of [['branch', 20], ['ore_iron', 10]]) expect((await post(request, '/api/test/island/give', a.token, { itemId, qty })).status).toBe(200);
+  await openDecor(); await band.locator('button[data-part="door"]').click(); await band.locator('button[data-shape="glass"]').click();
+  await expect(band.locator('.homeDecorRecipe')).toContainText('수정 0 / 20'); await band.locator('.homeDecorPut').click();
+  await expect(band.locator('.homeDecorRecipe')).toContainText('수정 10 / 20', { timeout: 10000 }); await expect(band.locator('.homeDecorBack')).toBeVisible();
+  expect((await post(request, '/api/test/island/give', a.token, { itemId: 'ore_crystal', qty: 10 })).status).toBe(200);
+  await band.getByRole('button', { name: '닫기' }).click(); await openDecor(); await band.locator('button[data-part="door"]').click(); await band.locator('button[data-shape="glass"]').click();
+  await band.locator('.homeDecorPut').click(); await expect(band.locator('button[data-shape="glass"]')).toContainText('가짐', { timeout: 10000 });
+  await band.locator('button[data-shape="glass"]').click(); await expect(band.locator('.homeDecorTime')).toContainText('공사 30분'); await band.locator('.homeDecorGo').click();
+  await expect(band.locator('.homeDecorWork')).toContainText('공사 중'); await band.getByRole('button', { name: '닫기' }).click();
+  expect((await get(request, '/api/home', a.token)).data.lots.find((l) => l.id === lot).ext.work).toMatchObject({ size: 'medium', next: { shape: { door: 'glass' } } });
+  await post(request, '/api/test/home/paint-done', a.token, {});
+  await expect.poll(async () => (await get(request, '/api/home', b.token)).data.lots.find((l) => l.id === lot).ext.shape.door).toBe('glass');
   await through(page, `home:${lot}`, '내 집 들어가기', 'home');
   await expect(page.locator('#homeEditBtn')).toBeVisible();
 

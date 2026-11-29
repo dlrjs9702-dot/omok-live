@@ -6742,6 +6742,284 @@
       "precompressed": true
     },
     {
+      "out": "home-v2/home_hut_body.glb",
+      "src": "home165:01. High/home-v2/home_hut_body.glb",
+      "sha256": "94f2d0362c487b76d51ed2af27e08250e11144d9231f0609b01a8f58465ba80a",
+      "lowSrc": "home165:02. Low/home-v2/home_hut_body_low.glb",
+      "lowSha256": "5de7eeaba18c8abe0e7d05c3499c23362574a5f88a30cfe677f3bfc2529dc52b",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/home_hut_roof_gable.glb",
+      "src": "home165:01. High/home-v2/home_hut_roof_gable.glb",
+      "sha256": "a2bafbdc81c2165644e66dea788ab39dc5cc1599817c91c7a9bf6847a5a5e4df",
+      "lowSrc": "home165:02. Low/home-v2/home_hut_roof_gable_low.glb",
+      "lowSha256": "a57b1b70f7720e5d8d4d709108a30d0069dede2510ec5e51ef1cadef56045196",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/home_hut_roof_hip.glb",
+      "src": "home165:01. High/home-v2/home_hut_roof_hip.glb",
+      "sha256": "0dc5786641e44819e91479d1f51f85155fa85819ca5fc773972f43884fb81629",
+      "lowSrc": "home165:02. Low/home-v2/home_hut_roof_hip_low.glb",
+      "lowSha256": "0c86cbc6892b618e34796e5e0f1275483ad59799fbe3b767883572bc1a7d4bcf",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/home_hut_roof_tile.glb",
+      "src": "home165:01. High/home-v2/home_hut_roof_tile.glb",
+      "sha256": "d91838c9d6e99b62d671ed20460778527445e20f5a16bd8bd87690c19acea238",
+      "lowSrc": "home165:02. Low/home-v2/home_hut_roof_tile_low.glb",
+      "lowSha256": "761508de9e9eec06d2cb424b68b2da02bf5d3e8a22469722300c223159ced1c2",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/scaffold_hut.glb",
+      "src": "home165:01. High/home-v2/scaffold_hut.glb",
+      "sha256": "5d0bae4607827e773065d5862fce31e472743d1c6e6fc3ea324e027b2d94ebd9",
+      "lowSrc": "home165:02. Low/home-v2/scaffold_hut_low.glb",
+      "lowSha256": "316f91a126dc6e05b30564769afa4d86da4f956c6df3f2eaaac351b424d0bf6c",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/home_house_body.glb",
+      "src": "home165:01. High/home-v2/home_house_body.glb",
+      "sha256": "95b772fe94083d6ec712f69d473466cb41fcb851b1e72da0fe6cb2d38c28ce93",
+      "lowSrc": "home165:02. Low/home-v2/home_house_body_low.glb",
+      "lowSha256": "bf40b9704c07c9ccedae7e650045c668bd0caaaf3bb8ebe50523f308912368c9",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/home_house_roof_gable.glb",
+      "src": "home165:01. High/home-v2/home_house_roof_gable.glb",
+      "sha256": "ddabdfde9dedd4b4732e2a4aa34dbec655f8be7258a4aa3f4770a74798ca1239",
+      "lowSrc": "home165:02. Low/home-v2/home_house_roof_gable_low.glb",
+      "lowSha256": "dc0daf58ab7fad091ffc8d1ab0c58bc623941a4f62178ca81725715161a724ac",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/home_house_roof_hip.glb",
+      "src": "home165:01. High/home-v2/home_house_roof_hip.glb",
+      "sha256": "d2de5e6db19fd9f60d9029bf55c60952a7f3d4efd70e496c6684d82508316dfc",
+      "lowSrc": "home165:02. Low/home-v2/home_house_roof_hip_low.glb",
+      "lowSha256": "134f578582ffa0b2e0ff2c0e9828b489d56f3b8c2a907cd0b907f9ea5228a2b5",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/home_house_roof_tile.glb",
+      "src": "home165:01. High/home-v2/home_house_roof_tile.glb",
+      "sha256": "19f4a79138ef5190796ab76a2b2d4d67fadc78d395ddfa0263250542e71932de",
+      "lowSrc": "home165:02. Low/home-v2/home_house_roof_tile_low.glb",
+      "lowSha256": "b16baa8d96d52246817e44a55a2b81bae518951b7077de3ba396c14c10137fde",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/scaffold_house.glb",
+      "src": "home165:01. High/home-v2/scaffold_house.glb",
+      "sha256": "f7ea8556e9288162c2f39117fb87f0dc8ed57ac25d44dfa6dac506b11f35e715",
+      "lowSrc": "home165:02. Low/home-v2/scaffold_house_low.glb",
+      "lowSha256": "631d780d35cfaf16c832104dc7ecdeb4937a96a138f4ec88af516fda757dd6f0",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/home_manor_body.glb",
+      "src": "home165:01. High/home-v2/home_manor_body.glb",
+      "sha256": "bbd162473ae1421dc666af46f09ccadf9bfe1dc7649c3a28be248c752b82fd15",
+      "lowSrc": "home165:02. Low/home-v2/home_manor_body_low.glb",
+      "lowSha256": "b477a6f0c8ef8500bf5d0caf66458f575f10766cc0ba0d30746ecb812182d022",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/home_manor_roof_gable.glb",
+      "src": "home165:01. High/home-v2/home_manor_roof_gable.glb",
+      "sha256": "c3eae696c6bd68f7d13fe6b6a961da2c7b0e735af0ae1cdac7bd64154aa5fde4",
+      "lowSrc": "home165:02. Low/home-v2/home_manor_roof_gable_low.glb",
+      "lowSha256": "4fc38966886d023c146e5a9ffe457fcc3014ac61b08126770213d8c2f8db9f74",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/home_manor_roof_hip.glb",
+      "src": "home165:01. High/home-v2/home_manor_roof_hip.glb",
+      "sha256": "aa7f84d167099fe7de75c194439fa507223a76fcc35c4447e913d898c6dcb10c",
+      "lowSrc": "home165:02. Low/home-v2/home_manor_roof_hip_low.glb",
+      "lowSha256": "f63193461019ba4fe4a2cf469ed38ed29983d3e3bbf60930228582c8367d1a61",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/home_manor_roof_tile.glb",
+      "src": "home165:01. High/home-v2/home_manor_roof_tile.glb",
+      "sha256": "0db77da4c7a0b6c8b28d7ba08d35209095bfb6abe025a970fd95f7f6a014ff8c",
+      "lowSrc": "home165:02. Low/home-v2/home_manor_roof_tile_low.glb",
+      "lowSha256": "ad108dc4f04be5c049c467513240351510f2b0c8f77e3d1c5192c4f482a5d63f",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/scaffold_manor.glb",
+      "src": "home165:01. High/home-v2/scaffold_manor.glb",
+      "sha256": "94073665e2fa22ac5e6045ef05af85efdfb1a88faeeefb55e27b5ce24fe23f4d",
+      "lowSrc": "home165:02. Low/home-v2/scaffold_manor_low.glb",
+      "lowSha256": "a6038b3cb896c50a34cba128c2547b23ae58149ce85e4ebcfdc283cd63426e59",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/home_manor2_body.glb",
+      "src": "home165:01. High/home-v2/home_manor2_body.glb",
+      "sha256": "a016d565a54b70c23c21c95d18939522bcd1913ffdd2e19b61f094a66acdc10a",
+      "lowSrc": "home165:02. Low/home-v2/home_manor2_body_low.glb",
+      "lowSha256": "81629d996188bcb953f7345062b52b9ad527365558674c71f287aa34cdafd8f3",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/home_manor2_roof_gable.glb",
+      "src": "home165:01. High/home-v2/home_manor2_roof_gable.glb",
+      "sha256": "7f9e090f1778b9381703fb0b68e1cf5377f54b3b83e31dfa3d607c5c324a4a17",
+      "lowSrc": "home165:02. Low/home-v2/home_manor2_roof_gable_low.glb",
+      "lowSha256": "bda0d290c462a7ed99f738c19ec818ae7e2101edbb5b11f0353e7f83871ef871",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/home_manor2_roof_hip.glb",
+      "src": "home165:01. High/home-v2/home_manor2_roof_hip.glb",
+      "sha256": "6584eb80f8b3286aa1f76fb82c31ccedaf89403191979566b50229935ffb9cbe",
+      "lowSrc": "home165:02. Low/home-v2/home_manor2_roof_hip_low.glb",
+      "lowSha256": "200c78428b1dfa81c1670819fcf7081ebd39409585466cfb9dd451478f78be79",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/home_manor2_roof_tile.glb",
+      "src": "home165:01. High/home-v2/home_manor2_roof_tile.glb",
+      "sha256": "9629a9cfafb53a0ba653daf8a97e724f953d68ca99cf45d9be91cb3b6fc33cf6",
+      "lowSrc": "home165:02. Low/home-v2/home_manor2_roof_tile_low.glb",
+      "lowSha256": "1d63586d57fbfb4e0700e21269d8637e23fd58d8ece01ac82deca0868feb872e",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/scaffold_manor2.glb",
+      "src": "home165:01. High/home-v2/scaffold_manor2.glb",
+      "sha256": "734033d89c0490add4a4594ef839419805d585593bed6b9b3056b7622e02d4b0",
+      "lowSrc": "home165:02. Low/home-v2/scaffold_manor2_low.glb",
+      "lowSha256": "06352b152c0ae909ae4e3a55e2bd4985570076fd115a2bf7383401d45ade9c88",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/door_plank.glb",
+      "src": "home165:01. High/home-v2/door_plank.glb",
+      "sha256": "125748bb4ac108e78f51875eef9e360716e683375f0b2ea086a5788c6c98c88d",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/door_glass.glb",
+      "src": "home165:01. High/home-v2/door_glass.glb",
+      "sha256": "b8048cbcc8789a53e76b77c04c03ad20c57bc498d7b3fbccefeac91ef067dd13",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/door_arch.glb",
+      "src": "home165:01. High/home-v2/door_arch.glb",
+      "sha256": "4f1b55eecb372c40baf44874f69d2221cb8347689abe37ce2f0fe012b69ddf71",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/door_lattice.glb",
+      "src": "home165:01. High/home-v2/door_lattice.glb",
+      "sha256": "da62a97edb7434dc4a8d14d70c357744566586af260f06411e5527f16f0fcca2",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/win_square.glb",
+      "src": "home165:01. High/home-v2/win_square.glb",
+      "sha256": "0968e29723943ac24c30ea9b92b920893c09a2c4e8829003b434ac852051aec6",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/win_round.glb",
+      "src": "home165:01. High/home-v2/win_round.glb",
+      "sha256": "d612f66b5deafa5bbb7e437b7b0f7d466aa375882eb93be52953e3654428aa2b",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/win_shutter.glb",
+      "src": "home165:01. High/home-v2/win_shutter.glb",
+      "sha256": "df41c9ca5a623882fe30a5ad9c9e16e27567aad0c0eb1686038cdf06683e4f3d",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/crate.glb",
+      "src": "home165:01. High/home-v2/crate.glb",
+      "sha256": "1ee15d12e3c4a0fed955d473231ea2299ced81e046d240fecbefe0b1b8f56899",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/step_platform.glb",
+      "src": "home165:01. High/home-v2/step_platform.glb",
+      "sha256": "fbfb30e58b2683a43e84574b84f5ca0fa6e24762156dc16a4f5e10827ca85ed3",
+      "precompressed": true
+    },
+    {
+      "out": "decay-v1/house_broken_hut_tile.glb",
+      "src": "decay167:01. High/decay-v1/house_broken_hut_tile.glb",
+      "sha256": "3da87b9b81760ce3d68d3f7e43243a29b31a6653f08818da57a680e78a7fb0f4",
+      "lowSrc": "decay167:02. Low/decay-v1/house_broken_hut_tile_low.glb",
+      "lowSha256": "57f7b63ece997ed7f47280d52b35660c7b53910af566e7b30a5d35948b922af7",
+      "precompressed": true
+    },
+    {
+      "out": "decay-v1/house_broken_house_tile.glb",
+      "src": "decay167:01. High/decay-v1/house_broken_house_tile.glb",
+      "sha256": "14e8cb35ebff1e7cde84d696a07e46f9e95814c234dd413b21c732ec3159676c",
+      "lowSrc": "decay167:02. Low/decay-v1/house_broken_house_tile_low.glb",
+      "lowSha256": "5f9afd030b6ad9b6515c4044ec300b16962a8de6f4acfd026a5f8fbc577e68f5",
+      "precompressed": true
+    },
+    {
+      "out": "decay-v1/house_broken_manor_tile.glb",
+      "src": "decay167:01. High/decay-v1/house_broken_manor_tile.glb",
+      "sha256": "421ee733dbc0a0e3101927dc1bee8885a874c96cde7d26a7cf186d798a6f57e1",
+      "lowSrc": "decay167:02. Low/decay-v1/house_broken_manor_tile_low.glb",
+      "lowSha256": "1804fd94d258c7d296d400e1091ac1463d0980941c7420061080c7fcf773f925",
+      "precompressed": true
+    },
+    {
+      "out": "decay-v1/house_broken_manor2_tile.glb",
+      "src": "decay167:01. High/decay-v1/house_broken_manor2_tile.glb",
+      "sha256": "567e169a8f32e1c430784b4efa4802fa1e196b8f45c76ec3797a1a1aa3485d57",
+      "lowSrc": "decay167:02. Low/decay-v1/house_broken_manor2_tile_low.glb",
+      "lowSha256": "e4d351e19b8e48b2351770e4f09492c83d9455c65405f450a82887b6f301360a",
+      "precompressed": true
+    },
+    {
+      "out": "decay-v1/house_seized_hut_tile.glb",
+      "src": "decay167:01. High/decay-v1/house_seized_hut_tile.glb",
+      "sha256": "b5c37f0cc70573accf2e205182e043d3e60130060fa2e3610e944ae75ad82312",
+      "lowSrc": "decay167:02. Low/decay-v1/house_seized_hut_tile_low.glb",
+      "lowSha256": "583df4e27fd8f24858356f7f603ca70e29a3ae22135c81286b24dcbafb38f7e1",
+      "precompressed": true
+    },
+    {
+      "out": "decay-v1/house_seized_house_tile.glb",
+      "src": "decay167:01. High/decay-v1/house_seized_house_tile.glb",
+      "sha256": "da0cbbd89ad3bae7cb7c26045f446dadf30e5f9386bde61283e52589472202c0",
+      "lowSrc": "decay167:02. Low/decay-v1/house_seized_house_tile_low.glb",
+      "lowSha256": "d2e6ad71e4985d99de6c408940cb14dca66720dac5275324a8dede49c14c65d7",
+      "precompressed": true
+    },
+    {
+      "out": "decay-v1/house_seized_manor_tile.glb",
+      "src": "decay167:01. High/decay-v1/house_seized_manor_tile.glb",
+      "sha256": "ff6a5e998428a219a2bfc1c1309c74a4724b93c532609b0423e606bdd408f771",
+      "lowSrc": "decay167:02. Low/decay-v1/house_seized_manor_tile_low.glb",
+      "lowSha256": "ec2b518622f1345de0a0b5fca3b9999584443b370aab8d9819f7b54e2fd9da66",
+      "precompressed": true
+    },
+    {
+      "out": "decay-v1/house_seized_manor2_tile.glb",
+      "src": "decay167:01. High/decay-v1/house_seized_manor2_tile.glb",
+      "sha256": "177f65ea0f7f645199dca52e811594201ebc697a6edf6f4fab462aed67126655",
+      "lowSrc": "decay167:02. Low/decay-v1/house_seized_manor2_tile_low.glb",
+      "lowSha256": "a530d5a3b7f9f9e1ec08218664e117647e3aea9178bec5fa53741323596533a3",
+      "precompressed": true
+    },
+    {
       "out": "home-v1/home_hut.glb",
       "src": "home162:01. High/home_hut.glb",
       "sha256": "ce19bf5b20365a8c857124ccec8879e5a72ce0e466ab8d1989881d7438709474",
@@ -16058,6 +16336,7 @@
     "webski182": "182. Game Island Spider-Man web ski 2026-11-23",
     "neckcam184": "184. Game Island binna neck camera 2026-11-29",
     "decay167": "167. Game Island decay overlay fix 2026-11-21",
-    "home162": "162. Game Island home exterior colours 2026-11-20"
+    "home162": "162. Game Island home exterior colours 2026-11-20",
+    "home165": "165. Game Island home shapes 2026-11-21"
   }
 }

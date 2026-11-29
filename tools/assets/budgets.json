@@ -2568,5 +2568,11 @@
   "$overhaul": "The face shop adds a sculpted facade emblem with one fixed material (14 to 15). It remains a flattened static render batch; the exception is limited to this High file. Three repaired pumpkin Low files are simplified below their respective High files.",
   "$transformationChoices": "Pack30 explicit fidelity exception applies only to listed transformation file hashes and measured triangle counts. Human5 current only, nonhuman16 current/native; GPU performance remains unverified.",
   "$motion36": "v1.10.79 assets 36: the shoulder-repaired 운동복·후드 bodies and outfits are delivered meshopt-compressed with float positions and sparse weight edits; repacking would undo the verified weights, so these exact bytes (sha) are kept without KHR_mesh_quantization.",
-  "$webp": "1.10.376 N2a-2 (에셋 152e): 호랑이·안내판 그림은 WebP(EXT_texture_webp, three.js GLTFLoader가 직접 읽음). 새 텍스처 에셋도 파일별 예외로만."
+  "$webp": "1.10.376 N2a-2 (에셋 152e): 호랑이·안내판 그림은 WebP(EXT_texture_webp, three.js GLTFLoader가 직접 읽음). 새 텍스처 에셋도 파일별 예외로만.",
+  "homeV2": {
+    "meshes": 4,
+    "nodes": 8,
+    "triangles": 14000,
+    "reason": "1.10.452 집 꾸미기 ② (assets 165): a house of parts -- bodies with their ③ decoration nodes (body, def_roof, def_sill, def_porch, def_door), roofs, door leaves single/double, window frames, the crate fill_half/fill_full, kept named (-kn); the game merges a house into one mesh. manor2 body 13,320 (the whole house was 18,278 under its 20,000)"
+  }
 }

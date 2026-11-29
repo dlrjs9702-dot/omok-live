@@ -4716,7 +4716,16 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         m.needsUpdate = true; } }); }
   }
   // 1.10.450 집 꾸미기 ①: my house in the colours I am trying (this screen only; null back to its own); the band's camera -- drawn back, facing the house
-  function previewHome(lotId, look) { homePreview = lotId && look ? { lot: lotId, look: { ...look } } : null; setHomes(homesLast); }
+  function previewHome(lotId, look, shape = null) { homePreview = lotId && look ? { lot: lotId, look: { ...look }, shape: shape ? { ...shape } : null } : null; setHomes(homesLast); }
+  // 1.10.452 (assets 165 HANDOFF §3): a house's parts for the loader's attachHome -- the body and the chosen roof at its origin, the door in its
+  // socket (one leaf or two, scaled to the opening), a window in each window socket; far off the body and roof's Low (their own plain door and windows)
+  function homeSpec(stage, look, shape) {
+    const S = globalThis.HomeV2Data.STAGES[stage]; const d = S.door; const two = d.kind === 'double';
+    const roof = `home2.roof.${stage}.${shape.roof}`; const body = `home2.body.${stage}`;
+    return { ids: [body], near: 90, snow: roof, paint: HOME.EXT.paintOf(look, homeGain ?? HOME.EXT.GAIN), paintMean: homeMean ?? HOME.EXT.MEAN,
+      high: [{ id: body }, { id: roof }, { id: `home2.door.${shape.door}`, at: d.at, yaw: d.yaw, scale: two ? [d.w / 1.64, d.h / 2.3, 1] : [d.w / 1.2, d.h / 2.1, 1], hide: [two ? 'single' : 'double'] }, ...S.windows.map((w) => ({ id: `home2.win.${shape.win}`, at: w.at, yaw: w.yaw, scale: [w.w, w.h, 1] }))],
+      low: [{ id: body, low: true }, { id: roof, low: true }] };
+  }
   function decorView(lotId) {
     const lot = lotId && HOME.lotById(lotId);
     if (!lot) { if (decorZoom != null) setZoom(decorZoom); decorZoom = null; return; }
@@ -4730,23 +4739,34 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       const decay = l.owner !== null ? globalThis.IslandFarm.decayOf(l.wear || 0) : null; /* (1.10.348 4b: 낡음 / 부서짐 over the house) */
       /* (1.10.450 집 꾸미기 ①: its colours -- mine as 미리 보기 shows them while the band is open -- and its painting, kept beside the key the specs read) */
       const look = HOME.EXT.lookOf({ roof: l.roof, ext: l.ext ? { wall: l.ext.wall, door: l.ext.door, trim: l.ext.trim } : null }); if (homePreview && homePreview.lot === l.id) Object.assign(look, homePreview.look);
-      const work = l.ext?.work || null; const ext = `${homeGain ?? ''}:${homeMean ?? ''}:${look.wall}.${look.roof}.${look.door}.${look.trim}|${work ? Object.values(work.next).join('.') : ''}`;
+      const work = l.ext?.work || null; const shape = { ...HOME.EXT.shapeOf({ ext: l.ext?.shape ? { shape: l.ext.shape } : null }), ...(homePreview && homePreview.lot === l.id ? homePreview.shape || {} : {}) }; /* (452: its roof · door · windows' shapes) */
+      const ext = JSON.stringify([homeGain, homeMean, look, shape, work ? [work.size, work.next] : null, l.box?.fill ?? null]);
       const key = `${l.owner}:${look.roof}:${l.mine}:${l.visit}:${l.stage}:${l.building}`; const lv = l.yardLevel || 1; const was = homesShown.get(l.id); if (was?.key === key && was.lv === lv && was.decay === decay && was.ext === ext) continue; // (v1.10.230: its fence's level too; 1.10.348: its overlay -- kept apart from the key the specs read)
       if (was) { was.root.removeFromParent(); occlusion.remove(was.root); const k = buildingRoots.indexOf(was.root); if (k >= 0) buildingRoots.splice(k, 1); }
       const root = new THREE.Group(); root.position.set(lot.x, heightAt(lot.x, lot.z), lot.z); root.rotation.y = lot.yaw; homesGroup.add(root); // (the model's front, -Z, toward the walk)
       const f = new THREE.Group(); root.add(f); const d = HOME.doorOf(lot, l.owner !== null ? HOME.stageOf(l.stage).n : 2); const who = l.owner || '이웃';
       if (l.owner !== null) {
         const st = HOME.stageOf(l.stage); const w = { 1: [4.4, 2.6, 3.8], 2: [6, 3.2, 5], 3: [9.4, 3.6, 6.6], 4: [9.4, 6.4, 6.6] }[st.n]; // (R8 4: the 2층 큰 집) // (묶음 4-2: the 오두막 first, then the 작은 집, the 큰 집)
-        mesh(new THREE.BoxGeometry(w[0], w[1], w[2]), mat(0xe9dcc4), 0, w[1] / 2, 0, f); assets.attach(`home.${st.house}`, root, f, null, { paint: HOME.EXT.paintOf(look, homeGain ?? HOME.EXT.GAIN), paintMean: homeMean ?? HOME.EXT.MEAN }); root.userData.look = look; /* (450: one zoned file a stage, its zones painted) */
-        if (work) { /* (450 §8-1 작은 공사: the paint kit by the door -- its pots the new colour -- and the sign, 5 minutes; the old look till then) */
-          const k = HOME.EXT.KIT[st.n]; const kit = new THREE.Group(); kit.position.set(k[0], k[1], k[2]); root.add(kit); const z = Object.keys(work.next)[0];
-          assets.attach('home.paint_kit', kit, new THREE.Group(), null, { paint: { paint: HOME.EXT.linear(HOME.EXT.colorOf(z, work.next[z]).hex) } }); kit.userData.paintKit = work.next;
-          const b = new THREE.Group(); b.position.set(-2.2, 0, -3.2); root.add(b); const bf = new THREE.Group(); b.add(bf); mesh(new THREE.BoxGeometry(2.4, 1.2, 0.1), mat(0xf2c94c), 0, 0.9, 0, bf); assets.attach('home.build_sign', b, bf); signboard('plaque', '칠하는 중', b, 0, 0, 0.8, Math.PI);
+        mesh(new THREE.BoxGeometry(w[0], w[1], w[2]), mat(0xe9dcc4), 0, w[1] / 2, 0, f); assets.attachHome(root, f, homeSpec(st.house, look, shape)); root.userData.look = look; root.userData.shape = shape; /* (452: body + roof + door + windows, painted, one mesh -- assets 165) */
+        const S2 = globalThis.HomeV2Data.STAGES[st.house]; const toWorld = ([x, z, r]) => { const c = Math.cos(lot.yaw); const s = Math.sin(lot.yaw); return { x: lot.x + x * c + z * s, z: lot.z - x * s + z * c, r }; };
+        let workSolids = [];
+        if (work) { /* (450 · 452 §8-1: a colour -- the paint kit; a door or windows -- the step platform by the side window; a roof -- the scaffold round the house, the way blocked but the door's front (31-3 B); the old look till then) */
+          const z = HOME.EXT.ZONES.find((k) => work.next[k]);
+          if (work.size === 'big') { const sc = new THREE.Group(); root.add(sc); const sf = new THREE.Group(); sc.add(sf); for (const [x, zz, sx, sz, h] of S2.standins) mesh(new THREE.BoxGeometry(sx, h, sz), mat(0x6f8f4f), x, h / 2, zz, sf); assets.attach(`home2.scaffold.${st.house}`, sc, sf); sc.userData.scaffold = true; workSolids = S2.scaffold; }
+          else if (work.size === 'medium') { const [px, , pz, pyaw] = S2.platform; const pl = new THREE.Group(); pl.position.set(px, 0, pz); pl.rotation.y = pyaw; root.add(pl); const pf = new THREE.Group(); pl.add(pf); for (const [x, zz, sx, sz, h] of globalThis.HomeV2Data.PLATFORM.standins) mesh(new THREE.BoxGeometry(sx, h, sz), mat(0x9a7a52), x, h / 2, zz, pf); assets.attach('home2.step_platform', pl, pf); pl.userData.platform = true; const pc = Math.cos(pyaw); const ps = Math.sin(pyaw); workSolids = globalThis.HomeV2Data.PLATFORM.solids.map(([x, zz, r]) => [px + x * pc + zz * ps, pz - x * ps + zz * pc, r]); }
+          if (z) { const k = HOME.EXT.KIT[st.n]; const kit = new THREE.Group(); kit.position.set(k[0], k[1], k[2]); root.add(kit); assets.attach('home.paint_kit', kit, new THREE.Group(), null, { paint: { paint: HOME.EXT.linear(HOME.EXT.colorOf(z, work.next[z]).hex) } }); kit.userData.paintKit = work.next; }
+          const b = new THREE.Group(); b.position.set(-2.2, 0, -3.2); root.add(b); const bf = new THREE.Group(); b.add(bf); mesh(new THREE.BoxGeometry(2.4, 1.2, 0.1), mat(0xf2c94c), 0, 0.9, 0, bf); assets.attach('home.build_sign', b, bf); signboard('plaque', work.size === 'small' ? '칠하는 중' : '공사 중', b, 0, 0, 0.8, Math.PI);
+        }
+        setGridSolids(`work:${l.id}`, workSolids.map(toWorld)); /* (452 §8-5: the platform's or the scaffold's circles while it stands; none else) */
+        { /* (452 §6-3: the materials crate by the door, for everyone -- half or full as its box fills) */
+          const cr = new THREE.Group(); cr.position.set(S2.crate[0], 0, S2.crate[2]); root.add(cr); const cf = new THREE.Group(); cr.add(cf); mesh(new THREE.BoxGeometry(0.9, 0.5, 0.62), mat(0x9a6b45), 0, 0.25, 0, cf);
+          const fill = l.box?.fill ?? 0; assets.attach('home2.crate', cr, cf, (entry) => { if (!entry) return; const half = cr.getObjectByName('fill_half'); const full = cr.getObjectByName('fill_full'); if (half) half.visible = fill > 0 && fill < 0.999; if (full) full.visible = fill >= 0.999; });
+          cr.userData.crate = fill;
         }
         if (decay !== 'broken' && decay !== 'seized') { const dress = new THREE.Group(); dress.userData.dress = `xmas.house_dress.${st.house}`; root.add(dress); houseDress.add(dress); dressHouse(dress); } /* (1.10.331 M2; 1.10.348: off from 부서짐 -- 139's boards over the wreath and candles) */
         if (decay) { // (1.10.348 4b, assets 139: the stage's overlay at the house's transform -- its leaning fence (and 압류's rope) block; the stand-in boxes cover those circles)
           const solids = globalThis.IslandFarm.decaySolids(st.house, decay); const fb = new THREE.Group(); for (const [x, z, r] of solids) mesh(new THREE.BoxGeometry(r * 2, 1, r * 2), mat(0x8a6a48), x, 0.5, z, fb);
-          const dg = new THREE.Group(); root.add(dg); dg.add(fb); assets.attach(`decay.${decay}.${st.house}`, dg, fb, (entry) => { dg.userData.loaded = Boolean(entry); }); dg.userData.decay = decay;
+          const dg = new THREE.Group(); root.add(dg); dg.add(fb); assets.attach(shape.roof === 'tile' && decay !== 'worn' ? [`decay.${decay}.${st.house}.tile`, `decay.${decay}.${st.house}`] : `decay.${decay}.${st.house}`, dg, fb, /* (452: a tiled roof's boards 7 cm higher -- 167) */ (entry) => { dg.userData.loaded = Boolean(entry); }); dg.userData.decay = decay;
           const c = Math.cos(lot.yaw); const s = Math.sin(lot.yaw); setGridSolids(`decay:${l.id}`, solids.map(([x, z, r]) => ({ x: lot.x + x * c + z * s, z: lot.z - x * s + z * c, r })));
         } else setGridSolids(`decay:${l.id}`, []);
         if (l.building) { const b = new THREE.Group(); b.position.set(-2.2, 0, -3.2); root.add(b); const bf = new THREE.Group(); b.add(bf); mesh(new THREE.BoxGeometry(2.4, 1.2, 0.1), mat(0xf2c94c), 0, 0.9, 0, bf); assets.attach('home.build_sign', b, bf); signboard('plaque', '공사 중 · 내일 완성', b, 0, 0, 0.8, Math.PI); } // (that day only: 「집 넓히기」)
@@ -4759,7 +4779,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         plate.add(boardText(l.mine ? '내 집' : `${name}의 집`, 0.5, 0.22, 1.0, -0.099)); plate.userData.plate = l.mine ? '내 집' : `${name}의 집`;
         doors[`home:${l.id}`] = { x: d.x, z: d.z, mine: l.mine, mapName: '내 집', name: l.mine ? '내 집 들어가기' : l.visit === 'none' ? `${who}의 집 · 손님을 받지 않아요` : `${who}의 집 구경하기`, plain: !l.mine && l.visit === 'none' };
       } else {
-        setGridSolids(`decay:${l.id}`, []); /* (1.10.348: a house gone, its overlay's solids too) */
+        setGridSolids(`decay:${l.id}`, []); setGridSolids(`work:${l.id}`, []); /* (1.10.348: a house gone, its overlay's solids too; 452: its work's) */
         assets.attach('home.lot_sign', root, f); signboard('plaque', '빈 집터', root, 0, 0, 1.0, Math.PI);
         doors[`home:${l.id}`] = { x: d.x, z: d.z, name: '빈 집터 · 관공서 민원 창구에서 신청해요', plain: true };
       }

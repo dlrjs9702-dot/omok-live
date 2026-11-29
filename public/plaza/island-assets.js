@@ -663,6 +663,19 @@
   // `paint`, IslandHome.EXT.paintOf), the winter snow on its `roof` (결정 28-6); the old roof-colour files go the version after
   for (const s of ['hut', 'house', 'manor', 'manor2']) REGISTRY[`home.${s}`] = hv(`home_${s}`, { near: 90, snow: true });
   REGISTRY['home.paint_kit'] = { url: `${HV}/home_paint_kit.glb`, near: 40 }; /* (its ladder, pots and cloth while a house is painted -- `paint` the colour) */
+  // 1.10.452 집 꾸미기 ② 모양 (assets 165 HANDOFF §2): a house of parts -- its body and roof (+ Low), its door and windows (High only, in the
+  // sockets of home-v2-data.js), put together and painted into one mesh by the loader's attachHome; the crate, the step and the scaffold for the work
+  const H2 = '/assets/island/home-v2';
+  for (const s of ['hut', 'house', 'manor', 'manor2']) {
+    REGISTRY[`home2.body.${s}`] = { url: `${H2}/home_${s}_body.glb`, low: { url: `${H2}/home_${s}_body_low.glb` }, near: 90 };
+    for (const r of ['gable', 'hip', 'tile']) REGISTRY[`home2.roof.${s}.${r}`] = { url: `${H2}/home_${s}_roof_${r}.glb`, low: { url: `${H2}/home_${s}_roof_${r}_low.glb` }, near: 90, snow: true };
+    REGISTRY[`home2.scaffold.${s}`] = { url: `${H2}/scaffold_${s}.glb`, low: { url: `${H2}/scaffold_${s}_low.glb` }, near: 60 };
+    for (const k of ['broken', 'seized']) REGISTRY[`decay.${k}.${s}.tile`] = { url: `/assets/island/decay-v1/house_${k}_${s}_tile.glb`, low: { url: `/assets/island/decay-v1/house_${k}_${s}_tile_low.glb` }, near: 60 }; /* (its roof tiled: 139's boards 7 cm over the tile rows -- 167) */
+  }
+  for (const d of ['plank', 'glass', 'arch', 'lattice']) REGISTRY[`home2.door.${d}`] = { url: `${H2}/door_${d}.glb`, near: 40 };
+  for (const w of ['square', 'round', 'shutter']) REGISTRY[`home2.win.${w}`] = { url: `${H2}/win_${w}.glb`, near: 40 };
+  REGISTRY['home2.crate'] = { url: `${H2}/crate.glb`, near: 40, keepNodes: true }; /* (fill_half / fill_full shown as the box fills) */
+  REGISTRY['home2.step_platform'] = { url: `${H2}/step_platform.glb`, near: 40 };
   // (묶음 4-2 실내 크기, assets 58 2026-10-21: each room's own floor and wallpaper -- _s1 9 x 9, as named 12 x 12, _s3 16 x 13)
   for (const t of ['_s1', '', '_s3', '_s4']) { // (R8 _s4: the 2층's, its floor round the stair hole, walls 3.0 m)
     for (const [k, v] of ['boards__oak', 'boards__walnut', 'boards__birch', 'tiles__mint', 'tiles__pink'].map((f) => f.split('__'))) REGISTRY[`home.floor_${k}${t}__${v}`] = hv(`home_floor_${k}${t}__${v}`, { shadows: false, ...FLOOR });

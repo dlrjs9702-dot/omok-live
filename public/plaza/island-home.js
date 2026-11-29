@@ -67,7 +67,31 @@
     const paintOf = (look, gain = GAIN) => { const p = {}; for (const z of ZONES) p[z] = linear(colorOf(z, look[z]).hex).map((v) => Math.round(v * gain * 1000) / 1000); p.awning = p.roof; return p; };
     // the paint kit while it is painted (assets 162 README §3 -- by the door, the house's way round), lot-local
     const KIT = Object.freeze({ 1: [2.6, 0, -1.9], 2: [1.55, 0, -2.5], 3: [1.55, 0.3, -3.3], 4: [1.55, 0.3, -3.3] });
-    return Object.freeze({ COLORS, ZONES, ZONE_NAME, DEFAULT, FREE, DYE, WORK_MS, KIT, GAIN, MEAN, has, colorOf, ways, lookOf, linear, paintOf });
+    // 1.10.452 집 꾸미기 ② 모양 (notes draft §6, 결정 28 · 29 · 31 · 45 A · 47 A; assets 165): the roof, door and windows' shapes -- the first of each
+    // free; the others the owner's once their materials are in the box (§6-4 × home:ext:scale), then chosen freely. Work: a colour 5 min, a door or
+    // window 30 min (the step platform), a roof 2 hours (the scaffold, which blocks the way -- 31-3 B); several at once take the biggest
+    const SHAPES = Object.freeze({
+      roof: list([['gable', '#', '맞배 지붕'], ['hip', '#', '모임지붕'], ['tile', '#', '기와지붕']]),
+      door: list([['plank', '#', '나무 판문'], ['glass', '#', '유리 낀 문'], ['arch', '#', '둥근 아치 문'], ['lattice', '#', '격자 문']]),
+      win: list([['square', '#', '네모 창'], ['round', '#', '둥근 창'], ['shutter', '#', '덧문 달린 창']]),
+    });
+    const PARTS = Object.freeze(['roof', 'door', 'win']);
+    const PART_NAME = Object.freeze({ roof: '지붕 모양', door: '문', win: '창' });
+    const SHAPE_DEFAULT = Object.freeze({ roof: 'gable', door: 'plank', win: 'square' });
+    const RECIPES = Object.freeze({
+      'roof:hip': [['branch', 80], ['ore_iron', 40], ['ore_clay', 100]], 'roof:tile': [['ore_clay', 500], ['ore_coal', 100], ['ore_obsidian', 10]],
+      'door:glass': [['ore_crystal', 20], ['branch', 20], ['ore_iron', 10]], 'door:arch': [['ore_sandstone', 80], ['ore_copper', 30], ['branch', 20]], 'door:lattice': [['branch', 40], ['twig', 40], ['ore_jade', 10]],
+      'win:round': [['ore_crystal', 40], ['ore_tin', 30]], 'win:shutter': [['ore_crystal', 30], ['branch', 40], ['ore_copper', 20]],
+    });
+    const recipe = (target, scale = 1) => (RECIPES[target] || []).map(([id, q]) => [id, Math.ceil(q * Math.max(0, Number(scale) || 1))]);
+    const shapeHas = (part, id) => SHAPES[part]?.some((s) => s.id === id) || false;
+    const shapeName = (part, id) => SHAPES[part]?.find((s) => s.id === id)?.name || '';
+    const WORK = Object.freeze({ small: 5 * 60 * 1000, medium: 30 * 60 * 1000, big: 2 * 60 * 60 * 1000 });
+    // the work a change makes: the roof's shape the big one, a door's or windows' the medium, colours the small
+    const workOf = (next) => (next?.shape?.roof ? 'big' : next?.shape?.door || next?.shape?.win ? 'medium' : 'small');
+    // the shapes a house shows now (its finished work's over them)
+    const shapeOf = (home, now = Date.now()) => { const w = home?.ext?.work; const s = { ...SHAPE_DEFAULT, ...(home?.ext?.shape || {}), ...(w && now >= w.until ? w.next?.shape || {} : {}) }; return Object.fromEntries(PARTS.map((p) => [p, shapeHas(p, s[p]) ? s[p] : SHAPE_DEFAULT[p]])); };
+    return Object.freeze({ COLORS, ZONES, ZONE_NAME, DEFAULT, FREE, DYE, WORK_MS, KIT, GAIN, MEAN, SHAPES, PARTS, PART_NAME, SHAPE_DEFAULT, RECIPES, WORK, recipe, shapeHas, shapeName, workOf, shapeOf, has, colorOf, ways, lookOf, linear, paintOf });
   })();
   // the 「집 꾸미기」 spot: 1.6 m left of the door (lot-local -x), the upkeep box's twin across it
   const decorOf = (lot, stage = 2) => { const lx = -1.6; const lz = -(DOOR[stage] || DOOR[2]) + 0.2; const c = Math.cos(lot.yaw); const s = Math.sin(lot.yaw); return { lx, lz, x: Math.round((lot.x + lx * c + lz * s) * 100) / 100, z: Math.round((lot.z - lx * s + lz * c) * 100) / 100, yaw: lot.yaw + Math.PI }; };
