@@ -57,11 +57,14 @@
       return Object.fromEntries(ZONES.map((z) => [z, has(z, look[z]) ? look[z] : DEFAULT[z]]));
     };
     const linear = (hex) => [1, 3, 5].map((i) => Math.round((parseInt(hex.slice(i, i + 2), 16) / 255) * 1000) / 1000);
+    // the painted zones' brightness: 1 keeps today's houses' look (assets 162 baked shade × 0.8 -- a cream wall reads grey-brown); 1.25 would undo
+    // the 0.8 (결정 124 waits on the user -- the photo set; one number here)
+    const GAIN = 1;
     // the loader's per-material paint for a look (assets 162: wall · roof · awning · trim · door; fixed and glow as they are)
-    const paintOf = (look) => { const p = {}; for (const z of ZONES) p[z] = linear(colorOf(z, look[z]).hex); p.awning = p.roof; return p; };
+    const paintOf = (look, gain = GAIN) => { const p = {}; for (const z of ZONES) p[z] = linear(colorOf(z, look[z]).hex).map((v) => Math.round(v * gain * 1000) / 1000); p.awning = p.roof; return p; };
     // the paint kit while it is painted (assets 162 README §3 -- by the door, the house's way round), lot-local
     const KIT = Object.freeze({ 1: [2.6, 0, -1.9], 2: [1.55, 0, -2.5], 3: [1.55, 0.3, -3.3], 4: [1.55, 0.3, -3.3] });
-    return Object.freeze({ COLORS, ZONES, ZONE_NAME, DEFAULT, FREE, DYE, WORK_MS, KIT, has, colorOf, ways, lookOf, linear, paintOf });
+    return Object.freeze({ COLORS, ZONES, ZONE_NAME, DEFAULT, FREE, DYE, WORK_MS, KIT, GAIN, has, colorOf, ways, lookOf, linear, paintOf });
   })();
   // the 「집 꾸미기」 spot: 1.6 m left of the door (lot-local -x), the upkeep box's twin across it
   const decorOf = (lot, stage = 2) => { const lx = -1.6; const lz = -(DOOR[stage] || DOOR[2]) + 0.2; const c = Math.cos(lot.yaw); const s = Math.sin(lot.yaw); return { lx, lz, x: Math.round((lot.x + lx * c + lz * s) * 100) / 100, z: Math.round((lot.z - lx * s + lz * c) * 100) / 100, yaw: lot.yaw + Math.PI }; };
