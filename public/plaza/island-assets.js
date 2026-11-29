@@ -396,8 +396,8 @@
     Kid: ['Run_Kid', 1, { garam: 0.75, kongi_work: 0.45, kongi_off: 0.45 }],
     Formal: ['Run', 1, { useong_off: 1.15, useong_work: 1.15, danbi_off: 0.82, danbi_work: 0.82, hansol_off: 0.95, hansol_work: 0.95, saerom_off: 1.12, saerom_work: 1.12, darae_off: 0.86, darae_work: 0.86, hangyeol_off: 0.78, hangyeol_work: 0.78, ted_work: 1.04 }],
     Sleuth: ['Run', 1, { detective_oh: 1 }],
-    Dreamy: ['Run', 1, { haram: 1, isol: 1, goeun_off: 0.88, goeun_work: 0.88, garak_off: 1.22, garak_work: 1.22 }],
-    Photo: ['Run_Photo', 1, { bitna_off: 1.18, bitna_work: 1.18 }], /* (361 문제 기록 5dffd074 「손을 옆으로 꺾어 들고 있어」, assets 151: 빛나's Dreamy with the left arm held -- the wrist straight, the camera upright by the hip) */
+    /* (447 D2 결정 110 A: 빛나 back on the Dreamy swing -- assets 184 put her camera on her chest, her hands free; 151's *_Photo out of use) */
+    Dreamy: ['Run', 1, { haram: 1, isol: 1, goeun_off: 0.88, goeun_work: 0.88, garak_off: 1.22, garak_work: 1.22, bitna_off: 1.18, bitna_work: 1.18 }],
     Brisk: ['Run_Brisk', 1, { barami: 1, daon: 1, cheori_off: 0.82, cheori_work: 0.82, bawi_off: 1.28, bawi_work: 1.28, handeul_off: 1.3, handeul_work: 1.3 }],
   });
   for (const [kind, [run, runRate, residents]] of Object.entries(MOTION_PRESETS)) {
@@ -408,6 +408,8 @@
       entry.preset = Object.freeze({ kind, animations, clips, speeds: { slow: 1 * size, walk: 4.2 * size, run: 6.2 * size }, rates: { slow: 1, walk: 1, run: runRate } });
     }
   }
+  /* (447 D2 문제 기록 16615fe1, assets 184: 빛나's camera taken up from her chest to shoot -- 2.6 s, its click at 1.45; played by plaza-scene) */
+  for (const id of ['bitna_off', 'bitna_work']) { const e = REGISTRY[`character.walker.${id}`]; e.preset = Object.freeze({ ...e.preset, animations: { ...e.preset.animations, shoot: 'Photo_Shoot' }, clips: { ...e.preset.clips, Photo_Shoot: `${CH}/motions/Photo_Shoot.glb` } }); }
   REGISTRY['npc_face.ted'] = { url: `${CH}/npc_face_ted.glb`, near: 30, shadows: false };
   /* (1.10.414 S2 assets 177: 모락, the camp's keeper -- standing at the office, on the common rig at 0.9, his own faces) */
   REGISTRY['character.walker.morak_work'] = { url: `${CH}/npc_walker_morak_work.glb`, low: { url: `${CH}/npc_walker_morak_work_low.glb` }, rotationY: Math.PI, motions: true, baked: true, scale: 0.9 };

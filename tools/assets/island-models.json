@@ -7936,18 +7936,18 @@
     },
     {
       "out": "characters/npc_walker_bitna_off.glb",
-      "src": "walker121:01. High/npc_walker_bitna_off.glb",
-      "sha256": "9c7f18f20231f3fd0d5577ccd5e4c65722dee45d83df879908af9ebf536b6f81",
-      "lowSrc": "walker121:02. Low/npc_walker_bitna_off_low.glb",
-      "lowSha256": "e6d081dd449efe85d4bc85bfd25607b0231f118c361b90bd616393caa844c569",
+      "src": "neckcam184:01. High/npc_walker_bitna_off.glb",
+      "sha256": "b4f8584444cdee1548bade459fb11a68321b44696d1ef72e671de87682f584e1",
+      "lowSrc": "neckcam184:02. Low/npc_walker_bitna_off_low.glb",
+      "lowSha256": "ad946e2ae94b181fa7133b49f4a651dae2895dfc5ce7c6e694d5dfbf14dcf020",
       "precompressed": true
     },
     {
       "out": "characters/npc_walker_bitna_work.glb",
-      "src": "walker121:01. High/npc_walker_bitna_work.glb",
-      "sha256": "f6f88252858f0166aa40146c02d64e259076d24e589e0042756476cc3167a657",
-      "lowSrc": "walker121:02. Low/npc_walker_bitna_work_low.glb",
-      "lowSha256": "7fb601012a53d94fdc76be8eb962c8de7b2d05fcef924d8fa06d3cda3cfce4f7",
+      "src": "neckcam184:01. High/npc_walker_bitna_work.glb",
+      "sha256": "b905a970abeb42dd5f564a537ac4f31df1b15d30e654f687e71ecb5365182de2",
+      "lowSrc": "neckcam184:02. Low/npc_walker_bitna_work_low.glb",
+      "lowSha256": "ee1ab286365b685575656d9ea1c52275e65e931c152bdcc691a4a56bfc1d3603",
       "precompressed": true
     },
     {
@@ -14006,27 +14006,9 @@
       "precompressed": true
     },
     {
-      "out": "characters/motions/Idle_Photo.glb",
-      "src": "photo151:01. High/motions/Idle_Photo.glb",
-      "sha256": "6ae27773c4cd8f9d38149b54ebd6b17b2b3c9a43db5c5e45effd7be9470dd23a",
-      "precompressed": true
-    },
-    {
-      "out": "characters/motions/SlowWalk_Photo.glb",
-      "src": "photo151:01. High/motions/SlowWalk_Photo.glb",
-      "sha256": "9d7865b0d761190caf0825f059aa27d959ddd27eedd44703c6005d08f78e674b",
-      "precompressed": true
-    },
-    {
-      "out": "characters/motions/Walk_Photo.glb",
-      "src": "photo151:01. High/motions/Walk_Photo.glb",
-      "sha256": "061be465772b3758daa05bad44f797a4ff8221e206c3891d742f9c81f588ffc4",
-      "precompressed": true
-    },
-    {
-      "out": "characters/motions/Run_Photo.glb",
-      "src": "photo151:01. High/motions/Run_Photo.glb",
-      "sha256": "2aae62d1d35fc9478ed68a44ce7db8171c302852d51dfa7528c4660737b90cb4",
+      "out": "characters/motions/Photo_Shoot.glb",
+      "src": "neckcam184:01. High/motions/Photo_Shoot.glb",
+      "sha256": "f038cfbdbc60ae975903f9f6950016c19267e6191aee0e67df6257a974b385eb",
       "precompressed": true
     },
     {
@@ -16035,6 +16017,7 @@
     "morak177": "177. Game Island camp keeper Morak 2026-11-22",
     "trophies180": "180. Game Island solo game trophies 2026-11-23",
     "ironman181": "181. Game Island Iron Man flight 2026-11-23",
-    "webski182": "182. Game Island Spider-Man web ski 2026-11-23"
+    "webski182": "182. Game Island Spider-Man web ski 2026-11-23",
+    "neckcam184": "184. Game Island binna neck camera 2026-11-29"
   }
 }

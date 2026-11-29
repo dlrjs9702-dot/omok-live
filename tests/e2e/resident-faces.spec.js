@@ -59,7 +59,7 @@ test('주민 표정: 내 엄지에 앞의 주민이 돌아보고 ThumbsUp + 표�
     await post(request, '/api/test/island/free-residents', token, {}); /* (the 30 s timer's new lost thing can hold this islander -- no feeling of its own while held: 검토 docs/resident-faces-46-20261111.md :61) */
     const w = (await page.evaluate(() => window.PlazaDebug().wanderers)).find((x) => x.n === thumbs.n); await page.evaluate(async ([x, z]) => { await window.PlazaWarp(x + 3, z); window.PlazaDebug().faceTo(x, z); }, [w.x, w.z]);
     await page.evaluate((n) => window.PlazaDebug().idleNow(n), thumbs.n); await page.waitForTimeout(300); return (await face(thumbs.n)).idle || '';
-  }, { timeout: 60000, intervals: [1000] }).toMatch(/^(laugh|wave|yawn|shrug)$/);
+  }, { timeout: 60000, intervals: [1000] }).toMatch(/^(laugh|wave|yawn|shrug|shoot)$/); /* (447 D2: 빛나's shot by day) */
   // what it says: its face a moment (a greeting -- happy and laughing), then its own; and a blink (photo)
   await expect.poll(() => page.evaluate((n) => window.PlazaDebug().talkFace(n, { eyes: 'happy', mouth: 'laugh' }, 2500), thumbs.n), { timeout: 10000, intervals: [300] }).toBe(true); /* (once its own feeling is over) */
   await expect.poll(async () => (await face(thumbs.n)).parts.slice().sort(), { timeout: 3000 }).toEqual(['eyes_x_happy', 'mouth_x_laugh']);

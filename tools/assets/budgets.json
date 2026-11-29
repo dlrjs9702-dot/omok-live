@@ -1250,23 +1250,27 @@
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
     "characters/npc_walker_bitna_off.glb": {
-      "triangles": 30541,
-      "sourceSha256": "9c7f18f20231f3fd0d5577ccd5e4c65722dee45d83df879908af9ebf536b6f81",
+      "triangles": 30914,
+      "sourceSha256": "b4f8584444cdee1548bade459fb11a68321b44696d1ef72e671de87682f584e1",
+      "extraJoints": ["Camera"],
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
     "characters/npc_walker_bitna_off_low.glb": {
-      "triangles": 9833,
-      "sourceSha256": "e6d081dd449efe85d4bc85bfd25607b0231f118c361b90bd616393caa844c569",
+      "triangles": 9993,
+      "sourceSha256": "ad946e2ae94b181fa7133b49f4a651dae2895dfc5ce7c6e694d5dfbf14dcf020",
+      "extraJoints": ["Camera"],
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
     "characters/npc_walker_bitna_work.glb": {
-      "triangles": 31707,
-      "sourceSha256": "f6f88252858f0166aa40146c02d64e259076d24e589e0042756476cc3167a657",
+      "triangles": 31876,
+      "sourceSha256": "b905a970abeb42dd5f564a537ac4f31df1b15d30e654f687e71ecb5365182de2",
+      "extraJoints": ["Camera"],
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
     "characters/npc_walker_bitna_work_low.glb": {
-      "triangles": 9954,
-      "sourceSha256": "7fb601012a53d94fdc76be8eb962c8de7b2d05fcef924d8fa06d3cda3cfce4f7",
+      "triangles": 10114,
+      "sourceSha256": "ee1ab286365b685575656d9ea1c52275e65e931c152bdcc691a4a56bfc1d3603",
+      "extraJoints": ["Camera"],
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
     "characters/npc_walker_cheori_off.glb": {
