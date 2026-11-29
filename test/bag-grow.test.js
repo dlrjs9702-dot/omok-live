@@ -66,8 +66,10 @@ test('물고기 통 사기·놓아주기: 1층에서만, 50 → 100 → 200(362)
   const again = await req('/api/island/box/grow', a, { kind: 'fish', to: 50 }); assert.deepEqual([again.status, again.data.slots, again.data.already], [200, 50, true]); assert.equal(await balance(), paid30);
   assert.equal((await req('/api/island/box/grow', a, { kind: 'fish', to: 200 })).data.error, 'STALE_BOX'); assert.equal(await balance(), paid30);
   assert.equal((await req('/api/island/box/grow', a, { kind: 'fish', to: 100 })).data.slots, 100);
-  for (const n of [200]) { const g = await req('/api/island/box/grow', a, { kind: 'fish' }); assert.equal(g.data.slots, n, JSON.stringify(g.data)); } /* (a page from before `to`: the next step) */
-  assert.equal((await req('/api/island/box/grow', a, { kind: 'fish' })).data.error, 'BOX_TOP'); assert.equal((await bag()).boxGrow.fish, null);
+  /* (1.10.443 Codex 433~440 #7: a page from before `to` -- told to reload, nothing paid; its retry can never pay the step after) */
+  { const before = await balance(); const g = await req('/api/island/box/grow', a, { kind: 'fish' }); assert.deepEqual([g.status, g.data.error], [409, 'STALE_BOX']); assert.equal(await balance(), before, '돈 안 빠짐'); }
+  assert.equal((await req('/api/island/box/grow', a, { kind: 'fish', to: 200 })).data.slots, 200);
+  assert.equal((await req('/api/island/box/grow', a, { kind: 'fish', to: 400 })).data.error, 'BOX_TOP'); assert.equal((await bag()).boxGrow.fish, null);
   { /* (362 광석 값 사용자 1A: the 잡화점 sells the ores and the stone at three times what the merchant pays) */
     const list = (await req('/api/island/store/ores', a)).data.ores; assert.deepEqual(list.find((o) => o.id === 'ore_iron'), { id: 'ore_iron', name: '철광석', icon: '🟤', price: 1650 }); /* (379 결정 8 A: the merchant's 550 x3) */ assert.equal(list.find((o) => o.id === 'stone').price, 300);
     assert.ok(list.some((o) => o.id === 'ore_obsidian') && !list.some((o) => o.id.startsWith('gem_')), '366: 새 광석은 팔고 보석은 안 팖');

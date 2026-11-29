@@ -6345,7 +6345,7 @@
       const key = `${from}:${chose.id}:${pay}`; const requestId = taxiPending.get(key) || crypto.randomUUID(); taxiPending.set(key, requestId);
       try {
         const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
-        const r = await api('/api/island/taxi', { method: 'POST', body: JSON.stringify({ from, to: chose.id, pay, requestId, fare: q.pass ? 0 : pay === 'pass' ? q.dayPass : chose.fare, ...(q.pass ? { held: true } : {}) }) }).catch((error) => { if (error?.status) taxiPending.delete(key); throw error; });
+        const r = await api('/api/island/taxi', { method: 'POST', body: JSON.stringify({ from, to: chose.id, pay, requestId, fare: q.pass ? 0 : pay === 'pass' ? q.dayPass : chose.fare, ...(q.pass ? { held: true } : {}) }) }).catch((error) => { if (error?.status && error?.data?.error !== 'TAXI_RETRY') taxiPending.delete(key); throw error; }); /* (443 Codex #1: a store that failed for a moment -- the same id again, never a second fare) */
         taxiPending.delete(key);
         plaza.controller?.onTaxiEnd?.(() => showToast(chose.loop ? '🚕 섬 한 바퀴를 돌고 왔어요' : `🚕 ${chose.label}에 도착했어요`)); plaza.controller?.startTaxi?.(r.taxi);
         plazaDialog.close(); if (r.fare) loadPoints(); if (r.fare && r.pass) showToast('🎫 오늘 자유이용권 ✓ · 오늘은 몇 번이든 타요', 3000); plazaStage.focus({ preventScroll: true });
