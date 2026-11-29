@@ -9,7 +9,7 @@ const adminPassword = process.env.PLAYWRIGHT_ADMIN_PASSWORD || 'playwright-test-
 test.skip(({ isMobile }) => isMobile, 'PC 전용 검증');
 
 test('문제 기록: 관리자 메뉴에서 적으면 화면 정보·사진과 저장, 관리자 창에서 상태 바꾸기·지우기, 다른 계정은 없음', async ({ browser, request }) => {
-  test.setTimeout(150000);
+  test.setTimeout(330000); /* (445: the download's cover waited for before the layout tool's clicks) */
   const guest = await shopper(browser, request, '일반계정', 0, 'male');
   expect((await get(request, '/api/admin/issues', guest.token)).status).toBe(403); expect((await get(request, '/api/admin/storage', guest.token)).status).toBe(403); // (v1.10.256 저장 공간: the administrator's only)
   await guest.page.keyboard.press('Escape'); await expect(guest.page.locator('#gameMenuDialog')).toBeVisible();
@@ -105,6 +105,9 @@ test('문제 기록: 관리자 메뉴에서 적으면 화면 정보·사진과 �
   /* (the camera turned till the bush is on the screen and the ground under its screen point is the bush's) */
   await expect.poll(async () => { for (const yaw of [0, Math.PI, Math.PI / 2, -Math.PI / 2]) { await page.evaluate((y) => window.PlazaDebug().setCamYaw(y), yaw); await page.waitForTimeout(500);
     const s = await lay(pick.from.x, pick.from.z); if (!s || s.x < 40 || s.x > 1240 || s.y < 80 || s.y > 640) continue; const g = await page.evaluate(([a, b]) => window.LayoutTool.ground(a, b), [s.x, s.y]); if (g && Math.hypot(g.lx - pick.from.x, g.lz - pick.from.z) < 0.6) return true; } return false; }, { timeout: 20000 }).toBe(true);
+  /* (445 CI chromium-4: the game's file download (game-boot's cover) still running over the island -- 113 s here, a fresh context's whole pack;
+     its cover takes the canvas's clicks: gone first) */
+  await expect(page.locator('#bootView')).toBeHidden({ timeout: 180000 });
   /* (the place's loading cover gone first -- a 30 m jump brings it) */
   await expect.poll(async () => { const s = await lay(pick.from.x, pick.from.z); return page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, [s.x, s.y]); }, { timeout: 30000 }).toBe('CANVAS');
   await expect.poll(async () => { const s = await lay(pick.from.x, pick.from.z); await page.mouse.click(s.x, s.y); await page.waitForTimeout(300); return (await st()).held?.key; }, { timeout: 15000 }).toBe(pick.key);
