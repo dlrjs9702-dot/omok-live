@@ -77,9 +77,9 @@
     { id: 'stairs', name: '하늘 계단', cats: ['reflex'], players: '혼자', colors: ['#0e7490', '#164e63'], art: 'stairs', set: 'reflex', // R7 (IDEAS #future-stair-dash)
       intro: '왼쪽·오른쪽 두 버튼으로 끝없는 하늘 계단을 올라요', how: how('다음 계단이 있는 쪽을 누르면 한 칸 올라요(PC는 ← → 또는 A D)', '반대쪽을 누르면 헛디뎌요', '숨 막대가 줄어요 — 오를수록 빨리, 한 칸마다 조금 차요') },
     { id: 'sudoku', name: '스도쿠', cats: ['puzzle'], players: '혼자', colors: ['#0369a1', '#0c4a6e'], art: 'sudoku', set: 'puzzle',
-      intro: '가로·세로·3×3 칸마다 1부터 9까지 한 번씩', how: how('빈칸을 누르고 숫자를 골라 채웁니다', '메모로 들어갈 수 있는 숫자를 적어 둘 수 있어요', '오늘의 문제는 처음 푼 한 번만 포인트') },
+      intro: '가로·세로·3×3 칸마다 1부터 9까지 한 번씩', how: how('빈칸을 누르고 숫자를 골라 채웁니다', '메모로 들어갈 수 있는 숫자를 적어 둘 수 있어요', '오늘의 문제는 처음 푼 기록만 남아요') },
     { id: 'nonogram', name: '네모로직', cats: ['puzzle'], players: '혼자', colors: ['#4d7c0f', '#365314'], art: 'nonogram', set: 'puzzle',
-      intro: '숫자 단서로 칸을 칠해 숨은 그림을 완성', how: how('줄 옆 숫자는 이어 칠한 칸 묶음의 길이예요', '칸을 눌러 칠하고, 끌면 한 줄을 이어 칠해요', '오늘의 문제는 처음 푼 한 번만 포인트') },
+      intro: '숫자 단서로 칸을 칠해 숨은 그림을 완성', how: how('줄 옆 숫자는 이어 칠한 칸 묶음의 길이예요', '칸을 눌러 칠하고, 끌면 한 줄을 이어 칠해요', '오늘의 문제는 처음 푼 기록만 남아요') },
     { id: 'hashi', name: '다리 잇기', cats: ['puzzle'], players: '혼자', colors: ['#0f766e', '#134e4a'], art: 'hashi', set: 'puzzle',
       intro: '섬의 숫자만큼 다리를 놓아 모두 이으세요', how: how('섬을 누른 뒤 이을 섬을 누르면 다리가 놓여요', '다리는 가로·세로로만, 엇갈리지 않게', '모든 섬이 하나로 이어지면 완성') },
     { id: 'circuit', name: '회로 연결', cats: ['puzzle'], players: '혼자', colors: ['#a21caf', '#701a75'], art: 'circuit', set: 'puzzle',

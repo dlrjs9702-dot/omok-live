@@ -40,8 +40,8 @@ test('꾸미기 창: 열자마자 내 모습, 항목을 가리키면 바로 입�
   await expect(form.locator('select option', { hasText: friendName })).toHaveCount(1);
   await form.locator('select').selectOption({ label: friendName });
   await form.locator('input').fill('생일 축하해!');
-  page.once('dialog', (d) => d.accept());
   await form.getByRole('button', { name: '보내기' }).click();
+  await page.locator('#askYesOk').click(); /* (449: the island's paper, not the browser's confirm) */
   await expect(form).toBeHidden({ timeout: 15000 });
   const skinId = await card.locator('button[data-skin]').getAttribute('data-skin');
   await expect.poll(async () => (await get(request, '/api/skins', friend.token)).data.owned.includes(skinId)).toBe(true);

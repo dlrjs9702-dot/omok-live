@@ -164,8 +164,8 @@ test('주간 미션: 같은 판은 한 번만, 무승부는 판수만, 보상 �
 
 test('v1.7.34 마라톤 제거: 새로 뽑는 미션에는 없고, 이미 받은 날의 마라톤 미션은 그대로 읽히고 진행된다', () => {
   const { RETIRED } = require('../lib/missions');
-  assert.ok(RETIRED.has('marathon_play'));
-  for (let i = 0; i < 3000; i += 1) assert.ok(!pickMissions(`guest:k${i}`, '2026-10-01').includes('marathon_play'), `seed ${i}`);
+  assert.ok(RETIRED.has('marathon_play')); assert.ok(RETIRED.has('cityking_play'), '449 랜드킹 준비 중'); assert.ok(!RETIRED.has('pandemic_play'), '449 팬데믹은 그대로');
+  for (let i = 0; i < 3000; i += 1) { const ids = pickMissions(`guest:k${i}`, '2026-10-01'); assert.ok(!ids.includes('marathon_play') && !ids.includes('cityking_play'), `seed ${i}`); }
   const doc = newDay('guest:old', '2026-10-01');
   doc.ids = ['play3', 'win1', 'marathon_play']; // a day dealt before the removal
   const view = dayView(doc);

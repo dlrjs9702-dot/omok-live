@@ -73,6 +73,19 @@ test('Esc 메뉴: 섬에서 Esc로 열고 닫기, 입력 중에는 열리지 않
     await expect(menu).toBeVisible();
     await page.locator('input[name="gcTheme"][value="light"]').check();
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe('light');
+    // 449 밝은 테마 안 보이던 글자: each one's words against its own background (one put over another composited) 4.5:1 or more
+    expect(await page.evaluate(() => {
+      const rgba = (s) => { const m = s.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], m[3] ?? 1]; };
+      const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const out = {}; const box = document.createElement('div'); document.body.append(box);
+      for (const cls of ['chatJumpBtn', 'boardOverlay', 'twentyCategory', 'twentyStatus', 'twentyPrivate', 'twentyResult']) {
+        const e = document.createElement(cls === 'chatJumpBtn' ? 'button' : 'div'); e.className = cls; e.textContent = '글자'; box.append(e);
+        const layers = []; for (let n = e; n; n = n.parentElement) { const c = rgba(getComputedStyle(n).backgroundColor); if (c[3] > 0) layers.push(c); if (c[3] >= 1) break; }
+        let bg = [255, 255, 255]; for (const c of layers.reverse()) bg = bg.map((v, i) => v * (1 - c[3]) + c[i] * c[3]);
+        const [a, b] = [lum(rgba(getComputedStyle(e).color)), lum(bg)]; out[cls] = +((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toFixed(1);
+      }
+      box.remove(); return Object.entries(out).filter(([, v]) => v < 4.5);
+    })).toEqual([]);
     // (1.10.322 편의 1) U2 화면 3단계: the two details set together, 「지금 화면」 says what is drawn; back to 자동
     await page.locator('input[name="gcScreen"][value="min"]').check();
     await expect(page.locator('#screenNowLine')).toContainText('최대한 가볍게 · 낮음 ·');
