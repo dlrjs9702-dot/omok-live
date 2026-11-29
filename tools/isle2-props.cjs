@@ -124,6 +124,9 @@ let ROCK = null; { let best = Infinity; for (let x = I.peak.x - 50; x <= I.peak.
   const score = Math.abs(dp - 28) + Math.abs(wd - 6); if (score < best) { best = score; ROCK = [r2(x), r2(z)]; } }
   const g = [0, 0]; let w = Infinity; for (let a = 0; a < 64; a += 1) { const ang = (a / 64) * Math.PI * 2; const d = T.walkDist(ROCK[0] + Math.cos(ang) * 5, ROCK[1] + Math.sin(ang) * 5); if (d < w) { w = d; g[0] = Math.cos(ang); g[1] = Math.sin(ang); } }
   ROCK.push(r3(Math.atan2(-g[0], -g[1]))); } /* (its -Z -- the way 우레 lies facing -- toward the walk) */
+/* (448 총괄: 「바위를 내리막 쪽 틈이 없어질 만큼 내리기」 -- its bottom ring over the slope 0.85 m at most (High and Low, measured), sunk 0.9;
+   the uphill end in the ground. island.js draws it that far down, island-tigers' nap height less by it) */
+ROCK.push(0.9);
 
 // ---- the swamps (152): off the walks, the camp, the peak, the creek, the coast; 40 m apart; their outlines in the world ----
 const SWAMP_KINDS = ['swamp_a', 'swamp_b', 'swamp_c']; const SIZE = [3.1, 4.3, 5.9];
