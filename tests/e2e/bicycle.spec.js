@@ -18,7 +18,8 @@ test('자전거: B·빠른 칸(폰)으로 타고 내리기, 다른 사람에게 
   await ready(a);
   await expect(a.page.locator('#islandBikeBtn')).toHaveCount(0);
   await post(request, '/api/test/island/give', a.token, { itemId: 'bike_red', qty: 1 });
-  if (isMobile) await a.page.evaluate(() => localStorage.removeItem('gc.bikeQuickTip'));
+  /* (444: CI at 14:00 KST -- the day's island contest 「시작!」 toast took the one-time tip's place: the contest clock past today's, put back at the end) */
+  if (isMobile) { await post(request, '/api/test/contest/clock', a.token, { to: 'after' }); await a.page.evaluate(() => localStorage.removeItem('gc.bikeQuickTip')); }
   await ready(a); await ready(b);
   const { page } = a;
   // a phone: told once to put it in a 빠른 칸, then rides from that slot (a PC: B, as before)
@@ -83,6 +84,7 @@ test('자전거: B·빠른 칸(폰)으로 타고 내리기, 다른 사람에게 
   await toggle(); expect(await page.evaluate(() => window.PlazaDebug().cycling)).toBe(null); // (not inside)
   for (const who of [a, b]) await expectNoScriptError(who.page);
   for (const who of [a, b]) await who.context.close();
+  if (isMobile) await post(request, '/api/test/contest/clock', a.token, { to: 'reset' });
 });
 
 // v1.10.271 섬 택시 (gamecenter-notes docs/taxi-20261104.md 5절, B7: with the island's other ride): at 대청마당's stop SPACE (the
