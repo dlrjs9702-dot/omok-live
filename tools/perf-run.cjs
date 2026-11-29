@@ -17,10 +17,14 @@ const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', timeout: 20000 
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const PLACE = { plaza: '대청마당', stop: '정류장 앞', bridge: '별마루다리', street: '마을 거리', forest: '숲' };
 async function server() {
+  /* (1.10.443 Codex 433~440 #6: a server already on the port is not ours -- stop before starting; ours known by its own process, and only it shut.
+     #15: its guest entry pointed at this PC whatever the shell holds -- the Render and PUBLIC_BASE_URL addresses cleared for the child) */
+  try { await fetch(`${BASE}/health`); throw new Error(`port ${PORT} is in use -- pick another with --port`); } catch (error) { if (/in use/.test(error.message)) throw error; }
   const pw = crypto.randomBytes(12).toString('hex'); const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'perf-run-'));
-  const child = spawn(process.execPath, ['server.js'], { cwd: ROOT, stdio: 'ignore', env: { ...process.env, NODE_ENV: 'test', ISLAND_QUEST_WEEK: '0', HOST: '127.0.0.1', PORT: String(PORT), ADMIN_PASSWORD: pw, DATA_DIR: dataDir, DATABASE_URL: '' } });
-  for (let i = 0; ; i += 1) { try { if ((await fetch(`${BASE}/health`)).ok) break; } catch { /* not up yet */ } if (i >= 120) throw new Error('server did not start'); await new Promise((r) => setTimeout(r, 500)); }
-  const stop = async () => { try { await fetch(`${BASE}/api/test/shutdown`, { method: 'POST' }); } catch { /* gone */ } await new Promise((r) => setTimeout(r, 800)); try { child.kill(); } catch { /* gone */ } fs.rmSync(dataDir, { recursive: true, force: true }); };
+  const env = { ...process.env, NODE_ENV: 'test', ISLAND_QUEST_WEEK: '0', HOST: '127.0.0.1', PORT: String(PORT), ADMIN_PASSWORD: pw, DATA_DIR: dataDir, DATABASE_URL: '', PUBLIC_BASE_URL: BASE }; delete env.RENDER_EXTERNAL_URL; delete env.RENDER_EXTERNAL_HOSTNAME;
+  const child = spawn(process.execPath, ['server.js'], { cwd: ROOT, stdio: 'ignore', env }); let exited = false; child.on('exit', () => { exited = true; });
+  for (let i = 0; ; i += 1) { if (exited) throw new Error('server exited before it was up'); try { if ((await fetch(`${BASE}/health`)).ok) break; } catch { /* not up yet */ } if (i >= 120) throw new Error('server did not start'); await new Promise((r) => setTimeout(r, 500)); }
+  const stop = async () => { if (!exited) { try { await fetch(`${BASE}/api/test/shutdown`, { method: 'POST' }); } catch { /* gone */ } await new Promise((r) => setTimeout(r, 800)); try { child.kill(); } catch { /* gone */ } } fs.rmSync(dataDir, { recursive: true, force: true }); };
   return { pw, stop };
 }
 const post = async (route, token, data) => { const r = await fetch(BASE + route, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { 'X-Session-Token': token } : {}) }, body: JSON.stringify(data ?? {}) }); return r.json().catch(() => ({})); };

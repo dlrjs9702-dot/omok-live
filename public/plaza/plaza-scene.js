@@ -1540,7 +1540,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function startWalkOn(c, bs) {
     const b = boatsState?.boats?.find((x) => x.id === bs.id); const o = boatOf(bs.id); const s = c.root.position;
     if (!b || !o?.pose || !BT.DOCKS[b.at] || !['hold', 'docked', 'back'].includes(b.phase)) return false; /* (seen first already out at sea: sat at once) */
-    const e = BT.exitOf(b.at, b.berth); if (Math.hypot(e.x - s.x, e.z - s.z) > 16) return false;
+    /* (1.10.443 Codex 433~440 #12: where the server lets one board (nearDock, the float and its arm) is where the walk on starts -- from the unloading end
+       to the outer boarding berth's boat was 17.3 m, past the 16 m this used: sat at once) */
+    const e = BT.exitOf(b.at, b.berth); if (!(BT.nearDock?.(b.at, s.x, s.z, 2.5) ?? Math.hypot(e.x - s.x, e.z - s.z) <= 16)) return false;
     const N = BT.NODES; const seat = N.seats[bs.seat]; const near = [-1, 1].map((k) => { const p = BT.worldOf(o.pose, [k * N.beam / 2, 0, N.gateZ]); return Math.hypot(p.x - e.x, p.z - e.z); });
     const k = near[0] < near[1] ? -1 : 1; const stand = seat[2] - 0.45; /* (in front of the seat -- the bow -Z) */
     walkOns.set(c, { id: bs.id, d: 0, on: false, pts: [{ w: [s.x, s.z] }, { w: [e.x, e.z] }, { m: [k * (N.beam / 2 - 0.2), N.gateZ], gate: true }, { m: [0, N.gateZ] }, { m: [0, stand] }, { m: [seat[0], stand] }] });
@@ -1816,7 +1818,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       furnStage = { canvas, renderer: r, scene: sc, camera: new THREE.PerspectiveCamera(30, 1, 0.05, 100) };
     }
     furnBusy = true; const v = furnStage; const g = new THREE.Group(); v.scene.add(g); let over = false;
-    const finish = () => {
+    const finish = (timedOut = false) => {
       if (over) return; over = true; clearTimeout(late); let url = null;
       const box = new THREE.Box3().setFromObject(g);
       if (!box.isEmpty()) {
@@ -1824,10 +1826,10 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         const dir = new THREE.Vector3(0.45, 0.5, 0.74).normalize(); v.camera.position.copy(c).addScaledVector(dir, dist); v.camera.near = Math.max(0.01, dist - r * 2); v.camera.far = dist + r * 2; v.camera.updateProjectionMatrix(); v.camera.lookAt(c);
         v.renderer.render(v.scene, v.camera); url = v.canvas.toDataURL('image/png');
       }
-      assets.detach(g); v.scene.remove(g); furnPics.set(model, url); furnBusy = false; done(url); pumpFurnShots();
+      assets.detach(g); v.scene.remove(g); if (url || !timedOut) furnPics.set(model, url); /* (443 Codex #18: a slow phone's 9 s out -- not kept as none: the next showing tries again) */ furnBusy = false; done(url); pumpFurnShots();
     };
-    const late = setTimeout(finish, 9000); /* (never in: an empty stage -- no picture) */
-    assets.attach(model, g, new THREE.Group(), (entry) => { if (entry) requestAnimationFrame(() => requestAnimationFrame(finish)); else finish(); }); /* (no model for it: at once) */
+    const late = setTimeout(() => finish(true), 9000); /* (never in: an empty stage -- no picture) */
+    assets.attach(model, g, new THREE.Group(), (entry) => { if (entry) requestAnimationFrame(() => requestAnimationFrame(() => finish())); else finish(); }); /* (no model for it: at once) */
   }
   function tryOnClose() {
     const v = tryOnView; if (!v) return; tryOnView = null; cancelAnimationFrame(v.raf);
@@ -1910,7 +1912,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       o.bike = ['mint', 'red', 'sky', 'butter'].includes(p.bike) && (p.space || 'island') === 'island' ? p.bike : null; o.space = p.space || 'island'; // (자전거)
       { const held = TOOL_HOLD[p.held] && !o.bike && !String(p.act || '').startsWith('fish:') ? p.held : null; /* (fishing: the cast's own rod) */ if (held !== (o.held ?? null)) { o.held = held; holdLook(o.c, held); } } // (v1.10.236: their tool or thing to use, in hand)
     }
-    for (const [id, o] of others) if (!seen.has(id)) { disposeCharacter(o.c); others.delete(id); for (const [seat, who] of takenSeats) if (who === id) takenSeats.delete(seat); }
+    for (const [id, o] of others) if (!seen.has(id)) { walkOns.delete(o.c); /* (443 Codex #13: one gone mid-walk-on -- not kept) */ disposeCharacter(o.c); others.delete(id); for (const [seat, who] of takenSeats) if (who === id) takenSeats.delete(seat); }
   }
   // v1.9.6: the server moved me out of someone (it saw an overlap my screen did not): glide there, through tryMove.
   let correction = null;
@@ -6736,7 +6738,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   const LONG_MS = 50; let longAll = 0; let longN = 0;
   const longFrames = () => { const r = { n: longAll, pct: longAll ? +((longN / longAll) * 100).toFixed(1) : null }; longAll = 0; longN = 0; return r; };
   const frameGaps = (ms) => new Promise((resolve) => { const t = []; const js0 = jsAt; let lastAt = performance.now(); const end = lastAt + ms; const tick = (now) => { t.push(now - lastAt); lastAt = now; if (now < end) requestAnimationFrame(tick); else {
-    t.shift(); const s = t.slice().sort((a, b) => a - b); const q = (p) => +s[Math.min(s.length - 1, Math.floor(p * s.length))].toFixed(1); const sum = t.reduce((a, b) => a + b, 0) || 1;
+    t.shift(); /* (443 Codex 433~440 #14: a phone locked through it -- no frame left: a row of nothing, the run goes on and puts the tier back) */ if (!t.length) { resolve({ fps: null, p50: null, p95: null, over50: 0, long: null, js: null }); return; }
+    const s = t.slice().sort((a, b) => a - b); const q = (p) => +s[Math.min(s.length - 1, Math.floor(p * s.length))].toFixed(1); const sum = t.reduce((a, b) => a + b, 0) || 1;
     const js = []; for (let k = js0; k < jsAt; k += 1) js.push(jsRing[k % jsRing.length]); js.sort((a, b) => a - b);
     resolve({ fps: +((t.length * 1000) / sum).toFixed(1), p50: q(0.5), p95: q(0.95), over50: t.filter((v) => v > LONG_MS).length, long: t.length ? +((t.filter((v) => v > LONG_MS).length / t.length) * 100).toFixed(1) : null, js: js.length ? +js[Math.floor(js.length / 2)].toFixed(1) : null }); } }; requestAnimationFrame(tick); });
   async function perfRun({ warp, tiers = [0, 2], ms = 3000, onStep = null } = {}) {
@@ -6746,7 +6749,10 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       for (const tier of tiers) {
         setQualityMode(String(tier)); await wait(1500);
         for (const [place, x, z, yaw, holes] of PERF_PLACES) {
-          await Promise.race([warp(x, z), wait(15000)]); camYaw = yaw; await wait(2500);
+          /* (443 Codex 433~440 #19: there, or the place's rows a failure -- a warp past 15 s measured the place before under this one's name) */
+          const arrived = await Promise.race([Promise.resolve(warp(x, z)).then(() => true, () => false), wait(15000).then(() => false)]);
+          if (!arrived || Math.hypot(me.root.position.x - x, me.root.position.z - z) > 8) { for (const see of holes ? [true, false] : [true]) { rows.push({ place, tier, see, fail: true }); onStep?.(rows.length, total); } continue; }
+          camYaw = yaw; await wait(2500);
           for (const see of holes ? [true, false] : [true]) {
             seeHold = see ? null : 0; await wait(see ? 0 : 500);
             /* (440: one whole frame's draws -- a PC's 「높음」 draws through the pilot's passes, each render() starting the count again: it read 1) */
