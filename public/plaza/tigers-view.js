@@ -11,6 +11,10 @@ const DEFS = {
   angae: { name: '안개', model: 'byeolmaru.tiger_angae', size: 0.82, speed: 12 /* (382) */, walk: 1.99, run: 8.74, stalk: 0.7, warn: 12, say: '그르릉…' },
 };
 const PAW_S = 0.84; const RESTING = new Set(['Nap', 'Doze']);
+/* (446 결정 108 A: onto his rock and off it on the Pounce at 0.75 -- across its flight (0.36~1.16 s) from where he stood to the rock's top, as
+   lib/island-tigers.js hopAt) */
+const HOP_RATE = 0.75; const HOP_FROM = 0.27 / HOP_RATE; const HOP_TO = 0.87 / HOP_RATE;
+const hopAt = (hp, now) => { const f = Math.min(1, Math.max(0, ((now - hp.at) / 1000 - HOP_FROM) / (HOP_TO - HOP_FROM))); return { x: hp.fx + (hp.tx - hp.fx) * f, z: hp.fz + (hp.tz - hp.fz) * f, y: hp.fy + (hp.ty - hp.fy) * f }; };
 const leapAt = (s, len) => (s <= 0 ? 0 : s >= PAW_S ? len : (len * s) / PAW_S); /* (377: on from the run, as lib/island-tigers.js) */
 /* (382 assets 159: the attacks -- once each, into them in 0.1 s; the lunge moved on its curve and the turning swipes turned by theirs, as the server
    (lib/island-tigers.js ATTACKS, turnAt, lungeAt)) */
@@ -117,7 +121,9 @@ export function createTigerView({ scene, assets, heightAt, serverNow, lowFiles =
     for (const s of list) {
       let h = shown.get(s.id); if (!h) { h = { c: holder(s.id), s, at: performance.now(), x: s.x, z: s.z, yaw: s.yaw }; shown.set(s.id, h); }
       h.c.root.visible = true; const def = DEFS[s.id]; const st = h.s;
-      if (st.leap) { const along = leapAt((tNow - st.leap.at) / 1000, st.leap.len); h.x = st.leap.x + Math.sin(st.leap.yaw) * along; h.z = st.leap.z + Math.cos(st.leap.yaw) * along; h.yaw = st.leap.yaw; }
+      let hopY = null;
+      if (st.hop) { const p = hopAt(st.hop, tNow); h.x = p.x; h.z = p.z; hopY = p.y; h.yaw = st.yaw; } /* (446: up or down his rock) */
+      else if (st.leap) { const along = leapAt((tNow - st.leap.at) / 1000, st.leap.len); h.x = st.leap.x + Math.sin(st.leap.yaw) * along; h.z = st.leap.z + Math.cos(st.leap.yaw) * along; h.yaw = st.leap.yaw; }
       else if (st.attack) { const a = st.attack; const sec = Math.max(0, (tNow - a.at) / 1000); const along = a.kind === 'Lunge' ? lungeAt(s.id, sec) : 0; h.x = a.x + Math.sin(a.yaw) * along; h.z = a.z + Math.cos(a.yaw) * along; h.yaw = a.yaw + turnAt(a.kind, sec); } /* (382: where the attack began, its own move and turn) */
       else {
         const ahead = Math.min(0.3, (performance.now() - h.at) / 1000) * (st.sp || 0); const tx = st.x + Math.sin(st.yaw) * ahead; const tz = st.z + Math.cos(st.yaw) * ahead;
@@ -127,8 +133,8 @@ export function createTigerView({ scene, assets, heightAt, serverNow, lowFiles =
       { /* (383 사용자 「호랑이들이 비탈에서 너무 허공에 떠있는 티가 나는데」: the ground under its four paws -- the body tilted along the slope (pitch), a
            little across it (roll, at most 8°), eased over a few frames, and set so no paw is in the air; a leap's and a lunge's flight and the nap on
            the rock as they were) */
-        const air = Boolean(st.leap) || st.attack?.kind === 'Lunge' || (st.lift || 0) > 0 || RESTING.has(st.clip);
-        let y = heightAt(h.x, h.z) + (st.lift || 0); let tp = 0; let tr = 0; const S = def.size || 1; const F = 1.2 * S; const B = 1.15 * S; const W = 0.32 * S;
+        const air = Boolean(st.leap) || Boolean(st.hop) || st.attack?.kind === 'Lunge' || (st.lift || 0) > 0 || RESTING.has(st.clip);
+        let y = heightAt(h.x, h.z) + (hopY ?? (st.lift || 0)); let tp = 0; let tr = 0; const S = def.size || 1; const F = 1.2 * S; const B = 1.15 * S; const W = 0.32 * S;
         const fx = Math.sin(h.yaw); const fz = Math.cos(h.yaw); const lx = Math.cos(h.yaw); const lz = -Math.sin(h.yaw); /* (forward; its left, three's +x) */
         const g = (u, v) => heightAt(h.x + fx * u + lx * v, h.z + fz * u + lz * v); let paws = null;
         if (!air) { paws = [[F, W, g(F, W)], [F, -W, g(F, -W)], [-B, W, g(-B, W)], [-B, -W, g(-B, -W)]]; const front = (paws[0][2] + paws[1][2]) / 2; const back = (paws[2][2] + paws[3][2]) / 2; const left = (paws[0][2] + paws[2][2]) / 2; const right = (paws[1][2] + paws[3][2]) / 2;
@@ -143,14 +149,15 @@ export function createTigerView({ scene, assets, heightAt, serverNow, lowFiles =
       if (a && again && st.attack) a.time = Math.max(0, Math.min(a.getClip().duration, (tNow - st.attack.at) / 1000)); /* (in step with the server's start) */
       /* (379: the Run at the server's pace from the server's start -- its stride where the server reads it, so a pounce leaves it at 0.40~0.55 s) */
       if (a && st.clip === 'Run' && h.runAt !== st.at) { h.runAt = st.at; const d = a.getClip().duration || 0.6; a.time = ((((tNow - st.at) / 1000) * (def.speed / def.run)) % d + d) % d; }
-      if (a) a.timeScale = st.clip === 'Run' ? def.speed / def.run : st.clip === 'Walk' ? Math.max(0.6, Math.min(1.5, (st.sp || def.walk) / def.walk)) : st.clip === 'Stalk' ? Math.max(0.6, Math.min(1.6, (st.sp || def.stalk) / def.stalk)) : 1;
+      if (a && st.hop && st.clip === 'Pounce') { if (h.hopAt !== st.hop.at) { h.hopAt = st.hop.at; a.time = Math.max(0, Math.min(a.getClip().duration, ((tNow - st.hop.at) / 1000) * HOP_RATE)); } a.timeScale = HOP_RATE; } /* (446: the hop's Pounce from its start, at 0.75) */
+      else if (a) a.timeScale = st.clip === 'Run' ? def.speed / def.run : st.clip === 'Walk' ? Math.max(0.6, Math.min(1.5, (st.sp || def.walk) / def.walk)) : st.clip === 'Stalk' ? Math.max(0.6, Math.min(1.6, (st.sp || def.stalk) / def.stalk)) : 1;
       h.bent = h.c.bend(dt, h.yaw, h.c.now) || h.bent; /* (D 에셋 166: the hips along the chest's path) */
     }
     for (const [id, h] of shown) if (!list.some((s) => s.id === id)) { h.c.root.visible = false; h.runAt = null; }
     shareNormal();
     // the warning: the nearest awake tiger within its own distance, unless I stand where they never come
     warnState = null;
-    if (!safeAt(me.x, me.z)) for (const [id, h] of shown) { if (!h.c.root.visible || RESTING.has(h.s.clip)) continue; const d = Math.hypot(h.x - me.x, h.z - me.z); const def = DEFS[id]; if (d < def.warn && (!warnState || d / def.warn < warnState.k)) warnState = { id, name: def.name, say: def.say, d: Math.round(d * 10) / 10, k: d / def.warn }; }
+    if (!safeAt(me.x, me.z)) for (const [id, h] of shown) { if (!h.c.root.visible || RESTING.has(h.s.clip) || h.s.hop) continue; /* (446: going up to nap or just woken -- no roar) */ const d = Math.hypot(h.x - me.x, h.z - me.z); const def = DEFS[id]; if (d < def.warn && (!warnState || d / def.warn < warnState.k)) warnState = { id, name: def.name, say: def.say, d: Math.round(d * 10) / 10, k: d / def.warn }; }
     warnUi(warnState);
   }
   // ---- the warning on the screen and in the ears

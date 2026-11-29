@@ -115,6 +115,8 @@ const YARD_FENCE = [[226.2, 243.29, 3.18, 7], [228.65, 243.19, 3.18, 7], [231.09
 const YARD_POSTS = [[224.98, 243.33], [230.19, 217.49]];
 
 // ---- 우레's rock (152b): below the lookout, seen from the walk -- 4~9 m off it, flat, nothing on it ----
+/* (446 D 결정 108 A, 문제 기록 6b5d9592 「돌이 작은데…돌을 더 키우고」: drawn 1.8x (island-assets 'byeolmaru.tiger_rock' scale), its circles and box with it) */
+const ROCK_S = 1.8;
 /* (from the walks and the ground alone -- nature() keeps its trees off these pieces (isle2Props.near), so nothing here may read it back) */
 const clearOf = (x, z) => D.creekDist(x, z) > 6 && Math.hypot(x - CAVE.x, z - CAVE.z) > 14;
 let ROCK = null; { let best = Infinity; for (let x = I.peak.x - 50; x <= I.peak.x + 50; x += 2) for (let z = I.peak.z - 50; z <= I.peak.z + 50; z += 2) {
@@ -156,13 +158,13 @@ const CIRCLES = {
   fence_gate_road: [[-4.5, 0, 0.2], [-2.9, 0, 0.2], [2.9, 0, 0.2], [4.5, 0, 0.2], [-5.9, 0, 0.22], [-5.55, 0, 0.22], [-5.2, 0, 0.22], [-4.85, 0, 0.22], [4.85, 0, 0.22], [5.2, 0, 0.22], [5.55, 0, 0.22], [5.9, 0, 0.22]], /* (assets 171 gate-solids.json: posts and wings -- leaves and wickets block nothing) */
   fence_stonewall_tall: [[-0.9, 0, 0.33], [-0.45, 0, 0.33], [0, 0, 0.33], [0.45, 0, 0.33], [1.2, 0, 0.45]], fence_wicket_stone: [[-0.735, -0.2, 0.135], [-0.735, 0.2, 0.135], [0.735, -0.2, 0.135], [0.735, 0.2, 0.135], [1.2, 0, 0.45]], /* (assets 175: the wall and its pillar at +x; the wicket's stone jambs -- 1.2 m between) */
   fence_palisade_tall: segCircles(0.22), fence_wicket: [[-0.8, 0, 0.2], [0.8, 0, 0.2], [-1.05, 0, 0.22], [1.05, 0, 0.22]], /* (assets 174: as fence_segment; the wicket's posts and wings -- 1.2 m between, its leaf blocks nothing) */
-  fence_corner: [[0, 0, 0.2]], yard_post: [[0, 0, 0.3]] /* (결정 87) */, sign_tiger: [[-0.85, 0, 0.15], [0.85, 0, 0.15]], sign_reserve: [[-0.66, 0.12, 0.17], [0.66, 0.12, 0.17]], sign_trail: [[0, 0.15, 0.18]] /* (136 README's solids) */, tiger_rock: [[-0.5, 0, 0.95], [0.5, 0, 0.95]], swamp_stones: [[0, -0.4, 0.66], [0, 0.4, 0.66]],
+  fence_corner: [[0, 0, 0.2]], yard_post: [[0, 0, 0.3]] /* (결정 87) */, sign_tiger: [[-0.85, 0, 0.15], [0.85, 0, 0.15]], sign_reserve: [[-0.66, 0.12, 0.17], [0.66, 0.12, 0.17]], sign_trail: [[0, 0.15, 0.18]] /* (136 README's solids) */, tiger_rock: [[-0.5, 0, 0.95], [0.5, 0, 0.95]].map(([u, v, r]) => [u * ROCK_S, v * ROCK_S, r * ROCK_S]) /* (446 결정 108 A) */, swamp_stones: [[0, -0.4, 0.66], [0, 0.4, 0.66]],
   campfire: [[0, 0, 0.6]], log_bench: [[-0.45, 0.05, 0.22], [0.45, 0.05, 0.22]], log_stool: [[0, 0, 0.25]],
   spring_cave: [...caveSolids.rock, ...caveSolids.water],
 };
 const BOXES = {
   fence_segment: [2.5, 1.6, 0.5, 0], fence_palisade_b: [2.5, 1.6, 0.8, 0], fence_palisade_e: [2.5, 1.5, 0.95, 0.15], fence_stonewall: [2.5, 1.4, 0.6, 0.03], fence_gate: null, fence_gate_wide: null, fence_gate_road: null, fence_palisade_tall: [2.5, 3.5, 0.5, 0], fence_wicket: null /* (assets 174: open in the middle -- drawn as the gates') */, fence_stonewall_tall: null, fence_wicket_stone: null /* (assets 175: the pillar off the middle -- both drawn with the gates) */,
-  fence_corner: [0.42, 2.08, 0.42, 0], yard_post: [0.56, 3.6, 0.56, 0], sign_tiger: [1.9, 2.33, 0.2, 0], tiger_rock: [3.0, 0.98, 2.0, 0], swamp_stones: [1.34, 0.53, 1.77, 0], campfire: [1.22, 0.36, 1.22, 0], log_bench: [1.62, 0.48, 0.46, 0.05], log_stool: [0.52, 0.42, 0.52, 0],
+  fence_corner: [0.42, 2.08, 0.42, 0], yard_post: [0.56, 3.6, 0.56, 0], sign_tiger: [1.9, 2.33, 0.2, 0], tiger_rock: [3.0 * ROCK_S, 0.98 * ROCK_S, 2.0 * ROCK_S, 0], swamp_stones: [1.34, 0.53, 1.77, 0], campfire: [1.22, 0.36, 1.22, 0], log_bench: [1.62, 0.48, 0.46, 0.05], log_stool: [0.52, 0.42, 0.52, 0],
 };
 const CAVE_BOXES = caveSolids.rockBoxes;
 /* ---- 1.10.414 S2 the camp inside (사용자 결정 72 · 73, 검토 safe-zones-visible §2-2's places): 176's office, its -Z (door, 「관리소」) to the fire; 164's
