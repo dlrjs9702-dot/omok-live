@@ -1828,6 +1828,8 @@ async function homeOf(account) {
     const n = (h.yard || []).length; h = { ...h, yard: [], villageV: 1 }; homeCache.set(account, h); const now = nowMs();
     await pointStore.questApply(account, 'mail', (d) => ((d.letters || []).some((l) => l.id === 'village-move') ? null : { doc: { ...d, letters: Together.withLetter(d.letters, { id: 'village-move', from: 'office', fromName: '관공서', text: `새 울타리 마을로 이사했어요! ${n ? `마당 물건 ${n}개는 가구 창고에 넣어 뒀어요. ` : ''}울타리 안에서 마당 꾸미기로 다시 놓아 보세요.`, itemId: null, itemName: null, at: now, read: false }, now) } })).catch(() => {});
   }
+  // 1.10.450 집 꾸미기 ①: its painting done (ext.work's until passed) -- the new colours its own; held so here, saved with the next change
+  if (h?.ext?.work && nowMs() >= h.ext.work.until) { const look = IslandHome.EXT.lookOf(h, nowMs()); h = { ...h, roof: look.roof, ext: { wall: look.wall, door: look.door, trim: look.trim } }; homeCache.set(account, h); }
   // 묶음 4-2: made bigger the day after 「집 넓히기」 (from 00:00) -- the pieces where they stood, the hung ones onto the new
   // walls; held so here at once, saved with the next change of the house
   // (묶음 4-2 실내 크기, 2026-10-21: the rooms made bigger -- a house from before (roomV < 2) once: its hung pieces onto the
@@ -1846,6 +1848,9 @@ async function homeOf(account) {
   return h;
 }
 const homeStage = (h) => IslandHome.stageOf(h?.stage);
+const DYE_NAMES = Object.freeze(Object.fromEntries([...new Set(Object.values(IslandHome.EXT.DYE).flat(3).filter((x) => typeof x === 'string'))].map((id) => [id, IslandItems.ITEMS[id]?.name || id]))); /* (450: the band's material words) */
+// (1.10.450 집 꾸미기 ①) a house's wall, door and trim for the lists (its roof is its own field), and its painting's time left and colours
+const homeExtView = (h) => { const look = IslandHome.EXT.lookOf({ ...h, ext: { ...(h.ext || {}), work: null } }); const w = h.ext?.work; return { wall: look.wall, door: look.door, trim: look.trim, work: w ? { left: Math.max(0, w.until - nowMs()), next: w.next } : null }; };
 async function saveHome(account, home) { await pointStore.setWorldValue(`home:${account}`, home); homeCache.set(account, home); }
 /* (1.10.403 Codex 391~400 #3: the tank's done puts by request -- a week's, at most 300 -- with the home they belong to, saved with the fish) */
 const TANK_PUTS_KEEP = 300; const TANK_PUTS_MS = 7 * 86400000;
@@ -5636,6 +5641,10 @@ async function requestHandler(req, res) {
     if (!requireSession(req, res)) return; const body = await parseJson(req); const at = Number(body.at);
     stockClock = Number.isFinite(at) && at > 0 ? at - Date.now() : 0; return sendJson(res, 200, { ok: true, now: stockNow() });
   }
+  if (process.env.NODE_ENV === 'test' && pathname === '/api/test/home/paint-done' && req.method === 'POST') { // 1.10.450: my house's painting as if its 5 minutes were over
+    const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
+    return worldEdit(async () => { const h = homeCache.get(account) || await homeOf(account); if (!h?.ext?.work) return sendJson(res, 200, { ok: true, none: true }); const next = { ...h, ext: { ...h.ext, work: { ...h.ext.work, until: nowMs() } } }; await saveHome(account, next); broadcastIsland('homes', { lot: h.lot }); return sendJson(res, 200, { ok: true }); });
+  }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/home/farm-time' && req.method === 'POST') { // v1.10.318: my beds' cells as if sown `ms` earlier; my upkeep as if begun `weeks` weeks ago (nothing done since), my yard last looked at `days` days ago
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const body = await parseJson(req); const ms = Number(body.ms) || 0; const now = nowMs();
     if (ms) await farmApply(account, (d) => ({ doc: { ...d, beds: Object.fromEntries(Object.entries(d.beds || {}).map(([u, cells]) => [u, cells.map((c) => (c ? { ...c, at: c.at - ms, ...(c.fed ? { fed: c.fed - ms } : {}) } : c))])) } }));
@@ -6896,11 +6905,11 @@ async function requestHandler(req, res) {
        once had queued past the pool's 10 s, 11-10 07:35) */
     const cold = [...new Set(Object.values(lots))].flatMap((o) => [...(homeCache.has(o) ? [] : [`home:${o}`]), ...(yardLevels.has(o) ? [] : [`yard:${o}`])]);
     if (cold.length) for (const [k, v] of Object.entries(await pointStore.worldValues(cold))) { const o = k.slice(5); if (k.startsWith('home:')) { if (!homeCache.has(o)) homeCache.set(o, v || null); } else if (!yardLevels.has(o)) yardLevels.set(o, Number(v?.level) || 1); }
-    const out = await Promise.all(IslandHome.LOTS.map(async (l) => { const owner = lots[l.id]; const h = owner ? await homeOf(owner) : null; return { id: l.id, owner: owner ? names.get(owner) || '' : null, mine: owner === account, roof: h?.roof || null, visit: h?.visit || null, stage: h ? homeStage(h).n : null, building: Boolean(h?.upgradeDay), yard: h?.yard || [], yardLevel: owner ? await yardLevelOf(owner) : 1, ...(owner && h ? await farmView(owner, h) : {}) }; })); // (v1.10.225: the yard outside, for everyone; 318: its beds' crops, 허름함, its weeds)
+    const out = await Promise.all(IslandHome.LOTS.map(async (l) => { const owner = lots[l.id]; const h = owner ? await homeOf(owner) : null; return { id: l.id, owner: owner ? names.get(owner) || '' : null, mine: owner === account, roof: h?.roof || null, ext: h ? homeExtView(h) : null /* (1.10.450 집 꾸미기 ①) */, visit: h?.visit || null, stage: h ? homeStage(h).n : null, building: Boolean(h?.upgradeDay), yard: h?.yard || [], yardLevel: owner ? await yardLevelOf(owner) : 1, ...(owner && h ? await farmView(owner, h) : {}) }; })); // (v1.10.225: the yard outside, for everyone; 318: its beds' crops, 허름함, its weeds)
     const mine = await homeOf(account); const grow = Math.min(IslandHome.TOP_STAGE, mine ? homeStage(mine).n + 1 : 2); // (the next stage's price)
     const yardLevel = await yardLevelOf(account);
     const upkeep = mine ? IslandFarm.upkeepState(await upkeepDocOf(account), homeStage(mine).n, nowMs()) : null; /* (318: this week's owing, given, 허름함) */
-    return sendJson(res, 200, { ok: true, lots: out, mine, price: Economy.value('home:price_1'), grow: Economy.value(`home:price_${grow}`), style: Economy.value('home:style'), yardLevel, yardGrow: yardLevel < IslandYard.LEVELS ? Economy.value(`yard:price_${yardLevel + 1}`) : null, storehouse: await storehouseStage(account) /* (1.10.386 마당 창고: its stage, 0 none) */, upkeep, upkeepReward: Economy.value('upkeep:reward'), now: nowMs() });
+    return sendJson(res, 200, { ok: true, lots: out, mine, price: Economy.value('home:price_1'), grow: Economy.value(`home:price_${grow}`), style: Economy.value('home:style'), extScale: Economy.value('home:ext:scale') /* (450: the dye amounts × this) */, dyeNames: DYE_NAMES, yardLevel, yardGrow: yardLevel < IslandYard.LEVELS ? Economy.value(`yard:price_${yardLevel + 1}`) : null, storehouse: await storehouseStage(account) /* (1.10.386 마당 창고: its stage, 0 none) */, upkeep, upkeepReward: Economy.value('upkeep:reward'), now: nowMs() });
   }
   // a house: at the 관공서 (in the 민원실), one an account, a free lot, paid at once
   if (pathname === '/api/home/apply' && req.method === 'POST') {
@@ -6928,6 +6937,7 @@ async function requestHandler(req, res) {
     return worldEdit(async () => {
       const h = await homeOf(account); if (!h) return sendError(res, 404, 'NO_HOME', '아직 집이 없어요.');
       if (h.upgradeDay) return sendError(res, 409, 'BUILDING', '공사 중이에요. 내일 완성돼요.');
+      if (h.ext?.work) return sendError(res, 409, 'PAINTING', `집을 칠하는 중이에요. ${Math.max(1, Math.ceil((h.ext.work.until - nowMs()) / 60000))}분 뒤에 넓힐 수 있어요.`); /* (450 §8-2: not both at once) */
       if (homeStage(h).n >= IslandHome.TOP_STAGE) return sendError(res, 409, 'TOP_STAGE', '지금은 더 넓힐 수 없어요.');
       const day = kstDate(nowMs()); const to = homeStage(h).n + 1;
       const out = await pointStore.charge({ userId: account, claimId: `home:grow:${account}:${homeStage(h).n}`, price: Economy.value(`home:price_${to}`), title: `집 넓히기(${IslandHome.stageOf(to).name})` }).catch(() => null);
@@ -7685,6 +7695,44 @@ async function requestHandler(req, res) {
     upkeepDocs.set(owner, out.doc);
     broadcastIsland('homes', { lot: lot.id });
     return sendJson(res, 200, { ok: true, bag: out.bag || null, left: out.doc.weeds.list.length });
+  }
+  // 1.10.450 집 꾸미기 ① 색 (notes home-decor-overhaul-draft §5-2, 결정 28 · 29 · 31): the owner's wall · roof · door · trim -- each changed zone's
+  // dye out of the bag at once (the free colours none; an 「또는」 way only when the first falls short), then 5 minutes' painting before the
+  // house shows them (ext.work; one at a time -- 31-2 A). Once per requestId (the homeext doc's done ids, taken in the same step as the dye).
+  if (pathname === '/api/home/exterior' && req.method === 'POST') {
+    const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const body = await parseJson(req);
+    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    const E = IslandHome.EXT; const want = {};
+    for (const z of E.ZONES) if (body[z] != null) { if (!E.has(z, body[z])) return sendError(res, 400, 'BAD_COLOR', '고를 수 없는 색이에요.'); want[z] = body[z]; }
+    return worldEdit(async () => {
+      const h = await homeOf(account); if (!h || !IslandHome.lotById(h.lot)) return sendError(res, 404, 'NO_HOME', '아직 집이 없어요.');
+      if (h.ext?.work?.id === body.requestId) return sendJson(res, 200, { ok: true, ext: homeExtView(h) }); /* (the same request again) */
+      if (h.ext?.work) return sendError(res, 409, 'PAINTING', `칠하는 중이에요. ${Math.max(1, Math.ceil((h.ext.work.until - nowMs()) / 60000))}분 남았어요.`);
+      if (h.upgradeDay) return sendError(res, 409, 'BUILDING', '집을 넓히는 중이에요. 내일 완성된 뒤에 꾸며 주세요.');
+      if (await houseWear(account) >= 2) return sendError(res, 409, 'HOUSE_WORN', WEAR_LOCK);
+      const now = E.lookOf(h); const changed = E.ZONES.filter((z) => want[z] && want[z] !== now[z]);
+      if (!changed.length) return sendError(res, 400, 'NO_CHANGE', '바뀐 색이 없어요.');
+      const scale = Economy.value('home:ext:scale');
+      const out = await pointStore.questApply(account, 'homeext', (d, bag) => {
+        if (d.done?.[body.requestId]) return { error: 'DONE' };
+        const used = new Map(); const have = (id) => bagCount(bag, id) - (used.get(id) || 0); const take = []; const short = [];
+        for (const z of changed) {
+          const ways = E.ways(z, want[z], scale); if (!ways.length) continue;
+          const way = ways.find((w) => w.every(([id, q]) => have(id) >= q));
+          if (!way) { for (const [id, q] of ways[0]) if (have(id) < q) short.push({ zone: z, itemId: id, name: IslandItems.ITEMS[id]?.name || id, need: q, have: Math.max(0, have(id)) }); continue; }
+          for (const [id, q] of way) { take.push({ itemId: id, qty: q }); used.set(id, (used.get(id) || 0) + q); }
+        }
+        if (short.length) return { error: 'MISSING', short };
+        const done = Object.fromEntries(Object.entries({ ...(d.done || {}), [body.requestId]: nowMs() }).sort((a, b) => b[1] - a[1]).slice(0, 50));
+        return { doc: { ...d, done }, ...(take.length ? { take } : {}) };
+      });
+      if (out?.error === 'DONE') return sendError(res, 409, 'DONE', '이미 처리한 요청이에요.');
+      if (out?.error === 'MISSING') return sendError(res, 409, 'NEED_ITEMS', `재료가 모자라요: ${(out.short || []).map((s) => `${s.name} ${s.have}/${s.need}`).join(' · ')}`, { short: out.short || [] });
+      if (!out?.doc) return sendError(res, 409, 'EXT_FAILED', '꾸미지 못했어요. 다시 시도해 주세요.');
+      const next = { ...h, ext: { wall: now.wall, door: now.door, trim: now.trim, work: { id: body.requestId, until: nowMs() + E.WORK_MS, next: Object.fromEntries(changed.map((z) => [z, want[z]])) } } };
+      await saveHome(account, next); broadcastIsland('homes', { lot: h.lot });
+      return sendJson(res, 200, { ok: true, ext: homeExtView(next), bag: out.bag });
+    });
   }
   // the owner, inside or out: the room's floor, wallpaper, the roof (each a small price), who may come in (free)
   if (pathname === '/api/home/style' && req.method === 'POST') {

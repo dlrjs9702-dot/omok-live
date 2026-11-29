@@ -41,7 +41,7 @@ async function twoPlayers(browser, request, isMobile, tag) {
 
 test('내 집: 민원 창구에서 신청 → 섬에 집 → 꾸미기(놓기·돌리기·옮기기·넣기) → 수조·곤충 상자 → 다시 들어와도·다른 화면에서도 같음', async ({ browser, request, isMobile }) => {
   test.setTimeout(600000);
-  const { a, b, page, press, through } = await twoPlayers(browser, request, isMobile, isMobile ? 'm' : 'p');
+  const { a, b, page, press, goTo, through } = await twoPlayers(browser, request, isMobile, isMobile ? 'm' : 'p');
   const pieces = (await post(request, '/api/test/home/furniture', a.token, { ids: ['sofa__mint', 'fish_tank__oak', 'insect_case__oak', 'wall_clock__oak'] })).data.pieces;
   for (const [itemId, qty] of [['fish_goby', 2], ['fish_giant_tuna', 1], ['insect_ladybird', 1]]) expect((await post(request, '/api/test/island/give', a.token, { itemId, qty })).status).toBe(200);
 
@@ -64,6 +64,27 @@ test('내 집: 민원 창구에서 신청 → 섬에 집 → 꾸미기(놓기·�
   // on 툇마루섬: the house (blue), seen from the other screen too; in by its door
   await expect.poll(() => page.evaluate((id) => window.PlazaDebug().homes()[id], lot), { timeout: 15000 }).toMatch(/:blue:true:/);
   await expect.poll(() => b.page.evaluate((id) => window.PlazaDebug().homes()[id], lot), { timeout: 15000 }).toMatch(/^집주인.*:blue:false:anyone:1:false$/);
+  // 1.10.450 집 꾸미기 ①: left of the door -- the band (the right side on a PC, the bottom on a phone), a roof colour tried on my house only,
+  // its dye short (red, 「이대로 하기」 off); given it, painted -- 5 minutes' painting (the other screen still blue), then orange there too
+  const band = page.locator('#homeDecorBand');
+  const openDecor = async () => { await goTo(page, 'home:decor', '집 꾸미기'); await press(); await expect(band).toBeVisible(); };
+  await openDecor();
+  { const box = await band.boundingBox(); const vp = page.viewportSize(); if (isMobile) expect(box.y + box.height / 2).toBeGreaterThan(vp.height / 2); else expect(box.x + box.width / 2).toBeGreaterThan(vp.width / 2); }
+  await band.locator('button[data-zone="roof"]').click(); await band.locator('button[data-color="orange"]').click();
+  await expect.poll(() => page.evaluate((id) => window.PlazaDebug().homes()[id], lot)).toMatch(/:orange:true:/);
+  await expect(band.locator('.homeDecorNeed li.short')).toContainText('당근 0/20'); await expect(band.locator('.homeDecorGo')).toBeDisabled();
+  expect(await b.page.evaluate((id) => window.PlazaDebug().homes()[id], lot)).toMatch(/:blue:false:/);
+  await band.getByRole('button', { name: '닫기' }).click(); await expect(band).toBeHidden();
+  await expect.poll(() => page.evaluate((id) => window.PlazaDebug().homes()[id], lot)).toMatch(/:blue:true:/); // (the trying gone with the band)
+  expect((await post(request, '/api/test/island/give', a.token, { itemId: 'crop_pumpkin', qty: 6 })).status).toBe(200);
+  await openDecor(); await band.locator('button[data-zone="roof"]').click(); await band.locator('button[data-color="orange"]').click();
+  await expect(band.locator('.homeDecorNeed')).toContainText('호박 6/6'); await band.locator('.homeDecorGo').click();
+  await expect(band.locator('.homeDecorWork')).toContainText('칠하는 중'); await band.getByRole('button', { name: '닫기' }).click();
+  expect((await get(request, '/api/home', a.token)).data.lots.find((l) => l.id === lot).ext.work.next).toEqual({ roof: 'orange' });
+  await expect.poll(() => b.page.evaluate((id) => window.PlazaDebug().homes()[id], lot)).toMatch(/:blue:false:/);
+  await post(request, '/api/test/home/paint-done', a.token, {});
+  await expect.poll(() => b.page.evaluate((id) => window.PlazaDebug().homes()[id], lot), { timeout: 15000 }).toMatch(/:orange:false:/);
+  await expect.poll(() => page.evaluate((id) => window.PlazaDebug().homes()[id], lot), { timeout: 15000 }).toMatch(/:orange:true:/);
   await through(page, `home:${lot}`, '내 집 들어가기', 'home');
   await expect(page.locator('#homeEditBtn')).toBeVisible();
 

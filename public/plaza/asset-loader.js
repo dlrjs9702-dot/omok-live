@@ -135,7 +135,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   // that sit on the look (the map board's picture moves onto the model's panel).
   /* (1.10.398 결정 55 A: a building's -- its stand-in now, its model as it comes -- seen through by SEE.cliff; its holder listed for the camera's line) */
   const seeHolders = [];
-  function attach(ids, holder, procedural, onSwap = null) { const rec = { ids, holder, procedural, onSwap, url: null, object: null }; rec.see = [].concat(ids).some((id) => SEE_BUILDING_IDS.test(id)); if (rec.see) { seeHolders.push(holder); if (procedural) seeBuilding(procedural); } attaches.push(rec); applyAttach(rec); }
+  function attach(ids, holder, procedural, onSwap = null, { paint = null } = {}) { const rec = { ids, holder, procedural, onSwap, url: null, object: null, paint }; /* (450 `paint`: this copy's own material colours over the entry's -- a house's 집 꾸미기; copies painted alike share their parts) */ rec.see = [].concat(ids).some((id) => SEE_BUILDING_IDS.test(id)); if (rec.see) { seeHolders.push(holder); if (procedural) seeBuilding(procedural); } attaches.push(rec); applyAttach(rec); }
   // (Codex PR #401 P2) a holder thrown away (the yard's trophies drawn again): its records, its model's LOD and own geometry
   // go -- a model still loading for it finds no record and is dropped
   function detach(holder) {
@@ -252,7 +252,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   function applyAttach(rec) {
     rec.holder.getWorldPosition(placeOf);
     rec.zone = T ? T.seasonZoneAt(placeOf.x, placeOf.z) : -1; // v1.10.27: the season of the zone it stands in
-    const hit = P.pick(registry, rec.ids, off, lookOf(rec.zone)); const url = hit?.entry.url || null;
+    const picked = P.pick(registry, rec.ids, off, lookOf(rec.zone)); const hit = picked && rec.paint ? { ...picked, entry: { ...picked.entry, paint: { ...(picked.entry.paint || {}), ...rec.paint } } } : picked; const url = hit?.entry.url || null;
     const selection = JSON.stringify(hit ? [hit.id, hit.entry] : null);
     if (selection === rec.selection) return;
     rec.selection = selection;
@@ -335,7 +335,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       const indexed = meshes.every((m) => m.geometry.index);
       const colourOf = (m) => (g) => {
         if (!g.attributes.normal) g.computeVertexNormals();
-        const count = g.attributes.position.count; const colour = new Float32Array(count * 3); const own = g.attributes.color; const tone = paint?.[m.material.name] ? new THREE.Color(paint[m.material.name]) : m.material.color;
+        const count = g.attributes.position.count; const colour = new Float32Array(count * 3); const own = g.attributes.color; const p = paint?.[m.material.name]; const tone = p ? (Array.isArray(p) ? new THREE.Color().setRGB(p[0], p[1], p[2]) : new THREE.Color(p)) : m.material.color; /* (450: [r, g, b] linear as paintedOf -- `new Color([..])` was white: the storehouse's roof never took its colour) */
         for (let i = 0; i < count; i += 1) {
           colour[i * 3] = tone.r * (own ? own.getX(i) : 1); colour[i * 3 + 1] = tone.g * (own ? own.getY(i) : 1); colour[i * 3 + 2] = tone.b * (own ? own.getZ(i) : 1);
         }

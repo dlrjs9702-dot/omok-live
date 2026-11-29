@@ -444,7 +444,7 @@
   // 1.10.386 마당 창고 (assets 160 storehouse.json, 사용자 결정 32 「A」 붉은 헛간): yard.storehouse_<stage>.<roof> -- each lot's own model, its
   // `roof` material painted the house's roof colour as linear values (setRGB r/255.. as the houses' roof vertex colours -- a hex `color.set`
   // made only this roof darker), the winter snow on its gable, stage 4's lamp lit at night
-  const STORE_ROOF = { red: [0.788, 0.416, 0.29], blue: [0.353, 0.498, 0.682], green: [0.435, 0.604, 0.353], brown: [0.541, 0.373, 0.243] };
+  const STORE_ROOF = { red: [0.788, 0.416, 0.29], blue: [0.353, 0.498, 0.682], green: [0.435, 0.604, 0.353], brown: [0.541, 0.373, 0.243], charcoal: [0.29, 0.31, 0.341], orange: [0.851, 0.541, 0.239], mint: [0.498, 0.749, 0.659], purple: [0.541, 0.435, 0.69] }; /* (450: the eight roofs of 집 꾸미기 ①) */
   for (let s = 1; s <= 4; s += 1) for (const [roof, rgb] of Object.entries(STORE_ROOF)) REGISTRY[`yard.storehouse_${s}.${roof}`] = { url: `/assets/island/yard-v1/storehouse_${s}.glb`, low: { url: `/assets/island/yard-v1/storehouse_${s}_low.glb` }, near: 45, snow: true, nightGlow: true, paint: { roof: rgb } };
   // v1.10.251 기록의 탑 트로피 (assets 98): yard.trophy_<sym>, one a game and 「게임관의 별」 -- each drawn on its own (its metal and
   // plate are the piece's), keepNodes for those two, its symbol's glow lit at night
@@ -659,6 +659,10 @@
   // the room, one at a time), the nameplate, an empty lot's sign
   const HV = '/assets/island/home-v1'; const hv = (file, extra = {}) => ({ url: `${HV}/${file}.glb`, low: { url: `${HV}/${file}_low.glb` }, near: 60, ...extra });
   for (const r of ['red', 'blue', 'green', 'brown']) REGISTRY[`home.house__${r}`] = hv(`home_house__${r}`, { near: 90 });
+  // 1.10.450 집 꾸미기 ① (assets 162): each stage one zoned file -- wall · roof · awning · trim · door painted per house (plaza-scene's attach
+  // `paint`, IslandHome.EXT.paintOf), the winter snow on its `roof` (결정 28-6); the old roof-colour files go the version after
+  for (const s of ['hut', 'house', 'manor', 'manor2']) REGISTRY[`home.${s}`] = hv(`home_${s}`, { near: 90, snow: true });
+  REGISTRY['home.paint_kit'] = { url: `${HV}/home_paint_kit.glb`, near: 40 }; /* (its ladder, pots and cloth while a house is painted -- `paint` the colour) */
   // (묶음 4-2 실내 크기, assets 58 2026-10-21: each room's own floor and wallpaper -- _s1 9 x 9, as named 12 x 12, _s3 16 x 13)
   for (const t of ['_s1', '', '_s3', '_s4']) { // (R8 _s4: the 2층's, its floor round the stair hole, walls 3.0 m)
     for (const [k, v] of ['boards__oak', 'boards__walnut', 'boards__birch', 'tiles__mint', 'tiles__pink'].map((f) => f.split('__'))) REGISTRY[`home.floor_${k}${t}__${v}`] = hv(`home_floor_${k}${t}__${v}`, { shadows: false, ...FLOOR });

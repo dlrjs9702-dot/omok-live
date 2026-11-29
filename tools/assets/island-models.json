@@ -6742,6 +6742,44 @@
       "precompressed": true
     },
     {
+      "out": "home-v1/home_hut.glb",
+      "src": "home162:01. High/home_hut.glb",
+      "sha256": "ce19bf5b20365a8c857124ccec8879e5a72ce0e466ab8d1989881d7438709474",
+      "lowSrc": "home162:02. Low/home_hut_low.glb",
+      "lowSha256": "de7aeaa65c601932b3363ee38d0fc576c777315ef71c6d063d7622759d55d02b",
+      "precompressed": true
+    },
+    {
+      "out": "home-v1/home_house.glb",
+      "src": "home162:01. High/home_house.glb",
+      "sha256": "91d88720772fc32b57b3c4841050e28330b5e971fb2dc1c450ea861aee331beb",
+      "lowSrc": "home162:02. Low/home_house_low.glb",
+      "lowSha256": "06a6254065f5f2fd50620a80eada6c0d1a4aa7464384455f0983050ae272d55a",
+      "precompressed": true
+    },
+    {
+      "out": "home-v1/home_manor.glb",
+      "src": "home162:01. High/home_manor.glb",
+      "sha256": "4a7123ae5785a10442e48e93e508dd5c21f535b363cd6e6096f92496dcd59827",
+      "lowSrc": "home162:02. Low/home_manor_low.glb",
+      "lowSha256": "aa0f527f5c33cc6cf262a05d97305191564f90c85c49c916f72e4c235bd00ef3",
+      "precompressed": true
+    },
+    {
+      "out": "home-v1/home_manor2.glb",
+      "src": "home162:01. High/home_manor2.glb",
+      "sha256": "419116b295fd4b7c7259216b1cf9d53878bb471f03c96a6d15dc15bb3db89b6f",
+      "lowSrc": "home162:02. Low/home_manor2_low.glb",
+      "lowSha256": "b9bd5f1b1aef993d70356edf5d007542a9623b3b4659766e4e40c0bfb7c8d55d",
+      "precompressed": true
+    },
+    {
+      "out": "home-v1/home_paint_kit.glb",
+      "src": "home162:01. High/home_paint_kit.glb",
+      "sha256": "8489addc6d8c6fec0510a22f134ec5c8d588302565c8120c791567bdc46e59bf",
+      "precompressed": true
+    },
+    {
       "out": "home-v1/home_build_sign__base.glb",
       "src": "home58:01. High/home_build_sign__base.glb",
       "sha256": "07eecf8ed10d94c057263267d428c7362d5a8976528a9d4f231410e066203f06",
@@ -16019,6 +16057,7 @@
     "ironman181": "181. Game Island Iron Man flight 2026-11-23",
     "webski182": "182. Game Island Spider-Man web ski 2026-11-23",
     "neckcam184": "184. Game Island binna neck camera 2026-11-29",
-    "decay167": "167. Game Island decay overlay fix 2026-11-21"
+    "decay167": "167. Game Island decay overlay fix 2026-11-21",
+    "home162": "162. Game Island home exterior colours 2026-11-20"
   }
 }

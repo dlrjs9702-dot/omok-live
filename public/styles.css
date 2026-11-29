@@ -4102,3 +4102,16 @@ body.plazaMode .pointGrantDialog .pointGrantConfirm{background:var(--isle-card);
 body.plazaMode .pointGrantDialog .pointGrantConfirm :is(p,b,strong,span){color:var(--isle-ink)}
 body.plazaMode #adminPanel :is(.economyBox,.islandEnvBox,.opsSwitches,.issueCard){border-color:var(--isle-line)}
 body.plazaMode #adminPanel .economyStatsTable :is(td,th){border-color:var(--isle-line)}
+/* 1.10.450 집 꾸미기 ① 색: by my door, a band over the island -- the right side on a PC, the bottom on a phone; the house seen past it */
+.homeDecorBand{position:fixed;z-index:60;right:16px;top:84px;width:min(320px,calc(100vw - 32px));max-height:calc(100vh - 120px);overflow:auto;padding:12px 14px;border-radius:14px;display:flex;flex-direction:column;gap:10px}
+.homeDecorHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.homeDecorHead h3{margin:0;font-size:1rem}
+.homeDecorTabs{display:flex;flex-wrap:wrap;gap:6px}
+.homeDecorTabs button[aria-pressed="true"]{background:var(--isle-select);border-color:var(--isle-ink)}
+.homeDecorSwatches{display:flex;flex-wrap:wrap;gap:10px}
+.homeDecorSwatches .decorSwatch{width:40px;height:40px;min-width:40px;padding:0;border-radius:50%;border:2px solid var(--isle-line);cursor:pointer}
+.homeDecorSwatches .decorSwatch[aria-pressed="true"]{outline:3px solid var(--isle-ink);outline-offset:2px}
+.homeDecorNeed{margin:0;padding-left:18px;font-size:.86rem;line-height:1.5}
+.homeDecorNeed li.short{color:var(--isle-danger);font-weight:700}
+.homeDecorButtons{display:flex;justify-content:flex-end;gap:8px}
+body.touchIsland .homeDecorBand{top:auto;right:8px;left:8px;bottom:8px;width:auto;max-height:46vh} /* (a phone -- the game's touch layout, upright or on its side: the bottom) */

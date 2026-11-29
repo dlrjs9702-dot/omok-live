@@ -1825,3 +1825,7 @@ html[data-theme="light"].sidePipLayout,html[data-theme="light"].sidePipLayout bo
 :root[data-theme="light"] body.plazaMode .pointGrantDialog .pointGrantConfirm :is(p,b,strong,span){color:var(--isle-ink)}
 :root[data-theme="light"] body.plazaMode #adminPanel :is(.economyBox,.islandEnvBox,.opsSwitches,.issueCard){border-color:var(--isle-line)}
 :root[data-theme="light"] body.plazaMode #adminPanel .economyStatsTable :is(td,th){border-color:var(--isle-line)}
+:root[data-theme="light"] .homeDecorTabs button[aria-pressed="true"]{background:var(--isle-select);border-color:var(--isle-ink)}
+:root[data-theme="light"] .homeDecorSwatches .decorSwatch{border:2px solid var(--isle-line)}
+:root[data-theme="light"] .homeDecorSwatches .decorSwatch[aria-pressed="true"]{outline:3px solid var(--isle-ink)}
+:root[data-theme="light"] .homeDecorNeed li.short{color:var(--isle-danger)}
