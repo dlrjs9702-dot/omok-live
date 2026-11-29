@@ -524,6 +524,9 @@
   function railRun() {
     const out = []; if (!TX) return out; const RAIL = { out: ROAD.half + 0.3, step: 4.2, sea: 8 };
     const stem = TX.TEES?.[0]?.stem; const segD = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax; const dz = bz - az; const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
+    /* (1.10.443 Codex 433~440 #16: the walks' points off the road picked once -- in the rails' own stretch (z -16 ~ 76), each with its reach -- not every walk's
+       every point, its road distance worked out again, for every rail spot: the same rails, at the server's start and the page's load a fraction of it) */
+    const beach = []; for (const w of walkCurves) for (const [px, pz] of w.pts) if (pz > -16 && pz < 76 && roadDist(px, pz) > RAIL.out + 0.4) beach.push([px, pz, w.w / 2 + 0.8]);
     for (const [road, keep] of [[TX.ROUTE, (x) => x <= 68], [TX.ROADS?.[2], (x) => x >= -90]]) {
       if (!road) continue; let next = RAIL.step / 2; let run = 0;
       for (let i = 1; i < road.length; i += 1) {
@@ -534,7 +537,7 @@
           if (z < -10 || z > 70 || !keep(x)) continue; /* (the shore road -- not the stem down from 대청마당, nor the 윤슬다리 roads round the north) */
           if (D.coastDist(x, z) > RAIL.sea) continue; /* (no sea near) */
           if (stem && ends.some(([ex, ez]) => segD(ex, ez, stem[0], stem[1]) < 4.6)) continue; /* (the T's mouth -- the way down to the dock) */
-          if (walkCurves.some((w) => w.pts.some(([px, pz]) => roadDist(px, pz) > RAIL.out + 0.4 && ends.some(([ex, ez]) => Math.hypot(px - ex, pz - ez) < w.w / 2 + 0.8)))) continue; /* (a walk down to the beach comes through; a crossing comes up to the rail, as on the old arc -- 411 `rail`) */
+          if (beach.some(([px, pz, r]) => ends.some(([ex, ez]) => Math.hypot(px - ex, pz - ez) < r))) continue; /* (a walk down to the beach comes through; a crossing comes up to the rail, as on the old arc -- 411 `rail`) */
           if (ends.some(([ex, ez]) => byStopPlace(ex, ez) || onBridge(ex, ez))) continue;
           /* (a straight piece on a bend: its ends into the walk on the bend's inside -- out toward the sea till its circles clear the walk) */
           let px = x; let pz = z; for (let k = 0; k < 15 && [-1.6, -0.55, 0.55, 1.6].some((d) => roadDist(px + tx * d, pz + tz * d) < ROAD.half + 0.35); k += 1) { px += tz * s * 0.1; pz -= tx * s * 0.1; }

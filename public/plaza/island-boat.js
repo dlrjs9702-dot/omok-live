@@ -156,7 +156,11 @@
   const arriving = (fleet, dock, b, now) => fleet.boats.some((o) => o !== b && o.phase === 'sail' && o.to === dock && o.berthTo === UNLOAD_BERTH && now >= (o.inAt ?? Infinity));
   const dockWaterBusy = (fleet, dock, b, now) => leaving(fleet, dock, b, now) || shifting(fleet, dock, b) || mooring(fleet, dock, b) || arriving(fleet, dock, b, now);
   const busyForShift = (fleet, dock, b, now) => dockWaterBusy(fleet, dock, b, now) || fleet.boats.some((o) => o !== b && o.at === dock && (o.phase === 'hold' || o.phase === 'back'));
-  const busyForLeave = (fleet, dock, b, now) => dockWaterBusy(fleet, dock, b, now);
+  /* (1.10.443 Codex 433~440 #11: one coming in that would enter the water before the dock before this one's way out is clear -- leaving a second before
+     it came in, the two met there: the time each holds that water, not only whether it is held now) */
+  const arrivingBefore = (fleet, dock, b, now) => { const to = DOCKS[dock].other; const p = pathOf(dock, b.berth, to, freeBerth(fleet, to, b)); const clear = now + p.clearMs / fleet.scale;
+    return fleet.boats.some((o) => o !== b && o.phase === 'sail' && o.to === dock && o.berthTo === UNLOAD_BERTH && (o.inAt ?? Infinity) < clear); };
+  const busyForLeave = (fleet, dock, b, now) => dockWaterBusy(fleet, dock, b, now) || arrivingBefore(fleet, dock, b, now);
   const busyForMoor = (fleet, dock, b, now) => dockWaterBusy(fleet, dock, b, now);
   function depart(fleet, b, now) { b.walkUntil = 0; b.from = b.at; b.to = DOCKS[b.at].other; b.berthFrom = b.berth; b.berthTo = freeBerth(fleet, b.to, b); b.phase = 'sail'; b.t0 = now; b.at = null; b.berth = -1; const p = pathOf(b.from, b.berthFrom, b.to, b.berthTo); b.until = now + p.ms / fleet.scale; b.clearAt = now + p.clearMs / fleet.scale; b.inAt = Number.isFinite(p.inMs) ? now + p.inMs / fleet.scale : Infinity; }
   /* (boardable: the outer boarding berth's boat first; the inner's only while the outer is empty and nothing shifting into it -- its way out passes

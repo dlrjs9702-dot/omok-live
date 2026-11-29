@@ -4815,7 +4815,7 @@
     if (!r) { showToast('성능 재기를 못 했어요.'); return; }
     const table = document.createElement('table'); table.className = 'perfTable';
     const head = table.createTHead().insertRow(); for (const h of ['곳', '화질', 'fps', 'p95 ms', '50 ms+', '스크립트 ms', '그리기']) head.append(Object.assign(document.createElement('th'), { textContent: h }));
-    const body = table.createTBody(); for (const w of r.rows) { const tr = body.insertRow(); for (const v of [`${PERF_PLACE[w.place] || w.place}${w.see ? '' : ' (구멍 없이)'}`, w.tier === 2 ? '높음' : w.tier === 1 ? '보통' : '낮음', w.fps, w.p95, w.over50, w.js ?? '-', w.calls]) tr.insertCell().textContent = String(v); }
+    const body = table.createTBody(); for (const w of r.rows) { const tr = body.insertRow(); for (const v of [`${PERF_PLACE[w.place] || w.place}${w.see ? '' : ' (구멍 없이)'}`, w.tier === 2 ? '높음' : w.tier === 1 ? '보통' : '낮음', w.fail ? '못 감' : w.fps ?? '-', w.p95 ?? '-', w.over50 ?? '-', w.js ?? '-', w.calls]) tr.insertCell().textContent = String(v); }
     const meta = Object.assign(document.createElement('p'), { className: 'lookMeta', textContent: `${r.phone ? '폰' : 'PC'} · ${r.gpu || 'GPU 모름'} · ${r.px}` });
     openPlazaWindow('성능 재기', [meta, table]);
     api('/api/admin/perf', { method: 'POST', body: JSON.stringify(r) }).catch(() => {});

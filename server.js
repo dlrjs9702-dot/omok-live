@@ -1582,8 +1582,8 @@ async function soloNames() { const labels = new Map((await accessStore.list()).m
 // (v1.10.251) a new week's 1st at a game's board level: told to the whole island once (the tower's ribbon); the 1st known per
 // game and week in memory (a restart: the board's first read fills it again, soloBoard)
 const soloFirsts = new Map();
-async function soloWeekRank(account, game, level) {
-  soloBoardCache = null; /* (a clear: the board reads it at once) */ const g = SoloRanking.BY_ID[game]; if (!g) return null; const week = climbWeekOf(nowMs());
+async function soloWeekRank(account, game, level, at = nowMs()) { /* (443 Codex 433~440 #9: the week of the round's end, as its record's) */
+  soloBoardCache = null; /* (a clear: the board reads it at once) */ const g = SoloRanking.BY_ID[game]; if (!g) return null; const week = climbWeekOf(at);
   const ranked = SoloRanking.rank(game, await pointStore.soloLeaders({ game, level, week }));
   if (level === g.board && ranked[0]) { const key = `${week}|${game}`; const was = soloFirsts.get(key); soloFirsts.set(key, ranked[0].userId);
     if (ranked[0].userId === account && (was ? was !== account : ranked.length === 1)) broadcastIsland('soloFirst', { game, name: (await soloNames())(account), best: ranked[0].best }); }
@@ -5267,7 +5267,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.443' });
+    return sendJson(res, 200, { ok: true, version: '1.10.444' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -6698,6 +6698,9 @@ async function requestHandler(req, res) {
       const [code, say] = out.reason === 'keep' ? ['KEEP', ['lost', 'wallet'].includes(out.itemId) ? '분실물은 버릴 수 없어요. 주인이나 관공서에 가져다주세요.' : '하고 있는 심부름에 쓸 물건이라 버릴 수 없어요.'] : out.reason === 'qty' ? ['BAD_QTY', '그만큼은 없어요. 개수를 다시 골라 주세요.'] : ['MISSING', '가방에 없는 물건이에요.'];
       return sendError(res, 409, code, say, { bag: out.bag });
     }
+    /* (1.10.443 Codex 433~440 #10: a retry of a discard whose quick bar was not saved finishes it -- what is left in the bag now decides, either way) */
+    if (out.already && out.gone?.itemId && !out.undone) { const kindOf = (id) => IslandItems.TOOL_KIND[id] || (id.startsWith('bike_') ? 'bike' : id); const goneKind = kindOf(out.gone.itemId);
+      if (!out.bag.items.some((e) => kindOf(e.itemId) === goneKind)) await worldEdit(async () => { const cur = IslandItems.quickSlots((await pointStore.worldValue(`quick:${account}`)) || []) || []; if (cur.includes(goneKind)) await pointStore.setWorldValue(`quick:${account}`, cur.map((k) => (k === goneKind ? null : k))); }); }
     if (out.applied) {
       /* (1.10.434 Codex P2-15: re-read quickbar inside worldEdit and drop only the newly exhausted kind so concurrent edits are never clobbered) */
       { const kindOf = (id) => IslandItems.TOOL_KIND[id] || (id.startsWith('bike_') ? 'bike' : id);
@@ -8443,19 +8446,24 @@ async function requestHandler(req, res) {
     let out;
     try {
       out = await pointStore.soloClear({ userId: account, gameId: runId, game: run.game, level: run.level, ms: score, higher: G.higher, points: 0,
-        title: G.levels ? `${G.name} ${Reflex.LEVELS[run.level]}` : G.name, week: climbWeekOf(nowMs()) });
+        title: G.levels ? `${G.name} ${Reflex.LEVELS[run.level]}` : G.name, week: climbWeekOf(endAt) /* (443 Codex #9: the week it ended in -- a retry past Monday 00:00 not on the new week's board) */ });
     } catch (error) {
       run.saving = false;
       console.error('혼자 게임 기록 저장 실패:', error.message);
       return sendError(res, 503, 'TRY_LATER', '기록을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
-    if (verdict === 'ok') islandProgress(`minigame:${run.game}`, account, score); // v1.10.80 농부 부탁: a round good enough counts
-    const contest = verdict === 'ok' && run.contest ? await contestNote(account, session, run.contest, run.game, score) : null; // (A4: a round opened at the tent)
-    const bet = run.bet && residentBets.get(run.bet); /* (v1.10.278: won if the server's check passed and it beat the islander's mark -- 'low' or 'fast': lost) */
-    const betOut = bet ? await settleBet(bet, (verdict === 'ok' || verdict === 'low') && IslandBets.beat(bet.game, bet.skill, score, bet.target) /* (v1.10.291: the mark it started with) */ ? 'win' : 'lose', String(session.label || '')) : null;
-    const response = { ok: true, verdict, best: out.best, newBest: out.newBest, contest, weekRank: await soloWeekRank(account, run.game, run.level), ...(betOut ? { bet: betOut } : {}) };
-    run.saving = false; run.done = { score, response };
-    return sendJson(res, 200, response);
+    /* (443 Codex 433~440 #8: what follows the saved score -- the contest, the bet, the week's rank -- failing once no longer leaves the run 「saving」 for
+       good: unlocked whatever happens; its retry finds the score saved (by the run's id) and does the rest again) */
+    try {
+      if (verdict === 'ok' && !run.progressed) { run.progressed = true; islandProgress(`minigame:${run.game}`, account, score); } // v1.10.80 농부 부탁: a round good enough counts
+      const contest = verdict === 'ok' && run.contest ? await contestNote(account, session, run.contest, run.game, score) : null; // (A4: a round opened at the tent)
+      const bet = run.bet && residentBets.get(run.bet); /* (v1.10.278: won if the server's check passed and it beat the islander's mark -- 'low' or 'fast': lost) */
+      const betOut = bet ? await settleBet(bet, (verdict === 'ok' || verdict === 'low') && IslandBets.beat(bet.game, bet.skill, score, bet.target) /* (v1.10.291: the mark it started with) */ ? 'win' : 'lose', String(session.label || '')) : null;
+      const response = { ok: true, verdict, best: out.best, newBest: out.newBest, contest, weekRank: await soloWeekRank(account, run.game, run.level, endAt), ...(betOut ? { bet: betOut } : {}) };
+      run.done = { score, response };
+      return sendJson(res, 200, response);
+    } catch (error) { console.error('혼자 게임 기록 뒤처리 실패:', error.message); return sendError(res, 503, 'TRY_LATER', '기록을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'); }
+    finally { run.saving = false; }
   }
   // v1.10.69 오늘의 문제 (lib/puzzle-daily.js): the page says when it opens the day's puzzle (kept from the first time, so a
   // puzzle left and resumed still counts its whole time) and sends the solved board; the first right answer of the game,
@@ -11352,7 +11360,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.443 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.444 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
