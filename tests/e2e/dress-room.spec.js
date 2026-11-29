@@ -30,6 +30,12 @@ test('꾸미기 창: 열자마자 내 모습, 항목을 가리키면 바로 입�
   await card.locator('.skinName').click();
   await expect(card).toHaveClass(/selected/);
   await expect(page.locator('.skinShopDialog .dressDetail strong')).toHaveText(cardName);
+  /* (1.10.451 DESIGN.md:391: on the island the detail strip and the bar are paper -- light and opaque, their words 4.5:1 or more) */
+  for (const sel of ['.skinShopDialog .dressDetail', '.skinShopDialog .dressBar']) expect(await page.evaluate((s) => { const rgba = (t) => { const m = t.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], m[3] ?? 1]; }; const lum = (c) => c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const p = document.querySelector(s); const bg = rgba(getComputedStyle(p).backgroundColor); const b = lum(bg);
+    const worst = Math.min(...[p, ...p.querySelectorAll(':scope > *, p, strong, span')].filter((e) => e.offsetParent && getComputedStyle(e).backgroundColor === getComputedStyle(p).backgroundColor || e === p || rgba(getComputedStyle(e).backgroundColor)[3] === 0).filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((e) => { const a = lum(rgba(getComputedStyle(e).color)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }), 99);
+    return { sel: s, paper: bg[3] >= 0.99 && b > 0.7, ok: worst >= 4.5, worst: +worst.toFixed(1) }; }, sel)).toMatchObject({ paper: true, ok: true });
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/451-dress-${isMobile ? 'phone' : 'pc'}.png` });
   await expect(page.locator('.skinShopDialog .dressBuy')).toHaveText(await card.locator('button[data-skin]').textContent());
   await expect(shopView.locator('.dressCompare')).toBeVisible();
   // 선물하기 (사용자 2026-10-19 「선물 허용으로」「우체국으로 쪽지 오는걸로」): for another account -- theirs, a note in their 우체통, I pay

@@ -4115,3 +4115,8 @@ body.plazaMode #adminPanel .economyStatsTable :is(td,th){border-color:var(--isle
 .homeDecorNeed li.short{color:var(--isle-danger);font-weight:700}
 .homeDecorButtons{display:flex;justify-content:flex-end;gap:8px}
 body.touchIsland .homeDecorBand{top:auto;right:8px;left:8px;bottom:8px;width:auto;max-height:46vh} /* (a phone -- the game's touch layout, upright or on its side: the bottom) */
+/* 1.10.451 (DESIGN.md:391 「섬 위의 모든 창은 테마와 상관없이 늘 종이」): the two left navy on the island -- the guide's panel and the dressing room's detail */
+:root body.plazaMode .guidePanel{background:var(--isle-paper);color:var(--isle-ink);border:1px solid var(--isle-line);box-shadow:0 6px 20px rgba(74,56,40,.25)}
+:root body.plazaMode .guidePanel .guideStep{color:var(--isle-value)}
+:root body.plazaMode .dressDetail{background:var(--isle-card);color:var(--isle-ink);border:1px solid var(--isle-line)}
+:root body.plazaMode .dressDetail p{color:var(--isle-soft)}
