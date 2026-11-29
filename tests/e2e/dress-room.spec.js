@@ -35,6 +35,8 @@ test('꾸미기 창: 열자마자 내 모습, 항목을 가리키면 바로 입�
     const p = document.querySelector(s); const bg = rgba(getComputedStyle(p).backgroundColor); const b = lum(bg);
     const worst = Math.min(...[p, ...p.querySelectorAll(':scope > *, p, strong, span')].filter((e) => e.offsetParent && getComputedStyle(e).backgroundColor === getComputedStyle(p).backgroundColor || e === p || rgba(getComputedStyle(e).backgroundColor)[3] === 0).filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((e) => { const a = lum(rgba(getComputedStyle(e).color)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }), 99);
     return { sel: s, paper: bg[3] >= 0.99 && b > 0.7, ok: worst >= 4.5, worst: +worst.toFixed(1) }; }, sel)).toMatchObject({ paper: true, ok: true });
+  /* (451 총괄: 착용 전 → 착용 후 shown only with both pictures really drawn -- no broken picture meanwhile) */
+  await expect.poll(() => page.evaluate(() => { const c = document.querySelector('.skinShopDialog .dressCompare'); return c && !c.classList.contains('hidden') ? [...c.querySelectorAll('img')].map((i) => i.complete && i.naturalWidth > 0) : 'hidden'; }), { timeout: 30000 }).toEqual([true, true]);
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/451-dress-${isMobile ? 'phone' : 'pc'}.png` });
   await expect(page.locator('.skinShopDialog .dressBuy')).toHaveText(await card.locator('button[data-skin]').textContent());
   await expect(shopView.locator('.dressCompare')).toBeVisible();
