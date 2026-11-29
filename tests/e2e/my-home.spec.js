@@ -200,8 +200,8 @@ test('내 집 방문 허용: 안 받음·친구만은 문이 닫히고, 플레�
   await through(b.page, 'home:exit', '나가기', 'island');
   // friends no more (끊기 in 내 정보): shut again
   await openMenu(); await page.locator('#myInfoBtn').click();
-  page.once('dialog', (d) => d.accept());
   await page.locator('#myFriends .friendRow button', { hasText: '끊기' }).click();
+  await page.locator('#askYesOk').click(); /* (449: the island's paper) */
   await expect(page.locator('#myFriends .friendRow')).toHaveCount(0, { timeout: 10000 });
   await page.locator('#myInfoCloseBtn').click();
   expect((await get(request, '/api/friends', b.token)).data.friends).toHaveLength(0);

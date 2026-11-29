@@ -1475,6 +1475,10 @@
 <p class="lookMeta">버리면 영영 사라지고 포인트는 돌아오지 않아요. 팔려면 노점이나 상인에게 가져가요.</p>
 <div class="logoutDialogActions"><button id="discardCancel" class="ghost" type="button">취소</button><button id="discardOk" class="danger" type="button">버리기</button></div>
 </dialog>
+<dialog id="askYesDialog" class="logoutDialog askYesDialog isle-sheet" aria-labelledby="askYesText">
+<p id="askYesText"></p>
+<div class="logoutDialogActions"><button id="askYesCancel" class="ghost" type="button">취소</button><button id="askYesOk" class="primary" type="button">확인</button></div>
+</dialog>
 <dialog id="pointGrantDialog" class="logoutDialog pointGrantDialog isle-sheet" aria-labelledby="pointGrantTitle" aria-describedby="pointGrantTarget">
     <h2 id="pointGrantTitle">포인트 지급</h2>
     <p id="pointGrantTarget"></p>
@@ -1503,12 +1507,7 @@
     <p id="eventDialogNote" class="eventDialogNote"></p>
     <p id="eventDialogError" class="pointGrantError" role="alert"></p>
     <div class="logoutDialogActions"><button id="eventDialogCloseBtn" class="ghost" type="button">나중에</button><button id="eventDialogClaimBtn" class="primary" type="button"></button></div>
-    <form id="eventDismissForm" class="eventDismissForm hidden" autocomplete="off">
-      <label for="eventDismissInput">숨기려면 <b>오늘 하루 보지 않음</b>을 그대로 입력하세요.</label>
-      <div class="eventDismissField"><input id="eventDismissInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="eventDismissConfirmBtn" class="secondary" type="submit">확인</button></div>
-      <p id="eventDismissError" class="pointGrantError" role="alert"></p>
-    </form>
-    <div class="eventDismissRow"><button id="eventDismissBtn" class="ghost tiny" type="button" aria-expanded="false" aria-controls="eventDismissForm">오늘 하루 보지 않음</button></div>
+    <label class="eventDismissRow"><input id="eventHideToday" type="checkbox"> 오늘 하루 보지 않기</label>
   </dialog>
   <dialog id="pauseDialog" class="logoutDialog pauseDialog" aria-labelledby="pauseDialogTitle" aria-describedby="pauseDialogMessage">
     <h2 id="pauseDialogTitle">대국 일시 중단</h2>

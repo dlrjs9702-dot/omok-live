@@ -13,7 +13,6 @@ test('할 일 전체 보기·카드 이름·채팅 단추 색만', async ({ brow
   const b = await shopper(browser, request, isMobile ? '말거는이m' : '말거는이', 0, 'male');
   for (const p of [page, b.page]) { await p.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.testIslandAssets', JSON.stringify(Object.fromEntries(Object.keys(window.IslandAssets.REGISTRY).map((id) => [id, null])))); }); await p.reload(); }
   for (const p of [page, b.page]) await expect.poll(() => p.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
-  page.on('dialog', (d) => d.accept());
   // four asks: the card three and the rest behind a line
   process.env.ISLAND_QUEST_WEEK ??= '0'; // (the server's week -- playwright.config pins it -- not today's: a new week left 철이 off the server's list)
   const Q = require('../../lib/island-quests'); const n = (await post(request, '/api/test/quest/take', token, { stories: Q.visibleStories(Date.now()) })).data.track.length; expect(n).toBeGreaterThanOrEqual(4); // (this week's asks, all taken)
@@ -27,6 +26,7 @@ test('할 일 전체 보기·카드 이름·채팅 단추 색만', async ({ brow
   // one dropped in the window: both one less
   const last = list.locator('.questLine').last(); const key = await last.getAttribute('data-key'); await last.click();
   await list.getByRole('button', { name: '그만둘래요' }).click();
+  await page.locator('#askYesOk').click(); /* (449: the island's paper, not the browser's confirm) */
   await expect(list.locator('.questLine')).toHaveCount(n - 1); await expect(list.locator(`.questLine[data-key="${key}"]`)).toHaveCount(0);
   await page.locator('#plazaCloseBtn').click();
   await expect(card.locator('.questLine')).toHaveCount(3); await expect(card.locator('.questMore')).toHaveCount(n - 1 > 3 ? 1 : 0);

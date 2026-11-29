@@ -2937,6 +2937,13 @@
     nameAskDone?.(null); document.getElementById('nameAskTitle').textContent = title; document.getElementById('nameAskNote').textContent = note; nameAskInput.value = value;
     return new Promise((resolve) => { nameAskDone = (v) => { nameAskDone = null; if (nameAskDialog.open) nameAskDialog.close(); resolve(v); }; nameAskDialog.showModal(); nameAskInput.focus(); nameAskInput.select(); });
   }
+  // 449: the island's paper in place of the browser's confirm -- resolves true on the OK button only (취소, Esc, a new ask: false)
+  let askYesDone = null;
+  function askYes(text, ok = '확인', danger = false) {
+    askYesDone?.(false); const dlg = byId('askYesDialog'); byId('askYesText').textContent = text; const b = byId('askYesOk'); b.textContent = ok; b.className = danger ? 'danger' : 'primary';
+    return new Promise((resolve) => { askYesDone = (v) => { askYesDone = null; if (dlg.open) dlg.close(); resolve(v); }; dlg.showModal(); byId('askYesCancel').focus(); });
+  }
+  byId('askYesOk').addEventListener('click', () => askYesDone?.(true)); byId('askYesCancel').addEventListener('click', () => askYesDone?.(false)); byId('askYesDialog').addEventListener('close', () => askYesDone?.(false));
   document.getElementById('nameAskForm').addEventListener('submit', (event) => { event.preventDefault(); nameAskDone?.(nameAskInput.value); });
   for (const id of ['nameAskCancel', 'nameAskCloseBtn']) document.getElementById(id).addEventListener('click', () => nameAskDone?.(null));
   nameAskDialog.addEventListener('close', () => nameAskDone?.(null));
@@ -4500,7 +4507,7 @@
     for (const r of f.incoming) { const row = document.createElement('div'); row.className = 'myPetRow friendAsk'; row.setAttribute('role', 'listitem'); const n = document.createElement('span'); n.textContent = `${r.name || '이웃'}님의 친구 신청`;
       row.append(n, btn('수락', 'primary tiny', () => act('/api/friends/answer', { id: r.id, accept: true }, '친구가 되었어요')), btn('거절', 'ghost tiny', () => act('/api/friends/answer', { id: r.id, accept: false }))); nodes.push(row); }
     for (const x of f.friends) { const row = document.createElement('div'); row.className = 'myPetRow friendRow'; row.setAttribute('role', 'listitem'); const n = document.createElement('span'); n.textContent = `${x.name || '이웃'} · ${x.where || '접속 안 함'}`;
-      row.append(n, btn('끊기', 'ghost tiny', () => { if (window.confirm(`${x.name || '이웃'}님과 친구를 끊을까요?`)) act('/api/friends/remove', { id: x.id }, '친구를 끊었어요'); })); nodes.push(row); }
+      row.append(n, btn('끊기', 'ghost tiny', async () => { if (await askYes(`${x.name || '이웃'}님과 친구를 끊을까요?`, '끊기', true)) act('/api/friends/remove', { id: x.id }, '친구를 끊었어요'); })); nodes.push(row); }
     if (f.allowed && !f.friends.length && !f.incoming.length) nodes.push(line('섬에서 다른 사람에게 다가가 SPACE → 「친구 신청」을 해 보세요.', 'smallMuted'));
     friendsSection.replaceChildren(...nodes);
   }
@@ -6087,7 +6094,7 @@
     stop.addEventListener('click', () => dropQuest(it)); box.append(stop); return box;
   }
   async function dropQuest(it) {
-    if (!confirm(`「${it.title || it.text}」 그만둘까요? 다시 말을 걸면 또 부탁해요.`)) return;
+    if (!(await askYes(`「${it.title || it.text}」 그만둘까요? 다시 말을 걸면 또 부탁해요.`, '그만두기'))) return;
     try {
       if (it.drop.chapter) { questOpen = null; showStory(await api('/api/island/story/drop', { method: 'POST', body: '{}' })); }
       else if (it.drop.story) { const r = await api('/api/island/quest/drop', { method: 'POST', body: JSON.stringify(it.drop) }); showIslandEvents(r.events || islandEventsNear); questOpen = null; showQuestTracker(r.track || []); }
@@ -8713,7 +8720,7 @@
     form.onsubmit = async (event) => {
       event.preventDefault(); if (!who.value) { status.textContent = '받는 사람을 골라 주세요.'; return; }
       const name = who.selectedOptions[0].textContent;
-      if (!window.confirm(`${name}님에게 ${skin.name}을(를) ${skinPrice(skin.price)}에 선물할까요?`)) return;
+      if (!(await askYes(`${name}님에게 ${skin.name}을(를) ${skinPrice(skin.price)}에 선물할까요?`, '선물하기'))) return;
       send.disabled = true;
       try {
         const out = await api('/api/skins/gift', { method: 'POST', body: JSON.stringify({ skinId: skin.id, to: who.value, text: note.value, requestId }) });
@@ -9167,7 +9174,7 @@
   async function transformAction(t) {
     if (tfBusy) return; tfBusy = true; const was = skinShopMode; skinShopMode = 'transform'; // (the island's facility check: the 변신 의상실)
     try {
-      if (!t.owned) { if (!window.confirm(`${t.name}을(를) ${Number(t.price).toLocaleString('ko-KR')}P에 살까요?`)) return; await api('/api/skins/buy', { method: 'POST', body: JSON.stringify({ skinId: t.skinId }) }); loadPoints(); showToast(`${t.name} 구매 완료`); }
+      if (!t.owned) { if (!(await askYes(`${t.name}을(를) ${Number(t.price).toLocaleString('ko-KR')}P에 살까요?`, '사기'))) return; await api('/api/skins/buy', { method: 'POST', body: JSON.stringify({ skinId: t.skinId }) }); loadPoints(); showToast(`${t.name} 구매 완료`); }
       else { const data = await api('/api/skins/equip', { method: 'POST', headers: { 'X-Island-Facility': 'transform' }, body: JSON.stringify(t.chosen ? { skinId: null, game: 'avatar', slot: 'transform' } : { skinId: t.skinId }) }); applySkinEquipment(data); showToast(t.chosen ? '변신을 풀었어요.' : `${t.name}!`); }
       await drawTransformShop();
     } catch (error) { showToast(error.message, 4000); } finally { skinShopMode = was; tfBusy = false; }
@@ -9199,12 +9206,8 @@
   const eventDialogNote = document.getElementById('eventDialogNote');
   const eventDialogError = document.getElementById('eventDialogError');
   const eventDialogClaimBtn = document.getElementById('eventDialogClaimBtn');
-  const eventDismissBtn = document.getElementById('eventDismissBtn');
-  const eventDismissForm = document.getElementById('eventDismissForm');
-  const eventDismissInput = document.getElementById('eventDismissInput');
-  const eventDismissError = document.getElementById('eventDismissError');
+  const eventHideToday = document.getElementById('eventHideToday'); /* (449: a box to tick in place of typing the phrase -- kept when the window closes) */
   const eventPrompted = new Set();
-  const EVENT_DISMISS_PHRASE = '오늘 하루 보지 않음';
   // v1.7.21: the popup opens on every lobby entry, claimed or not. "Hide for today" is a per-account, per-event
   // choice kept in this browser (localStorage, keyed by the account the server names) for the current Seoul day.
   // ponytail: not shared across browsers/devices; move it into the point store if that is ever needed.
@@ -9233,10 +9236,7 @@
 
   function openEventDialog(event) {
     eventCurrent = event;
-    eventDismissForm.classList.add('hidden');
-    eventDismissBtn.setAttribute('aria-expanded', 'false');
-    eventDismissInput.value = '';
-    eventDismissError.textContent = '';
+    eventHideToday.checked = false;
     eventPrompted.add(`${sessionToken}:${event.id}`);
     eventDialogTitle.textContent = event.notice ? `📢 ${event.title}` : `🎉 ${event.title} 🎉`; // v1.10.33: a notice
     eventDialogHeadline.textContent = event.headline;
@@ -9277,27 +9277,11 @@
   }
 
   eventDialogClaimBtn.addEventListener('click', claimEventReward);
-  eventDismissBtn.addEventListener('click', () => {
-    const opening = eventDismissForm.classList.toggle('hidden') === false;
-    eventDismissBtn.setAttribute('aria-expanded', String(opening));
-    eventDismissError.textContent = '';
-    if (opening) eventDismissInput.focus();
-  });
-  eventDismissForm.addEventListener('submit', (submit) => {
-    submit.preventDefault();
-    if (!eventCurrent) return;
-    // Only the exact phrase hides it (surrounding spaces ignored, composed Hangul normalized).
-    if (eventDismissInput.value.trim().normalize('NFC') !== EVENT_DISMISS_PHRASE) {
-      eventDismissError.textContent = `"${EVENT_DISMISS_PHRASE}"을 정확히 입력해 주세요.`;
-      return;
-    }
-    try { localStorage.setItem(eventHideKey(eventAccount, eventCurrent.id), seoulDay.format(new Date())); }
-    catch { eventDismissError.textContent = '이 브라우저에서는 설정을 저장할 수 없습니다.'; return; }
-    eventDialog.close();
-    showToast('오늘은 이 이벤트 창을 다시 열지 않습니다.');
-  });
   document.getElementById('eventDialogCloseBtn').addEventListener('click', () => eventDialog.close());
-  eventDialog.addEventListener('close', () => { eventCurrent = null; });
+  eventDialog.addEventListener('close', () => {
+    if (eventCurrent && eventHideToday.checked) { try { localStorage.setItem(eventHideKey(eventAccount, eventCurrent.id), seoulDay.format(new Date())); showToast('오늘은 이 이벤트 창을 다시 열지 않아요.'); } catch { showToast('이 브라우저에서는 설정을 저장할 수 없어요.'); } }
+    eventCurrent = null;
+  });
   // v1.7.31: the popup belongs to the lobby. If it opened while a room create/join request was still pending, entering
   // the room closes it and forgets that it was shown, so it is offered again when the player returns to the lobby.
   function closeEventDialogForRoom() {
@@ -15332,8 +15316,8 @@
   teamSpectatorBtn.addEventListener('click', () => roomAction('choose-role', { choice: 'spectator' }));
   const endPausedConfirmMsg = '응답이 없는 참가자를 패배로, 응답 중인 참가자를 승리로 기록하며 대국을 종료할까요?';
   const endPausedMsg = () => (yutGoesOn() ? '응답이 없는 자리를 AI가 이어 두고 판을 계속할까요? 그 참가자는 판이 끝나면 기권으로 기록돼요.' : endPausedConfirmMsg);
-  endGameBtn.addEventListener('click', () => confirm(endPausedMsg()) && roomAction('end-game'));
-  sideEndGameBtn.addEventListener('click', () => confirm(endPausedMsg()) && roomAction('end-game'));
+  endGameBtn.addEventListener('click', async () => (await askYes(endPausedMsg(), '끝내기', true)) && roomAction('end-game'));
+  sideEndGameBtn.addEventListener('click', async () => (await askYes(endPausedMsg(), '끝내기', true)) && roomAction('end-game'));
   pauseWaitBtn.addEventListener('click', () => {
     pauseDialogDismissedKey = pauseDialogShownKey;
     pauseDialog.close();
@@ -15345,8 +15329,8 @@
   pauseDialog.addEventListener('close', () => {
     if (pauseDialogShownKey) pauseDialogDismissedKey = pauseDialogShownKey;
   });
-  resignBtn.addEventListener('click', () => confirm('기권할까요?') && roomAction('resign'));
-  sideResignBtn.addEventListener('click', () => confirm('기권할까요?') && roomAction('resign'));
+  resignBtn.addEventListener('click', async () => (await askYes('기권할까요?', '기권', true)) && roomAction('resign'));
+  sideResignBtn.addEventListener('click', async () => (await askYes('기권할까요?', '기권', true)) && roomAction('resign'));
   nextRoundBtn.addEventListener('click', () => roomAction('next-round'));
   sideNextRoundBtn.addEventListener('click', () => roomAction('next-round'));
 

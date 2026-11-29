@@ -17,8 +17,8 @@ test('변신 의상실: 사기(확인창) → 변신하기 → 변신 풀기', a
   const cat = shop.locator('.tfRow[data-character="animal-cat"]');
   await expect(cat).toContainText('350,000P');
   const before = (await get(request, '/api/points', token)).data.balance;
-  page.once('dialog', (d) => d.accept());
   await cat.getByRole('button', { name: '사기' }).click();
+  await page.locator('#askYesOk').click(); /* (449: the island's paper) */
   await expect(cat.getByRole('button', { name: '변신하기' })).toBeVisible();
   expect((await get(request, '/api/points', token)).data.balance).toBe(before - 350000);
   await cat.getByRole('button', { name: '변신하기' }).click();

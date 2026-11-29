@@ -97,27 +97,21 @@ test('받기: 연타해도 요청 1회, 서버 성공 뒤 폭죽·+100,000P, 잔
   await context.close();
 });
 
-test('오늘 하루 보지 않음: 오른쪽 아래 버튼 → 문구를 정확히 입력해야만 숨겨지고, 새로고침해도 이 계정에는 다시 안 뜬다', async ({ browser, request }) => {
+test('오늘 하루 보지 않기(449): 오른쪽 아래 체크 상자 → 닫으면 숨겨지고, 새로고침해도 이 계정에는 다시 안 뜬다', async ({ browser, request }) => {
   const { context, page } = await enterLobby({ browser, request });
   const dialog = page.locator('#eventDialog');
   await expect(dialog).toBeVisible();
-  const dismiss = page.locator('#eventDismissBtn');
-  await expect(dismiss).toHaveText('오늘 하루 보지 않음');
+  const dismiss = page.locator('label.eventDismissRow');
+  await expect(dismiss).toHaveText('오늘 하루 보지 않기');
   const [box, dialogBox] = await Promise.all([dismiss.boundingBox(), dialog.boundingBox()]);
   expect(box.x + box.width).toBeGreaterThan(dialogBox.x + dialogBox.width * 0.75); // 오른쪽
   expect(box.y).toBeGreaterThan(dialogBox.y + dialogBox.height * 0.7); // 맨 아래
-  await expect(page.locator('#eventDismissForm')).toBeHidden(); // 누르기 전에는 입력창 없음
+  await expect(page.locator('#eventHideToday')).not.toBeChecked();
 
-  await dismiss.click();
-  const input = page.locator('#eventDismissInput');
-  await expect(input).toBeFocused();
-  await input.fill('오늘 하루 안 봄');
-  await page.locator('#eventDismissConfirmBtn').click();
-  await expect(page.locator('#eventDismissError')).toContainText('정확히 입력');
-  await expect(dialog).toBeVisible(); // 틀리면 그대로
-
-  await input.fill('오늘 하루 보지 않음');
-  await input.press('Enter');
+  await dismiss.click(); // (the label: its box ticked)
+  await expect(page.locator('#eventHideToday')).toBeChecked();
+  await expect(dialog).toBeVisible(); // 체크만으로는 안 닫힘
+  await page.locator('#eventDialogCloseBtn').click();
   await expect(dialog).toBeHidden();
 
   const eventsChecked = page.waitForResponse(res => new URL(res.url()).pathname === '/api/events');

@@ -23,7 +23,11 @@
   // 본 사이 nothing yet (T 주민 말투: each in their own words, below)
   // (대화창 새 단장) each one's name tag colour, white letters on it (4.5:1 or more) -- 봄이 꽃분홍, 바다 할아버지 남색, 하람
   // 공책 초록, 두리 꿀색, 노을 할머니 노을빛, 오 탐정 먹색, 다온 빵 갈색, 바람이 바다 파랑, 이솔 밤하늘, 가람 파란 모자
-  const TAG_COLORS = Object.freeze(['#b34d70', '#2f4d7a', '#4e7d4a', '#9c6508', '#b45330', '#4a4a4a', '#9a5b2c', '#2a7399', '#4b4f9e', '#2f6fb8']);
+  // (449: 10~27 too, each by their own -- 꽃님 이끼, 물결 물빛, 빛나 자홍, 한들 밭, 콩이 호박, 고은 물감 빨강, 철이 철길, 가락 자두, 반디 반딧불,
+  // 바위 흙, 한결 먹보라, 느티 느티잎, 김우성 남색 제복, 마루 보라, 단비 비구름, 한솔 솔잎, 새롬 금빛, 다래 다래; white letters 4.5:1 or more)
+  const TAG_COLORS = Object.freeze(['#b34d70', '#2f4d7a', '#4e7d4a', '#9c6508', '#b45330', '#4a4a4a', '#9a5b2c', '#2a7399', '#4b4f9e', '#2f6fb8',
+    '#6b6a2a', '#1f6e6e', '#8a3f8f', '#3f6e2a', '#b04f0e', '#a8323e', '#4a5a6a', '#7a3b6b', '#4f6b14', '#6b5444',
+    '#4f3f6f', '#3f5a3a', '#2b3a5c', '#5b3f8c', '#6a5a8a', '#3d6b5c', '#7d5f0a', '#8a2f4f']);
   // B v1.10.214 주민 근무표 (gamecenter-notes story/voices-20261029 최종본): every islander in one list -- the ten who walk
   // (0~9), then the seventeen with a post (10~26: the story keepers by their numbers, 마루, the 관공서's three). Each one's
   // words: lines by 호감도 level [처음 본 사이, 아는 사이, 친한 사이, 단짝], morning·night, their register (reg) and tic

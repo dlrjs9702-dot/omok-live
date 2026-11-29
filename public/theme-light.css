@@ -56,3 +56,6 @@
 :root[data-theme="light"] .islandStick { background: rgba(255, 250, 241, .45); border-color: rgba(120, 90, 50, .45); }
 :root[data-theme="light"] .islandStick span { background: rgba(255, 253, 248, .95); }
 :root[data-theme="light"] input { accent-color: var(--l-accent); }
+/* (449: text the generated file left the colour of its own background -- 4.5:1 or more, checked in e2e theme-light-contrast) */
+:root[data-theme="light"] .chatJumpBtn { color: #fff; }
+:root[data-theme="light"] .boardOverlay, :root[data-theme="light"] .twentyCategory, :root[data-theme="light"] .twentyStatus, :root[data-theme="light"] .twentyPrivate { color: var(--l-text); } /* (.twentyResult keeps its dark green and its light letters) */
