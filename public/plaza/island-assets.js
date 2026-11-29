@@ -410,7 +410,7 @@
   }
   /* (447 D2 문제 기록 16615fe1, assets 184: 빛나's camera taken up from her chest to shoot -- 2.6 s, its click at 1.45; played by plaza-scene) */
   for (const id of ['bitna_off', 'bitna_work']) { const e = REGISTRY[`character.walker.${id}`]; e.preset = Object.freeze({ ...e.preset, animations: { ...e.preset.animations, shoot: 'Photo_Shoot' }, clips: { ...e.preset.clips, Photo_Shoot: `${CH}/motions/Photo_Shoot.glb` } }); }
-  REGISTRY['npc_face.ted'] ={ url: `${CH}/npc_face_ted.glb`, near: 30, shadows: false };
+  REGISTRY['npc_face.ted'] = { url: `${CH}/npc_face_ted.glb`, near: 30, shadows: false };
   /* (1.10.414 S2 assets 177: 모락, the camp's keeper -- standing at the office, on the common rig at 0.9, his own faces) */
   REGISTRY['character.walker.morak_work'] = { url: `${CH}/npc_walker_morak_work.glb`, low: { url: `${CH}/npc_walker_morak_work_low.glb` }, rotationY: Math.PI, motions: true, baked: true, scale: 0.9 };
   REGISTRY['npc_face.morak'] = { url: `${CH}/npc_face_morak.glb`, near: 30, shadows: false };
