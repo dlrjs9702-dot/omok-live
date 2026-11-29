@@ -20,6 +20,8 @@ for (const st of ['hut', 'house', 'manor', 'manor2']) {
     platform: [r3(w.at[0] + 0.9), 0, r3(w.at[2]), r3(-Math.PI / 2)],
     scaffold: SC.stages[st].solids.map((c) => c.map(r3)),
     standins: ST.stages[st].boxes.map((b) => [r3(b.at[0]), r3(b.at[1]), r3(b.size[0]), r3(b.size[1]), r3(b.h)]),
+    /* (453 ③ HANDOFF §8: the add-on sockets -- chimney tops, the ridge, the flower boxes, over the door, by the door, the front eave; `replaces` the body node hidden) */
+    addons: Object.fromEntries(Object.entries(s.addons).map(([k, v]) => { const o = { ...v }; delete o.note; for (const f of ['at', 'from', 'to']) if (o[f]) o[f] = Array.isArray(o[f][0]) ? o[f].map((p) => p.map(r3)) : o[f].map(r3); return [k, o]; })),
   };
 }
 const PLATFORM = { solids: P.parts.step_platform.info.solids.map((c) => c.map(r3)), standins: ST.step_platform.boxes.map((b) => [r3(b.at[0]), r3(b.at[1]), r3(b.size[0]), r3(b.size[1]), r3(b.h)]) };

@@ -676,6 +676,8 @@
   for (const w of ['square', 'round', 'shutter']) REGISTRY[`home2.win.${w}`] = { url: `${H2}/win_${w}.glb`, near: 40 };
   REGISTRY['home2.crate'] = { url: `${H2}/crate.glb`, near: 40, keepNodes: true }; /* (fill_half / fill_full shown as the box fills) */
   REGISTRY['home2.step_platform'] = { url: `${H2}/step_platform.glb`, near: 40 };
+  /* (1.10.453 ③ assets 165 HANDOFF §8: the 16 add-ons, High only, merged into the house; the lamps' glow lit at night) */
+  for (const a of ['canopy_wood', 'canopy_tile', 'canopy_tent', 'chimney_brick', 'chimney_stone', 'weathervane_fish', 'sill_flowers', 'sill_vegetables', 'sill_mushrooms', 'butterfly_garden', 'lamp_firefly', 'lamp_star', 'lamp_mushroom', 'nameplate_gem', 'eave_gold', 'eave_jade']) REGISTRY[`home2.addon.${a}`] = { url: `${H2}/${a}.glb`, near: 40, ...(a.startsWith('lamp_') ? { nightGlow: true } : {}) };
   // (묶음 4-2 실내 크기, assets 58 2026-10-21: each room's own floor and wallpaper -- _s1 9 x 9, as named 12 x 12, _s3 16 x 13)
   for (const t of ['_s1', '', '_s3', '_s4']) { // (R8 _s4: the 2층's, its floor round the stair hole, walls 3.0 m)
     for (const [k, v] of ['boards__oak', 'boards__walnut', 'boards__birch', 'tiles__mint', 'tiles__pink'].map((f) => f.split('__'))) REGISTRY[`home.floor_${k}${t}__${v}`] = hv(`home_floor_${k}${t}__${v}`, { shadows: false, ...FLOOR });

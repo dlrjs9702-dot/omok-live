@@ -6956,6 +6956,102 @@
       "precompressed": true
     },
     {
+      "out": "home-v2/canopy_wood.glb",
+      "src": "home165:01. High/home-v2/canopy_wood.glb",
+      "sha256": "0cd77a43f6384bc557b64569cea77a665912cfb564dea5cb093ac52a9ab144f5",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/canopy_tile.glb",
+      "src": "home165:01. High/home-v2/canopy_tile.glb",
+      "sha256": "f56a3f72789b44b68996ffe335013c823293250b8e722d06244ed9d1ba1b54a0",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/canopy_tent.glb",
+      "src": "home165:01. High/home-v2/canopy_tent.glb",
+      "sha256": "e70313c4b42c1d1ccebe4bf1912c78a3545910184f62b0b99e3c2cbb1f930ba6",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/chimney_brick.glb",
+      "src": "home165:01. High/home-v2/chimney_brick.glb",
+      "sha256": "52415e803c6a385568504601cc665d5e94971af2b265229b639bcdec6aad6f8e",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/chimney_stone.glb",
+      "src": "home165:01. High/home-v2/chimney_stone.glb",
+      "sha256": "d49b32a6e12f136a8a933521e995e20f7566d64574718e163725f57497fbe377",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/weathervane_fish.glb",
+      "src": "home165:01. High/home-v2/weathervane_fish.glb",
+      "sha256": "5d74f7cca92c722d3bca662c04fae46883e06afb134fe05c2b28b94b23093e66",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/sill_flowers.glb",
+      "src": "home165:01. High/home-v2/sill_flowers.glb",
+      "sha256": "c49d8c48ac90e014fae0bf79fbeefee39ef00c9c4e8b12904d66103322e94cd4",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/sill_vegetables.glb",
+      "src": "home165:01. High/home-v2/sill_vegetables.glb",
+      "sha256": "a02337a1e530f6ebbbbd49299a5300732a4eaa19ecee69bb4cd72ca2b83906dc",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/sill_mushrooms.glb",
+      "src": "home165:01. High/home-v2/sill_mushrooms.glb",
+      "sha256": "68991297e5e50a6611520a0e7377b34638828a8aeb9b2ec86b0e145e7115d5cf",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/butterfly_garden.glb",
+      "src": "home165:01. High/home-v2/butterfly_garden.glb",
+      "sha256": "0568cdce8dcc4957792c89cfdd2d2d4f581f6b78709e859731081ab1793833c9",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/lamp_firefly.glb",
+      "src": "home165:01. High/home-v2/lamp_firefly.glb",
+      "sha256": "5dd310c9a90a7cd8ec3a5ea2bfe822c737eddee5b4b8d45ca7cbb62448ccdfb2",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/lamp_star.glb",
+      "src": "home165:01. High/home-v2/lamp_star.glb",
+      "sha256": "dfa6f0a4ab1bf95885491c851bd05f469322bfc39b4ea68bf77ae7a2d5a61cc0",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/lamp_mushroom.glb",
+      "src": "home165:01. High/home-v2/lamp_mushroom.glb",
+      "sha256": "1904e05fe02681e793e7b916a0a13f0bd23829d7b45f72237e49741b4afac976",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/nameplate_gem.glb",
+      "src": "home165:01. High/home-v2/nameplate_gem.glb",
+      "sha256": "a01ee7cab9a7c86877f144d3aaaf3e131cc0b75c7ddf947efc799240584256fe",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/eave_gold.glb",
+      "src": "home165:01. High/home-v2/eave_gold.glb",
+      "sha256": "5df7596201d59e28a5d3ca83ac689e6853ce669348479a2534bb26e2e88af3ec",
+      "precompressed": true
+    },
+    {
+      "out": "home-v2/eave_jade.glb",
+      "src": "home165:01. High/home-v2/eave_jade.glb",
+      "sha256": "3e50cc3fa047b9f93c326b319dc308ad63cfa27dce6a039b8ac524a4ca1c531f",
+      "precompressed": true
+    },
+    {
       "out": "decay-v1/house_broken_hut_tile.glb",
       "src": "decay167:01. High/decay-v1/house_broken_hut_tile.glb",
       "sha256": "3da87b9b81760ce3d68d3f7e43243a29b31a6653f08818da57a680e78a7fb0f4",

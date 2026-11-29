@@ -18,7 +18,7 @@ const D = require('../public/plaza/home-v2-data');
 test('452 모양 목록 · 조리법 · 자리 표', () => {
   const E = H.EXT;
   assert.deepEqual(Object.fromEntries(E.PARTS.map((p) => [p, E.SHAPES[p].map((s) => s.id)])), { roof: ['gable', 'hip', 'tile'], door: ['plank', 'glass', 'arch', 'lattice'], win: ['square', 'round', 'shutter'] });
-  for (const [t, list] of Object.entries(E.RECIPES)) { const [p, s] = t.split(':'); assert.ok(E.shapeHas(p, s) && s !== E.SHAPE_DEFAULT[p], t); for (const [id] of list) assert.ok(I.ITEMS[id], `${t} ${id}`); }
+  for (const [t, list] of Object.entries(E.RECIPES).filter(([k]) => !/^(add|mat):/.test(k)) /* (453's add-ons and walls: home-addon-453) */) { const [p, s] = t.split(':'); assert.ok(E.shapeHas(p, s) && s !== E.SHAPE_DEFAULT[p], t); for (const [id] of list) assert.ok(I.ITEMS[id], `${t} ${id}`); }
   assert.deepEqual([E.workOf({ wall: 'pink' }), E.workOf({ shape: { win: 'round' } }), E.workOf({ wall: 'pink', shape: { door: 'arch', roof: 'hip' } })], ['small', 'medium', 'big']);
   assert.deepEqual([E.WORK.small, E.WORK.medium, E.WORK.big].map((ms) => ms / 60000), [5, 30, 120]);
   /* (165: the windows a stage, the crate where the 「집 꾸미기」 spot is -- left of the door) */

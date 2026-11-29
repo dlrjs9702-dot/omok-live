@@ -38,7 +38,7 @@ test('450 집 꾸미기 서버: 공짜 색 · 염료 · 모자람 · 5분 공사
   const mine = async () => (await req('/api/home', a)).data.lots.find((l) => l.mine);
   const ext = (body) => req('/api/home/exterior', a, { requestId: crypto.randomUUID(), ...body });
   const count = (bag, id) => (bag?.items || []).filter((e) => e.itemId === id).reduce((n, e) => n + (e.qty || 1), 0);
-  assert.deepEqual((await mine()).ext, { wall: 'cream', door: 'brown', trim: 'wood', shape: { roof: 'gable', door: 'plank', win: 'square' } /* (452) */, work: null });
+  assert.deepEqual((await mine()).ext, { wall: 'cream', door: 'brown', trim: 'wood', shape: { roof: 'gable', door: 'plank', win: 'square' } /* (452) */, add: {}, mat: 'plaster' /* (453) */, work: null });
   const names = (await req('/api/home', a)).data.dyeNames; assert.equal(names.crop_carrot, '당근'); assert.equal(names.ore_gold, '금 광석'); assert.ok(Object.keys(names).length >= 17); /* (452: the shapes' materials too) */
   assert.equal((await ext({ roof: 'gold' })).data.error, 'BAD_COLOR'); assert.equal((await ext({ trim: 'gold' })).data.error, 'NEED_ITEMS');
   assert.equal((await ext({ roof: 'red' })).data.error, 'NO_CHANGE');

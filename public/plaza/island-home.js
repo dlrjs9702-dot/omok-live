@@ -78,7 +78,24 @@
     const PARTS = Object.freeze(['roof', 'door', 'win']);
     const PART_NAME = Object.freeze({ roof: '지붕 모양', door: '문', win: '창' });
     const SHAPE_DEFAULT = Object.freeze({ roof: 'gable', door: 'plank', win: 'square' });
+    // 1.10.453 집 꾸미기 ③ (draft §7, 결정 48 A; assets 165 HANDOFF §8): add-ons in each stage's places -- 오두막 지붕 위 · 창 아래, 작은 집 + 현관 위,
+    // 큰 집 + 문 옆, 2층 큰 집 + 처마 -- one a place (on all of that place's spots: both chimneys, every front flower box), and the wall's material
+    // (not the hut's: its logs). Each the owner's once its materials are in the box; hung or taken off 30 minutes, a wall 2 hours
+    const SLOT_NAME = Object.freeze({ roof: '지붕 위', sill: '창 아래', porch: '현관 위', doorside: '문 옆', eave: '처마' });
+    const SLOTS = Object.freeze({ 1: Object.freeze(['roof', 'sill']), 2: Object.freeze(['roof', 'sill', 'porch']), 3: Object.freeze(['roof', 'sill', 'porch', 'doorside']), 4: Object.freeze(['roof', 'sill', 'porch', 'doorside', 'eave']) });
+    const ADDONS = Object.freeze([['canopy_wood', 'porch', '나무 차양'], ['canopy_tile', 'porch', '기와 차양'], ['canopy_tent', 'porch', '바닷가 천막'], ['chimney_brick', 'roof', '벽돌 굴뚝'], ['chimney_stone', 'roof', '돌 굴뚝'], ['weathervane_fish', 'roof', '물고기 풍향계'],
+      ['sill_flowers', 'sill', '꽃 화단'], ['sill_vegetables', 'sill', '채소 화단'], ['sill_mushrooms', 'sill', '버섯 화단'], ['butterfly_garden', 'sill', '나비 정원'], ['lamp_firefly', 'doorside', '반딧불이 등'], ['lamp_star', 'doorside', '별빛 등'], ['lamp_mushroom', 'doorside', '발광 버섯 등'],
+      ['nameplate_gem', 'doorside', '보석 문패'], ['eave_gold', 'eave', '금빛 처마'], ['eave_jade', 'eave', '옥 풍경']].map(([id, slot, name]) => Object.freeze({ id, slot, name })));
+    const WALLS = Object.freeze(['plaster', 'plank', 'brick', 'stone']);
+    const WALL_NAME = Object.freeze({ plaster: '회벽', plank: '나무 판자', brick: '벽돌', stone: '돌' });
     const RECIPES = Object.freeze({
+      'mat:plank': [['branch', 60], ['twig', 40], ['ore_iron', 20]], 'mat:brick': [['ore_clay', 300], ['ore_coal', 60]], 'mat:stone': [['ore_granite', 400], ['ore_sandstone', 150], ['stone', 30]],
+      'add:canopy_wood': [['branch', 30], ['ore_iron', 15]], 'add:canopy_tile': [['ore_clay', 80], ['ore_coal', 20], ['branch', 20]], 'add:canopy_tent': [['weed', 60], ['fish_squid', 3], ['fish_blue_crab', 3]],
+      'add:chimney_brick': [['ore_clay', 120], ['ore_coal', 60]], 'add:chimney_stone': [['ore_granite', 150], ['stone', 20]], 'add:weathervane_fish': [['ore_iron', 30], ['ore_copper', 20], ['fish_red_seabream', 1]],
+      'add:sill_flowers': [...['red', 'yellow', 'white', 'pink', 'purple'].map((c) => [`seed_flower_${c}`, 2]), ['ore_clay', 20], ['compost', 2]], 'add:sill_vegetables': [['crop_carrot', 6], ['crop_tomato', 4], ['crop_cabbage', 2], ['ore_clay', 20]],
+      'add:sill_mushrooms': [['mushroom', 10], ['mushroom_blue', 2], ['twig', 20]], 'add:butterfly_garden': [['insect_butterfly_swallowtail', 3], ['insect_butterfly_blue', 3], ['insect_honeybee', 3]],
+      'add:lamp_firefly': [['insect_firefly', 5], ['ore_crystal', 10], ['ore_copper', 10]], 'add:lamp_star': [['star_fragment', 5], ['ore_crystal', 10]], 'add:lamp_mushroom': [['mushroom_glow', 3], ['ore_crystal', 10]],
+      'add:nameplate_gem': [['gem_moonstone', 2], ['ore_silver', 20]], 'add:eave_gold': [['ore_gold', 20], ['ore_copper', 20]], 'add:eave_jade': [['ore_jade', 20], ['ore_tin', 10], ['twig', 10]],
       'roof:hip': [['branch', 80], ['ore_iron', 40], ['ore_clay', 100]], 'roof:tile': [['ore_clay', 500], ['ore_coal', 100], ['ore_obsidian', 10]],
       'door:glass': [['ore_crystal', 20], ['branch', 20], ['ore_iron', 10]], 'door:arch': [['ore_sandstone', 80], ['ore_copper', 30], ['branch', 20]], 'door:lattice': [['branch', 40], ['twig', 40], ['ore_jade', 10]],
       'win:round': [['ore_crystal', 40], ['ore_tin', 30]], 'win:shutter': [['ore_crystal', 30], ['branch', 40], ['ore_copper', 20]],
@@ -88,10 +105,18 @@
     const shapeName = (part, id) => SHAPES[part]?.find((s) => s.id === id)?.name || '';
     const WORK = Object.freeze({ small: 5 * 60 * 1000, medium: 30 * 60 * 1000, big: 2 * 60 * 60 * 1000 });
     // the work a change makes: the roof's shape the big one, a door's or windows' the medium, colours the small
-    const workOf = (next) => (next?.shape?.roof ? 'big' : next?.shape?.door || next?.shape?.win ? 'medium' : 'small');
+    const workOf = (next) => (next?.shape?.roof || next?.mat ? 'big' : next?.shape?.door || next?.shape?.win || next?.add ? 'medium' : 'small');
     // the shapes a house shows now (its finished work's over them)
     const shapeOf = (home, now = Date.now()) => { const w = home?.ext?.work; const s = { ...SHAPE_DEFAULT, ...(home?.ext?.shape || {}), ...(w && now >= w.until ? w.next?.shape || {} : {}) }; return Object.fromEntries(PARTS.map((p) => [p, shapeHas(p, s[p]) ? s[p] : SHAPE_DEFAULT[p]])); };
-    return Object.freeze({ COLORS, ZONES, ZONE_NAME, DEFAULT, FREE, DYE, WORK_MS, KIT, GAIN, MEAN, SHAPES, PARTS, PART_NAME, SHAPE_DEFAULT, RECIPES, WORK, recipe, shapeHas, shapeName, workOf, shapeOf, has, colorOf, ways, lookOf, linear, paintOf });
+    // (453) an add-on by id; a box target's name (a shape, an add-on, a wall)
+    const addon = (id) => ADDONS.find((a) => a.id === id) || null;
+    const targetName = (target) => { const [k, id] = String(target).split(':'); return k === 'add' ? addon(id)?.name || '' : k === 'mat' ? WALL_NAME[id] || '' : shapeName(k, id); };
+    // the add-ons hung, { place: id } -- its finished work's over them (a null takes one off); `stage` (n) keeps only its places (a house grown keeps its own)
+    const addOf = (home, stage = null, now = Date.now()) => { const w = home?.ext?.work; const a = { ...(home?.ext?.add || {}), ...(w && now >= w.until ? w.next?.add || {} : {}) }; return Object.fromEntries(Object.entries(a).filter(([slot, id]) => addon(id)?.slot === slot && (stage == null || SLOTS[stage]?.includes(slot)))); };
+    // the wall's material ('plaster' none); the hut's always its logs
+    const matOf = (home, stage = null, now = Date.now()) => { const w = home?.ext?.work; const m = (w && now >= w.until && w.next?.mat) || home?.ext?.mat; return stage !== 1 && WALLS.includes(m) ? m : 'plaster'; };
+    return Object.freeze({ COLORS, ZONES, ZONE_NAME, DEFAULT, FREE, DYE, WORK_MS, KIT, GAIN, MEAN, SHAPES, PARTS, PART_NAME, SHAPE_DEFAULT, RECIPES, WORK, recipe, shapeHas, shapeName, workOf, shapeOf, has, colorOf, ways, lookOf, linear, paintOf,
+      SLOT_NAME, SLOTS, ADDONS, WALLS, WALL_NAME, addon, targetName, addOf, matOf });
   })();
   // the 「집 꾸미기」 spot: 1.6 m left of the door (lot-local -x), the upkeep box's twin across it
   const decorOf = (lot, stage = 2) => { const lx = -1.6; const lz = -(DOOR[stage] || DOOR[2]) + 0.2; const c = Math.cos(lot.yaw); const s = Math.sin(lot.yaw); return { lx, lz, x: Math.round((lot.x + lx * c + lz * s) * 100) / 100, z: Math.round((lot.z - lx * s + lz * c) * 100) / 100, yaw: lot.yaw + Math.PI }; };

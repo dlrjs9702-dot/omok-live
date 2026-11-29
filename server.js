@@ -1829,7 +1829,7 @@ async function homeOf(account) {
     await pointStore.questApply(account, 'mail', (d) => ((d.letters || []).some((l) => l.id === 'village-move') ? null : { doc: { ...d, letters: Together.withLetter(d.letters, { id: 'village-move', from: 'office', fromName: '관공서', text: `새 울타리 마을로 이사했어요! ${n ? `마당 물건 ${n}개는 가구 창고에 넣어 뒀어요. ` : ''}울타리 안에서 마당 꾸미기로 다시 놓아 보세요.`, itemId: null, itemName: null, at: now, read: false }, now) } })).catch(() => {});
   }
   // 1.10.450 집 꾸미기 ①: its painting done (ext.work's until passed) -- the new colours its own; held so here, saved with the next change
-  if (h?.ext?.work && nowMs() >= h.ext.work.until) { const look = IslandHome.EXT.lookOf(h, nowMs()); h = { ...h, roof: look.roof, ext: { wall: look.wall, door: look.door, trim: look.trim, shape: IslandHome.EXT.shapeOf(h, nowMs()) /* (452) */ } }; homeCache.set(account, h); }
+  if (h?.ext?.work && nowMs() >= h.ext.work.until) { const look = IslandHome.EXT.lookOf(h, nowMs()); h = { ...h, roof: look.roof, ext: { wall: look.wall, door: look.door, trim: look.trim, shape: IslandHome.EXT.shapeOf(h, nowMs()) /* (452) */, add: IslandHome.EXT.addOf(h, null, nowMs()), mat: IslandHome.EXT.matOf(h, null, nowMs()) /* (453) */ } }; homeCache.set(account, h); }
   // 묶음 4-2: made bigger the day after 「집 넓히기」 (from 00:00) -- the pieces where they stood, the hung ones onto the new
   // walls; held so here at once, saved with the next change of the house
   // (묶음 4-2 실내 크기, 2026-10-21: the rooms made bigger -- a house from before (roomV < 2) once: its hung pieces onto the
@@ -1850,7 +1850,7 @@ async function homeOf(account) {
 const homeStage = (h) => IslandHome.stageOf(h?.stage);
 const DYE_NAMES = Object.freeze(Object.fromEntries([...new Set([...Object.values(IslandHome.EXT.DYE).flat(3), ...Object.values(IslandHome.EXT.RECIPES).flat(2)].filter((x) => typeof x === 'string'))].map((id) => [id, IslandItems.ITEMS[id]?.name || id]))); /* (450 · 452: the band's material words) */
 // (1.10.450 집 꾸미기 ①) a house's wall, door and trim for the lists (its roof is its own field), and its painting's time left and colours
-const homeExtView = (h) => { const still = { ...h, ext: { ...(h.ext || {}), work: null } }; const look = IslandHome.EXT.lookOf(still); const w = h.ext?.work; return { wall: look.wall, door: look.door, trim: look.trim, shape: IslandHome.EXT.shapeOf(still) /* (452) */, work: w ? { left: Math.max(0, w.until - nowMs()), next: w.next, size: w.size || 'small' } : null }; };
+const homeExtView = (h) => { const still = { ...h, ext: { ...(h.ext || {}), work: null } }; const look = IslandHome.EXT.lookOf(still); const w = h.ext?.work; return { wall: look.wall, door: look.door, trim: look.trim, shape: IslandHome.EXT.shapeOf(still) /* (452) */, add: IslandHome.EXT.addOf(still, homeStage(h).n), mat: IslandHome.EXT.matOf(still, homeStage(h).n) /* (453) */, work: w ? { left: Math.max(0, w.until - nowMs()), next: w.next, size: w.size || 'small' } : null }; };
 // (452) the materials box by the door, for everyone to see filling: its target and how full (0..1); null when empty
 async function homeBoxView(account) { const d = (await pointStore.questDoc(account, 'homeext').catch(() => null))?.doc; const b = d?.box; if (!b?.target) return null; const need = IslandHome.EXT.recipe(b.target, Economy.value('home:ext:scale')); const all = need.reduce((n, [, q]) => n + q, 0); const got = need.reduce((n, [id, q]) => n + Math.min(q, b.given?.[id] || 0), 0); return { target: b.target, fill: all ? Math.round((got / all) * 100) / 100 : 0 }; }
 async function saveHome(account, home) { await pointStore.setWorldValue(`home:${account}`, home); homeCache.set(account, home); }
@@ -7707,6 +7707,9 @@ async function requestHandler(req, res) {
     const E = IslandHome.EXT; const want = {}; const wantShape = {};
     for (const z of E.ZONES) if (body[z] != null) { if (!E.has(z, body[z])) return sendError(res, 400, 'BAD_COLOR', '고를 수 없는 색이에요.'); want[z] = body[z]; }
     for (const p of E.PARTS) if (body.shape?.[p] != null) { if (!E.shapeHas(p, body.shape[p])) return sendError(res, 400, 'BAD_SHAPE', '고를 수 없는 모양이에요.'); wantShape[p] = body.shape[p]; } /* (452: a shape -- the free one or one owned) */
+    /* (453 ③: `add` { place: add-on id | null (taken off) } and `mat` a wall material -- owned ones, in a place this stage has) */
+    const wantAdd = {}; for (const [slot, id] of Object.entries(body.add && typeof body.add === 'object' ? body.add : {})) { if (!E.SLOT_NAME[slot] || (id !== null && E.addon(id)?.slot !== slot)) return sendError(res, 400, 'BAD_ADDON', '그 자리에 달 수 없는 것이에요.'); wantAdd[slot] = id; }
+    const wantMat = body.mat ?? null; if (wantMat !== null && !E.WALLS.includes(wantMat)) return sendError(res, 400, 'BAD_MAT', '고를 수 없는 외벽이에요.');
     return worldEdit(async () => {
       const h = await homeOf(account); if (!h || !IslandHome.lotById(h.lot)) return sendError(res, 404, 'NO_HOME', '아직 집이 없어요.');
       if (h.ext?.work?.id === body.requestId) return sendJson(res, 200, { ok: true, ext: homeExtView(h) }); /* (the same request again) */
@@ -7715,11 +7718,18 @@ async function requestHandler(req, res) {
       if (await houseWear(account) >= 2) return sendError(res, 409, 'HOUSE_WORN', WEAR_LOCK);
       const now = E.lookOf(h); const changed = E.ZONES.filter((z) => want[z] && want[z] !== now[z]);
       const nowShape = E.shapeOf(h); const changedShapes = E.PARTS.filter((p) => wantShape[p] && wantShape[p] !== nowShape[p]);
-      if (!changed.length && !changedShapes.length) return sendError(res, 400, 'NO_CHANGE', '바뀐 것이 없어요.');
+      const n = homeStage(h).n; const nowAdd = E.addOf(h); const nowMat = E.matOf(h);
+      if (Object.keys(wantAdd).some((slot) => !E.SLOTS[n].includes(slot))) return sendError(res, 409, 'NO_SLOT', '이 집에는 아직 그 자리가 없어요. 집을 넓히면 생겨요.');
+      if (wantMat !== null && n === 1) return sendError(res, 409, 'NO_WALL', '오두막은 통나무 벽 그대로예요.');
+      const changedAdd = Object.keys(wantAdd).filter((slot) => wantAdd[slot] !== (nowAdd[slot] || null)); const changedMat = wantMat !== null && wantMat !== nowMat;
+      if (!changed.length && !changedShapes.length && !changedAdd.length && !changedMat) return sendError(res, 400, 'NO_CHANGE', '바뀐 것이 없어요.');
       const scale = Economy.value('home:ext:scale');
       const out = await pointStore.questApply(account, 'homeext', (d, bag) => {
         if (d.done?.[body.requestId]) return { error: 'DONE' };
-        const notOwned = changedShapes.find((p) => wantShape[p] !== E.SHAPE_DEFAULT[p] && !(d.owned || []).includes(`${p}:${wantShape[p]}`)); if (notOwned) return { error: 'NOT_OWNED', part: notOwned };
+        const owns = (t) => (d.owned || []).includes(t);
+        const notOwned = changedShapes.find((p) => wantShape[p] !== E.SHAPE_DEFAULT[p] && !owns(`${p}:${wantShape[p]}`)); if (notOwned) return { error: 'NOT_OWNED', name: E.PART_NAME[notOwned] };
+        const addMissing = changedAdd.find((slot) => wantAdd[slot] && !owns(`add:${wantAdd[slot]}`)); if (addMissing) return { error: 'NOT_OWNED', name: E.addon(wantAdd[addMissing]).name }; /* (453) */
+        if (changedMat && wantMat !== 'plaster' && !owns(`mat:${wantMat}`)) return { error: 'NOT_OWNED', name: `${E.WALL_NAME[wantMat]} 외벽` };
         const used = new Map(); const have = (id) => bagCount(bag, id) - (used.get(id) || 0); const take = []; const short = [];
         for (const z of changed) {
           const ways = E.ways(z, want[z], scale); if (!ways.length) continue;
@@ -7732,12 +7742,12 @@ async function requestHandler(req, res) {
         return { doc: { ...d, done }, ...(take.length ? { take } : {}) };
       });
       if (out?.error === 'DONE') return sendError(res, 409, 'DONE', '이미 처리한 요청이에요.');
-      if (out?.error === 'NOT_OWNED') return sendError(res, 409, 'NOT_OWNED', `아직 내 것이 아닌 ${E.PART_NAME[out.part]}이에요. 재료 상자에 재료를 넣어 먼저 만들어 주세요.`);
+      if (out?.error === 'NOT_OWNED') return sendError(res, 409, 'NOT_OWNED', `아직 내 것이 아닌 ${out.name}이에요. 재료 상자에 재료를 넣어 먼저 만들어 주세요.`);
       if (out?.error === 'MISSING') return sendError(res, 409, 'NEED_ITEMS', `재료가 모자라요: ${(out.short || []).map((s) => `${s.name} ${s.have}/${s.need}`).join(' · ')}`, { short: out.short || [] });
       if (!out?.doc) return sendError(res, 409, 'EXT_FAILED', '꾸미지 못했어요. 다시 시도해 주세요.');
-      const nextLook = { ...Object.fromEntries(changed.map((z) => [z, want[z]])), ...(changedShapes.length ? { shape: Object.fromEntries(changedShapes.map((p) => [p, wantShape[p]])) } : {}) };
-      const size = E.workOf(nextLook); /* (452: colours 5 min, a door or windows 30 min, a roof 2 hours -- the biggest) */
-      const next = { ...h, ext: { wall: now.wall, door: now.door, trim: now.trim, shape: nowShape, work: { id: body.requestId, until: nowMs() + E.WORK[size], size, next: nextLook } } };
+      const nextLook = { ...Object.fromEntries(changed.map((z) => [z, want[z]])), ...(changedShapes.length ? { shape: Object.fromEntries(changedShapes.map((p) => [p, wantShape[p]])) } : {}), ...(changedAdd.length ? { add: Object.fromEntries(changedAdd.map((s) => [s, wantAdd[s]])) } : {}), ...(changedMat ? { mat: wantMat } : {}) };
+      const size = E.workOf(nextLook); /* (452: colours 5 min, a door or windows 30 min, a roof 2 hours -- the biggest; 453: an add-on 30 min, a wall 2 hours) */
+      const next = { ...h, ext: { wall: now.wall, door: now.door, trim: now.trim, shape: nowShape, add: nowAdd, mat: nowMat, work: { id: body.requestId, until: nowMs() + E.WORK[size], size, next: nextLook } } };
       await saveHome(account, next); broadcastIsland('homes', { lot: h.lot });
       return sendJson(res, 200, { ok: true, ext: homeExtView(next), bag: out.bag });
     });
@@ -7774,11 +7784,11 @@ async function requestHandler(req, res) {
       const full = E.recipe(target, scale).every(([id, q]) => (given[id] || 0) >= q);
       return { doc: { ...d, done, box: full ? null : { target, given }, owned: full ? [...new Set([...(d.owned || []), target])] : d.owned || [] }, take, given, full };
     });
-    const [part, shape] = (cancel ? '' : target).split(':'); const name = shape ? E.shapeName(part, shape) : '';
+    const name = cancel ? '' : E.targetName(target); /* (453: a shape, an add-on or a wall) */
     if (out?.error === 'DONE') return sendError(res, 409, 'DONE', '이미 처리한 요청이에요.');
     if (out?.error === 'EMPTY') return sendError(res, 409, 'BOX_EMPTY', '재료 상자가 비어 있어요.');
     if (out?.error === 'OWNED') return sendError(res, 409, 'OWNED', `${name}은(는) 이미 내 것이에요.`);
-    if (out?.error === 'BUSY') { const [bp, bs] = out.busy.split(':'); return sendError(res, 409, 'BOX_BUSY', `재료 상자에 「${E.shapeName(bp, bs)}」 재료가 들어 있어요. 먼저 그만두기로 돌려받아 주세요.`); }
+    if (out?.error === 'BUSY') { return sendError(res, 409, 'BOX_BUSY', `재료 상자에 「${E.targetName(out.busy)}」 재료가 들어 있어요. 먼저 그만두기로 돌려받아 주세요.`); }
     if (out?.error === 'NOTHING') return sendError(res, 409, 'NEED_ITEMS', `넣을 재료가 가방에 없어요: ${E.recipe(target, scale).map(([id, q]) => `${IslandItems.ITEMS[id]?.name || id} ${q}`).join(' · ')}`);
     if (!out?.doc) return sendError(res, 409, 'BOX_FAILED', '재료를 넣지 못했어요. 다시 시도해 주세요.');
     if (out?.error === 'FULL') return bagFull(res, out.itemId); /* (nothing fits back -- the box keeps it all) */
