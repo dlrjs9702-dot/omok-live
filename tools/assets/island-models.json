@@ -14659,98 +14659,98 @@
     },
     {
       "out": "decay-v1/house_broken_house.glb",
-      "src": "decay139:01. High/decay-v1/house_broken_house.glb",
-      "sha256": "545b044f4d5b6d62cbebbaca1c294b426c2e5b289f56ef927b55136e27dabe2c",
-      "lowSrc": "decay139:02. Low/decay-v1/house_broken_house_low.glb",
-      "lowSha256": "fe8e8f575622c2843f159223750a334befcfa99a636d1d5b4f1d4bdac385dfbb",
+      "src": "decay167:01. High/decay-v1/house_broken_house.glb",
+      "sha256": "a0bfb286410f0f6beca4b80add2bf09dd17ccf17b8fbc1e974236fdee14aa7e9",
+      "lowSrc": "decay167:02. Low/decay-v1/house_broken_house_low.glb",
+      "lowSha256": "4d0485d6ebc98beba7c0966f0b037be77fc112e954f91065a2331c13b81f54aa",
       "precompressed": true
     },
     {
       "out": "decay-v1/house_broken_hut.glb",
-      "src": "decay139:01. High/decay-v1/house_broken_hut.glb",
-      "sha256": "a77026590d5a9aa322e3db791b879cb17ddc1aba5332684db7cc2e9053ec650c",
-      "lowSrc": "decay139:02. Low/decay-v1/house_broken_hut_low.glb",
-      "lowSha256": "e7a6b72044956c09609395d08487bbb58e97ffb9a86f19a76b6d4e0c28e8408f",
+      "src": "decay167:01. High/decay-v1/house_broken_hut.glb",
+      "sha256": "5869d3587ee5f741afc83c2702dbf9ba27e98553890dba37cac4e343e1371a10",
+      "lowSrc": "decay167:02. Low/decay-v1/house_broken_hut_low.glb",
+      "lowSha256": "0b49ca1d7f5b8f00cc400d5611cfad88164669faefd5c29908c4fb785671acb2",
       "precompressed": true
     },
     {
       "out": "decay-v1/house_broken_manor.glb",
-      "src": "decay139:01. High/decay-v1/house_broken_manor.glb",
-      "sha256": "6c1d3e683fc4bbca894774553fad4829e072cd852e606688290b542d0ea474ff",
-      "lowSrc": "decay139:02. Low/decay-v1/house_broken_manor_low.glb",
-      "lowSha256": "a3b82241decb7adb47f7ca130413dda1bfbc7ec7bfc38e693bbf1c82d3367544",
+      "src": "decay167:01. High/decay-v1/house_broken_manor.glb",
+      "sha256": "c89c3979ffbe11a0261bedf2042e9af92ae40dc36d940c2a0a69d10518f26164",
+      "lowSrc": "decay167:02. Low/decay-v1/house_broken_manor_low.glb",
+      "lowSha256": "3d5d2f94cf097a5724a58f85f1d79e6e06ea833b4deb11593eaec674b78f3e18",
       "precompressed": true
     },
     {
       "out": "decay-v1/house_broken_manor2.glb",
-      "src": "decay139:01. High/decay-v1/house_broken_manor2.glb",
-      "sha256": "f27ac74f72e5827515ee3fa3b8215655b83f21f94836f5fee9c6c27d91c8b23a",
-      "lowSrc": "decay139:02. Low/decay-v1/house_broken_manor2_low.glb",
-      "lowSha256": "c9de4ef02ce4018ae5ad86a65fbca73fa0e6b7771b36076c43fc791507b07992",
+      "src": "decay167:01. High/decay-v1/house_broken_manor2.glb",
+      "sha256": "30f6758f01de61301c828ba99381d15312fb9dfe2d9147892327c9c5c2dd5878",
+      "lowSrc": "decay167:02. Low/decay-v1/house_broken_manor2_low.glb",
+      "lowSha256": "5c44657227bee519cdcc64b697288e8724f72b93786ef6523cd3e3c50272bdb0",
       "precompressed": true
     },
     {
       "out": "decay-v1/house_seized_house.glb",
-      "src": "decay139:01. High/decay-v1/house_seized_house.glb",
-      "sha256": "af49cf3453e958c5d94c6ecf692067210691ea3853435190a75e94eee004db90",
-      "lowSrc": "decay139:02. Low/decay-v1/house_seized_house_low.glb",
-      "lowSha256": "15262d1be0c21b16be0ac4ba5412b4761e191eeb3cb1f7f9058609a9528d8ea6",
+      "src": "decay167:01. High/decay-v1/house_seized_house.glb",
+      "sha256": "8b7d424a6cc511a3d592805e19a1c78e39f0dd49bd3f2cb3d557716aa45f7b9b",
+      "lowSrc": "decay167:02. Low/decay-v1/house_seized_house_low.glb",
+      "lowSha256": "328328f5a52198433e68dcf74f26c2923b0ad976b305611eff53786897d7cb35",
       "precompressed": true
     },
     {
       "out": "decay-v1/house_seized_hut.glb",
-      "src": "decay139:01. High/decay-v1/house_seized_hut.glb",
-      "sha256": "b729379018950cd2625a46f1099cf850484e128dbf2b2c113af63fd94841ef4c",
-      "lowSrc": "decay139:02. Low/decay-v1/house_seized_hut_low.glb",
-      "lowSha256": "c32ff8ddcbe760b34d61ac807594801c0a12bbe66291b128512f8ab1979dd3dc",
+      "src": "decay167:01. High/decay-v1/house_seized_hut.glb",
+      "sha256": "287ba97b2c0cabd674e39f2652e21a9784414d0ef91fad00ce94748fa5f751e6",
+      "lowSrc": "decay167:02. Low/decay-v1/house_seized_hut_low.glb",
+      "lowSha256": "9f2fe48fbabc263efe0915299e4edb1e81ec1030f009f493e2ff7f9bba10e61b",
       "precompressed": true
     },
     {
       "out": "decay-v1/house_seized_manor.glb",
-      "src": "decay139:01. High/decay-v1/house_seized_manor.glb",
-      "sha256": "097dcfb420247ca13a8a643882a97fcc53f133a1cb2a76ca003c8ac831fd808f",
-      "lowSrc": "decay139:02. Low/decay-v1/house_seized_manor_low.glb",
-      "lowSha256": "b4c9b43029f7a91c3dbd4068da5c490a1516856a739b68ea80eec81c7c634f34",
+      "src": "decay167:01. High/decay-v1/house_seized_manor.glb",
+      "sha256": "510dee1a1c5ad3f8bc5b30f077a52a81d5725ee90f9b45a9ac1e184e61f533b9",
+      "lowSrc": "decay167:02. Low/decay-v1/house_seized_manor_low.glb",
+      "lowSha256": "6fc6c4da5ff60e8fcab41d5fa26306d2d2d70409c3955c73c690f0bb87e78a7b",
       "precompressed": true
     },
     {
       "out": "decay-v1/house_seized_manor2.glb",
-      "src": "decay139:01. High/decay-v1/house_seized_manor2.glb",
-      "sha256": "b4e9eb57d5b371065ee2fafe5988864b981cb1a5a8e0c193eb568c7a6ca73cbb",
-      "lowSrc": "decay139:02. Low/decay-v1/house_seized_manor2_low.glb",
-      "lowSha256": "2ddf557c474d42e41643e99a3c86c511989716751b0c92309b1d62e4dc9663ad",
+      "src": "decay167:01. High/decay-v1/house_seized_manor2.glb",
+      "sha256": "d7f1274dc553a8693a47e376a879414c6446edb5c6e1ee152dfb70fb8d63ffa4",
+      "lowSrc": "decay167:02. Low/decay-v1/house_seized_manor2_low.glb",
+      "lowSha256": "6d3868f501cee5509b1c548ead5ea6b15abaae1478b0d18cbe1c9e700dd0cc96",
       "precompressed": true
     },
     {
       "out": "decay-v1/house_worn_house.glb",
-      "src": "decay139:01. High/decay-v1/house_worn_house.glb",
-      "sha256": "578852560fbb270847afbc73fd2afaac2101810c0260616f94ce0255d0cbabd7",
-      "lowSrc": "decay139:02. Low/decay-v1/house_worn_house_low.glb",
-      "lowSha256": "fd1d2fb1782ec73643822335299910759e6fc66b007eb0194260648ebd6bc6ad",
+      "src": "decay167:01. High/decay-v1/house_worn_house.glb",
+      "sha256": "e3ef4e65bbcd87f94556042e97e49ad86c67f868c036daccab94214c25c4dc26",
+      "lowSrc": "decay167:02. Low/decay-v1/house_worn_house_low.glb",
+      "lowSha256": "d32a57fe562e47b793561271d740fc73606f4a1358a4c924941327b8b570afc9",
       "precompressed": true
     },
     {
       "out": "decay-v1/house_worn_hut.glb",
-      "src": "decay139:01. High/decay-v1/house_worn_hut.glb",
-      "sha256": "8ccb9f0be088c4cf9a8f823e8665e06e5f3c9bc15b062d8ff72412569282758e",
-      "lowSrc": "decay139:02. Low/decay-v1/house_worn_hut_low.glb",
-      "lowSha256": "49f3eb3388ca56d356a59d8c36cfa4ae815a2dc69788adc21517cf2416cb2425",
+      "src": "decay167:01. High/decay-v1/house_worn_hut.glb",
+      "sha256": "737c65d9a63cd6f0ffbcc3ad71c188e9d608f5c9f6e3a0fe4a10d1366d79e3bc",
+      "lowSrc": "decay167:02. Low/decay-v1/house_worn_hut_low.glb",
+      "lowSha256": "5848c09e8e75b0f89ba73ae8ab8d9f34c78dc3de1733d05caef9d3b06e86ade1",
       "precompressed": true
     },
     {
       "out": "decay-v1/house_worn_manor.glb",
-      "src": "decay139:01. High/decay-v1/house_worn_manor.glb",
-      "sha256": "55f9b499a87c4e6c2b6ddceb8d90a75b4036850857d864a2286247a862001951",
-      "lowSrc": "decay139:02. Low/decay-v1/house_worn_manor_low.glb",
-      "lowSha256": "c4f458d41ee9609334ab3851642c7c8cf190e820d63c1ccfc62f5855affacd0e",
+      "src": "decay167:01. High/decay-v1/house_worn_manor.glb",
+      "sha256": "afe5777bfb224faa3c1071eb6d7c0b8bf589f054f6d06135c34be6309d9a0aa6",
+      "lowSrc": "decay167:02. Low/decay-v1/house_worn_manor_low.glb",
+      "lowSha256": "a6557e5f3445c86139460698ec9b697ef4dc8582a0471381c077944c003f2def",
       "precompressed": true
     },
     {
       "out": "decay-v1/house_worn_manor2.glb",
-      "src": "decay139:01. High/decay-v1/house_worn_manor2.glb",
-      "sha256": "6919e91b6518f744452861873c9834ba40dbfef3653da0d76b3b820accec9736",
-      "lowSrc": "decay139:02. Low/decay-v1/house_worn_manor2_low.glb",
-      "lowSha256": "2790831637ecf2ee4b74c64a11a5fd2aeb35c1f4bd167fa155354c366940eb0b",
+      "src": "decay167:01. High/decay-v1/house_worn_manor2.glb",
+      "sha256": "1767c4d53fb410aa436114e2954b1e8bb815f9dac098743d16d89cacb665686b",
+      "lowSrc": "decay167:02. Low/decay-v1/house_worn_manor2_low.glb",
+      "lowSha256": "2b3aaea4cf392b818405a244f47c86528eaa90dc8018e923597b4ff66000a9b0",
       "precompressed": true
     },
     {
@@ -16018,6 +16018,7 @@
     "trophies180": "180. Game Island solo game trophies 2026-11-23",
     "ironman181": "181. Game Island Iron Man flight 2026-11-23",
     "webski182": "182. Game Island Spider-Man web ski 2026-11-23",
-    "neckcam184": "184. Game Island binna neck camera 2026-11-29"
+    "neckcam184": "184. Game Island binna neck camera 2026-11-29",
+    "decay167": "167. Game Island decay overlay fix 2026-11-21"
   }
 }
