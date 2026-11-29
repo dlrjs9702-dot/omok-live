@@ -15,8 +15,7 @@ const EXPECT = { // (presets.json: kind -> run clip, run rate, islanders and siz
   Kid: ['Run_Kid', 1, { garam: 0.75, kongi_work: 0.45, kongi_off: 0.45 }],
   Formal: ['Run', 1, { useong_off: 1.15, danbi_work: 0.82, hansol_off: 0.95, saerom_work: 1.12, darae_off: 0.86, hangyeol_work: 0.78, ted_work: 1.04 }],
   Sleuth: ['Run', 1, { detective_oh: 1 }],
-  Dreamy: ['Run', 1, { haram: 1, isol: 1, goeun_off: 0.88, garak_work: 1.22 }],
-  Photo: ['Run_Photo', 1, { bitna_off: 1.18, bitna_work: 1.18 }], /* (361, assets 151: 빛나's own -- the camera arm held) */
+  Dreamy: ['Run', 1, { haram: 1, isol: 1, goeun_off: 0.88, garak_work: 1.22, bitna_off: 1.18, bitna_work: 1.18 }], /* (447 결정 110 A: 빛나 back from 151's Photo -- the camera on her chest, assets 184) */
   Brisk: ['Run_Brisk', 1, { barami: 1, daon: 1, cheori_off: 0.82, bawi_work: 1.28, handeul_off: 1.3 }],
 };
 
@@ -24,7 +23,8 @@ test('주민 성격별 동작: 묶음마다 자기 Idle·느린 걸음·걸음(�
   for (const [kind, [run, runRate, who]] of Object.entries(EXPECT)) {
     for (const [id, size] of Object.entries(who)) {
       const e = REGISTRY[`character.walker.${id}`]; assert.ok(e?.preset, `${id} preset`); const p = e.preset;
-      assert.deepEqual(p.animations, { idle: `Idle_${kind}`, slow: `SlowWalk_${kind}`, walk: `Walk_${kind}`, run }, id);
+      const { shoot, ...gaits } = p.animations; assert.deepEqual(gaits, { idle: `Idle_${kind}`, slow: `SlowWalk_${kind}`, walk: `Walk_${kind}`, run }, id);
+      assert.equal(shoot, id.startsWith('bitna_') ? 'Photo_Shoot' : undefined, `${id} shoot`); /* (447 D2 assets 184: 빛나's camera taken up) */
       for (const [k, v] of Object.entries({ slow: 1, walk: 4.2, run: 6.2 })) assert.ok(Math.abs(p.speeds[k] - v * size) < 1e-9, `${id} ${k}`);
       assert.deepEqual(p.rates, { slow: 1, walk: 1, run: runRate }, id);
       for (const clip of Object.values(p.animations)) assert.ok(p.clips[clip] || REGISTRY['character.base'].clips[clip], `${id} ${clip} loaded`);
