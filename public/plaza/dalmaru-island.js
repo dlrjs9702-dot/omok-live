@@ -961,7 +961,7 @@
   }
   const isle2PropSolids = () => isle2Props()?.solids() || [];
   const natureSolidsOf = (n) => { const harvest = harvestTrees(); return [...n.trees.map((t) => ({ x: t.x, z: t.z, r: harvest.some((h) => h.x === t.x && h.z === t.z) ? 0.5 * t.s : 0.75 * t.s })), ...n.bushes.map((b) => ({ x: b.x, z: b.z, r: 0.75 * b.s })), ...n.lampSpots.map((p) => ({ x: p.x, z: p.z, r: 0.3 })),
-    ...n.rocks.filter((r) => rockBlocks(r) && settledSpot(r.x, r.z)).map((r) => ({ x: r.x, z: r.z, r: 0.8 * r.s })), ...n.logs.flatMap(logRounds), ...n.palms.map((p) => ({ x: p.x, z: p.z, r: 0.3 * p.s })), ...forestSolids(n), ...isle2PropSolids()]; }; /* (1.10.375: 별마루섬's fence, cave, camp pieces, rock) */ // (as the scene walks round them: island.js; G4a the rocks, logs and palms too)
+    ...n.rocks.filter((r) => rockBlocks(r) && settledSpot(r.x, r.z)).map((r) => ({ x: r.x, z: r.z, r: 0.8 * r.s })), ...n.logs.filter((l) => settledSpot(l.x, l.z)).flatMap(logRounds) /* (1.10.441 ④ C1: the logs the scene draws and blocks -- island.js `settled`, as the rocks; the server kept 48 rounds of logs never there) */, ...n.palms.map((p) => ({ x: p.x, z: p.z, r: 0.3 * p.s })), ...forestSolids(n), ...isle2PropSolids()]; }; /* (1.10.375: 별마루섬's fence, cave, camp pieces, rock) */ // (as the scene walks round them: island.js; G4a the rocks, logs and palms too)
   // (1.10.369, 총괄) a free point on 별마루섬 -- past the islanders' walk grid (±200 m) every point there read as blocked (the unstuck
   // move, the screen check): off every solid there by `margin`, its solids in 8 m squares made once a nature
   let clearOf2 = null; let clearHash = null;
