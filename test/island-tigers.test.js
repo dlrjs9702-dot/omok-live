@@ -45,8 +45,17 @@ test('별마루섬 호랑이: 캠핑장·전망대·문 둘레 12 m는 안 들�
   for (let k = 0; k < 30; k += 1) g.tick(noon + k * 100, [{ token: 'q', x: s[0] + 14, z: s[1] }]);
   assert.notEqual(g.state()[0].mode, 'stalk'); assert.notEqual(g.state()[0].mode, 'chase'); assert.equal(g.state()[0].target, null);
   // from 30 m off he walks to his rock and naps on it (lifted onto it)
-  g.place('ure', P.ROCK[0] - 30, P.ROCK[1] - 20, noon); let k = 0; for (; k < 600 && g.state()[0].mode !== 'rest'; k += 1) g.tick(noon + k * 100, []);
-  const v = g.view()[0]; assert.equal(v.clip, 'Nap', `${k / 10} s`); assert.deepEqual([v.x, v.z, v.lift], [P.ROCK[0], P.ROCK[1], 1.44]);
+  /* (446 결정 108 A: up it on the Pounce -- rising across its flight, sent to the screens as `hop` -- then the Nap on the 1.8x rock at the measured
+     1.53, facing its -Z; at 14시 down off it the same way onto open ground) */
+  g.place('ure', P.ROCK[0] - 30, P.ROCK[1] - 20, noon); let k = 0; const ups = [];
+  for (; k < 600 && g.state()[0].mode !== 'rest'; k += 1) { g.tick(noon + k * 100, []); const st = g.state()[0]; if (st.mode === 'hopUp') { const w = g.view()[0]; ups.push(w.lift); assert.equal(w.clip, 'Pounce'); assert.ok(w.hop && w.hop.ty === 1.53); } }
+  assert.ok(ups.length >= 15 && ups[0] === 0 && ups.every((y, i) => i === 0 || y >= ups[i - 1]) && ups.some((y) => y > 0.5), `hop up: ${ups.map((y) => y.toFixed(2)).join(' ')}`);
+  const v = g.view()[0]; assert.equal(v.clip, 'Nap', `${k / 10} s`); assert.deepEqual([v.x, v.z, v.lift], [P.ROCK[0], P.ROCK[1], 1.53]); assert.equal(v.hop, undefined);
+  assert.ok(Math.abs(Math.atan2(Math.sin(v.yaw - P.ROCK[2] - Math.PI), Math.cos(v.yaw - P.ROCK[2] - Math.PI))) < 0.01, `facing the walk (${v.yaw})`);
+  const two = Date.UTC(2026, 10, 20, 5, 0, 0); g.tick(two, []); assert.equal(g.state()[0].mode, 'hopDown'); assert.equal(g.view()[0].clip, 'Pounce');
+  for (let j = 1; j <= 20 && g.state()[0].mode === 'hopDown'; j += 1) g.tick(two + j * 100, []);
+  const down = g.view()[0]; assert.equal(g.state()[0].mode, 'idle'); assert.equal(down.lift, 0); assert.ok(g.open(down.x, down.z), `off the rock onto open ground (${down.x}, ${down.z})`);
+  assert.ok(Math.hypot(down.x - P.ROCK[0], down.z - P.ROCK[1]) > 2.6, 'clear of the rock');
 });
 
 // 1.10.381 호랑이 지능 ①~④ (사용자 결정 12 「전부」, 「크기를 키워서 나무에 끼는 구간」): the body's ways, unstuck, the chase, the two together

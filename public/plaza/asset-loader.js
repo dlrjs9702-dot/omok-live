@@ -671,7 +671,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   }
   // each frame: the one-off clips and the falling flakes
   function tick(dt, x, z, reduceMotion = false) {
-    for (const c of creatures) { if (c.gone) { c.mixer?.stopAllAction(); creatures.delete(c); } else if (!(c.pauseHidden && c.root && !c.root.visible)) c.mixer?.update(dt); } // B 47 반려동물 (383 Codex 371~380 #18: a creature that asks -- the tigers -- rests its mixer while hidden)
+    for (const c of creatures) { if (c.gone) { c.mixer?.stopAllAction(); creatures.delete(c); } else if (!(c.pauseHidden && c.root && !c.root.visible) && c.mixer) { c.beforeMix?.(); c.mixer.update(dt); c.afterMix?.(); } } /* (D 에셋 166: the tigers' bones put back before and kept after) */ // B 47 반려동물 (383 Codex 371~380 #18: a creature that asks -- the tigers -- rests its mixer while hidden)
     for (let i = playing.length - 1; i >= 0; i -= 1) {
       const p = playing[i]; p.t += dt; p.mixer.update(dt);
       p.root.getWorldPosition(at); const below = at.y < p.holder.position.y;
@@ -758,7 +758,10 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       if (who && registry[`npc_face.${who}`]?.url) { c.npcPerson = who; c.wearRec ||= { isHigh: true, high: [], low: [] }; cache.get(registry[`npc_face.${who}`].url).catch(() => {}); }
       if (/^character\.walker\.(hangyeol_(work|off)|isol)$/.test(hit.id)) c.shyFront = true;
       c.walkerLook = /^character\.walker\.(.+)$/.exec(hit.id)?.[1] || null; /* (1.10.336: its look, for the Christmas pieces) */
-      const clips = base ? motions.map((m) => m?.animations?.[0]).filter(Boolean) : gltf.animations;
+      /* (D 문제 기록 8c44250e 「빛나가 둥둥 떠서 귀신처럼」: assets 151's Photo files carry Dreamy's names inside (Idle_Photo.glb -> Idle_Dreamy, Run_Photo.glb ->
+         Run) -- looked up as Idle_Photo, nothing played and 빛나 glided. Each file's clip named by the key it was asked for) */
+      const keyOf = new Map(Object.entries({ ...(base?.clips || {}), ...(preset?.clips || {}) }).map(([name, url]) => [url, name]));
+      const clips = base ? motions.map((m, i) => { const a = m?.animations?.[0]; const name = keyOf.get(clipUrls[i]); if (!a || !name || a.name === name) return a; const named = a.clone(); named.name = name; return named; }).filter(Boolean) : gltf.animations;
       const anim = P.createAnimator(THREE, object, clips, base ? { ...base.animations, ...(preset?.animations || {}) } : hit.entry.animations || {}, { walkSpeed, speeds: preset?.speeds || (base || hit.entry).speeds, rates: preset?.rates || base?.rates });
       c.assetRoot = object; c.anim = anim; c.root.add(object); c.body.visible = false; invalidateOcclusion(c.root); shown[hit.id] = 'model';
     }).catch((error) => { shown[hit.id] = 'procedural'; onError(hit.id, error); });
