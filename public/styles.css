@@ -1625,6 +1625,13 @@ body.touchIsland .islandChatGrip{width:28px;height:28px}.islandChatAlpha{display
 .climbResultActions{display:flex;gap:8px;margin-top:4px}
 .climbBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .climbKeys{font-size:.76rem;color:#94a3b8}
+/* 1.10.454 결정 121 A: the phone's pad -- only where there is no mouse; big buttons, no text picked or page moved by a finger */
+.climbPad{display:none;justify-content:space-between;gap:12px;user-select:none;-webkit-user-select:none;touch-action:none}
+.climbPadSide{display:flex;gap:10px}
+.climbPad button{min-width:64px;min-height:64px;border-radius:16px;font-size:1.4rem;font-weight:800;touch-action:none}
+.climbPad button.climbJump{min-width:96px;font-size:1.05rem}
+.climbPad button.held{filter:brightness(.82);transform:translateY(1px)}
+@media (hover:none) and (pointer:coarse){.climbPad{display:flex}.climbKeys{display:none}}
 .climbStatus{flex:1;font-size:.78rem;color:#fecaca}
 .recordsDialog.climbDialog{width:min(520px,94vw)}
 .climbSummary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}

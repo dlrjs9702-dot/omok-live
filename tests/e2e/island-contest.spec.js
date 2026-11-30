@@ -84,15 +84,15 @@ test('섬 대회 천막: 띠가 천막을 가리키고, 가락에게 참가하�
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().contestTent()?.shown), { timeout: 20000 }).toBe(true); // (the results there for half an hour)
     await talkTill('닫기'); await expect(dialog).toContainText(`1위 ${NA}`); await expect(dialog).toContainText('끝났어요'); // (after it: 1st~3rd from 가락)
     if (process.env.SHOT_DIR) await revealTalk(page); await shot(page, 'after', 600);
-    await expect(dialog).toContainText(`${NA} 쪽`); await expect(dialog).toContainText(/내일 \d\d:\d\d · /); await page.evaluate(() => document.getElementById('plazaDialog').close()); // (v1.10.242 가락: the winner, the podium, tomorrow's)
+    await expect(dialog).toContainText(`${NA} 쪽`); await expect(dialog).toContainText(/오늘 21:00 · /); /* (454: tonight's next) */ await page.evaluate(() => document.getElementById('plazaDialog').close()); // (v1.10.242 가락: the winner, the podium, tomorrow's)
     // (v1.10.241 매일 대회) none on: the bar tells tomorrow's, at its time
-    await post(request, '/api/test/contest/clock', a.token, { to: 'after' }); await expect(bar).toContainText(/내일 \d\d:\d\d · .+ 대회/, { timeout: 20000 }); await shot(page, 'next', 300);
+    await post(request, '/api/test/contest/clock', a.token, { to: 'after' }); await expect(bar).toContainText(/오늘 21:00 · .+ 대회/, { timeout: 20000 }); /* (1.10.454 결정 120 A: the evening's next) */ await shot(page, 'next', 300);
     // (대회 순위) its half hour over: 가락 gone home, the tent still standing -- its sign's 「섬 대회 안내」 (the last one's 1~3위, the
     // next one), 「전체 순위 보기」 the 「매일 대회」 tab: everyone's place, mine marked
     await expect.poll(() => page.evaluate(() => { const t = window.PlazaDebug().contestTent(); return t && t.shown && !t.keeper && t.door?.name; }), { timeout: 30000 }).toBe('섬 대회 안내');
     await talkTill('전체 순위 보기'); await expect(page.locator('#plazaDialogTitle')).toHaveText('섬 대회 안내');
     const signRows = dialog.locator('.contestSignRow'); await expect(signRows.nth(0)).toHaveText(`🥇 ${NA} 260점`); await expect(signRows.nth(1)).toHaveText(`🥈 ${NB} 220점`);
-    await expect(signRows.last()).toHaveText(/^다음 대회: 내일 \d\d:\d\d · .+$/); await expect(signRows.last()).toBeVisible(); await expect(dialog.getByRole('button', { name: '참가하기' })).toHaveCount(0);
+    await expect(signRows.last()).toHaveText(/^다음 대회: 오늘 21:00 · .+$/); /* (454) */ await expect(signRows.last()).toBeVisible(); await expect(dialog.getByRole('button', { name: '참가하기' })).toHaveCount(0);
     await shot(page, 'sign', 600);
     await dialog.getByRole('button', { name: '전체 순위 보기' }).click();
     const rows = page.locator('#recordTowerList > .recordTowerRowItem'); await expect(rows).toHaveCount(2, { timeout: 15000 });

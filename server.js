@@ -1901,9 +1901,9 @@ async function upkeepNow(owner, h) {
     const out = await upkeepApply(owner, (d) => (d.letter === week ? null : { doc: { ...d, letter: week } })).catch(() => null); doc = out?.doc || doc;
   }
   { // (1.10.348 4b: the wear up to this week -- kept, and a 관공서 letter for each step down)
-    const w = IslandFarm.wearOf(doc, now);
+    const rest = await restDayOf(owner); const w = IslandFarm.wearOf(doc, now, rest); /* (454 휴식 보호) */
     if (doc.since && (w.levelWeek !== doc.levelWeek || w.level !== (doc.level || 0))) {
-      const out = await upkeepApply(owner, (d) => { const x = IslandFarm.wearOf(d, now); return x.levelWeek === d.levelWeek && x.level === (d.level || 0) ? null : { doc: { ...d, level: x.level, levelWeek: x.levelWeek } }; }).catch(() => null); doc = out?.doc || doc;
+      const out = await upkeepApply(owner, (d) => { const x = IslandFarm.wearOf(d, now, rest); return x.levelWeek === d.levelWeek && x.level === (d.level || 0) ? null : { doc: { ...d, level: x.level, levelWeek: x.levelWeek } }; }).catch(() => null); doc = out?.doc || doc;
       for (const dr of w.dropped) { const what = IslandFarm.WEAR[dr.level]; const hurt = dr.level >= 3 ? ' 이제 집에 들어갈 수 없어요.' : dr.level >= 2 ? ' 손님을 받을 수 없고 꾸미기도 잠겨요.' : '';
         const text = `${dr.week}부터 한 주 손보기를 하지 않아서 집이 「${what}」이 됐어요.${hurt} 집 문 앞 손보기 상자에서 수리 재료를 넣으면 한 단계씩 고쳐져요.`;
         await pointStore.questApply(owner, 'mail', (d) => ((d.letters || []).some((l) => l.id === `wear-${dr.week}-${dr.level}`) ? null : { doc: { ...d, letters: Together.withLetter(d.letters, { id: `wear-${dr.week}-${dr.level}`, from: 'office', fromName: '관공서', text, itemId: null, itemName: null, at: now, read: false }, now) } })).catch(() => {}); }
@@ -2150,9 +2150,18 @@ function notifyAccount(account, type, data) {
 const nearMailbox = (session) => { const me = plazaPresence.get(session.token); const m = IslandTerrain.VILLAGE.mailbox; return Boolean(me && (me.space || 'island') === 'island' && Math.hypot(me.x - m.x, me.z - m.z) <= 3); };
 // the day each account last came in, once a day per account (lib/point-store.js bankAccrue: no interest after 7 days away)
 const visitNoted = new Map();
+// (1.10.454 휴식 보호, 결정 117 A) each account's last visit day, kept here once read -- the house's wear stops 3 days after it
+const visitDays = new Map();
+async function restDayOf(account) { if (!visitDays.has(account)) visitDays.set(account, await pointStore.visitDayOf(account).catch(() => null)); return PointStore.restDayOf(visitDays.get(account)); }
 function noteVisit(account) {
   const today = kstDate(nowMs()); if (!account || visitNoted.get(account) === today) return;
-  visitNoted.set(account, today); pointStore.noteVisit(account).catch((error) => { visitNoted.delete(account); console.error('접속 기록 실패:', error.message); });
+  visitNoted.set(account, today);
+  const noted = pointStore.noteVisit(account); /* (at once, as before: the day's tax sees it) */
+  (async () => { /* (454: the house's wear kept as it stood while away -- worked out on the old visit day (what noteVisit gives back) first) */
+    const was = await noted;
+    if (was !== today) { visitDays.set(account, was || null); const h = await homeOf(account).catch(() => null); if (h) await upkeepNow(account, h).catch(() => null); }
+    visitDays.set(account, today);
+  })().catch((error) => { visitNoted.delete(account); visitDays.delete(account); console.error('접속 기록 실패:', error.message); });
 }
 let taxDay = null; let taxRunning = null;
 function collectTaxes(now = nowMs(), forced = null) {
@@ -5274,7 +5283,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.453' });
+    return sendJson(res, 200, { ok: true, version: '1.10.454' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -5642,6 +5651,11 @@ async function requestHandler(req, res) {
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/stocks/clock' && req.method === 'POST') { // v1.10.320: the market's clock set to `at` (or back: 0)
     if (!requireSession(req, res)) return; const body = await parseJson(req); const at = Number(body.at);
     stockClock = Number.isFinite(at) && at > 0 ? at - Date.now() : 0; return sendJson(res, 200, { ok: true, now: stockNow() });
+  }
+  if (process.env.NODE_ENV === 'test' && pathname === '/api/test/visit' && req.method === 'POST') { // 1.10.454: in today, as the lobby's stream notes it (휴식 보호 counts from it)
+    const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); visitNoted.delete(account); noteVisit(account); await pointStore.noteVisit(account).catch(() => null);
+    for (let i = 0; i < 50 && visitDays.get(account) !== kstDate(nowMs()); i += 1) await new Promise((r) => setTimeout(r, 20)); /* (its wear worked out first) */
+    return sendJson(res, 200, { ok: true });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/home/paint-done' && req.method === 'POST') { // 1.10.450: my house's painting as if its 5 minutes were over
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
@@ -7325,7 +7339,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/island/stocks/watch' && req.method === 'POST') { // 1.10.351 ④ 관심 종목·알림 (176A): a star, an alert (above / below; 10 at most), cleared
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const body = await parseJson(req);
     const stockMarket = await stocksMarket(); /* (Codex 361~370 #10: its own -- the order's block had it, this one threw a ReferenceError) */
-    const live = (code) => { const c = stockMarket.company(code, nowMs()); return Boolean(c && c.status !== 'gone' && c.code === code); }; /* (362 Codex #6: a gone company's alert let go) */
+    const live = (code) => { const c = stockMarket.company(code, stockNow()); /* (454: the market's own clock, as the board's -- the real one let a test's company go: the 11-30 flake) */ return Boolean(c && c.status !== 'gone' && c.code === code); }; /* (362 Codex #6: a gone company's alert let go) */
     const out = await pointStore.questApply(account, 'stocks', (d) => { const r = IslandStocks.watchSet(d, body, live); return r.error ? { error: r.error } : { doc: r.doc }; });
     if (out?.error === 'ALERT_MAX') return sendError(res, 409, 'ALERT_MAX', `알림은 ${IslandStocks.WATCH_MAX}개까지예요.`);
     if (out?.error) return sendError(res, 400, 'BAD_REQUEST', '값을 다시 정해 주세요.');
@@ -7771,18 +7785,31 @@ async function requestHandler(req, res) {
       if (cancel) {
         if (!d.box?.target) return { error: 'EMPTY' };
         /* (what fits in the bag back; what doesn't stays in the box -- never lost: empty some of the bag and 그만두기 again) */
-        let next = bag.map((e) => ({ ...e })); const back = {}; const left = {};
-        for (const [id, n] of Object.entries(d.box.given || {})) { if (!(n > 0)) continue; const put = IslandItems.addToBag(next, id, n, undefined, null, cap); if (put) { next = put; back[id] = n; } else left[id] = n; }
+        /* (1.10.454 #607 Codex P1, 결정 167 A: the bought part goes back marked bought -- else a bought material came back plain, sold at the plain rate.
+           A box from before keeps no `bought` -- none) */
+        let next = bag.map((e) => ({ ...e })); const back = {}; const left = {}; const leftBought = {};
+        for (const [id, n] of Object.entries(d.box.given || {})) {
+          if (!(n > 0)) continue; const b = Math.min(n, Math.max(0, Number(d.box.bought?.[id]) || 0));
+          let gave = 0; let gaveBought = 0;
+          if (b > 0) { const put = IslandItems.addToBag(next, id, b, undefined, { bought: true }, cap); if (put) { next = put; gave += b; gaveBought = b; } }
+          if (n - b > 0 && gaveBought === b) { const put = IslandItems.addToBag(next, id, n - b, undefined, null, cap); if (put) { next = put; gave += n - b; } }
+          if (gave) back[id] = gave; if (gave < n) { left[id] = n - gave; if (b - gaveBought > 0) leftBought[id] = b - gaveBought; }
+        }
         if (!Object.keys(back).length) return { error: 'FULL', itemId: Object.keys(left)[0] };
-        return { doc: { ...d, box: Object.keys(left).length ? { target: d.box.target, given: left } : null, done }, bagNext: next, back, left };
+        return { doc: { ...d, box: Object.keys(left).length ? { target: d.box.target, given: left, ...(Object.keys(leftBought).length ? { bought: leftBought } : {}) } : null, done }, bagNext: next, back, left };
       }
       if ((d.owned || []).includes(target)) return { error: 'OWNED' };
       if (d.box?.target && d.box.target !== target) return { error: 'BUSY', busy: d.box.target };
-      const given = { ...(d.box?.given || {}) }; const take = [];
-      for (const [id, q] of E.recipe(target, scale)) { const n = Math.min(q - (given[id] || 0), bagCount(bag, id)); if (n > 0) { take.push({ itemId: id, qty: n }); given[id] = (given[id] || 0) + n; } }
+      const given = { ...(d.box?.given || {}) }; const bought = { ...(d.box?.bought || {}) }; const take = [];
+      const boughtIn = (b, id) => (b || []).filter((e) => e.itemId === id && e.meta?.bought).reduce((s, e) => s + (Number(e.qty) || 1), 0);
+      for (const [id, q] of E.recipe(target, scale)) {
+        const n = Math.min(q - (given[id] || 0), bagCount(bag, id)); if (!(n > 0)) continue;
+        const after = IslandItems.takeFromBag(bag, id, n); const b = after ? boughtIn(bag, id) - boughtIn(after, id) : 0; /* (454: how many of those were bought -- the same take the store makes) */
+        take.push({ itemId: id, qty: n }); given[id] = (given[id] || 0) + n; if (b > 0) bought[id] = (bought[id] || 0) + b;
+      }
       if (!take.length) return { error: 'NOTHING' };
       const full = E.recipe(target, scale).every(([id, q]) => (given[id] || 0) >= q);
-      return { doc: { ...d, done, box: full ? null : { target, given }, owned: full ? [...new Set([...(d.owned || []), target])] : d.owned || [] }, take, given, full };
+      return { doc: { ...d, done, box: full ? null : { target, given, ...(Object.keys(bought).length ? { bought } : {}) }, owned: full ? [...new Set([...(d.owned || []), target])] : d.owned || [] }, take, given, full };
     });
     const name = cancel ? '' : E.targetName(target); /* (453: a shape, an add-on or a wall) */
     if (out?.error === 'DONE') return sendError(res, 409, 'DONE', '이미 처리한 요청이에요.');
@@ -11499,7 +11526,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.453 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.454 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

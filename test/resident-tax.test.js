@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { JsonPointStore, PostgresPointStore, taxSplit, taxIssue, taxDueOf, kstDate, TAX_DEBT_MAX } = require('../lib/point-store');
+const { JsonPointStore, PostgresPointStore, taxSplit, taxIssue, taxDueOf, kstDate, TAX_DEBT_MAX, restingOn, restDayOf } = require('../lib/point-store');
 const { testDatabase } = require('../test-support/pg-database');
 const { boot } = require('../test-support/test-server');
 const T = require('../public/plaza/island-terrain');
@@ -28,22 +28,23 @@ test('주민세 계산: 3%·최소 2만, 고지서(빼지 않음), 상한, 기�
 async function storeBehaves(store) {
   const U = 'guest:00000000-0000-4000-8000-0000000000c1'; const at = (day) => Date.parse(`${day}T12:00:00+09:00`);
   await store.ensureAccount(U); // 30,000 to start (initialGrant)
-  const first = await store.taxCollect(U, '2026-10-17');
+  const taxOn = async (day) => { await store.noteVisit(U, at(day)); return store.taxCollect(U, day); }; /* (454: in that day -- away more than 3 days is 휴식 보호, below) */
+  const first = await taxOn('2026-10-17');
   assert.deepEqual([first.applied, first.fromWallet, first.bill, first.debt], [true, 0, 20000, 0]);
   assert.deepEqual(first.bills, [{ day: '2026-10-17', amount: 20000, due: '2026-10-20' }]);
   assert.equal((await store.getAccount(U)).balance, 30000, '고지서만, 돈은 그대로');
-  assert.equal((await store.taxCollect(U, '2026-10-17')).applied, false, '하루 한 장');
-  await store.taxCollect(U, '2026-10-18'); // a second bill: 40,000 billed, 30,000 had
+  assert.equal((await taxOn('2026-10-17')).applied, false, '하루 한 장');
+  await taxOn('2026-10-18'); // a second bill: 40,000 billed, 30,000 had
   assert.equal((await store.taxBillPay(U, 'u-pay-0001', at('2026-10-18'), { days: null })).reason, 'insufficient', '나눠 낼 수 없음');
   const one = await store.taxBillPay(U, 'u-pay-0002', at('2026-10-18'), { days: ['2026-10-17'] });
   assert.deepEqual([one.applied, one.paid, one.balance, one.bills.map((b) => b.day)], [true, 20000, 10000, ['2026-10-18']]);
   assert.equal((await store.taxBillPay(U, 'u-pay-0002', at('2026-10-18'), { days: ['2026-10-18'] })).applied, false, '같은 요청은 한 번');
   assert.equal((await store.taxBills(U)).bills.length, 1);
   // past its due day (10-21): owed from the next midnight on
-  assert.equal((await store.taxCollect(U, '2026-10-21')).debt, 0, '기한 날까지는 체납 아님');
-  const late = await store.taxCollect(U, '2026-10-22'); assert.deepEqual([late.overdue, late.debt], [20000, 20000]);
+  assert.equal((await taxOn('2026-10-21')).debt, 0, '기한 날까지는 체납 아님');
+  const late = await taxOn('2026-10-22'); assert.deepEqual([late.overdue, late.debt], [20000, 20000]);
   assert.equal((await store.taxDebts())[U], 20000);
-  for (let k = 1; k < 40; k += 1) await store.taxCollect(U, kstDate(at('2026-10-22') + k * 86400000));
+  for (let k = 1; k < 40; k += 1) await taxOn(kstDate(at('2026-10-22') + k * 86400000));
   const capped = await store.taxBills(U); assert.equal(capped.debt, TAX_DEBT_MAX, '체납은 최대 20만'); assert.deepEqual(capped.bills, [], '상한이면 고지서 없음');
   const cell = await store.taxPay(U, 'pay-0001'); assert.deepEqual([cell.applied, cell.paid, cell.debt], [true, 10000, 190000], '구치소의 체납 납부는 그대로(있는 만큼)');
   const R = await store.bankMove(U, 0, 'x', Date.now()).catch((e) => e); assert.ok(R instanceof RangeError);
@@ -55,6 +56,14 @@ async function storeBehaves(store) {
   const before = await store.bankView(V, at('2026-11-01'));
   assert.equal((await store.taxBillPay(V, 'v-pay-0001', at('2026-11-01'))).applied, false);
   assert.deepEqual(await store.bankView(V, at('2026-11-01')), before);
+  // 1.10.454 휴식 보호 (결정 117 A): in on 12-01; bills the next 3 days; from the 4th day away no bill, and the ones past due not turned 체납;
+  // back on 12-10: that day's midnight as before (the old bills owed then, a new one)
+  const W = 'guest:00000000-0000-4000-8000-0000000000c3'; await store.ensureAccount(W); await store.noteVisit(W, at('2026-12-01'));
+  for (const d of ['2026-12-02', '2026-12-03', '2026-12-04']) assert.equal((await store.taxCollect(W, d)).bill, 20000, d);
+  for (const d of ['2026-12-05', '2026-12-06', '2026-12-08', '2026-12-09']) { const r = await store.taxCollect(W, d); assert.deepEqual([r.applied, r.rest, r.debt, r.bills.length], [false, true, 0, 3], d); }
+  assert.equal((await store.taxCollect(W, '2026-12-09')).rest, undefined, '같은 날 두 번은 그냥 한 번');
+  await store.noteVisit(W, at('2026-12-10')); const back = await store.taxCollect(W, '2026-12-10'); assert.deepEqual([back.applied, back.overdue, back.debt, back.bills.length], [true, 60000, 60000, 1]);
+  assert.equal(restingOn('2026-12-01', '2026-12-04'), false); assert.equal(restingOn('2026-12-01', '2026-12-05'), true); assert.equal(restDayOf('2026-12-01'), '2026-12-05');
 }
 
 test('주민세 저장소: JSON·PostgreSQL 같은 동작(고지서 하루 한 장·납부 전부 또는 거절·기한 지나면 체납·상한)', async (t) => {
@@ -70,7 +79,8 @@ test('주민세 서버: 전 계정 고지서, 우체통 편지, 기한 지나면
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'tax-server-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
   const server = await boot(t, dir); const { req } = server;
   const rich = await server.enter(await server.issue('부자')); const poor = await server.enter(await server.issue('빈털터리'));
-  const sleeper = await server.issue('잠수'); // never comes in: still billed (every account)
+  for (const who of [rich, poor]) await req('/api/test/visit', who, {}); /* (in today, as the lobby's stream notes it -- 454 휴식 보호) */
+  const sleeper = await server.issue('잠수'); // never comes in (454: away more than 3 days -- no bill: resident-tax storeBehaves)
   const balance = async (who) => (await req('/api/points', who)).data.balance;
   const start = await balance(rich);
   assert.equal((await req('/api/test/tax', rich, { day: '2026-10-20' })).status, 200);

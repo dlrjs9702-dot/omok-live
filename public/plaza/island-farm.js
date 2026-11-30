@@ -67,11 +67,13 @@
   // one step down, from the week it was turned on (the old 허름함 its start); the week's upkeep only holds it; repair takes it up
   const WEAR = Object.freeze(['깨끗함', '허름함', '낡음', '부서짐']); const WEAR_MAX = 3; /* (4 압류 · 5 처분: 4c) */
   const nextWeek = (week) => new Date(Date.parse(`${week}T00:00:00Z`) + 7 * 24 * H).toISOString().slice(0, 10);
-  function wearOf(doc, now) {
+  // (1.10.454 휴식 보호, 결정 117 A: `restDay` -- the day its owner has been away more than 3 days from; a week whose step down would come
+  // on or after it (its next Monday) does not wear the house)
+  function wearOf(doc, now, restDay = null) {
     const week = weekOf(now); const done = new Set(doc?.done || []); const since = doc?.since || week;
     if (!doc?.levelWeek) return { level: since < week && !done.has(prevWeek(week)) && !done.has(week) ? 1 : 0, levelWeek: week, dropped: [] }; /* (its first look: as 허름함 was) */
     let level = Math.max(0, Math.min(WEAR_MAX, Number(doc.level) || 0)); const dropped = [];
-    for (let w = doc.levelWeek; w < week; w = nextWeek(w)) if (w >= since && !done.has(w) && level < WEAR_MAX) { level += 1; dropped.push({ week: w, level }); }
+    for (let w = doc.levelWeek; w < week; w = nextWeek(w)) if (w >= since && !done.has(w) && level < WEAR_MAX && !(restDay && nextWeek(w) >= restDay)) { level += 1; dropped.push({ week: w, level }); }
     return { level, levelWeek: week, dropped };
   }
   // 81A: up one step from each -- before the new island its 통나무 asked as twice the 나뭇가지; 143A: things bought at the 벼룩시장 count
