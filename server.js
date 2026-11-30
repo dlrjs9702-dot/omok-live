@@ -1885,6 +1885,25 @@ async function saveHome(account, home) { await pointStore.setWorldValue(`home:${
 /* (1.10.403 Codex 391~400 #3: the tank's done puts by request -- a week's, at most 300 -- with the home they belong to, saved with the fish) */
 const TANK_PUTS_KEEP = 300; const TANK_PUTS_MS = 7 * 86400000;
 function tankPutsWith(puts, claim, now = nowMs()) { const kept = Object.entries(puts || {}).filter(([, at]) => Number.isFinite(at) && now - at < TANK_PUTS_MS).sort((a, b) => b[1] - a[1]).slice(0, TANK_PUTS_KEEP - 1); return Object.fromEntries([[claim, now], ...kept]); }
+/* (1.10.461 Codex P1-5: a put kept as pending (the account's `hometank` doc) before the fish leaves the bag; a stop before the tank was saved and
+   the page opened again (its request id gone) -- the next tank request or the house's door finishes it: into that tank if it still fits, else back
+   to the bag (its own claim), never a second fish taken) */
+const tankPendingClear = (account, id) => pointStore.questApply(account, 'hometank', (d) => (d.pending?.id === id ? { doc: { ...d, pending: null } } : null)).catch(() => null);
+async function tankPendingFinish(account, h) {
+  const p = (await pointStore.questDoc(account, 'hometank').catch(() => null))?.doc?.pending; if (!p?.id || !h) return h;
+  const claim = `home_tank_${p.id}`; const use = await pointStore.settlementOf(`island_use:hometank-${p.id}`);
+  const done = !use || use.userId !== account || Object.values(h.tanks || {}).some((l) => l.some((f) => f.claim === claim)) || h.tankPuts?.[claim] || await pointStore.settlementOf(`home_tank_done:${account}:${claim}`) || await pointStore.settlementOf(`island_give:hometank-back-${p.id}`);
+  if (done) { await tankPendingClear(account, p.id); return h; }
+  const itemId = use.itemId || p.itemId; const tank = (h.pieces || []).find((x) => x.uid === p.tank); const shape = tank && IslandHome.shapeOf(tank.id); const T = shape && IslandHome.TANKS[shape];
+  const fishes = (tank && h.tanks?.[tank.uid]) || []; const total = Object.values(h.tanks || {}).reduce((n, l) => n + l.length, 0);
+  const meta = { ...(use.bought ? { bought: true } : {}), ...(Number.isFinite(use.size) ? { size: use.size } : {}) };
+  let next = h;
+  if (T && IslandHome.fits(shape, itemId) && (T.insects || (!(fishes.length && h.tankMixed?.[tank.uid]) && IslandHome.waterFits(fishes, itemId))) && IslandHome.tankRoom(shape, fishes, itemId) && total < homeStage(h).fish) {
+    next = { ...h, tankPuts: tankPutsWith(h.tankPuts, claim), tanks: { ...h.tanks, [tank.uid]: [...fishes, { fid: crypto.randomUUID(), itemId, claim, ...meta }] } };
+    await saveHome(account, next); await pointStore.markSettlement(`home_tank_done:${account}:${claim}`, 'island', { kind: 'home_tank_done', userId: account, itemId, claim }).catch(() => {});
+  } else await pointStore.islandGive({ userId: account, claimId: `hometank-back-${p.id}`, itemId, qty: 1, quiet: true, ...(Object.keys(meta).length ? { meta } : {}) }, nowMs());
+  await tankPendingClear(account, p.id); return next;
+}
 async function homeLots() { return (await pointStore.worldValue('homeLots')) || {}; }
 // v1.10.227 주간 신상: the week (Monday 00:00 Seoul) -- NEW_WEEK or a test's /api/test/new-week holds it; on the test server
 // the shops keep to the week only once a test holds one (the other tests buy whatever they need)
@@ -7001,6 +7020,7 @@ async function requestHandler(req, res) {
   if ((pathname === '/api/home/enter' || pathname === '/api/home/leave') && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
     const at = plazaPresence.get(session.token); const body = await parseJson(req);
+    if (!pathname.endsWith('/leave')) await worldEdit(async () => { await tankPendingFinish(account, await homeOf(account)); }).catch((error) => console.error('수조 마무리 실패:', error.message)); /* (461 P1-5: at my door, a put left half way) */
     if (pathname.endsWith('/leave')) {
       const owner = homeInside.get(session.token); const lot = IslandHome.lotById((await homeOf(owner))?.lot);
       if (!owner || !lot || !at) return sendError(res, 409, 'TOO_FAR', '방에서 다시 시도해 주세요.');
@@ -7883,7 +7903,7 @@ async function requestHandler(req, res) {
     if (homeInside.get(session.token) !== account) return sendError(res, 409, 'NOT_INSIDE', '내 집 안에서만 할 수 있어요.');
     const body = await parseJson(req); if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
     return worldEdit(async () => {
-      const h = await homeOf(account); const tank = h.pieces.find((p) => p.uid === String(body.tank)); const T = tank && IslandHome.TANKS[IslandHome.shapeOf(tank.id)];
+      const h = await tankPendingFinish(account, await homeOf(account)); const tank = h.pieces.find((p) => p.uid === String(body.tank)); const T = tank && IslandHome.TANKS[IslandHome.shapeOf(tank.id)];
       if (!T) return sendError(res, 404, 'NO_TANK', '수조를 확인해 주세요.');
       const fishes = h.tanks[tank.uid] || []; const total = Object.values(h.tanks).reduce((n, l) => n + l.length, 0); const claim = `home_tank_${body.requestId}`;
       if (body.put) {
@@ -7897,8 +7917,9 @@ async function requestHandler(req, res) {
         if (!T.insects && !IslandHome.waterFits(fishes, itemId)) { const w = IslandHome.tankWater(fishes); return sendError(res, 409, 'TANK_WATER', w === 'mixed' ? '섞인 수조예요. 꺼내기만 할 수 있고, 다 비우면 다시 넣을 수 있어요.' : `${IslandHome.WATER_WORD[w]} 수조예요. ${IslandHome.WATER_WORD[w]} 물고기만 넣어요.`); } /* (368 민물·바다 수조: the first fish sets the water) */
         if (!IslandHome.tankRoom(IslandHome.shapeOf(tank.id), fishes, itemId)) return sendError(res, 409, 'TANK_FULL', T.insects ? '곤충 상자에는 한 마리만 넣어요.' : IslandHome.FISH_ROOM[itemId] || fishes.some((f) => IslandHome.FISH_ROOM[f.itemId]) ? '참치는 자리를 많이 차지해서 더 못 넣어요.' : '수조가 가득 찼어요.'); // (v1.10.227: a tuna six places)
         if (total >= homeStage(h).fish) return sendError(res, 409, 'TOO_MANY', `물고기는 집 전체에 ${homeStage(h).fish}마리까지예요.`);
+        await pointStore.questApply(account, 'hometank', (d) => ({ doc: { ...d, pending: { id: body.requestId, tank: tank.uid, itemId } } })); /* (461 P1-5) */
         const out = await pointStore.islandUse({ userId: account, requestId: `hometank-${body.requestId}`, itemId, keep: true });
-        if (!out.applied && !out.already) return sendError(res, 409, 'NOT_IN_BAG', '가방에 없는 물고기예요.');
+        if (!out.applied && !out.already) { await tankPendingClear(account, body.requestId); return sendError(res, 409, 'NOT_IN_BAG', '가방에 없는 물고기예요.'); }
         /* (1.10.395 Codex #1 · 1.10.433 Codex P1-5: a rolled-back put, another account's claim, or an ancient pre-433 evicted put can never add a fresh fish) */
         if (out.already) {
           if (out.userId && out.userId !== account) return sendError(res, 409, 'NOT_IN_BAG', '가방에 없는 물고기예요.');
@@ -7913,7 +7934,7 @@ async function requestHandler(req, res) {
         const next = { ...h, tankPuts: tankPutsWith(h.tankPuts, claim), tanks: { ...h.tanks, [tank.uid]: [...fishes, { fid: crypto.randomUUID(), itemId, claim, ...(out.bought ? { bought: true } : {}), ...(Number.isFinite(out.size) ? { size: out.size } : {}) }] } }; /* (1.10.344 P2-6: a 「산 것」 stays one in the tank; Codex 361~370 #1: and its length) */
         /* (383 Codex 371~380 #3: the tank not saved -- the fish back in the bag (its own claim), never gone between the two) */
         try { await saveHome(account, next); } catch (error) { if (out.applied) await pointStore.islandGive({ userId: account, claimId: `hometank-back-${body.requestId}`, itemId, qty: 1, quiet: true, ...((out.bought || Number.isFinite(out.size)) ? { meta: { ...(out.bought ? { bought: true } : {}), ...(Number.isFinite(out.size) ? { size: out.size } : {}) } } : {}) }, nowMs()).catch((e) => console.error('수조 되돌리기 실패:', e.message)); throw error; }
-        await pointStore.markSettlement(doneKey, 'island', { kind: 'home_tank_done', userId: account, itemId, claim }).catch(() => {});
+        await pointStore.markSettlement(doneKey, 'island', { kind: 'home_tank_done', userId: account, itemId, claim }).catch(() => {}); await tankPendingClear(account, body.requestId);
         return sendJson(res, 200, { ok: true, home: homeAs(session.token, next) });
       }
       const f = fishes.find((x) => x.fid === String(body.take)); if (!f) return sendJson(res, 200, { ok: true, home: homeAs(session.token, h) }); // (already taken out)

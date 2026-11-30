@@ -71,3 +71,42 @@ test('461 P1-1 칠하기 한 걸음: JSON · PostgreSQL 같은 동작', async (t
   const database = await testDatabase(); t.after(() => database.stop());
   const pg = new PostgresPointStore(database.url, { initialGrant: 100000 }); t.after(() => pg.pool.end()); await pg.init(); await paintStep(pg);
 });
+
+// P1-5: a stop between the bag and the tank, the page opened again (its request id gone) -- the house's door puts the fish in that tank; a
+// tank gone by then -- the fish back to the bag; a new put never takes a second fish for the first
+test('461 P1-5 수조: 멈춘 넣기는 다시 열어도 문에서 마무리 · 수조가 없으면 가방으로', async (t) => {
+  const fsSync = require('node:fs'); const H = require('../public/plaza/island-home');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'c461tank-')); rmAtExit(dir);
+  let server = await boot(t, dir); const key = await server.issue('수조461'); let a = await server.enter(key); let req = server.req;
+  await req('/api/test/points-credit', a, { amount: 200000 });
+  const stand = (x, z) => req('/api/plaza/state', a, { x, z, yaw: 0, moving: false });
+  const door = T.facilityDoor('townhall'); await stand(door.x, door.z); assert.equal((await req('/api/island/townhall/enter', a, {})).status, 200);
+  const lot = H.LOTS[6]; assert.equal((await req('/api/home/apply', a, { lot: lot.id, roof: 'blue' })).status, 200);
+  const ex = T.roomWorld(T.TOWNHALL_ROOM.exit.lx, T.TOWNHALL_ROOM.exit.lz); await stand(ex.x, ex.z); await req('/api/island/townhall/leave', a, {});
+  const [tank] = (await req('/api/test/home/furniture', a, { ids: ['fish_tank__oak'] })).data.pieces;
+  await req('/api/test/island/give', a, { itemId: 'fish_goby', qty: 2, meta: { size: 22 } });
+  const d = H.doorOf(lot, 1); await stand(d.x, d.z); assert.equal((await req('/api/home/enter', a, { lot: lot.id })).status, 200);
+  assert.equal((await req('/api/home/place', a, { uid: tank.uid, x: 2, z: 2, rot: 0 })).status, 200);
+  const stop = async (rid, tankUid) => {
+    await server.stop();
+    const pFile = path.join(dir, 'points.json'); const raw = JSON.parse(fsSync.readFileSync(pFile, 'utf8'));
+    const account = Object.keys(raw.accounts).find((k) => k.startsWith('guest:')); const bag = raw.island.bags[account]; const k = bag.findIndex((e) => e.itemId === 'fish_goby'); if ((bag[k].qty || 1) > 1) bag[k].qty -= 1; else bag.splice(k, 1);
+    raw.settlements[`island_use:${'hometank-' + rid}`] = { kind: 'island_use', at: new Date().toISOString(), userId: account, itemId: 'fish_goby', bought: false, size: 22 };
+    raw.quests ||= {}; raw.quests[`${account}|hometank`] = { pending: { id: rid, tank: tankUid, itemId: 'fish_goby' } };
+    fsSync.writeFileSync(pFile, JSON.stringify(raw));
+    server = await boot(t, dir); req = server.req; a = await server.enter(key);
+    await req('/api/plaza/state', a, { x: d.x, z: d.z, yaw: 0, moving: false });
+  };
+  const goby = async () => count((await req('/api/island/bag', a)).data, 'fish_goby');
+  await stop('c461-tank-0001', tank.uid);
+  assert.equal(await goby(), 1, '가방에서 한 마리 빠진 채');
+  const inside = await req('/api/home/enter', a, { lot: lot.id }); assert.equal(inside.status, 200);
+  const home = (await req('/api/home/inside', a)).data.home; assert.equal(home.tanks[tank.uid].length, 1, '문에서 수조에 넣음'); assert.equal(home.tanks[tank.uid][0].size, 22);
+  assert.equal(await goby(), 1, '두 번째 물고기는 안 빠짐');
+  // a tank no longer there: back to the bag
+  await stop('c461-tank-0002', 'no-such-tank');
+  assert.equal(await goby(), 0);
+  assert.equal((await req('/api/home/enter', a, { lot: lot.id })).status, 200);
+  assert.equal(await goby(), 1, '수조가 없으면 가방으로');
+  await req('/api/home/enter', a, { lot: lot.id }); assert.equal(await goby(), 1, '다시 들어가도 한 번만');
+});
