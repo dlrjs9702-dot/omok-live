@@ -13,6 +13,15 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.453 집 꾸미기 ③ 붙이는 것 + 외벽 재질 (결정 48 A, 확정안 §7, 에셋 165)
+
+- 붙이는 것 16: 현관 위 3 · 지붕 위 3 · 창 아래 4 · 문 옆 4 · 처마 2. 한 자리에 하나. 단계별 자리(48 A): 오두막 지붕 위 · 창 아래 → 작은 집 + 현관 위 → 큰 집 + 문 옆 → 2층 큰 집 + 처마. 넓히면 자리가 늘고 단 것은 그대로.
+- 외벽 재질: 회벽(기본) · 나무 판자 · 벽돌 · 돌. 오두막은 통나무 그대로.
+- 얻기: ②의 재료 상자(target add:<id> · mat:<id>), 경제 키 home:ext:scale 하나. 달기: POST /api/home/exterior { add, mat } — 가진 것만(NOT_OWNED), 없는 자리 NO_SLOT, 오두막 외벽 NO_WALL, 자리 안 맞음 BAD_ADDON. 달기 · 떼기 30분, 외벽 2시간.
+- 그리기: 붙이는 것도 집과 한 덩어리, 그 자리 몸 기본 장식 숨김. 외벽 그림은 wall만 따로 재질(집당 그리기 2, 같은 그림 공유). 등은 밤에 빛남. 부서짐 · 압류면 숨김.
+- 저장 { 자리: id }, 집과 합쳐 그려 90 m까지 보임(확정안과 다른 점, 총괄 확인).
+- 시험: 유닛 home-addon-453 · home-ext-450 · home-shape-452 · island-asset-pipeline · glb-budget · floor-low, e2e my-home(PC · 폰).
+
 ## v1.10.452 집 꾸미기 ② 모양 (결정 28 · 29 · 31 · 45 A · 47 A, 확정안 §6, 에셋 165 · 167)
 
 - 모양: 지붕 3(맞배 · 모임 · 기와) · 문 4(판문 · 유리 · 아치 · 격자) · 창 3(네모 · 둥근 · 덧문). 첫 모양 무료, 나머지는 한 번 만들면 내 것.
@@ -29,13 +38,3 @@
 - 착용 전 / 착용 후 그림: 두 그림이 다 그려진 뒤에만 보임(빈 img가 깨진 그림 표시로 보이던 것).
 - 「착용」 · 「선물하기」 흰 아이콘이 종이 단추 위에서 안 보이던 것 → 먹색.
 - 시험: e2e island-guide(안내 띠 종이 + 4.5:1), dress-room(자세히 · 단추 줄 종이 + 4.5:1, 착용 전/후 naturalWidth > 0, PC · 폰).
-
-## v1.10.450 집 꾸미기 ① 색 (notes home-decor-overhaul-draft §5, 결정 28 · 29 · 31 · 36 A) + 에셋 167 낡음 덮개
-
-- 에셋 167: 기본 낡음 덮개 24파일(High · Low) 덮어씀, SHA256 확인. 기와용 16은 ② 때.
-- 에셋 162: 구역 나눈 집 4단계(High · Low) + 공사 소품. 등록부 home.hut · house · manor · manor2(snow: true), home.paint_kit. 옛 지붕색 32파일은 다음 버전에서 지움.
-- IslandHome.EXT: 외벽 8 · 지붕 8 · 문 6 · 창틀 4, 염료 표(§5-4, 「또는」은 앞이 모자랄 때만), 외벽 · 지붕 ×2, 경제 키 home:ext:scale(결정 29). 무료: 외벽 크림 · 문 갈색 · 창틀 나무색 · 옛 지붕 4색. 밝기 EXT.GAIN · 구운 평균 맞춤 EXT.MEAN(결정 124).
-- 서버 POST /api/home/exterior: 바뀐 구역 염료를 가방에서 한 번에(모자라면 409 NEED_ITEMS + 목록), 요청 id 한 번만, 낡음 2 잠김, 5분 공사(ext.work) 뒤 바뀜, 공사 중 또 꾸미기 · 집 넓히기 막음. /api/home 목록에 ext · 염료 이름 · 배수.
-- 화면: 문 왼쪽 1.6 m 「집 꾸미기」 띠(PC 오른쪽 · 폰 아래, 카메라 물러남), 색을 누르면 내 화면에서만 입혀 봄, 재료 가진/필요(모자라면 빨강), 공사 중 사다리 · 페인트 통 · 「칠하는 중」 팻말, 5분 뒤 다시 불러 모두의 화면에. 집 안 창의 지붕 줄은 「집 꾸미기로 옮겼어요」.
-- 로더: 칠([r,g,b])이 합칠 때 흰색으로 읽히던 것 고침 — 마당 창고 지붕이 이제 집 지붕 색. attach의 집마다 paint · paintMean.
-- 시험: 유닛 home-ext-450, island-asset-pipeline · glb-budget(목록 · 2층 큰 집 상한), e2e my-home 한 흐름(PC · 폰), 겨울 지붕 눈 · 마당 창고 · 크리스마스 집.
