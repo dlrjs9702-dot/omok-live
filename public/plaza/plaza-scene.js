@@ -7167,13 +7167,13 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       for (const { n, c, w } of wanderers) { if ((w.pose.held && !residentStates[n]?.hold?.eventId?.startsWith('talk:') && !(residentStates[n]?.hold?.arriveAt > taxiNow())) || !c.root.visible || w.rejoining) continue; /* (검토 TOO_FAR: walking back to the walk the server already counts it on -- no talk till it is there) */ /* (v1.10.274: one on the way to a photo spot talks as they go) */ /* (in someone else's talk: the server says with whom) */ const d = Math.hypot(w.x - m.x, w.z - m.z); if (d < wd && (!overWeed || facing(w.x, w.z))) { who = { n, w }; wd = d; } }
       if (who) { eventDoors[`resident:${who.n}`] = { x: who.w.x, z: who.w.z, name: `말 걸기 · ${globalThis.IslandCast?.RESIDENTS[who.n]?.name || '주민'}` }; best = `resident:${who.n}`; }
     }
-    if (!best && !gather && !fishing) {
-      const m = me.root.position; let seat = null; let sd = 1.6;
+    if ((!best || best === 'home:decor') && !gather && !fishing) { /* (450: the 집 꾸미기 spot by the door gives way to a free seat nearer than it -- a yard bench there) */
+      const m = me.root.position; const dc = best ? doorOf(best) : null; let seat = null; let sd = dc ? Math.min(1.6, Math.hypot(dc.x - m.x, dc.z - m.z)) : 1.6;
       for (const s of SEATS) { const d = Math.hypot(s.x - m.x, s.z - m.z); if (d < sd && !takenSeats.has(s.id)) { seat = s; sd = d; } }
       const busyCounter = !seat && SEATS.find((s) => s.counter && takenSeats.has(s.id) && Math.hypot(s.x - m.x, s.z - m.z) < 1.6); // (A-7)
       if (seat) { const who = seat.room === 'townhall' ? deskClerk(seat.counter) : ''; eventDoors[`seat:${seat.id}`] = { x: seat.x, z: seat.z, name: seat.counter ? seat.hint || `앉아서 ${seat.name} 업무${who ? ` · ${who}` : ''}` : '앉기', sit: !seat.counter }; best = `seat:${seat.id}`; }
-      else if (busyCounter) { eventDoors[`seat:${busyCounter.id}`] = { x: busyCounter.x, z: busyCounter.z, name: busyCounter.door === 'mirror' ? '거울이 다 찼어요' : '다른 분이 업무 중이에요', plain: true }; best = `seat:${busyCounter.id}`; }
-      else {
+      else if (busyCounter && !best) { eventDoors[`seat:${busyCounter.id}`] = { x: busyCounter.x, z: busyCounter.z, name: busyCounter.door === 'mirror' ? '거울이 다 찼어요' : '다른 분이 업무 중이에요', plain: true }; best = `seat:${busyCounter.id}`; }
+      else if (!best) {
         let who = null; let wd = 2.2;
         for (const [id, o] of others) { const d = Math.hypot(o.c.root.position.x - m.x, o.c.root.position.z - m.z); if (d < wd) { who = [id, o]; wd = d; } }
         if (who) { eventDoors[`player:${who[0]}`] = { x: who[1].c.root.position.x, z: who[1].c.root.position.z, name: '인사' }; best = `player:${who[0]}`; }
