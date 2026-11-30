@@ -753,7 +753,7 @@ function releaseSessionToken(token, { message = null, voluntary = false } = {}) 
   fishCasts.delete(token); // v1.10.42: a cast left in the water ends with the visit
   freeSeat(token); // v1.10.44
   trainRiders.delete(token); trainVisitors.delete(token); // v1.10.47
-  taxiRides.delete(token); // v1.10.271 (the next visit starts at the other stop: each pose of the ride noted it there)
+  taxiRideEnded(taxiRides.get(token)); taxiRides.delete(token); // v1.10.271 (the next visit starts at the other stop: each pose of the ride noted it there)
   IslandBoat.drop(boatFleet, token); boatDone.delete(token); // 1.10.390 (their seat free at once, out of any queue)
   let cancelledInvitation = false;
   for (const [id, invite] of invitations) {
@@ -2744,6 +2744,9 @@ function fishActOf(token, act) {
 const trainVisitors = new Map();
 const trainRiders = new Map(); let trainShift = 0; let trainTraffic = IslandTrain.createTraffic(nowMs());
 const taxiRides = new Map(); // v1.10.271 섬 택시: session token -> { from, startedAt, runMs? } while riding
+/* (461 Codex P1-6: a single fare's ride ended -- arrived, or the visit over (placed at the far stop) -- its ticket rides no more) */
+const taxiClaims = new WeakMap(); /* (ride -> its fare claim: kept off the ride itself, which others see) */
+const taxiRideEnded = (ride) => { const claim = ride && taxiClaims.get(ride); if (claim) pointStore.markSettlement(`taxi_done:${claim}`, 'island', { kind: 'taxi_done', claim }).catch((error) => console.error('택시 끝 기록 실패:', error.message)); };
 const taxiPaying = new Set(); // (v1.10.283: a fare being taken -- one at a time per session)
 // (1.10.433 Codex P1-9: taxi single-fare tickets are tracked persistently in pointStore settlements, surviving restarts)
 const unstuckAt = new Map(); // (1.10.322 U3: session token -> when it last asked to be put on 대청마당)
@@ -6449,7 +6452,7 @@ async function requestHandler(req, res) {
     const platform = trainVisitors.get(session.token) || null;
     // v1.10.271 섬 택시: in the taxi I am where the road's clock says; once the ride is over, at the other stop's step out
     let taxi = taxiRides.get(session.token) || null; let taxiDone = null;
-    if (taxi && IslandTaxi.rideOver(taxi, nowMs())) { /* (317: on the road's clock -- later by every wait) */ taxiDone = IslandTaxi.arrivalOf(taxi); taxiRides.delete(session.token); taxi = null; }
+    if (taxi && IslandTaxi.rideOver(taxi, nowMs())) { /* (317: on the road's clock -- later by every wait) */ taxiDone = IslandTaxi.arrivalOf(taxi); taxiRideEnded(taxi); taxiRides.delete(session.token); taxi = null; }
     // 1.10.390 탐방선: in a boat I am where my seat is (the boats' clock); just off one, on the float by its door
     const boatSeat = IslandBoat.riderOf(boatFleet, session.token); const boatOut = boatSeat ? null : boatDone.get(session.token) || null; if (boatOut) boatDone.delete(session.token);
     // R4 구치소: a visit's first pose -- one owing the tax (not passed today) starts in the cell
@@ -9219,9 +9222,18 @@ async function requestHandler(req, res) {
         if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', `포인트가 모자라요(${price.toLocaleString('ko-KR')}P)`);
         if (pay !== 'pass') {
           if (!out.applied && !rid) return sendError(res, 409, 'TAXI_PRICE', '이미 쓴 결제예요. 다시 타기를 눌러 주세요.');
-          let failed = false; const ticket = await pointStore.useTaxiTicket({ userId: account, claimId: fareClaim, from, to, price, now: nowMs(), maxAgeMs: 600000 }).catch(() => { failed = true; return null; });
+          /* (461 Codex P1-6: a paid ticket not yet ridden stays good 7 days -- the same id rides on it, not lost after 10 minutes; one used whose ride
+             never ended (the server stopped mid-ride: the ride was in memory) rides again on the same id, once more till it ends) */
+          let failed = false; const ticket = await pointStore.useTaxiTicket({ userId: account, claimId: fareClaim, from, to, price, now: nowMs(), maxAgeMs: 7 * 86400000 }).catch(() => { failed = true; return null; });
           if (failed) return sendError(res, 503, 'TAXI_RETRY', '잠시 뒤 다시 타 주세요.'); /* (443 #1: the ticket's store failed -- not used: the same id rides on it) */
-          if (!ticket?.applied) return sendError(res, 409, 'TAXI_PRICE', '이미 쓴 결제예요. 다시 타기를 눌러 주세요.');
+          if (!ticket?.applied) {
+            const rec = rid ? await pointStore.settlementOf(fareClaim).catch(() => null) : null;
+            const unended = rec?.kind === 'taxi' && rec.userId === account && rec.used === true && rec.from === from && rec.to === to && !(await pointStore.settlementOf(`taxi_done:${fareClaim}`).catch(() => null));
+            /* (once: the resume its own claim -- 433 P1-9's replay refusal kept past that one) */
+            const resumed = unended && (await pointStore.markSettlement(`taxi_resumed:${fareClaim}`, 'island', { kind: 'taxi_resumed', claim: fareClaim }).catch(() => null))?.applied;
+            if (!resumed) return sendError(res, 409, 'TAXI_PRICE', '이미 쓴 결제예요. 다시 타기를 눌러 주세요.');
+          }
+          taxiClaims.set(ride, fareClaim);
         }
         if (out.applied) { paid = price; notifyPointsChanged([account]); } /* (a pass already bought today -- by another screen at once: not again) */
       }

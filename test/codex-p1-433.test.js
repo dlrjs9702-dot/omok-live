@@ -180,10 +180,14 @@ test('433 Codex P1 서버: 재시작 뒤 버리기 되돌리기 · 택시 재사
   assert.equal((await server.req('/api/points', a)).data.balance, balBefore, '15만P 차감 없음');
   await server.req('/api/plaza/state', a, { ...require('../public/plaza/island-store').world(require('../public/plaza/island-store').ROOM.exit.lx, require('../public/plaza/island-store').ROOM.exit.lz), yaw: 0, moving: false });
   await server.req('/api/island/store/leave', a, {});
-  // P1-9 after restart: replaying used taxi requestId within 10 min is refused!
+  // P1-9 after restart: a used ticket -- (461 Codex 441~451 P1-6) the ride the stop cut short rides again once on the same id, no fare; after
+  // that the replay is refused
+  await server.req('/api/plaza/state', a, { x: P.out.x, z: P.out.z, yaw: 0, moving: false });
+  const resume = await server.req('/api/island/taxi', a, taxiBody); assert.equal(resume.status, 200, JSON.stringify(resume.data)); assert.equal(resume.data.fare, 0, '요금 없이 한 번 다시');
+  await server.stop(); server = await boot(t, dir); a = await server.enter(key);
   await server.req('/api/plaza/state', a, { x: P.out.x, z: P.out.z, yaw: 0, moving: false });
   const rideReplay = await server.req('/api/island/taxi', a, taxiBody);
-  assert.deepEqual([rideReplay.status, rideReplay.data.error], [409, 'TAXI_PRICE'], '재시작 후 쓴 승차권 재사용 불가');
+  assert.deepEqual([rideReplay.status, rideReplay.data.error], [409, 'TAXI_PRICE'], '두 번째 재시작 뒤에는 쓴 승차권 재사용 불가');
 });
 
 test('433 Codex P1 서버: P1-2(사과 게임 fast 순위 차단) · P1-5(수조 만료 뒤 복사 차단) · P1-10(숫자 밀기 저장 실패 재시도)', async (t) => {

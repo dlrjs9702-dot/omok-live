@@ -110,3 +110,31 @@ test('461 P1-5 수조: 멈춘 넣기는 다시 열어도 문에서 마무리 · 
   assert.equal(await goby(), 1, '수조가 없으면 가방으로');
   await req('/api/home/enter', a, { lot: lot.id }); assert.equal(await goby(), 1, '다시 들어가도 한 번만');
 });
+
+// P1-6: a paid ticket whose first try failed, ridden 20 minutes later on the same id -- once; a ride the server stopped in the middle of rides
+// again on the same id (the fare not again), and not after it ended
+test('461 P1-6 택시: 안 탄 표는 10분 뒤에도 같은 요청으로 · 멈춘 승차는 다시 · 끝난 표는 안 됨', async (t) => {
+  const fsSync = require('node:fs'); const X = require('../public/plaza/island-taxi');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'c461taxi-')); rmAtExit(dir);
+  let server = await boot(t, dir); const key = await server.issue('택시461'); let a = await server.enter(key); let req = server.req;
+  await req('/api/test/points-credit', a, { amount: 100000 });
+  const P = X.stopOf('plaza'); const here = () => req('/api/plaza/state', a, { x: P.out.x, z: P.out.z, yaw: 0, moving: false }); await here();
+  const balance = async () => (await req('/api/points', a)).data.balance; const before = await balance();
+  const fare = (await req('/api/island/taxi?from=plaza', a)).data.dests.find((d) => d.id === 'isle').fare;
+  const body = { from: 'plaza', to: 'isle', pay: 'fare', requestId: 'c461-taxi-00000001' };
+  await req('/api/test/store/fail', null, { method: 'useTaxiTicket' });
+  assert.equal((await req('/api/island/taxi', a, body)).data.error, 'TAXI_RETRY');
+  const edit = async (fn) => {
+    await server.stop(); const pFile = path.join(dir, 'points.json'); const raw = JSON.parse(fsSync.readFileSync(pFile, 'utf8')); fn(raw); fsSync.writeFileSync(pFile, JSON.stringify(raw));
+    server = await boot(t, dir); req = server.req; a = await server.enter(key); await here();
+  };
+  const claimOf = (raw) => Object.keys(raw.settlements).find((k) => k.startsWith('taxi:') && k.endsWith(':c461-taxi-00000001'));
+  await edit((raw) => { raw.settlements[claimOf(raw)].at = new Date(Date.now() - 20 * 60000).toISOString(); });
+  const late = await req('/api/island/taxi', a, body); assert.equal(late.status, 200, JSON.stringify(late.data));
+  assert.equal(before - await balance(), fare, '20분 뒤에도 타고 요금은 한 번');
+  assert.doesNotMatch(JSON.stringify(late.data), /guest:/, '승차 정보에 계정 없음');
+  await edit(() => {}); /* (the server stopped mid-ride: the ride in memory gone) */
+  const again = await req('/api/island/taxi', a, body); assert.equal(again.status, 200, JSON.stringify(again.data)); assert.equal(before - await balance(), fare, '다시 타도 요금은 그대로');
+  await edit((raw) => { const c = claimOf(raw); raw.settlements[`taxi_done:${c}`] = { kind: 'taxi_done', claim: c, at: new Date().toISOString() }; });
+  assert.equal((await req('/api/island/taxi', a, body)).data.error, 'TAXI_PRICE', '끝난 승차의 표는 다시 안 됨');
+});
