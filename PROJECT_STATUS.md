@@ -13,6 +13,15 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.452 집 꾸미기 ② 모양 (결정 28 · 29 · 31 · 45 A · 47 A, 확정안 §6, 에셋 165 · 167)
+
+- 모양: 지붕 3(맞배 · 모임 · 기와) · 문 4(판문 · 유리 · 아치 · 격자) · 창 3(네모 · 둥근 · 덧문). 첫 모양 무료, 나머지는 한 번 만들면 내 것.
+- 재료 상자: POST /api/home/exterior/box(문 왼쪽 상자 앞, 가방에 있는 만큼, 한 번에 한 목표, 다 차면 바로 내 것) · /box/cancel(넣은 것 돌려받기, 가방에 들어가는 만큼, 나머지는 상자에). 상자는 모두에게 보이고 반쯤 차면 반 모습.
+- 공사: 색 5분 · 문 · 창 30분(옆 창 앞 발판) · 지붕 2시간(비계, 초록 가림막). 같이 바꾸면 가장 큰 공사. 발판 · 비계의 막는 원은 문 앞 · 대문 길 · 두 상자 자리를 비움. 안 가진 모양 409 NOT_OWNED.
+- 그리기: 로더 attachHome — 몸 + 지붕 + 문 + 창 N개를 칠한 뒤 한 덩어리로(집당 그리기 1), 멀리는 몸 · 지붕 Low, 겨울 눈은 지붕 파일. 기와 지붕이 부서짐 · 압류면 decay.<상태>.<단계>.tile(167). tools/home-v2-data.cjs → public/plaza/home-v2-data.js.
+- 경제 키 home:ext:scale 하나(결정 29).
+- 시험: 유닛 home-shape-452 · glb-budget(home-v2) · island-asset-pipeline · floor-low · inventory-430, e2e my-home(PC · 폰) · dalmaru-walk · 운영 등록부 · 겨울 지붕 눈 · 마당 창고 · 크리스마스 집.
+
 ## v1.10.451 섬 위 남색 창 2곳을 종이로 + 옷가게 깨진 그림 (DESIGN.md:391)
 
 - .guidePanel 안내 띠: 섬 위에서 종이 바탕 · 먹 글자 · 종이 선, 「안내 n/7」은 종이의 값 색. 밝은 테마 자동 규칙보다 우선.
@@ -30,14 +39,3 @@
 - 화면: 문 왼쪽 1.6 m 「집 꾸미기」 띠(PC 오른쪽 · 폰 아래, 카메라 물러남), 색을 누르면 내 화면에서만 입혀 봄, 재료 가진/필요(모자라면 빨강), 공사 중 사다리 · 페인트 통 · 「칠하는 중」 팻말, 5분 뒤 다시 불러 모두의 화면에. 집 안 창의 지붕 줄은 「집 꾸미기로 옮겼어요」.
 - 로더: 칠([r,g,b])이 합칠 때 흰색으로 읽히던 것 고침 — 마당 창고 지붕이 이제 집 지붕 색. attach의 집마다 paint · paintMean.
 - 시험: 유닛 home-ext-450, island-asset-pipeline · glb-budget(목록 · 2층 큰 집 상한), e2e my-home 한 흐름(PC · 폰), 겨울 지붕 눈 · 마당 창고 · 크리스마스 집.
-
-## v1.10.449 작은 손질 7 (총괄 449 목록)
-
-- 게임관 스도쿠 · 네모로직 카드: 「처음 푼 한 번만 포인트」 → 「처음 푼 기록만 남아요」(포인트 없음, reflex 문구와 같게).
-- 밝은 테마 안 보이던 글자: .chatJumpBtn(초록 바탕 초록 글자 → 흰 글자), .boardOverlay · .twentyCategory · .twentyStatus · .twentyPrivate(밝은 바탕 흰 글자 → 진한 글자). theme-light.css 손 고침. .twentyResult는 진한 초록 바탕이 그대로라 흰 글자 유지. e2e plaza Esc 메뉴에 4.5:1 대비 검사.
-- 주민 이름표 색: 10~27번(꽃님~다래) 18색 추가, 28명 모두 흰 글자 4.5:1 이상 · 서로 다른 색.
-- 일일 미션: 랜드킹(준비 중) 1판 완료를 마라톤처럼 RETIRED(안 뽑음, 이미 받은 날은 그대로). 팬데믹은 그대로.
-- 주민 말투: 한결 해요체, 느티 하오체(「내 제자 AI」 → 「정자 바둑판 상대」), 꽃님 「새싹아」.
-- 확인 창: 친구 끊기 · 부탁 그만두기 · 의상 선물 · 변신 의상 사기 · 판 끝내기 · 기권의 브라우저 confirm → 섬 종이 확인 창(askYesDialog, 섬 위는 종이 · 게임방은 게임관 모양). 관리자 화면 confirm은 그대로.
-- 이벤트 창: 「오늘 하루 보지 않음」 그대로 입력 → 「오늘 하루 보지 않기」 체크 상자, 체크하고 닫으면(나중에 · 받기 · Esc) 오늘 다시 안 뜸.
-- 시험: 유닛 small-449 · missions, e2e event-reward · plaza(대비) · island-quest-list · my-home · transform-shop · dress-room.
