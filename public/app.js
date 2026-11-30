@@ -4382,7 +4382,7 @@
     }
     const Y = window.IslandYard; const lotNow = () => myYardLot();
     return { kind, title: '마당 꾸미기', placed: () => lotNow()?.yard || [], filter: (p) => p.rarity === 'yard', reopen: () => openYardEdit(),
-      view: (on) => plaza.controller?.yardEdit?.(on ? lotNow()?.lot.id : null), ghost: (p) => plaza.controller?.yardGhost?.(p) ?? null,
+      view: (on) => plaza.controller?.yardEdit?.(on ? lotNow()?.lot.id : null), hand: (on) => plaza.controller?.yardHand?.(on ? lotNow()?.lot.id : null) /* (455) */, ghost: (p) => plaza.controller?.yardGhost?.(p) ?? null,
       aim: (p, pt) => Y.aimAt(p, pt.lx, pt.lz, placeFine), turn: (p) => ({ ...p, rot: Y.turnBy(p.rot, placeFine) }), // (v1.10.315 세밀: 0.05 m, 15°)
       step: (p, right, ahead) => { const [dx, dz] = plaza.controller?.yardStep?.(right, ahead) || [0, 0]; const k = placeFine ? Y.FINE / Y.STEP : 1; return { ...p, x: Y.snap(p.x + dx * k, placeFine), z: Y.snap(p.z + dz * k, placeFine) }; },
       pick: (pt) => Y.pieceAt(lotNow()?.yard || [], pt.lx, pt.lz), stuck: () => false,
@@ -4395,21 +4395,33 @@
     let pieces = []; try { pieces = (await api('/api/island/furniture/mine')).pieces.filter(a.filter); } catch (error) { showToast(error.message); return; }
     if (kind === 'yard') { const sp = storehousePiece(); if (sp) pieces.unshift(sp); } /* (386 마당 창고) */
     if (plazaDialog.open) await new Promise((done) => { plazaDialog.addEventListener('close', () => setTimeout(done, 0), { once: true }); plazaDialog.close(); }); // (the window's own close -- its camera off -- first)
-    placeOn = { kind, a, held: null, pieces, why: null }; document.body.classList.add('placing'); a.view(true);
-    plaza.controller?.placeTool?.({ kind, onAim: placeAim, onClick: placeClick, onPress: (pt) => Boolean(placeOn?.held && a.under(placeOn.held, pt)), onCancel: () => placeDrop(), onEnd: () => closePlaceTool(false) });
-    drawPlaceBar();
+    placeOn = { kind, a, held: null, pieces, why: null, hand: placeHandPref(), far: false }; document.body.classList.add('placing');
+    placeMode(); drawPlaceBar();
+  }
+  // 1.10.455 배치 도구 2단계 (notes placement-tool-v2 §2단계, 결정 122 · 123 A, 문제 기록 495fbc04): 「1인칭」 -- held in the hand, walking about in the
+  // first person, the ghost where the middle of the view meets the floor (4.5 m), a click or SPACE puts it down (or picks up the one there), the
+  // wheel · Q · E turn it; a phone the cross and the bar's 놓기 · 돌리기. Off: the overhead tool as before (kept, gc.placeHand)
+  function placeHandPref() { try { return localStorage.getItem('gc.placeHand') !== '0'; } catch { return true; } }
+  function placeMode() {
+    const t = placeOn; if (!t) return; const a = t.a; document.body.classList.toggle('placeHand', t.hand); a.view(!t.hand); a.hand?.(t.hand); t.far = false;
+    plaza.controller?.placeTool?.({ kind: t.kind, hand: t.hand, onAim: placeAim, onClick: placeClick, onUse: placeUse, onTurn: () => placeTurn(), onPress: (pt) => Boolean(placeOn?.held && a.under(placeOn.held, pt)), onCancel: () => placeDrop(), onEnd: () => closePlaceTool(false) });
+  }
+  function placeUse(pt = null) { /* (455: in the hand -- down where it is aimed; empty-handed, the placed one at the middle picked up) */
+    const t = placeOn; if (!t) return; if (t.held) { placePut(); return; }
+    const r = plazaStage.getBoundingClientRect(); const at = pt && !pt.far ? pt : plaza.controller?.placePoint?.(r.left + r.width / 2, r.top + r.height / 2);
+    if (at && !at.far && !(at.t > 4.5)) placeClick(at, true);
   }
   function closePlaceTool(reopen = true) {
     const t = placeOn; if (!t) return; placeOn = null;
-    t.a.ghost(null); plaza.controller?.placeTool?.(null); plaza.controller?.placeInset?.(0); t.a.view(false); document.body.classList.remove('placing'); placeBar.classList.add('hidden'); placeBar.replaceChildren();
+    t.a.ghost(null); plaza.controller?.placeTool?.(null); plaza.controller?.placeInset?.(0); t.a.view(false); t.a.hand?.(false); document.body.classList.remove('placing', 'placeHand'); placeBar.classList.add('hidden'); placeBar.replaceChildren();
     if (reopen) t.a.reopen();
   }
   function placeShow() {
     const t = placeOn; if (!t) return; const h = t.held;
-    t.why = h ? (t.a.stuck(h) ? '위에 놓인 물건을 먼저 치워 주세요.' : null) || t.a.ghost(h) : (t.a.ghost(null), null);
+    t.why = h ? (t.a.stuck(h) ? '위에 놓인 물건을 먼저 치워 주세요.' : null) || t.a.ghost(h) || (t.hand && t.far ? '조금 더 가까이 가리켜 주세요.' : null) : (t.a.ghost(null), null); /* (455: out of reach) */
     const status = placeBar.querySelector('.placeStatus'); if (status) { if (h) { const n = document.createElement('span'); n.className = 'placeName'; n.textContent = h.name; const r = document.createElement('span'); r.className = 'placeSay'; r.textContent = ` · ${t.why || '여기에 놓을 수 있어요'}`; status.replaceChildren(n, r); } else status.textContent = '줄에서 가구를 고르거나, 놓인 가구를 눌러 들어요.'; /* (v1.10.315 총괄 #465: a phone shows the name, up to two lines -- why not over the bar as before) */ status.dataset.at = h ? `${h.x},${h.z},${h.rot}` : ''; status.classList.toggle('bad', Boolean(h && t.why)); }
     for (const b of placeBar.querySelectorAll('.placeHeld')) b.disabled = !h;
-    const put = placeBar.querySelector('.placePut'); if (put) put.disabled = !h || Boolean(t.why);
+    const put = placeBar.querySelector('.placePut'); if (put) { put.disabled = t.hand ? Boolean(h && t.why) : !h || Boolean(t.why); const w = put.querySelector('.placeWord'); if (w) w.textContent = t.hand && !h ? '집기' : '놓기'; put.classList.toggle('placeHeld', !t.hand); } /* (455: in the hand, empty -- 「집기」 the one at the middle) */
     const back = placeBar.querySelector('.placeBack'); if (back) { back.hidden = !h || !t.a.placed().some((x) => x.uid === h.uid); back.disabled = back.hidden || t.a.stuck({ ...h, x: NaN }); } // (v1.10.239: only for a placed one)
     if (!h) { const pad = placeBar.querySelector('.placePad'); pad?.classList.add('hidden'); placeBar.querySelector('.placeFine')?.setAttribute('aria-expanded', 'false'); }
     for (const c of placeBar.querySelectorAll('.placePiece')) c.classList.toggle('selected', Boolean(h) && c.dataset.uid === h.uid);
@@ -4420,10 +4432,10 @@
   function placeHold(p, pt = null) { // a piece in hand: where it stands now, else the floor at the middle of the view
     const t = placeOn; if (!t) return; const was = t.a.placed().find((x) => x.uid === p.uid);
     let held = was ? { ...was, name: p.name } : { uid: p.uid, id: p.id, name: p.name, rot: 0, x: 0, z: 0 };
-    if (!was) { const r = plazaStage.getBoundingClientRect(); const mid = pt || plaza.controller?.placePoint?.(r.left + r.width / 2, r.top + r.height * 0.55); held = mid ? t.a.aim(held, mid) : held; }
+    if (!was) { const r = plazaStage.getBoundingClientRect(); const mid = pt || plaza.controller?.placePoint?.(r.left + r.width / 2, r.top + r.height * (t.hand ? 0.5 : 0.55)); held = mid ? t.a.aim(held, mid) : held; }
     t.held = held; placeShow();
   }
-  function placeAim(pt) { const t = placeOn; if (!t?.held || !pt) return; const next = t.a.aim(t.held, pt); if (next.x === t.held.x && next.z === t.held.z && next.rot === t.held.rot) return; t.held = next; placeShow(); }
+  function placeAim(pt) { const t = placeOn; if (!t || !pt) return; if (t.hand) { const far = Boolean(pt.far); if (far !== t.far) { t.far = far; if (t.held) placeShow(); } if (far) return; } if (!t.held) return; const next = t.a.aim(t.held, pt); if (next.x === t.held.x && next.z === t.held.z && next.rot === t.held.rot) return; t.held = next; placeShow(); }
   function placeClick(pt, touch) {
     const t = placeOn; if (!t) return;
     if (t.held) { if (touch) placeAim(pt); else { placeAim(pt); placePut(); } return; } // (a finger's tap moves it; ✓ places)
@@ -4439,7 +4451,7 @@
     try { await t.a.send(body); showToast(done); t.held = null; if (placeOn === t) drawPlaceBar(); }
     catch (error) { const s = placeBar.querySelector('.placeStatus'); if (s) s.textContent = error.message; } finally { placeBusy = false; }
   }
-  function placePut() { const h = placeOn?.held; if (!h || placeOn.why) return; placeSend({ uid: h.uid, x: h.x, z: h.z, rot: h.rot }, `${h.name} — 놓았어요`); }
+  function placePut() { const h = placeOn?.held; if (!h && placeOn?.hand) { placeUse(); return; } if (!h || placeOn.why) return; placeSend({ uid: h.uid, x: h.x, z: h.z, rot: h.rot }, `${h.name} — 놓았어요`); }
   function placeBack() { const h = placeOn?.held; if (!h) return; placeSend({ uid: h.uid, remove: true }, h.uid === window.IslandYard?.STORE?.uid ? `${h.name} — 접어 두었어요(안의 물건은 그대로)` : `${h.name} — 가구 창고로 넣었어요`); }
   function drawPlaceBar() {
     const t = placeOn; if (!t) return; const placedIds = new Set(t.a.placed().map((x) => x.uid));
@@ -4460,15 +4472,21 @@
     const fineMode = pb('🔍', '세밀', 'placeFineMode', () => { placeFine = !placeFine; try { localStorage.setItem('gc.placeFine', placeFine ? '1' : '0'); } catch {} fineMode.setAttribute('aria-pressed', String(placeFine)); }, '세밀 조정 (0.05 m · 15°)'); fineMode.setAttribute('aria-pressed', String(placeFine)); /* (v1.10.315: moved and dragged on 0.05 m, turned 15°) */
     const put = pb('✓', '놓기', 'main placePut placeHeld', () => placePut(), '✓ 놓기 (Enter)');
     const end = pb('', '끝내기', 'placeEnd', () => closePlaceTool());
+    const handMode = pb('👁', '1인칭', 'placeHandMode', () => { t.hand = !t.hand; try { localStorage.setItem('gc.placeHand', t.hand ? '1' : '0'); } catch {} handMode.setAttribute('aria-pressed', String(t.hand)); placeMode(); placeShow(); }, '1인칭으로 들고 놓기'); handMode.setAttribute('aria-pressed', String(t.hand)); /* (455) */
     const acts = document.createElement('div'); acts.className = 'placeActs'; acts.append(drop, turn, fine, fineMode, back, put);
-    const head = document.createElement('div'); head.className = 'placeHead'; head.append(line(`🖐 ${t.a.title}`, 'placeTitle'), end);
+    const head = document.createElement('div'); head.className = 'placeHead'; head.append(line(`🖐 ${t.a.title}`, 'placeTitle'), handMode, end);
     const row = document.createElement('div'); row.className = 'placeRow'; row.append(status, acts);
     const whyLine = document.createElement('p'); whyLine.className = 'placeWhy hidden'; whyLine.setAttribute('aria-hidden', 'true'); // (the status says it for a screen reader)
     placeBar.replaceChildren(head, strip, pad, whyLine, row); placeBar.classList.remove('hidden'); placeShow();
   }
   window.addEventListener('keydown', (event) => { // (a PC: R turns, Esc lets go -- or ends --, the arrows step one place)
     if (!placeOn || event.isComposing || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '')) return;
-    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[arrowKey(event)];
+    if (placeOn.hand && !event.ctrlKey && !event.metaKey && !event.altKey) { /* (455: in the hand -- SPACE puts down or picks up, Q · E turn; the arrows and W/A/S/D walk, the island's) */
+      if (event.code === 'Space' && !event.target?.closest?.('button')) { event.preventDefault(); event.stopPropagation(); if (!event.repeat) placeUse(); return; }
+      if (event.code === 'KeyQ' || event.code === 'KeyE') { event.preventDefault(); event.stopPropagation(); placeTurn(); return; }
+      if (event.code === 'KeyR') { event.preventDefault(); placeTurn(); return; } if (event.key === 'Escape') { event.preventDefault(); placeDrop(); return; } if (event.key === 'Enter') { event.preventDefault(); placePut(); } return;
+    }
+    const step ={ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[arrowKey(event)];
     if (event.code === 'KeyR') { event.preventDefault(); placeTurn(); } else if (event.key === 'Escape') { event.preventDefault(); placeDrop(); } else if (step) { event.preventDefault(); placeStep(...step); } else if (event.key === 'Enter') { event.preventDefault(); placePut(); }
   }, true);
   plazaStage.addEventListener('mousedown', (event) => { if (placeOn && event.button === 1) { event.preventDefault(); placeTurn(); } }); // (the wheel's click turns it)

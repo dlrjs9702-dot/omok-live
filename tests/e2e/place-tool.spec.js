@@ -15,7 +15,7 @@ test('배치 도구: 집에서 가리켜 놓기·다시 들기·돌리기·빨�
   const tag = isMobile ? 'm' : 'p';
   const a = await shopper(browser, request, `배치${tag}`, 3000000, 'female'); const { page } = a;
   if (process.env.SHOT_DIR && isMobile) await page.setViewportSize({ width: 393, height: 851 }); // (총괄 232 검토: the photos on a phone held upright -- the bar's narrow layout)
-  await page.evaluate((real) => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); if (real) { localStorage.setItem('gc.testRealView', '1'); localStorage.setItem('gc.view.in', 'third'); } else localStorage.setItem('gc.testIslandAssets', JSON.stringify(Object.fromEntries(Object.keys(window.IslandAssets.REGISTRY).map((id) => [id, null])))); }, Boolean(process.env.SHOT_DIR));
+  await page.evaluate((real) => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.placeHand', '0'); /* (the overhead tool first; 455's 「1인칭」 below) */ if (real) { localStorage.setItem('gc.testRealView', '1'); localStorage.setItem('gc.view.in', 'third'); } else localStorage.setItem('gc.testIslandAssets', JSON.stringify(Object.fromEntries(Object.keys(window.IslandAssets.REGISTRY).map((id) => [id, null])))); }, Boolean(process.env.SHOT_DIR));
   await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
   const shot = async (name, wait = 1200) => { if (!process.env.SHOT_DIR) return; await page.waitForTimeout(wait); await page.screenshot({ path: `${process.env.SHOT_DIR}/${test.info().project.name}-${name}.png` }); };
   const press = async () => { if (isMobile) await page.locator('#plazaHint').tap(); else { await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); } };
@@ -110,6 +110,26 @@ test('배치 도구: 집에서 가리켜 놓기·다시 들기·돌리기·빨�
     const at0 = await page.evaluate(() => ({ x: window.PlazaDebug().x, z: window.PlazaDebug().z })); await page.locator('#plazaStage').focus();
     await page.keyboard.down('KeyW'); await page.waitForTimeout(700); await page.keyboard.up('KeyW');
     const at1 = await page.evaluate(() => ({ x: window.PlazaDebug().x, z: window.PlazaDebug().z })); expect(Math.hypot(at1.x - at0.x, at1.z - at0.z), '도구가 닫히면 다시 걸음').toBeGreaterThan(0.3);
+    // 1.10.455 배치 도구 2단계 (결정 122 · 123 A): 「1인칭」 -- held in the first person, the cross in the middle, the ghost where it meets the floor;
+    // SPACE (a phone 「놓기」) puts it down, empty-handed picks it up again; Q (a phone ↻) turns; walking while holding
+    await page.locator('#homeEditBtn').click(); await page.locator('#homeEdit .placeToolBtn').click(); await expect(page.locator('#placeBar')).toBeVisible();
+    await page.locator('#placeBar .placeHandMode').click(); await expect(page.locator('#placeBar .placeHandMode')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => page.evaluate(() => document.body.classList.contains('placeHand'))).toBe(true); await expect(page.locator('#plazaStage .fpDot')).toBeVisible();
+    if (isMobile) await expect(page.locator('#islandStick')).toBeVisible(); /* (the stick walks while holding) */
+    await strip('sofa__mint').click(); expect((await state()).held?.uid).toBe(uid('sofa__mint'));
+    const wasSofa = (await inside()).find((p) => p.uid === uid('sofa__mint'));
+    let clear = false; const tried = []; for (let k = 0; k < 8 && !clear; k += 1) { await page.evaluate((y) => { const d = window.PlazaDebug(); d.setCamYaw(y); d.setCamPitch(0.75); /* (the first person's: plus looks down) */ }, (k * Math.PI) / 4); await page.waitForTimeout(500); const s = await state(); tried.push({ ...s, fp: await page.evaluate(() => window.PlazaDebug().camPitch) }); clear = Boolean(s.held && !s.why && Math.hypot(s.held.x - wasSofa.x, s.held.z - wasSofa.z) > 0.2); }
+    expect(clear, `가운데가 가리키는 바닥에 놓을 수 있는 곳 ${JSON.stringify({ wasSofa, tried })}`).toBe(true); await shot('place-hand', 800);
+    const handAt = (await state()).held;
+    if (isMobile) await page.locator('#placeBar .placePut').click(); else { await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); }
+    await expect.poll(async () => (await state()).held, { timeout: 15000 }).toBe(null);
+    await expect.poll(async () => (await inside()).find((p) => p.uid === uid('sofa__mint')), { timeout: 15000 }).toMatchObject({ x: handAt.x, z: handAt.z });
+    if (isMobile) { await expect(page.locator('#placeBar .placePut')).toContainText('집기'); await page.locator('#placeBar .placePut').click(); } else await page.keyboard.press('Space');
+    await expect.poll(async () => (await state()).held?.uid, { timeout: 10000 }).toBe(uid('sofa__mint'));
+    { const r0 = (await state()).held.rot; if (isMobile) await page.locator('#placeBar button[aria-label="돌리기 (R)"]').click(); else await page.keyboard.press('KeyQ'); expect((await state()).held.rot).not.toBe(r0); }
+    if (isMobile) await page.locator('#placeBar button[aria-label="내려놓기 (Esc)"]').click(); else await page.keyboard.press('Escape');
+    expect((await state()).held).toBe(null); await page.locator('#placeBar .placeHandMode').click(); await page.locator('#placeBar .placeEnd').click(); await expect(page.locator('#homeEdit')).toBeVisible();
+    await page.evaluate(() => window.PlazaDebug().setCamPitch(0)); if (await page.locator('#plazaDialog').isVisible()) await page.locator('#plazaCloseBtn').click();
 
     // my yard: 「마당 꾸미기」 → the same tool
     await through('home:exit', '나가기', 'island');
@@ -127,6 +147,15 @@ test('배치 도구: 집에서 가리켜 놓기·다시 들기·돌리기·빨�
     if (process.env.SHOT_DIR) { await page.evaluate(() => { window.__theme = document.documentElement.dataset.theme; document.documentElement.dataset.theme = 'light'; }); await shot('place-light', 600); await page.evaluate(() => { document.documentElement.dataset.theme = window.__theme; }); }
     if (isMobile) await put(); else { const s = await screen(spot.x, spot.z); await page.mouse.click(s.x, s.y); await expect.poll(async () => (await state()).held, { timeout: 15000 }).toBe(null); }
     await expect.poll(async () => ((await get(request, '/api/home', a.token)).data.lots.find((l) => l.id === lot)?.yard || []).find((p) => p.uid === uid('yard_bench__plain')), { timeout: 15000 }).toMatchObject({ x: spot.x, z: spot.z });
+    { /* (455 「1인칭」 in the yard too: the bench in the hand, looked down at the grass ahead, put down there) */
+      await page.locator('#placeBar .placeHandMode').click(); await expect.poll(() => page.evaluate(() => document.body.classList.contains('placeHand'))).toBe(true);
+      await page.locator(`#placeBar .placePiece[data-uid="${uid('yard_bench__plain')}"]`).click(); const was = (await state()).held;
+      let ok2 = false; for (let k = 0; k < 8 && !ok2; k += 1) { await page.evaluate((y) => { const d = window.PlazaDebug(); d.setCamYaw(y); d.setCamPitch(0.6); }, (k * Math.PI) / 4); await page.waitForTimeout(500); const s = await state(); ok2 = Boolean(s.held && !s.why && Math.hypot(s.held.x - was.x, s.held.z - was.z) > 0.2); }
+      expect(ok2, '마당에서도 가운데에 놓을 곳').toBe(true); const h2 = (await state()).held; await shot('place-hand-yard', 800);
+      if (isMobile) await page.locator('#placeBar .placePut').click(); else { await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); }
+      await expect.poll(async () => ((await get(request, '/api/home', a.token)).data.lots.find((l) => l.id === lot)?.yard || []).find((p) => p.uid === uid('yard_bench__plain')), { timeout: 15000 }).toMatchObject({ x: h2.x, z: h2.z });
+      await page.locator('#placeBar .placeHandMode').click(); await page.evaluate(() => window.PlazaDebug().setCamPitch(0));
+    }
     await page.locator('#placeBar .placeEnd').click(); await expect(page.locator('#yardEdit')).toBeVisible();
     // (총괄 232 검토 1) the server moves me while the tool is on: it ends with the move
     await page.locator('#yardEdit .placeToolBtn').click(); await expect(page.locator('#placeBar')).toBeVisible();
