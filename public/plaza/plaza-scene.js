@@ -2523,7 +2523,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   const isBlocked = () => { const t = Math.floor(performance.now() / 4); if (t !== blockedAt) { blockedAt = t; blockedNow = Boolean(blocked?.()); } return blockedNow || !running; };
   const onKeyDown = (event) => {
     if (editView && running && (event.code === 'KeyQ' || event.code === 'KeyE') && !event.ctrlKey && !event.metaKey && !event.altKey && !isTyping(event.target)) { event.preventDefault(); yawGoal += (event.code === 'KeyQ' ? 1 : -1) * (Math.PI / 12); return; } // (v1.10.315 꾸미기: Q/E turn the room or yard round, 15° a press -- its window open too)
-    if (isBlocked() || isTyping(event.target) || (placeAim && placeAim.kind !== 'island')) return; // (v1.10.232: the tool's keys are app.js's; 443 A1: on the island one walks about while placing)
+    if (isBlocked() || isTyping(event.target) || (placeAim && placeAim.kind !== 'island' && !placeAim.hand)) return; /* (455: held in the hand -- walking about; SPACE · Q · E are app.js's then) */ // (v1.10.232: the tool's keys are app.js's; 443 A1: on the island one walks about while placing)
     if (event.code === 'Space' && event.target.closest?.('button')) return;
     if (showOff && WALK_KEYS[event.code]) showSkip(); // (v1.10.257: a step skips the 자랑)
     // v1.10.217 조작 개편 (gamecenter-notes docs/controls-fp-revamp-20261030.md A, 사용자 「움직이는 걸 전부 asdw로 통일하고 카메라
@@ -2590,7 +2590,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   const viewSide = () => (mySpace === 'island' ? 'out' : 'in');
   const FP_PLACES = new Set(['island', 'home', 'store', 'fashion', 'furniture', 'petshop', 'townhall', 'jail', 'museum', 'exchange', 'den']); /* (361 문제 기록 a7f35fb1: and the 도박장) */ // (V1: out and in my house; v1.10.211 the 백화점's four floors, their ceilings with them; V2 the 민원실, the 구치소 and the 박물관 -- every room)
   let viewReady = false; // (the states below are declared further on -- read from the first frame on: a first chosen before, at start, threw)
-  const fpNow = () => viewReady && FP_PLACES.has(mySpace) && viewPick[viewSide()] === 'first' && !overview && !editView && !riding && !liftRide && !(showOff?.phase === 'hold'); // (v1.10.257: the 자랑 in the third, then back) // (1104 G 「1인칭 낚시는 1인칭 그대로」: a cast in the first stays in it; 문제 기록 1103 3: seated, the first stays -- at the seated eyes, the head turned ±100° from the seat's way)
+  const fpNow = () => viewReady && FP_PLACES.has(mySpace) && (viewPick[viewSide()] === 'first' || Boolean(placeAim?.hand)) /* (455: held in the hand -- the first person) */ && !overview && !editView && !riding && !liftRide && !(showOff?.phase === 'hold'); // (v1.10.257: the 자랑 in the third, then back) // (1104 G 「1인칭 낚시는 1인칭 그대로」: a cast in the first stays in it; 문제 기록 1103 3: seated, the first stays -- at the seated eyes, the head turned ±100° from the seat's way)
   let onView = null; let viewSideWas = null;
   function toggleView() {
     const side = viewSide(); viewPick[side] = viewPick[side] === 'first' ? 'third' : 'first';
@@ -2662,7 +2662,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // one-finger turn, and the press does not count as a tap on a facility
   const pinch = new Map(); let pinchFrom = null; // touch pointer id -> {x, y}; the span and zoom when the second finger came
   const pinchSpan = () => { const [a, b] = [...pinch.values()]; return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)); };
-  const onWheel = (event) => { if (editView && running) { event.preventDefault(); setEditZoom(editZoom - event.deltaY * 0.0012); return; } /* (v1.10.315: 꾸미기's own, its window open too) */ if (isBlocked()) return; event.preventDefault(); setZoom(zoomDist * Math.exp(event.deltaY * 0.0012)); };
+  const onWheel = (event) => { if (placeAim?.hand && running) { event.preventDefault(); if (Math.abs(event.deltaY) >= 1) placeAim.onTurn?.(Math.sign(event.deltaY)); return; } /* (455: the wheel turns the held piece) */ if (editView && running) { event.preventDefault(); setEditZoom(editZoom - event.deltaY * 0.0012); return; } /* (v1.10.315: 꾸미기's own, its window open too) */ if (isBlocked()) return; event.preventDefault(); setZoom(zoomDist * Math.exp(event.deltaY * 0.0012)); };
   const pinchTwist = () => { const [a, b] = [...pinch.values()]; return Math.atan2(b.y - a.y, b.x - a.x); };
   const onDown = (event) => {
     if (showSkip()) { dragged = true; return; } // (v1.10.257: a tap on the island skips the 자랑 -- and is no click)
@@ -2670,12 +2670,16 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       pinch.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (pinch.size === 2) { pinchFrom = { span: pinchSpan(), zoom: zoomDist, editZoom, twist: pinchTwist(), yaw: yawGoal }; drag = null; dragged = true; placePress = null; return; }
     }
-    if (placeAim && placeDown(event)) return; // v1.10.232 배치 도구
+    if (placeAim && !placeAim.hand && placeDown(event)) return; // v1.10.232 배치 도구 (455: in the hand -- a drag turns the view as walking)
     if (event.button !== 0 || pinch.size > 1) return;
     const touch = event.pointerType === 'touch'; if (touch && fpNow()) { const r = host.getBoundingClientRect(); if (event.clientX - r.left < r.width / 2) return; } // (V1: the left half is the stick's)
     drag = { x: event.clientX, y: event.clientY, id: event.pointerId, k: touch && fpNow() ? 0.55 : 1 }; dragged = false;
   };
   const onClick = (event) => {
+    if (placeAim?.hand) { /* (455: a PC's click puts down -- or picks up -- at the middle; the first only takes the mouse (the view's turning); a finger's tap does nothing -- the bar's buttons) */
+      if (dragged) { dragged = false; return; } if (isBlocked() || event.pointerType === 'touch') return;
+      if (!locked() && lockOk()) { lockPointer(); return; } placeAim.onUse?.(handPoint()); return;
+    }
     if (placeAim) { dragged = false; return; } // (v1.10.232: the tool's own, on its pointer up)
     if (dragged) { dragged = false; return; } if (isBlocked() || locked()) return; // (locked: a click only looks -- SPACE does the rest)
     const id = facilityAt(event); if (id) { interact(id); return; }
@@ -2699,7 +2703,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (!seen) onLockTip?.();
   }
   const fpDot = document.createElement('div'); fpDot.className = 'fpDot'; fpDot.hidden = true; host.append(fpDot);
-  function stepLock() { if (locked() && !lockOk()) { lockGameExit = true; document.exitPointerLock?.(); } fpDot.hidden = !(locked() && fpNow()); }
+  function stepLock() { if (locked() && !lockOk()) { lockGameExit = true; document.exitPointerLock?.(); } fpDot.hidden = !((locked() || placeAim?.hand) && fpNow()); } /* (455: the cross while holding, a phone too) */
   const onLockChange = () => { if (locked()) return; if (!lockGameExit) lockWant = false; lockGameExit = false; }; document.addEventListener('pointerlockchange', onLockChange);
   const relock = (event) => { if (event.pointerType === 'touch') return; setTimeout(() => { if (lockWant && !locked() && lockOk()) { relocks += 1; lockPointer(); } }, 0); }; // (after the click or key has closed its window; still within its user activation)
   document.addEventListener('click', relock); document.addEventListener('keyup', relock);
@@ -2716,7 +2720,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         if (!isBlocked()) setZoom(pinchFrom.zoom * pinchFrom.span / pinchSpan()); return;
       }
     }
-    if (placeAim && placeMove(event)) return;
+    if (placeAim && !placeAim.hand && placeMove(event)) return;
     if (drag && drag.id === event.pointerId && (!isBlocked() || (editView && running))) { // (v1.10.315: 꾸미기's window open -- the room or yard still turned by a drag)
       const dx = event.clientX - drag.x;
       if (!dragged && Math.hypot(dx, event.clientY - drag.y) >= DRAG_START) { dragged = true; renderer.domElement.setPointerCapture?.(event.pointerId); }
@@ -2726,10 +2730,10 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         renderer.domElement.style.cursor = 'grabbing'; return;
       }
     }
-    if (placeAim) return; renderer.domElement.style.cursor = !isBlocked() && (canInteract(facilityAt(event)) || museumSlotAt(event)) ? 'pointer' : 'grab'; /* (257: a plaque too) */
+    if (placeAim && !placeAim.hand) return; renderer.domElement.style.cursor = !isBlocked() && (canInteract(facilityAt(event)) || museumSlotAt(event)) ? 'pointer' : 'grab'; /* (257: a plaque too) */
   };
   const onUp = (event) => {
-    if (placeAim && event.type === 'pointerup') placeUp(event); else if (event.type === 'pointercancel') placePress = null;
+    if (placeAim && !placeAim.hand && event.type === 'pointerup') placeUp(event); else if (event.type === 'pointercancel') placePress = null;
     if (pinch.delete(event.pointerId) && pinch.size < 2) pinchFrom = null;
     if (drag?.id === event.pointerId) { drag = null; renderer.domElement.style.cursor = 'grab'; }
   };
@@ -5440,20 +5444,25 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const at = (y) => { const o = placeRay.ray.origin; const d = placeRay.ray.direction; if (Math.abs(d.y) < 1e-6) return null; const t = (y - o.y) / d.y; return t > 0 ? { t, w: placeRay.ray.at(t, new THREE.Vector3()) } : null; };
     if (placeAim.kind === 'island') { /* (1.10.443 ④ A1 섬 배치: the island's ground where the ray meets it -- a few steps onto the heights -- in world metres) */
       let hit = at(me.root.position.y); for (let k = 0; k < 4 && hit; k += 1) hit = at(heightAt(hit.w.x, hit.w.z)); if (!hit) return null;
-      return { lx: Math.round(hit.w.x * 100) / 100, lz: Math.round(hit.w.z * 100) / 100, top: null };
+      return { lx: Math.round(hit.w.x * 100) / 100, lz: Math.round(hit.w.z * 100) / 100, top: null, t: hit.t };
     }
     if (placeAim.kind === 'home') {
       if (!homeRoomV || !homeHere) return null; const g = homeRoomV.group; const floor = g.localToWorld(placeV.set(0, 0, 0)).y;
       const local = (w) => { const q = g.worldToLocal(w.clone()); return { lx: Math.round(q.x * 1000) / 1000, lz: Math.round(q.z * 1000) / 1000 }; };
       let best = null; // (a table's top before the floor behind it)
       for (const p of homeHere.home.pieces) { const h = HOME.TOPS[HOME.shapeOf(p.id)]; const b = h && HOME.boxOf(p); const hit = b && at(floor + h); if (!hit) continue; const q = local(hit.w); if (q.lx >= b.x0 && q.lx <= b.x1 && q.lz >= b.z0 && q.lz <= b.z1 && (!best || hit.t < best.t)) best = { t: hit.t, ...q, top: p.uid }; }
-      if (best) return { lx: best.lx, lz: best.lz, top: best.top };
-      const hit = at(floor); return hit ? { ...local(hit.w), top: null } : null;
+      if (best) return { lx: best.lx, lz: best.lz, top: best.top, t: best.t };
+      const hit = at(floor); return hit ? { ...local(hit.w), top: null, t: hit.t } : null;
     }
     const y = yardHere && yardsShown.get(yardHere); if (!y) return null;
     const c = YARD.world(y.lot, 0, 0); const hit = at(heightAt(c.x, c.z)); if (!hit) return null; const q = YARD.local(y.lot, hit.w.x, hit.w.z);
-    return { lx: Math.round(q.lx * 1000) / 1000, lz: Math.round(q.lz * 1000) / 1000, top: null };
+    return { lx: Math.round(q.lx * 1000) / 1000, lz: Math.round(q.lz * 1000) / 1000, top: null, t: hit.t };
   }
+  // 1.10.455 배치 도구 2단계 (notes placement-tool-v2 §2단계, 결정 122 · 123 A): held in the hand -- where the middle of the view meets the floor,
+  // within reach (HAND_REACH from the eyes; else { far: true }); aimed each frame, the ghost following it
+  const HAND_REACH = 4.5; let handLast = '';
+  function handPoint() { const r = renderer.domElement.getBoundingClientRect(); const pt = placePoint(r.left + r.width / 2, r.top + r.height / 2); return pt && pt.t <= HAND_REACH ? pt : { far: true }; }
+  function stepHand() { if (!placeAim?.hand || isBlocked()) return; const pt = handPoint(); const k = pt.far ? 'far' : `${pt.lx},${pt.lz},${pt.top}`; if (k === handLast) return; handLast = k; placeAim.onAim?.(pt); }
   // tests: where a room- or lot-local point is on the screen (top: a table's height over the floor)
   function placeScreen(lx, lz, top = 0) {
     let w;
@@ -5487,7 +5496,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (!pr.touch && pr.button === 2) { placeAim.onCancel?.(); return; }
     if (pr.touch || pr.button === 0) { const pt = placePoint(event.clientX, event.clientY); if (pt) placeAim.onClick?.(pt, pr.touch); }
   }
-  function placeTool(opts) { placeAim = opts && (opts.kind === 'home' || opts.kind === 'yard' || opts.kind === 'island') ? opts : null; placePress = null; keys.clear(); renderer.domElement.style.cursor = placeAim ? 'crosshair' : 'grab'; if (!placeAim) layoutMarks([]); }
+  function placeTool(opts) { placeAim = opts && (opts.kind === 'home' || opts.kind === 'yard' || opts.kind === 'island') ? opts : null; placePress = null; handLast = ''; if (!placeAim?.hand) keys.clear(); renderer.domElement.style.cursor = placeAim && !placeAim.hand ? 'crosshair' : 'grab'; if (!placeAim) layoutMarks([]); }
   /* (1.10.443 ④ A1 섬 배치: rings on the ground -- the piece picked, where it would go (green, or red with why), what is moved or taken away and not yet
      saved -- [{ x, z, r, tone: 'pick' | 'ok' | 'bad' | 'moved' | 'gone' }]) */
   const layoutGroup = new THREE.Group(); layoutGroup.name = 'layout_marks'; scene.add(layoutGroup);
@@ -7109,7 +7118,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       npc.wasClose = close;
       animate(npc, dt, false);
     }
-    stepGuideArrow(); stepSnow(); stepXmasPlay(); stepVisits(); stepDoorway(dt, moving); stepCountdown(dt); stepInsects(dt, moving); stepNetAim(moving); stepFx(dt); /* (v1.10.260) */ stepPets(); stepPetshop(); stepFashion(); stepRoster(dt); stepLock(); stepHome(dt); stepJail(performance.now()); stepMuseum(performance.now()); stepExchange(performance.now()); stepDen(performance.now()); stepDenDoor(dt); stepRaid(dt); /* (1.10.341) */ // B 47, 묶음 2-2, 묶음 4, R4
+    stepGuideArrow(); stepSnow(); stepXmasPlay(); stepVisits(); stepDoorway(dt, moving); stepCountdown(dt); stepInsects(dt, moving); stepNetAim(moving); stepFx(dt); /* (v1.10.260) */ stepPets(); stepPetshop(); stepFashion(); stepRoster(dt); stepLock(); stepHand(); /* (455) */ stepHome(dt); stepJail(performance.now()); stepMuseum(performance.now()); stepExchange(performance.now()); stepDen(performance.now()); stepDenDoor(dt); stepRaid(dt); /* (1.10.341) */ // B 47, 묶음 2-2, 묶음 4, R4
     // Nearest facility within reach: hint + the head turns toward it.
     let best = null; let bestD = REACH;
     for (const id in doors) { const door = doors[id]; /* (1.10.352 ⑨) */
@@ -7886,7 +7895,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       fitQuestTag(c); /* (386) */
     }
   }
-  return { readiness /* (368 로딩 안정화) */, seeThrough: () => ({ on: +SEE.on.value.toFixed(2), want: seeWant, radius: Math.round(SEE.radius.value), depth: +SEE.depth.value.toFixed(1), blocked: seeBlocked(me.root.position), cliff: +SEE.cliff.value.toFixed(2), cliffBlocked: cliffBlocked(me.root.position), buildingBlocked: buildingBlocked(me.root.position), buildingHolders: (assets.seeHolders?.() || []).length, cliffs: (island.seeCliffs || []).map((k) => [+k.x.toFixed(1), +k.z.toFixed(1)]) }) /* (1.10.369 §6: tests; 380 the ground's) */, setQuarry, mineRock /* (1.10.323 채석장) */, mineResult, fishFeel /* (1.10.355 타격감) */, setMySnack /* (1.10.325 크리스마스 마켓) */, sledRide, snowThrow, setSnowRound: (k) => { snowRound.n = Math.max(0, Number(k) || 0); } /* (1.10.334 썰매 언덕·눈싸움) */, setXmasPreview /* (1.10.332 관리자 미리 보기) */, setStory: (st) => { beacon.story = { hatch: Boolean(st?.hatch), final: Boolean(st?.final) }; applyStoryScene(); } /* (S2: the little door, the lamp's beat) */, setInsects, insectsGone, insectSwing, setAffinity, setHeldTool, heldTool: () => heldTool, netSwing, residentHit, onInsectScare: (fn) => { onInsectScare = fn; }, setHomes, previewHome, decorView, homeGain: (g) => { homeGain = g ?? null; setHomes(homesLast); }, setHome, homeGhost, yardGhost, yardStep, yardEdit: (lotId) => { yardHere = lotId || null; if (!lotId || !editView) { setEditZoom(0); if (lotId) editOpen(); } editView = Boolean(lotId); if (!lotId) yardGhost(null); } /* (v1.10.315: each time from the whole yard) */, setBikes, toggleBike: (color) => { const r = toggleBike(color); onBike?.(r === 'on', r === 'on' || r === 'off' ? null : r); return r; }, onBike: (fn) => { onBike = fn; }, cycling: () => cycling, setSpace, space: () => mySpace, setGoodsPrices, setJail, wardenSay, setMuseum, setFurniture, setPetshop, furniture: () => (furniture ? Object.fromEntries(Object.entries(furniture.shown).map(([k, v]) => [k, v.key])) : null), useShow, shows: () => shows.map((s) => s.kind), setFarm, toggleView: () => toggleView(), viewMode: () => (fpNow() ? 'first' : 'third'), onViewChange: (fn) => { onView = fn; }, countdownState: () => countdownState(), placeInset: (px) => { placeInsetPx = Math.max(0, Number(px) || 0); }, /* (v1.10.239) */ setFestival, setContestTent, /* (v1.10.238 대회 천막) */ contestKeeperHere: () => Boolean(contestTent?.keeper.root.visible), /* (대회 순위: 가락 at it, or its sign's window) */ setRecordBoard, /* (v1.10.250 기록의 탑) */ recordRibbon, /* (v1.10.251) */ trophyLine: (id) => doors[id]?.line || null, /* (v1.10.251 §3-1: a yard trophy pressed) */ setVisitTasks: (list) => setVisitTasks(list), visitRun: (story) => visitRun(story), visitPress: () => visitPress(), visitBusy: () => visitBusy(), photoAsk: (id, data) => photoAsk(id, data), photoMiss: (id) => photoMiss(id), photoThanks: (id, photo) => photoThanks(id, photo), photoTarget: () => photoTarget(), snowDress: (parts) => snowDress(parts), setResidentMarks, residentMarks: () => ({ ...residentMarks }), setStick: (x, y) => { stick = x || y ? { x, y } : null; }, setTaxiStops: (s) => { taxiStops = s && typeof s === 'object' ? s : {}; }, setTaxiRide /* (317) */, setBoats: (v) => { if (v && Array.isArray(v.boats) && (!Number.isFinite(v.at) || v.at >= boatsAt)) { boatsState = v; boatsAt = v.at || 0; } }, setMyBoat, myBoat: () => myBoat, setBoatPlace: (dock, n) => { boatPlace = { ...boatPlace, [dock]: Number(n) || 0 }; }, /* (1.10.390 탐방선) */
+  return { readiness /* (368 로딩 안정화) */, seeThrough: () => ({ on: +SEE.on.value.toFixed(2), want: seeWant, radius: Math.round(SEE.radius.value), depth: +SEE.depth.value.toFixed(1), blocked: seeBlocked(me.root.position), cliff: +SEE.cliff.value.toFixed(2), cliffBlocked: cliffBlocked(me.root.position), buildingBlocked: buildingBlocked(me.root.position), buildingHolders: (assets.seeHolders?.() || []).length, cliffs: (island.seeCliffs || []).map((k) => [+k.x.toFixed(1), +k.z.toFixed(1)]) }) /* (1.10.369 §6: tests; 380 the ground's) */, setQuarry, mineRock /* (1.10.323 채석장) */, mineResult, fishFeel /* (1.10.355 타격감) */, setMySnack /* (1.10.325 크리스마스 마켓) */, sledRide, snowThrow, setSnowRound: (k) => { snowRound.n = Math.max(0, Number(k) || 0); } /* (1.10.334 썰매 언덕·눈싸움) */, setXmasPreview /* (1.10.332 관리자 미리 보기) */, setStory: (st) => { beacon.story = { hatch: Boolean(st?.hatch), final: Boolean(st?.final) }; applyStoryScene(); } /* (S2: the little door, the lamp's beat) */, setInsects, insectsGone, insectSwing, setAffinity, setHeldTool, heldTool: () => heldTool, netSwing, residentHit, onInsectScare: (fn) => { onInsectScare = fn; }, setHomes, previewHome, decorView, homeGain: (g) => { homeGain = g ?? null; setHomes(homesLast); }, setHome, homeGhost, yardGhost, yardStep, yardHand: (lotId) => { if (editView) return; yardHere = lotId || null; if (!lotId) yardGhost(null); } /* (455: my yard to aim at, held in the hand -- no overhead view) */, yardEdit: (lotId) => { yardHere = lotId || null; if (!lotId || !editView) { setEditZoom(0); if (lotId) editOpen(); } editView = Boolean(lotId); if (!lotId) yardGhost(null); } /* (v1.10.315: each time from the whole yard) */, setBikes, toggleBike: (color) => { const r = toggleBike(color); onBike?.(r === 'on', r === 'on' || r === 'off' ? null : r); return r; }, onBike: (fn) => { onBike = fn; }, cycling: () => cycling, setSpace, space: () => mySpace, setGoodsPrices, setJail, wardenSay, setMuseum, setFurniture, setPetshop, furniture: () => (furniture ? Object.fromEntries(Object.entries(furniture.shown).map(([k, v]) => [k, v.key])) : null), useShow, shows: () => shows.map((s) => s.kind), setFarm, toggleView: () => toggleView(), viewMode: () => (fpNow() ? 'first' : 'third'), onViewChange: (fn) => { onView = fn; }, countdownState: () => countdownState(), placeInset: (px) => { placeInsetPx = Math.max(0, Number(px) || 0); }, /* (v1.10.239) */ setFestival, setContestTent, /* (v1.10.238 대회 천막) */ contestKeeperHere: () => Boolean(contestTent?.keeper.root.visible), /* (대회 순위: 가락 at it, or its sign's window) */ setRecordBoard, /* (v1.10.250 기록의 탑) */ recordRibbon, /* (v1.10.251) */ trophyLine: (id) => doors[id]?.line || null, /* (v1.10.251 §3-1: a yard trophy pressed) */ setVisitTasks: (list) => setVisitTasks(list), visitRun: (story) => visitRun(story), visitPress: () => visitPress(), visitBusy: () => visitBusy(), photoAsk: (id, data) => photoAsk(id, data), photoMiss: (id) => photoMiss(id), photoThanks: (id, photo) => photoThanks(id, photo), photoTarget: () => photoTarget(), snowDress: (parts) => snowDress(parts), setResidentMarks, residentMarks: () => ({ ...residentMarks }), setStick: (x, y) => { stick = x || y ? { x, y } : null; }, setTaxiStops: (s) => { taxiStops = s && typeof s === 'object' ? s : {}; }, setTaxiRide /* (317) */, setBoats: (v) => { if (v && Array.isArray(v.boats) && (!Number.isFinite(v.at) || v.at >= boatsAt)) { boatsState = v; boatsAt = v.at || 0; } }, setMyBoat, myBoat: () => myBoat, setBoatPlace: (dock, n) => { boatPlace = { ...boatPlace, [dock]: Number(n) || 0 }; }, /* (1.10.390 탐방선) */
     setTigers: (list) => tigerView.set(list), tigers: () => ({ ...tigerView.debug(), gateOpen: isle2Gate ? Math.round(isle2Gate.open() * 100) / 100 : null, gateSides: isle2Gate?.sideOpen ? isle2Gate.sideOpen().map((v) => Math.round(v * 100) / 100) : null /* (408: the road gate's wickets) */, signs: isle2Signs.map((g) => g.userData.signboard) }), /* (377: the gate's leaf, the signs' words) */ /* (1.10.376 N2a-2: the server's two; caught -- whatever I was doing ends, off the bike, in front of 마루 시장님) */
     tigerCaught: (x, z) => { if (sitting) standUp(); if (gather) endGather(false); if (fishing) fishStop?.(); actLock = 0; if (cycling) { cycling = null; onBike?.(false, null); } keys.clear(); correctTo(x, z); placeCamera(true); }, playPull /* (318) */, setStocksBoard, tedSay /* (320) */, setFleaBadge /* (339) */, setDenDoor, setDenNote, setDenRaid, setDenShown, denShow, serverNow: () => viewNow() /* (341) */, setQualityMode, setRenderScale /* (314) */, onAutoTier: (fn) => { onAutoTier = fn; }, screenNow: () => ({ tier: quality, held: qualityHeld, scale: Math.round((renderer.getPixelRatio() / BASE_RATIO) * 100) }) /* (1.10.322 U2: 「지금 화면」 -- the tier and the share drawn) */, longFrames /* (1.10.440 ④ P2) */, setMotionMode, paceDown, paceUp, pace: () => (paceRun ? 'run' : pace),
     // v1.10.84 조작 배치: the phone's own 걷기 (a tap switches the two walks) and 뛰기 (runs while held) buttons
