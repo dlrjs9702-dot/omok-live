@@ -13,6 +13,13 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.458 첫날 안내 (결정 140~147 A)
+
+- 7단계: move → camera → attend → rod → fish → games → menu(잡초 · 납품 뺌).
+- 출석은 「오늘 출석하기」로, 낚싯대는 사거나 이미 있으면, 물고기는 잡으면 넘어감. 화살표는 백화점 · 가까운 물가.
+- 끝 알림에 「백화점 1층 노점에서 팔아요」. 보상 0P · 2,000P · 건너뛰기 없음은 그대로.
+- 시험: 유닛 첫날 안내 단계, e2e 첫날 안내.
+
 ## v1.10.457 게임관 별 3개 (결정 133~139 A, 에셋 186)
 
 - 별: 혼자 게임 19개마다 동 · 은 · 금. 점수 게임은 paid 기록 기준 · 역대 1위의 55% · 80%(고정), 깨기 게임은 쉬움 · 보통 · 어려움. lib/solo-stars.js.
@@ -29,11 +36,3 @@
 - 모습: 에셋 185 자루 · 바구니(keepNodes, fill만 복제해 재료 색). glb-budget 파일 예외(몸 + fill 두 메시).
 - 0시에 가게 안이면 목록을 다시 받음.
 - 시험: 유닛 store-today-456 · store-tools · island-asset-pipeline · glb-budget, e2e general-store.
-
-## v1.10.455 배치 도구 2단계 — 1인칭 들고 놓기 (결정 122 · 123 A, 문제 기록 495fbc04)
-
-- 「1인칭」: 배치 도구 막대의 켜고 끄는 단추(처음 켜짐, gc.placeHand 기억). 켜면 위에서 보는 화면 대신 1인칭으로 걸으며 들고 놓기, 끄면 1단계 그대로.
-- 미리보기: 가운데 십자가 가리키는 바닥(눈에서 4.5 m, 탁자 위 포함)에 반투명 미리보기, 못 놓으면 붉고 이유, 멀면 「조금 더 가까이」.
-- PC: 클릭 · SPACE 놓기 / 빈손이면 집기, 휠 · Q · E · R 돌리기, 처음 클릭은 마우스 잡기. 폰: 십자 + 막대 「놓기」(빈손이면 「집기」) · 「돌리기」, 막대기로 걷기, 「한 칸씩」 뺌.
-- 마당은 yardHand로 위에서 보기 없이 겨눔. 규칙 · 서버는 1단계 그대로. 손 모형 없이 미리보기 · 눈에서 4.5 m(총괄 확인).
-- 시험: e2e place-tool(PC · 폰, 1단계 + 집 · 마당 1인칭), 유닛 layout-443 정규식.
