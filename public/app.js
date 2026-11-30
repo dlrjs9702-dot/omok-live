@@ -8692,9 +8692,11 @@
     if (!plaza.controller.tryOn(room.canvas, look || {})) { closeDress(box); return false; }
     // 착용 전 → 착용 후 (only when it differs; the pictures come once the models are in)
     const key = JSON.stringify([base, look]); const differs = base && JSON.stringify(base) !== JSON.stringify(look || {});
-    room.compare.classList.toggle('hidden', !differs);
+    /* (451 총괄: shown only once both pictures are in -- an empty <img> drew the browser's broken picture with its alt text for the seconds the
+       little stage took) */
+    if (!differs || room.shown !== key) room.compare.classList.add('hidden');
     if (differs && room.shown !== key && typeof plaza.controller?.tryOnShot === 'function') {
-      room.shown = key; dressShot(base).then((url) => { if (room.shown === key && url) room.before.src = url; }).then(() => dressShot(look)).then((url) => { if (room.shown === key && url) room.after.src = url; });
+      room.shown = key; let pair = null; dressShot(base).then((url) => { pair = url; return dressShot(look); }).then((url) => { if (room.shown !== key || !pair || !url) return; room.before.src = pair; room.after.src = url; room.compare.classList.remove('hidden'); });
     }
     return true;
   }

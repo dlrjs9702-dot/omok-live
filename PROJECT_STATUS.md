@@ -13,6 +13,14 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.451 섬 위 남색 창 2곳을 종이로 + 옷가게 깨진 그림 (DESIGN.md:391)
+
+- .guidePanel 안내 띠: 섬 위에서 종이 바탕 · 먹 글자 · 종이 선, 「안내 n/7」은 종이의 값 색. 밝은 테마 자동 규칙보다 우선.
+- .dressDetail 옷가게 자세히: 섬 위에서 종이 카드 · 먹 글자 · 종이 선.
+- 착용 전 / 착용 후 그림: 두 그림이 다 그려진 뒤에만 보임(빈 img가 깨진 그림 표시로 보이던 것).
+- 「착용」 · 「선물하기」 흰 아이콘이 종이 단추 위에서 안 보이던 것 → 먹색.
+- 시험: e2e island-guide(안내 띠 종이 + 4.5:1), dress-room(자세히 · 단추 줄 종이 + 4.5:1, 착용 전/후 naturalWidth > 0, PC · 폰).
+
 ## v1.10.450 집 꾸미기 ① 색 (notes home-decor-overhaul-draft §5, 결정 28 · 29 · 31 · 36 A) + 에셋 167 낡음 덮개
 
 - 에셋 167: 기본 낡음 덮개 24파일(High · Low) 덮어씀, SHA256 확인. 기와용 16은 ② 때.
@@ -33,11 +41,3 @@
 - 확인 창: 친구 끊기 · 부탁 그만두기 · 의상 선물 · 변신 의상 사기 · 판 끝내기 · 기권의 브라우저 confirm → 섬 종이 확인 창(askYesDialog, 섬 위는 종이 · 게임방은 게임관 모양). 관리자 화면 confirm은 그대로.
 - 이벤트 창: 「오늘 하루 보지 않음」 그대로 입력 → 「오늘 하루 보지 않기」 체크 상자, 체크하고 닫으면(나중에 · 받기 · Esc) 오늘 다시 안 뜸.
 - 시험: 유닛 small-449 · missions, e2e event-reward · plaza(대비) · island-quest-list · my-home · transform-shop · dress-room.
-
-## v1.10.448 달무리 사목 ② AI (결정 114 A) · 우레 바위 내리기
-
-- 게임방 「상대: AI」에 달무리 사목(app.js 방 만들기 AI 고르기, room-ai GAMES, 워커 THINK, server applyMove 6번째 인자로 밀기). 한판마당 AI 화면은 없음 — 게임관 'ai' 분류에도 안 넣음(윷놀이와 같음).
-- AI는 lib/games/orbit4.js 안(aiPick): 게임 자체 applyMove로 두어 보므로 규칙과 어긋날 수 없음. 쉬움: 이기는 수 → 바로 지지 않는 수 중 무작위. 보통: 2수. 어려움: 4수 알파베타, 한 수 0.9초 상한(초반 3수 · 중반부터 4수, 평균 0.57초).
-- AI 대 AI(일회용 스크립트): 보통 1,000판 선공 369 · 후공 330 · 무 301, 쉬움 1,000판 345 · 219 · 436, 어려움 100판 39 · 18 · 43. 선공 승률 36.9% · 34.5% · 39%(결정 59 기준 60% 아래). 승부만 선공 비율 52.8% · 61.2% · 68.4%(어려움은 57판).
-- 우레 바위(총괄): 1.8배 바위 밑 테두리가 내리막 쪽에서 최대 0.85 m 떠 있어(High · Low 꼭짓점으로 잼) 0.9 m 내림(isle2-props ROCK[3], island.js 그리기 · island-tigers 낮잠 높이 1.53 → 0.63 · 뛰어오르기 끝 높이 같이).
-- 시험: 유닛 orbit4-ai(세 수준 끝까지 · 모든 수 규칙 통과 · 밀기 · 이기는 수 · 쉬움이 바로 지는 수 피함 · 어려움 1초 안), room-ai-server(달무리 AI 방에서 AI가 먼저 두고 받아 둠, 포인트 없음), island-tigers(낮잠 0.63).

@@ -1829,3 +1829,7 @@ html[data-theme="light"].sidePipLayout,html[data-theme="light"].sidePipLayout bo
 :root[data-theme="light"] .homeDecorSwatches .decorSwatch{border:2px solid var(--isle-line)}
 :root[data-theme="light"] .homeDecorSwatches .decorSwatch[aria-pressed="true"]{outline:3px solid var(--isle-ink)}
 :root[data-theme="light"] .homeDecorNeed li.short{color:var(--isle-danger)}
+:root[data-theme="light"] body.plazaMode .guidePanel{background:var(--isle-paper);color:var(--isle-ink);border:1px solid var(--isle-line);box-shadow:0 6px 20px rgba(74,56,40,.25)}
+:root[data-theme="light"] body.plazaMode .guidePanel .guideStep{color:var(--isle-value)}
+:root[data-theme="light"] body.plazaMode .dressDetail{background:var(--isle-card);color:var(--isle-ink);border:1px solid var(--isle-line)}
+:root[data-theme="light"] body.plazaMode .dressDetail p{color:var(--isle-soft)}

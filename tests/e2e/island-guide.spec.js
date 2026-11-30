@@ -24,6 +24,12 @@ test('안내 주민: 단계마다 큰 안내·화살표, 걷기·화면 돌리�
   await page.getByRole('button', { name: '걸어 보기' }).click(); await expect(page.locator('.lostRequestLine')).toContainText('방향키');
   await page.getByRole('button', { name: '처음부터 다시 배우기' }).click();
   await expect(page.locator('#guidePanel')).toContainText('안내 1/7'); await expect(page.locator('#guidePanel')).toContainText('걸어 보기');
+  /* (1.10.451 DESIGN.md:391: on the island the guide is paper too -- light and opaque, its words 4.5:1 or more on it) */
+  expect(await page.evaluate(() => { const rgba = (s) => { const m = s.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], m[3] ?? 1]; }; const lum = (c) => c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const p = document.getElementById('guidePanel'); const bg = rgba(getComputedStyle(p).backgroundColor); const b = lum(bg);
+    const worst = Math.min(...[p, ...p.querySelectorAll('*')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((e) => { const a = lum(rgba(getComputedStyle(e).color)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }));
+    return { paper: bg[3] >= 0.99 && b > 0.7, ok: worst >= 4.5, worst: +worst.toFixed(1) }; })).toMatchObject({ paper: true, ok: true });
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/451-guide-${test.info().project.name}.png` });
   // 1 걷기, 2 화면 돌리기: watched on the page
   await page.evaluate((p) => window.PlazaDebug().teleport(p.x, p.z), T.PLAZA_C || { x: 0, z: 0 }); // (the plaza's middle, either island)
   await expect(page.locator('#guidePanel')).toContainText('화면 돌려 보기', { timeout: 10000 });
