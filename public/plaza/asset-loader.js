@@ -140,25 +140,30 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   // (one draw, as a whole house was); `spec.snow` the roof's id for the winter snow. Built once a combination, shared by the houses alike.
   function attachHome(holder, procedural, spec, onSwap = null) { const rec = { ids: spec.ids, holder, procedural, onSwap, url: null, object: null, home: spec }; rec.see = [].concat(spec.ids).some((id) => SEE_BUILDING_IDS.test(id)); if (rec.see) { seeHolders.push(holder); if (procedural) seeBuilding(procedural); } attaches.push(rec); applyAttach(rec); }
   const homeGeos = new Map(); const homeMat = new THREE.Matrix4(); const homeQ = new THREE.Quaternion(); const homeUp = new THREE.Vector3(0, 1, 0);
-  function homeLevel(parts, paint, paintMean) {
-    const key = JSON.stringify([parts, paint, paintMean]); if (homeGeos.has(key)) return homeGeos.get(key);
-    const run = Promise.all(parts.map((p) => { const e = P.pick(registry, [p.id], off, null)?.entry; return cache.get(p.low ? e?.lowUrl : e?.url); })).then((loaded) => { /* (`low`: the entry's far file) */
-      const geos = []; const loose = []; let material = null;
+  // (453 ③ HANDOFF §8-4: a wall material's picture -- metres in its uv, sRGB, repeated; one material a picture, shared by the houses walled alike)
+  const wallMats = new Map();
+  function wallMaterialOf(url, roughness) { if (!wallMats.has(url)) { const map = new THREE.TextureLoader().load(url); map.wrapS = THREE.RepeatWrapping; map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; const m = flatMaterial(roughness); m.map = map; made.push(map, m); wallMats.set(url, m); } return wallMats.get(url); }
+  function homeLevel(parts, paint, paintMean, wallMap = null) {
+    const key = JSON.stringify([parts, paint, paintMean, wallMap]); if (homeGeos.has(key)) return homeGeos.get(key);
+    const run = Promise.all(parts.map((p) => { const e = P.pick(registry, [p.id], off, null)?.entry; return Promise.resolve(cache.get(p.low ? e?.lowUrl : e?.url)).then((g) => { if (g && e?.nightGlow) nightGlowFiles.add(g); return g; }); })).then((loaded) => { /* (`low`: the entry's far file; 453: a lamp's glow lit at night) */
+      const geos = []; const walls = []; const loose = []; let material = null; let wallRough = 0.9;
       parts.forEach((p, i) => {
         if (!loaded[i]) return;
         homeMat.compose(new THREE.Vector3(...(p.at || [0, 0, 0])), homeQ.setFromAxisAngle(homeUp, p.yaw || 0), new THREE.Vector3(...(p.scale || [1, 1, 1])));
-        for (const part of partsOf(loaded[i], paint, paintMean, p.hide || null)) {
+        for (const part of partsOf(loaded[i], paint, paintMean, p.hide || null, wallMap ? 'wall' : null)) {
           let g = floats(part.geometry.clone()); g.applyMatrix4(part.matrix); g.applyMatrix4(homeMat); if (g.index) { const flat = g.toNonIndexed(); g.dispose(); g = flat; }
-          if (part.material.vertexColors && g.attributes.color && g.attributes.glow) { material ||= part.material; geos.push(g); } else loose.push({ geometry: g, material: part.material });
+          if (part.apart) { walls.push(g); wallRough = part.material.roughness; } else if (part.material.vertexColors && g.attributes.color && g.attributes.glow) { material ||= part.material; geos.push(g); } else loose.push({ geometry: g, material: part.material });
         }
       });
-      const geometry = geos.length ? mergeGeometries(geos) : null; geos.forEach((g) => g.dispose()); if (geometry) made.push(geometry); for (const l of loose) made.push(l.geometry);
+      const geometry = geos.length ? mergeGeometries(geos) : null; geos.forEach((g) => g.dispose()); if (geometry) made.push(geometry);
+      const wall = walls.length ? mergeGeometries(walls) : null; walls.forEach((g) => g.dispose()); if (wall) loose.push({ geometry: wall, material: wallMaterialOf(wallMap, wallRough) }); /* (one more draw: the wall under its picture) */
+      for (const l of loose) made.push(l.geometry);
       return geometry ? { geometry, material, loose } : null;
     });
     homeGeos.set(key, run); return run;
   }
   async function buildHome(spec) {
-    const [high, low] = await Promise.all([homeLevel(spec.high, spec.paint, spec.paintMean), spec.low?.length ? homeLevel(spec.low, spec.paint, spec.paintMean) : null]);
+    const [high, low] = await Promise.all([homeLevel(spec.high, spec.paint, spec.paintMean, spec.wallMap || null), spec.low?.length ? homeLevel(spec.low, spec.paint, spec.paintMean, spec.wallMap || null) : null]);
     if (!high) return null;
     const levelOf = (lv) => { const g = new THREE.Group(); const m = new THREE.Mesh(lv.geometry, lv.material); g.add(m); for (const l of lv.loose) g.add(new THREE.Mesh(l.geometry, l.material)); g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.updateMatrix(); o.matrixAutoUpdate = false; } }); return g; };
     if (!low) return levelOf(high);
@@ -367,11 +372,13 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   function paintedOf(material, colour) { if (!colour) return material; const key = `${material.uuid}|${colour}`; if (!painted.has(key)) { const m = material.clone(); if (Array.isArray(colour)) m.color.setRGB(colour[0], colour[1], colour[2]); else m.color.set(colour); /* (1.10.350: [r, g, b] -- a multiplier, over 1 to lighten a vertex-coloured one) */ painted.set(key, m); made.push(m); } return painted.get(key); }
   // (450 `paintMean`, 총괄 결정 124 시험: a painted part's own baked colours divided by their mean -- the chosen colour then the part's mean,
   // its shade and grain kept; else multiplied over the baked colour as before)
-  function partsOf(gltf, paint = null, paintMean = false, hide = null) { /* (452 `hide`: node names whose meshes are left out -- a door's other leaf kind) */
-    const paintKey = `${paint ? `${paintMean ? 'mean:' : ''}${JSON.stringify(paint)}` : ''}${hide?.length ? `|-${hide.join(',')}` : ''}`; if (!partsCache.has(gltf)) partsCache.set(gltf, new Map()); const cached = partsCache.get(gltf); if (cached.has(paintKey)) return cached.get(paintKey);
+  function partsOf(gltf, paint = null, paintMean = false, hide = null, apart = null) { /* (452 `hide`: node names whose meshes are left out -- a door's other leaf kind) */
+    const paintKey = `${paint ? `${paintMean ? 'mean:' : ''}${JSON.stringify(paint)}` : ''}${hide?.length ? `|-${hide.join(',')}` : ''}${apart ? `|a:${apart}` : ''}`; if (!partsCache.has(gltf)) partsCache.set(gltf, new Map()); const cached = partsCache.get(gltf); if (cached.has(paintKey)) return cached.get(paintKey);
     gltf.scene.updateMatrixWorld(true);
     const hidden = (o) => { for (let p = o; p; p = p.parent) if (hide?.includes(p.name)) return true; return false; };
-    const meshes = []; gltf.scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && !hidden(o)) meshes.push(o); });
+    let meshes = []; gltf.scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && !hidden(o)) meshes.push(o); });
+    /* (453 `apart`: a material name whose meshes (with their uv) come back on their own, painted as the rest, uv kept, `apart: true` -- the wall under its picture) */
+    const away = apart ? meshes.filter((m) => m.material?.name === apart && m.geometry.attributes.uv) : []; if (away.length) meshes = meshes.filter((m) => !away.includes(m));
     // v1.10.36: a model that glows (an emissive material, the jack-o'-lantern's inside) keeps its own materials
     const plain = meshes.every((m) => [].concat(m.material).length === 1 && m.material.isMeshStandardMaterial && !m.material.transparent && TEXTURE_SLOTS.every((slot) => !m.material[slot]) && m.material.emissive.getHex() === 0);
     let parts;
@@ -407,7 +414,12 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       if (meshes.some((m) => m.material.name === 'glass')) flatGlass += 1;
       made.push(geometry, material);
       parts = [{ geometry, material, matrix }];
+      if (away.length) { /* (453) the wall: baked to the model's space, painted, its uv back on */
+        const ag = away.map((m) => { let g = floats(m.geometry.clone()).applyMatrix4(m.matrixWorld); if (g.index) { const flat = g.toNonIndexed(); g.dispose(); g = flat; } const uv = g.attributes.uv.clone(); colourOf(m)(g); g.setAttribute('uv', uv); return g; });
+        const wall = mergeGeometries(ag); ag.forEach((g) => g.dispose()); if (wall) { const wm = flatMaterial(away[0].material.roughness); made.push(wall, wm); parts.push({ geometry: wall, material: wm, matrix: identity, apart: true }); }
+      }
     } else {
+      meshes = meshes.concat(away);
       // shared with the loaded file (disposed with it), each with its place in the model
       parts = meshes.map((m) => ({ geometry: m.geometry, material: m.material, matrix: m.matrixWorld.clone() }));
     }

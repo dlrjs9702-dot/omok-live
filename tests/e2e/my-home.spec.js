@@ -100,6 +100,15 @@ test('내 집: 민원 창구에서 신청 → 섬에 집 → 꾸미기(놓기·�
   expect((await get(request, '/api/home', a.token)).data.lots.find((l) => l.id === lot).ext.work).toMatchObject({ size: 'medium', next: { shape: { door: 'glass' } } });
   await post(request, '/api/test/home/paint-done', a.token, {});
   await expect.poll(async () => (await get(request, '/api/home', b.token)).data.lots.find((l) => l.id === lot).ext.shape.door).toBe('glass');
+  // 1.10.453 집 꾸미기 ③: an add-on -- the hut's 창 아래 place, 버섯 화단 made in the box at once, hung: 30 minutes, then the house's (the other screen too)
+  for (const [itemId, qty] of [['mushroom', 10], ['mushroom_blue', 2], ['twig', 20]]) expect((await post(request, '/api/test/island/give', a.token, { itemId, qty })).status).toBe(200);
+  await openDecor(); await band.locator('button[data-tab="add"]').click(); await expect(band.locator('button[data-slot]')).toHaveCount(2); await expect(band.locator('button[data-tab="mat"]')).toHaveCount(0); /* (the hut: 2 places, no wall tab) */
+  await band.locator('button[data-slot="sill"]').click(); await band.locator('button[data-addon="sill_mushrooms"]').click(); await band.locator('.homeDecorPut').click();
+  await expect(band.locator('button[data-addon="sill_mushrooms"]')).toContainText('가짐', { timeout: 10000 });
+  await band.locator('button[data-addon="sill_mushrooms"]').click(); await expect(band.locator('.homeDecorTime')).toContainText('공사 30분'); await band.locator('.homeDecorGo').click();
+  await expect(band.locator('.homeDecorWork')).toContainText('공사 중'); await band.getByRole('button', { name: '닫기' }).click();
+  await post(request, '/api/test/home/paint-done', a.token, {});
+  await expect.poll(async () => (await get(request, '/api/home', b.token)).data.lots.find((l) => l.id === lot).ext.add).toEqual({ sill: 'sill_mushrooms' });
   await through(page, `home:${lot}`, '내 집 들어가기', 'home');
   await expect(page.locator('#homeEditBtn')).toBeVisible();
 

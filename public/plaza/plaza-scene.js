@@ -4716,14 +4716,30 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         m.needsUpdate = true; } }); }
   }
   // 1.10.450 집 꾸미기 ①: my house in the colours I am trying (this screen only; null back to its own); the band's camera -- drawn back, facing the house
-  function previewHome(lotId, look, shape = null) { homePreview = lotId && look ? { lot: lotId, look: { ...look }, shape: shape ? { ...shape } : null } : null; setHomes(homesLast); }
+  function previewHome(lotId, look, shape = null, add = null, mat = null) { homePreview = lotId && look ? { lot: lotId, look: { ...look }, shape: shape ? { ...shape } : null, add: add ? { ...add } : null, mat } : null; setHomes(homesLast); }
+  // 1.10.453 ③ (assets 165 HANDOFF §8): an add-on's parts at its place's spots -- chimneys on every chimney top (scaled to its width), the vane on the
+  // ridge, a flower box under each front window, the canopy over the door, lamps by it, the eave piece (its stage's node) at the front eave's middle;
+  // `hide` the body's own piece it takes the place of
+  function addonParts(stage, S, add) {
+    const A = S.addons; const out = []; const hide = [];
+    for (const [slot, id] of Object.entries(add || {})) {
+      const part = `home2.addon.${id}`;
+      if (slot === 'roof' && id.startsWith('weathervane')) out.push({ id: part, at: A.ridge.at });
+      else if (slot === 'roof') { A.roof.at.forEach((at, i) => { const k = Math.max(A.roof.w[i], 0.55) / 0.7; out.push({ id: part, at, scale: [k, 1, k] }); }); hide.push(A.roof.replaces); }
+      else if (slot === 'sill') { A.sill.at.forEach((at, i) => out.push({ id: part, at, scale: [A.sill.w[i] / 1.2, 1, 1] })); hide.push(A.sill.replaces); }
+      else if (slot === 'porch') { out.push({ id: part, at: A.porch.at, scale: [(S.door.w + 0.6) / 1.8, 1, 1] }); if (A.porch.replaces) hide.push(A.porch.replaces); }
+      else if (slot === 'doorside') { A.doorside.at.forEach((at) => out.push({ id: part, at })); if (A.doorside.replaces) hide.push(A.doorside.replaces); }
+      else if (slot === 'eave') { const keep = stage === 'manor2' ? 'manor' : stage; out.push({ id: part, at: A.eave.from.map((v, i) => (v + A.eave.to[i]) / 2), hide: ['hut', 'house', 'manor'].filter((n) => n !== keep) }); }
+    }
+    return { out, hide: hide.filter(Boolean) };
+  }
   // 1.10.452 (assets 165 HANDOFF §3): a house's parts for the loader's attachHome -- the body and the chosen roof at its origin, the door in its
   // socket (one leaf or two, scaled to the opening), a window in each window socket; far off the body and roof's Low (their own plain door and windows)
-  function homeSpec(stage, look, shape) {
+  function homeSpec(stage, look, shape, add = null, mat = 'plaster') {
     const S = globalThis.HomeV2Data.STAGES[stage]; const d = S.door; const two = d.kind === 'double';
-    const roof = `home2.roof.${stage}.${shape.roof}`; const body = `home2.body.${stage}`;
-    return { ids: [body], near: 90, snow: roof, paint: HOME.EXT.paintOf(look, homeGain ?? HOME.EXT.GAIN), paintMean: homeMean ?? HOME.EXT.MEAN,
-      high: [{ id: body }, { id: roof }, { id: `home2.door.${shape.door}`, at: d.at, yaw: d.yaw, scale: two ? [d.w / 1.64, d.h / 2.3, 1] : [d.w / 1.2, d.h / 2.1, 1], hide: [two ? 'single' : 'double'] }, ...S.windows.map((w) => ({ id: `home2.win.${shape.win}`, at: w.at, yaw: w.yaw, scale: [w.w, w.h, 1] }))],
+    const roof = `home2.roof.${stage}.${shape.roof}`; const body = `home2.body.${stage}`; const ad = addonParts(stage, S, add); /* (453) */
+    return { ids: [body], near: 90, snow: roof, paint: HOME.EXT.paintOf(look, homeGain ?? HOME.EXT.GAIN), paintMean: homeMean ?? HOME.EXT.MEAN, wallMap: mat && mat !== 'plaster' ? `/assets/island/home-v2/wall_${mat}.webp` : null,
+      high: [{ id: body, ...(ad.hide.length ? { hide: ad.hide } : {}) }, { id: roof }, ...ad.out, { id: `home2.door.${shape.door}`, at: d.at, yaw: d.yaw, scale: two ? [d.w / 1.64, d.h / 2.3, 1] : [d.w / 1.2, d.h / 2.1, 1], hide: [two ? 'single' : 'double'] }, ...S.windows.map((w) => ({ id: `home2.win.${shape.win}`, at: w.at, yaw: w.yaw, scale: [w.w, w.h, 1] }))],
       low: [{ id: body, low: true }, { id: roof, low: true }] };
   }
   function decorView(lotId) {
@@ -4740,14 +4756,17 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       /* (1.10.450 집 꾸미기 ①: its colours -- mine as 미리 보기 shows them while the band is open -- and its painting, kept beside the key the specs read) */
       const look = HOME.EXT.lookOf({ roof: l.roof, ext: l.ext ? { wall: l.ext.wall, door: l.ext.door, trim: l.ext.trim } : null }); if (homePreview && homePreview.lot === l.id) Object.assign(look, homePreview.look);
       const work = l.ext?.work || null; const shape = { ...HOME.EXT.shapeOf({ ext: l.ext?.shape ? { shape: l.ext.shape } : null }), ...(homePreview && homePreview.lot === l.id ? homePreview.shape || {} : {}) }; /* (452: its roof · door · windows' shapes) */
-      const ext = JSON.stringify([homeGain, homeMean, look, shape, work ? [work.size, work.next] : null, l.box?.fill ?? null]);
+      const pv = homePreview && homePreview.lot === l.id ? homePreview : null; const sn = l.owner !== null ? HOME.stageOf(l.stage).n : 2; /* (453 ③: its add-ons -- none from 부서짐 on, as the winter dress -- and its wall) */
+      const add = decay === 'broken' || decay === 'seized' ? {} : { ...HOME.EXT.addOf({ ext: { add: l.ext?.add || {} } }, sn), ...(pv?.add || {}) }; for (const k of Object.keys(add)) if (!add[k]) delete add[k];
+      const wallMat = pv?.mat ?? HOME.EXT.matOf({ ext: { mat: l.ext?.mat } }, sn);
+      const ext = JSON.stringify([homeGain, homeMean, look, shape, add, wallMat, work ? [work.size, work.next] : null, l.box?.fill ?? null]);
       const key = `${l.owner}:${look.roof}:${l.mine}:${l.visit}:${l.stage}:${l.building}`; const lv = l.yardLevel || 1; const was = homesShown.get(l.id); if (was?.key === key && was.lv === lv && was.decay === decay && was.ext === ext) continue; // (v1.10.230: its fence's level too; 1.10.348: its overlay -- kept apart from the key the specs read)
       if (was) { was.root.removeFromParent(); occlusion.remove(was.root); const k = buildingRoots.indexOf(was.root); if (k >= 0) buildingRoots.splice(k, 1); }
       const root = new THREE.Group(); root.position.set(lot.x, heightAt(lot.x, lot.z), lot.z); root.rotation.y = lot.yaw; homesGroup.add(root); // (the model's front, -Z, toward the walk)
       const f = new THREE.Group(); root.add(f); const d = HOME.doorOf(lot, l.owner !== null ? HOME.stageOf(l.stage).n : 2); const who = l.owner || '이웃';
       if (l.owner !== null) {
         const st = HOME.stageOf(l.stage); const w = { 1: [4.4, 2.6, 3.8], 2: [6, 3.2, 5], 3: [9.4, 3.6, 6.6], 4: [9.4, 6.4, 6.6] }[st.n]; // (R8 4: the 2층 큰 집) // (묶음 4-2: the 오두막 first, then the 작은 집, the 큰 집)
-        mesh(new THREE.BoxGeometry(w[0], w[1], w[2]), mat(0xe9dcc4), 0, w[1] / 2, 0, f); assets.attachHome(root, f, homeSpec(st.house, look, shape)); root.userData.look = look; root.userData.shape = shape; /* (452: body + roof + door + windows, painted, one mesh -- assets 165) */
+        mesh(new THREE.BoxGeometry(w[0], w[1], w[2]), mat(0xe9dcc4), 0, w[1] / 2, 0, f); assets.attachHome(root, f, homeSpec(st.house, look, shape, add, wallMat)); root.userData.look = look; root.userData.shape = shape; root.userData.add = add; root.userData.mat = wallMat; /* (452: body + roof + door + windows, painted, one mesh -- assets 165) */
         const S2 = globalThis.HomeV2Data.STAGES[st.house]; const toWorld = ([x, z, r]) => { const c = Math.cos(lot.yaw); const s = Math.sin(lot.yaw); return { x: lot.x + x * c + z * s, z: lot.z - x * s + z * c, r }; };
         let workSolids = [];
         if (work) { /* (450 · 452 §8-1: a colour -- the paint kit; a door or windows -- the step platform by the side window; a roof -- the scaffold round the house, the way blocked but the door's front (31-3 B); the old look till then) */
