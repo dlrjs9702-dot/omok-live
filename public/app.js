@@ -2102,7 +2102,9 @@
     // (my look waited for with the scene: the island starts in it -- on a slow line it came seconds after the island did)
     /* (1.10.442 ④ L1: what an administrator moved or took away on the island, put over the rules' own before the island is made -- the server's same) */
     /* (443 A1: an administrator's page what is saved -- before the next start shows it to everyone) */
-    const layoutToday = (sessionRole === 'admin' ? api('/api/admin/layout').then((d) => ({ edits: d.saved || null, pending: Boolean(d.saved && d.saved.rev !== d.applied?.rev) })) : fetch('/api/island/layout-edits').then((r) => (r.ok ? r.json() : null))).catch(() => null);
+    /* (461 Codex P2-15: a failed read is not an empty layout -- tried three times (1 s, 2 s apart) before the island opens as the rules made it) */
+    const layoutOnce = () => (sessionRole === 'admin' ? api('/api/admin/layout').then((d) => ({ edits: d.saved || null, pending: Boolean(d.saved && d.saved.rev !== d.applied?.rev) })) : fetch('/api/island/layout-edits').then((r) => { if (!r.ok) throw new Error(`layout ${r.status}`); return r.json(); }));
+    const layoutToday = layoutOnce().catch(() => new Promise((ok) => { setTimeout(ok, 1000); }).then(layoutOnce)).catch(() => new Promise((ok) => { setTimeout(ok, 2000); }).then(layoutOnce)).catch(() => null);
     plaza.loading = Promise.all([sceneModule, spotToday, skinsToday, layoutToday]).then(([mod, savedSpot, skins, layout]) => {
       const startAt = savedSpot;
       plaza.loading = null;
@@ -3938,7 +3940,9 @@
     const E = globalThis.IslandHome.EXT; const cur = E.lookOf({ roof: lot.roof, ext: lot.ext }); const curShape = E.shapeOf({ ext: { shape: lot.ext?.shape } }); const work = lot.ext?.work;
     const head = document.createElement('div'); head.className = 'homeDecorHead'; const h = document.createElement('h3'); h.textContent = '집 꾸미기'; head.append(h, btn('닫기', 'ghost tiny', closeHomeDecor));
     o.band.replaceChildren(head);
-    if (work) { o.band.append(line(`${work.size === 'small' ? '칠하는 중' : '공사 중'} · ${Math.max(1, Math.ceil(work.left / 60000))}분 남았어요`, 'lookMeta homeDecorWork')); plaza.controller?.previewHome?.(null); return; }
+    if (work) { o.band.append(line(`${work.size === 'small' ? '칠하는 중' : '공사 중'} · ${Math.max(1, Math.ceil(work.left / 60000))}분 남았어요`, 'lookMeta homeDecorWork')); plaza.controller?.previewHome?.(null); o.wasWork = true; return; }
+    /* (461 Codex P2-10 · #605: the work done while the band stayed open -- the picks are the house as it stands now, the bag read again) */
+    if (o.wasWork) { o.wasWork = false; o.pick = { ...cur }; o.shapePick = { ...curShape }; o.addPick = { ...(lot.ext?.add || {}) }; o.matPick = lot.ext?.mat || 'plaster'; o.status = ''; bagItems().then((items) => { if (decorOpen !== o) return; o.items = items; drawHomeDecor(); }).catch(() => {}); }
     const owned = new Set(homesState.extOwned || []); const box = homesState.extBox; const scale = homesState.extScale || 1; const nameOf = (id) => homesState.dyeNames?.[id] || id;
     const isPart = String(o.zone).startsWith('part:'); const part = isPart ? o.zone.slice(5) : null; const mine = (p, id) => id === E.SHAPE_DEFAULT[p] || owned.has(`${p}:${id}`);
     /* (453 ③: the add-ons' tab -- a place first, then what hangs there, 「없음」 the house's own -- and the wall's, not on the hut) */
@@ -3970,10 +3974,12 @@
     }
     if (box?.target) { const back = btn('재료 돌려받기', 'ghost tiny homeDecorBack', async (ev) => { ev.currentTarget.disabled = true; try { const r = await homePost('/api/home/exterior/box/cancel', { requestId: crypto.randomUUID() }); if (r.bag) drawIslandBag(r.bag); o.items = await bagItems(); showToast(Object.keys(r.left || {}).length ? '가방에 들어가는 만큼 돌려받았어요. 나머지는 상자에 있어요.' : '넣은 재료를 돌려받았어요.'); await refreshHomes(); } catch (e) { o.status = e.message || '돌려받지 못했어요.'; drawHomeDecor(); } }); extra.push(back); }
     const changed = E.ZONES.filter((z) => o.pick[z] !== cur[z]); const changedShapes = E.PARTS.filter((p) => o.shapePick[p] !== curShape[p]); const need = document.createElement('ul'); need.className = 'homeDecorNeed'; let short = false;
+    /* (461 Codex P2-13: as the server counts -- each part takes from what the parts before it left, so 20 sandstone is not 20/20 twice) */
+    const used = new Map(); const have = (id) => held(o.items, id) - (used.get(id) || 0);
     for (const z of changed) {
-      const ways = E.ways(z, o.pick[z], scale); const way = ways.find((w) => w.every(([id, q]) => held(o.items, id) >= q)) || ways[0];
-      const li = document.createElement('li'); li.textContent = `${E.ZONE_NAME[z]} ${E.colorOf(z, o.pick[z]).name}: ${way ? way.map(([id, q]) => `${nameOf(id)} ${Math.min(held(o.items, id), q)}/${q}`).join(' · ') : '재료 없이'}`;
-      if (way && way.some(([id, q]) => held(o.items, id) < q)) { li.className = 'short'; short = true; } need.append(li);
+      const ways = E.ways(z, o.pick[z], scale); const fit = ways.find((w) => w.every(([id, q]) => have(id) >= q)); const way = fit || ways[0];
+      const li = document.createElement('li'); li.textContent = `${E.ZONE_NAME[z]} ${E.colorOf(z, o.pick[z]).name}: ${way ? way.map(([id, q]) => `${nameOf(id)} ${Math.max(0, Math.min(have(id), q))}/${q}`).join(' · ') : '재료 없이'}`;
+      if (fit) for (const [id, q] of fit) used.set(id, (used.get(id) || 0) + q); else if (way) { li.className = 'short'; short = true; } need.append(li);
     }
     for (const p of changedShapes) { const li = document.createElement('li'); const ok = mine(p, o.shapePick[p]); li.textContent = `${E.PART_NAME[p]} ${E.shapeName(p, o.shapePick[p])}: ${ok ? '가짐' : '아직 없음 · 재료를 넣어 만들어요'}`; if (!ok) { li.className = 'short'; short = true; } need.append(li); }
     /* (453) the add-ons and the wall changed */
@@ -4933,10 +4939,11 @@
   let layoutOn = null; // { rev, moves: Map key -> move, removes: Set, held: { key, group, item, x, z, yaw, why } }
   const layoutT = () => window.IslandTerrain;
   function layoutPick(pt) {
-    const T = layoutT(); const n = T.nature(); let best = null;
-    for (const g of T.LAYOUT_GROUPS) for (const p of n[g] || []) { const d = Math.hypot(p.x - pt.lx, p.z - pt.lz); const r = T.layoutRadius(g, p) + 0.4; if (d < r && (!best || d < best.d)) best = { d, g, p }; }
-    if (!best) return null; const key = T.layoutKey(best.g, best.p); const base = T.layoutItem(key); if (!base) return null;
-    return { key, group: best.g, item: base.item, x: best.p.x, z: best.p.z, yaw: best.p.yaw ?? 0, why: null };
+    /* (461 Codex P2-17: where each one stands in this edit -- a move not yet saved picked at its new place, one taken away not at all) */
+    const T = layoutT(); const n = T.nature(); const t = layoutOn; let best = null;
+    for (const g of T.LAYOUT_GROUPS) for (const p of n[g] || []) { const k = T.layoutKey(g, p); if (t?.removes.has(k)) continue; const m = t?.moves.get(k); const x = m ? m.x : p.x; const z = m ? m.z : p.z; const d = Math.hypot(x - pt.lx, z - pt.lz); const r = T.layoutRadius(g, p) + 0.4; if (d < r && (!best || d < best.d)) best = { d, g, p, k, x, z, yaw: m ? m.yaw ?? 0 : p.yaw ?? 0 }; }
+    if (!best) return null; const base = T.layoutItem(best.k); if (!base) return null;
+    return { key: best.k, group: best.g, item: base.item, x: best.x, z: best.z, yaw: best.yaw, why: null };
   }
   function layoutShow() {
     const t = layoutOn; if (!t) return; const T = layoutT(); const h = t.held; const marks = [];
@@ -8766,9 +8773,12 @@
     const key = JSON.stringify([base, look]); const differs = base && JSON.stringify(base) !== JSON.stringify(look || {});
     /* (451 총괄: shown only once both pictures are in -- an empty <img> drew the browser's broken picture with its alt text for the seconds the
        little stage took) */
-    if (!differs || room.shown !== key) room.compare.classList.add('hidden');
-    if (differs && room.shown !== key && typeof plaza.controller?.tryOnShot === 'function') {
-      room.shown = key; let pair = null; dressShot(base).then((url) => { pair = url; return dressShot(look); }).then((url) => { if (room.shown !== key || !pair || !url) return; room.before.src = pair; room.after.src = url; room.compare.classList.remove('hidden'); });
+    /* (461 Codex P2-11 · #606: what is chosen now (`want`) apart from the pictures made (`ready`) -- back to an outfit already pictured shows it
+       again; a late picture shows only if its outfit is still the one chosen) */
+    room.want = differs ? key : null; const show = (r) => { room.before.src = r.before; room.after.src = r.after; room.compare.classList.remove('hidden'); };
+    if (!differs || room.ready?.key !== key) room.compare.classList.add('hidden'); else show(room.ready);
+    if (differs && room.ready?.key !== key && room.shown !== key && typeof plaza.controller?.tryOnShot === 'function') {
+      room.shown = key; let pair = null; dressShot(base).then((url) => { pair = url; return dressShot(look); }).then((url) => { if (room.shown === key) room.shown = null; if (!pair || !url) return; room.ready = { key, before: pair, after: url }; if (room.want === key) show(room.ready); });
     }
     return true;
   }

@@ -166,3 +166,22 @@ test('461 P1-7 옛 두 마리 묶음: 가득 찬 물고기 칸에서 둘 다 버
   for (const e of old) await pg.pool.query('INSERT INTO island_bags (user_id, entry_id, item_id, qty, meta) VALUES ($1, $2, $3, $4, $5::jsonb)', [W, e.entryId, e.itemId, e.qty, JSON.stringify(e.meta)]);
   await check(pg, 'pg');
 });
+
+// P2 (screen and AI): each fix where it lives -- the house let go of on a new swatch (#605), the band's picks after the work (#605), the dress
+// compare by what is chosen (#606), the old roof refused while working, the dye counted as the server does, the saved turn of trees · bushes · rocks,
+// a failed layout read tried again, boarding by nearDock, the layout tool's pick at a move's new place, an AI tie never a cut-off bound
+test('461 P2 소스: 화면 · AI 고침 자리', () => {
+  const read = (f) => require('node:fs').readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n');
+  const scene = read('public/plaza/plaza-scene.js'); const app = read('public/app.js'); const server = read('server.js'); const island = read('public/plaza/island.js'); const orbit = read('lib/games/orbit4.js');
+  assert.match(scene, /was\.root\.traverse\(\(o\) => holders\.push\(o\)\); for \(const o of holders\) assets\.detach\(o\); disposeOwn\(was\.root\);/, 'P2-9');
+  assert.match(app, /if \(o\.wasWork\) \{ o\.wasWork = false; o\.pick = \{ \.\.\.cur \};/, 'P2-10');
+  assert.match(app, /room\.want = differs \? key : null;[\s\S]{0,1500}if \(room\.want === key\) show\(room\.ready\)/, 'P2-11');
+  assert.match(server, /body\.roof != null && body\.roof !== h\.roof && h\.ext\?\.work\) return sendError\(res, 409, 'PAINTING'/, 'P2-12');
+  assert.match(app, /const used = new Map\(\); const have = \(id\) => held\(o\.items, id\) - \(used\.get\(id\) \|\| 0\);/, 'P2-13');
+  assert.equal((island.match(/t\.yaw \?\? hash\(t\.hx \?\? t\.x, t\.hz \?\? t\.z, 3\) \* TAU/g) || []).length, 2, 'P2-14 trees'); assert.equal((island.match(/r\.yaw \?\? r\.r\)/g) || []).length, 2, 'P2-14 rocks');
+  assert.equal((island.match(/b\.yaw \?\? hash\(b\.hx \?\? b\.x, b\.hz \?\? b\.z, 8\) \* TAU/g) || []).length, 2, 'P2-14 bushes');
+  assert.match(app, /const layoutToday = layoutOnce\(\)\.catch\(/, 'P2-15'); assert.match(app, /if \(!r\.ok\) throw new Error\(`layout \$\{r\.status\}`\)/);
+  assert.match(scene, /if \(!BT\.nearDock\(b\.at, s\.x, s\.z\)\) return false;/, 'P2-16'); assert.doesNotMatch(scene, /Math\.hypot\(e\.x - s\.x, e\.z - s\.z\) > 16/);
+  assert.match(app, /if \(t\?\.removes\.has\(k\)\) continue; const m = t\?\.moves\.get\(k\);/, 'P2-17');
+  assert.match(orbit, /if \(e == null && d > 1 && v === a && Number\.isFinite\(a\)\) v = -aiNega\(k\.s, op, d - 1, -Infinity, Infinity, until\);/, 'P2-18');
+});

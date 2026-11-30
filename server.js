@@ -7886,6 +7886,8 @@ async function requestHandler(req, res) {
     return worldEdit(async () => {
       const h = await homeOf(account); if (!h) return sendError(res, 404, 'NO_HOME', '아직 집이 없어요.');
       if (Object.keys(body).some((k) => k !== 'visit') && await houseWear(account) >= 2) return sendError(res, 409, 'HOUSE_WORN', WEAR_LOCK); /* (1.10.348: the room's look -- 방문 허용 still free) */
+      /* (461 Codex P2-12: an old screen's roof while the house is being worked on -- refused before anything is paid; the work would paint over it) */
+      if (body.roof != null && body.roof !== h.roof && h.ext?.work) return sendError(res, 409, 'PAINTING', `공사 중이에요. ${Math.max(1, Math.ceil((h.ext.work.until - nowMs()) / 60000))}분 뒤에 바꿔 주세요.`);
       const next = { ...h };
       if (body.visit != null) { if (!IslandHome.VISITS.includes(body.visit)) return sendError(res, 400, 'BAD_STYLE', '방문 허용을 확인해 주세요.'); next.visit = body.visit; }
       for (const [k, list] of [['floor', IslandHome.FLOORS], ['wall', IslandHome.WALLS], ['roof', IslandHome.ROOFS]]) {
