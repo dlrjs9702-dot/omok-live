@@ -10,7 +10,7 @@ test('순발력 게임: 목록 → 반응속도 완주 → 결과·최고 기록
   await page.locator('[data-game-mode="single"]').click();
   await page.locator('#soloReflexBtn').click();
   await expect(page.locator('#reflexView')).toBeVisible();
-  await expect(page.locator('.reflexCard strong')).toHaveText(['두더지 잡기', '반응속도', '다른 색 찾기', '숫자 터치', '비트 탭', '하늘 계단']);
+  await expect(page.locator('.reflexCard strong')).toHaveText(['두더지 잡기', '반응속도', '다른 색 찾기', '숫자 터치', '비트 탭', '하늘 계단', '총알 피하기', '질주 레이싱']); /* (460 H2: the two new) */
   await expect(page.locator('.reflexToday')).toHaveText('내 최고 기록이 남아요');
 
   // a round left in the middle: back to the game, nothing reported
