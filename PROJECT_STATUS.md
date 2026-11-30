@@ -13,6 +13,15 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.454 작은 묶음: 등반 폰 단추 · 섬 대회 두 번 · 휴식 보호 (결정 117 A · 120 A · 121 A) + #607 P1
+
+- 등반 폰 단추(121 A): 마우스 없는 화면에서 ← → · ↑ ↓ · 점프 큰 단추, 누르는 동안 키와 같음. 사다리 때문에 ↑ ↓도 더함(총괄 확인).
+- 섬 대회 두 번(120 A): 14:00 + 21:00, 저녁 id contest_d<날>e — 상금 · 기록 · 기록의 탑 따로. 종목은 반 바퀴 떨어진 차례. 첫 시각이 늦어 저녁 천막과 겹치면 저녁은 쉼. 가락 「오늘 21:00」, 주민 「곧 ○○ 대회」.
+- 휴식 보호(117 A): 마지막으로 들어온 날에서 4일째부터 그날 고지서 없음 · 기한 지난 고지서 체납으로 안 넘김 · 집 낡음 멈춤. 「들어온 날」은 예금 이자와 같은 기준. 압류 · 자전거/펫 금지는 보류.
+- 주식 알림 「아직 거래 중」 판정을 시장 시계로(우연 실패 원인).
+- #607 Codex P1(결정 167 A): 재료 상자 그만두기로 돌려받은 산 재료가 산 재료 표시를 잃던 것 — 넣을 때 산 수를 따로 두고 돌려줄 때 나눠 넣음.
+- 시험: 유닛 resident-tax · island-farm · island-contest 자체 · island-stocks · box-bought-454, e2e climb(폰) · island-contest.
+
 ## v1.10.453 집 꾸미기 ③ 붙이는 것 + 외벽 재질 (결정 48 A, 확정안 §7, 에셋 165)
 
 - 붙이는 것 16: 현관 위 3 · 지붕 위 3 · 창 아래 4 · 문 옆 4 · 처마 2. 한 자리에 하나. 단계별 자리(48 A): 오두막 지붕 위 · 창 아래 → 작은 집 + 현관 위 → 큰 집 + 문 옆 → 2층 큰 집 + 처마. 넓히면 자리가 늘고 단 것은 그대로.
@@ -30,11 +39,3 @@
 - 그리기: 로더 attachHome — 몸 + 지붕 + 문 + 창 N개를 칠한 뒤 한 덩어리로(집당 그리기 1), 멀리는 몸 · 지붕 Low, 겨울 눈은 지붕 파일. 기와 지붕이 부서짐 · 압류면 decay.<상태>.<단계>.tile(167). tools/home-v2-data.cjs → public/plaza/home-v2-data.js.
 - 경제 키 home:ext:scale 하나(결정 29).
 - 시험: 유닛 home-shape-452 · glb-budget(home-v2) · island-asset-pipeline · floor-low · inventory-430, e2e my-home(PC · 폰) · dalmaru-walk · 운영 등록부 · 겨울 지붕 눈 · 마당 창고 · 크리스마스 집.
-
-## v1.10.451 섬 위 남색 창 2곳을 종이로 + 옷가게 깨진 그림 (DESIGN.md:391)
-
-- .guidePanel 안내 띠: 섬 위에서 종이 바탕 · 먹 글자 · 종이 선, 「안내 n/7」은 종이의 값 색. 밝은 테마 자동 규칙보다 우선.
-- .dressDetail 옷가게 자세히: 섬 위에서 종이 카드 · 먹 글자 · 종이 선.
-- 착용 전 / 착용 후 그림: 두 그림이 다 그려진 뒤에만 보임(빈 img가 깨진 그림 표시로 보이던 것).
-- 「착용」 · 「선물하기」 흰 아이콘이 종이 단추 위에서 안 보이던 것 → 먹색.
-- 시험: e2e island-guide(안내 띠 종이 + 4.5:1), dress-room(자세히 · 단추 줄 종이 + 4.5:1, 착용 전/후 naturalWidth > 0, PC · 폰).
