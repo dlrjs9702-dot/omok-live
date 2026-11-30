@@ -7785,18 +7785,31 @@ async function requestHandler(req, res) {
       if (cancel) {
         if (!d.box?.target) return { error: 'EMPTY' };
         /* (what fits in the bag back; what doesn't stays in the box -- never lost: empty some of the bag and 그만두기 again) */
-        let next = bag.map((e) => ({ ...e })); const back = {}; const left = {};
-        for (const [id, n] of Object.entries(d.box.given || {})) { if (!(n > 0)) continue; const put = IslandItems.addToBag(next, id, n, undefined, null, cap); if (put) { next = put; back[id] = n; } else left[id] = n; }
+        /* (1.10.454 #607 Codex P1, 결정 167 A: the bought part goes back marked bought -- else a bought material came back plain, sold at the plain rate.
+           A box from before keeps no `bought` -- none) */
+        let next = bag.map((e) => ({ ...e })); const back = {}; const left = {}; const leftBought = {};
+        for (const [id, n] of Object.entries(d.box.given || {})) {
+          if (!(n > 0)) continue; const b = Math.min(n, Math.max(0, Number(d.box.bought?.[id]) || 0));
+          let gave = 0; let gaveBought = 0;
+          if (b > 0) { const put = IslandItems.addToBag(next, id, b, undefined, { bought: true }, cap); if (put) { next = put; gave += b; gaveBought = b; } }
+          if (n - b > 0 && gaveBought === b) { const put = IslandItems.addToBag(next, id, n - b, undefined, null, cap); if (put) { next = put; gave += n - b; } }
+          if (gave) back[id] = gave; if (gave < n) { left[id] = n - gave; if (b - gaveBought > 0) leftBought[id] = b - gaveBought; }
+        }
         if (!Object.keys(back).length) return { error: 'FULL', itemId: Object.keys(left)[0] };
-        return { doc: { ...d, box: Object.keys(left).length ? { target: d.box.target, given: left } : null, done }, bagNext: next, back, left };
+        return { doc: { ...d, box: Object.keys(left).length ? { target: d.box.target, given: left, ...(Object.keys(leftBought).length ? { bought: leftBought } : {}) } : null, done }, bagNext: next, back, left };
       }
       if ((d.owned || []).includes(target)) return { error: 'OWNED' };
       if (d.box?.target && d.box.target !== target) return { error: 'BUSY', busy: d.box.target };
-      const given = { ...(d.box?.given || {}) }; const take = [];
-      for (const [id, q] of E.recipe(target, scale)) { const n = Math.min(q - (given[id] || 0), bagCount(bag, id)); if (n > 0) { take.push({ itemId: id, qty: n }); given[id] = (given[id] || 0) + n; } }
+      const given = { ...(d.box?.given || {}) }; const bought = { ...(d.box?.bought || {}) }; const take = [];
+      const boughtIn = (b, id) => (b || []).filter((e) => e.itemId === id && e.meta?.bought).reduce((s, e) => s + (Number(e.qty) || 1), 0);
+      for (const [id, q] of E.recipe(target, scale)) {
+        const n = Math.min(q - (given[id] || 0), bagCount(bag, id)); if (!(n > 0)) continue;
+        const after = IslandItems.takeFromBag(bag, id, n); const b = after ? boughtIn(bag, id) - boughtIn(after, id) : 0; /* (454: how many of those were bought -- the same take the store makes) */
+        take.push({ itemId: id, qty: n }); given[id] = (given[id] || 0) + n; if (b > 0) bought[id] = (bought[id] || 0) + b;
+      }
       if (!take.length) return { error: 'NOTHING' };
       const full = E.recipe(target, scale).every(([id, q]) => (given[id] || 0) >= q);
-      return { doc: { ...d, done, box: full ? null : { target, given }, owned: full ? [...new Set([...(d.owned || []), target])] : d.owned || [] }, take, given, full };
+      return { doc: { ...d, done, box: full ? null : { target, given, ...(Object.keys(bought).length ? { bought } : {}) }, owned: full ? [...new Set([...(d.owned || []), target])] : d.owned || [] }, take, given, full };
     });
     const name = cancel ? '' : E.targetName(target); /* (453: a shape, an add-on or a wall) */
     if (out?.error === 'DONE') return sendError(res, 409, 'DONE', '이미 처리한 요청이에요.');
