@@ -6850,9 +6850,9 @@ async function requestHandler(req, res) {
   if (pathname === '/api/admin/perf' && req.method === 'POST') {
     if (!requireAdmin(req, res)) return;
     const now = Date.now(); if (now - perfLoggedAt < 60000) return sendError(res, 429, 'PERF_SOON', '1분 뒤에 다시 남길 수 있어요.'); perfLoggedAt = now;
-    const body = await parseJson(req).catch(() => null); const num = (v, max) => (Number.isFinite(Number(v)) ? Math.max(0, Math.min(max, Math.round(Number(v) * 10) / 10)) : null);
+    const body = await parseJson(req).catch(() => null); const num = (v, max) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Math.max(0, Math.min(max, Math.round(Number(v) * 10) / 10)) : null); /* (461 Codex P3-19: null -- no frames, a locked phone -- stays null, never 0 FPS) */
     const PLACES = ['plaza', 'stop', 'bridge', 'street', 'forest'];
-    const rows = (Array.isArray(body?.rows) ? body.rows : []).slice(0, 20).filter((w) => PLACES.includes(w?.place)).map((w) => ({ place: w.place, tier: num(w.tier, 2), see: Boolean(w.see), fps: num(w.fps, 240), p50: num(w.p50, 5000), p95: num(w.p95, 5000), over50: num(w.over50, 10000), long: num(w.long, 100) /* (440 P2: %, the [client] line's yardstick) */, js: num(w.js, 1000), calls: num(w.calls, 100000), tris: num(w.tris, 1e8) }));
+    const rows = (Array.isArray(body?.rows) ? body.rows : []).slice(0, 20).filter((w) => PLACES.includes(w?.place)).map((w) => ({ place: w.place, tier: num(w.tier, 2), see: Boolean(w.see), fps: num(w.fps, 240), p50: num(w.p50, 5000), p95: num(w.p95, 5000), over50: num(w.over50, 10000), long: num(w.long, 100) /* (440 P2: %, the [client] line's yardstick) */, js: num(w.js, 1000), calls: num(w.calls, 100000), tris: num(w.tris, 1e8), ...(w.fail ? { fail: true } : {}) /* (461 P3-19: a place the run could not reach) */ }));
     console.log(`[perf] ${JSON.stringify({ v: SERVER_VERSION, phone: Boolean(body?.phone), gpu: String(body?.gpu || '').replace(/[^\w ().,-]/g, '').slice(0, 80), dpr: num(body?.dpr, 8), px: String(body?.px || '').replace(/[^\dx]/g, '').slice(0, 12), rows })}`);
     return sendJson(res, 200, { ok: true, rows: rows.length });
   }
@@ -11460,7 +11460,9 @@ const bootMarks = []; const bootMark = (stage) => { bootMarks.push(`${stage} ${M
    A key the rules no longer make is an orphan: left out, counted in the [layout] line (no account in it) */
 let layoutApplied = { rev: 0, moved: 0, removed: 0, orphans: [] }; let layoutEditsNow = null;
 async function applyLayoutEdits() {
-  const v = await pointStore.worldValue('layoutEdits').catch(() => null); if (!v || (!v.moves?.length && !v.removes?.length)) return;
+  const v = await pointStore.worldValue('layoutEdits').catch(() => null); if (!v) return;
+  /* (461 Codex P3-20: an empty set saved -- the island as the rules made it -- is this start's applied rev too, so the page asks for no more restarts) */
+  if (!v.moves?.length && !v.removes?.length) { layoutApplied = { rev: Number(v.rev) || 0, moved: 0, removed: 0, orphans: [] }; return; }
   const was = new Map(); const n0 = IslandTerrain.nature(); for (const g of IslandTerrain.LAYOUT_GROUPS || []) for (const p of n0[g] || []) was.set(IslandTerrain.layoutKey(g, p), p);
   layoutApplied = IslandTerrain.setLayout(v); layoutEditsNow = v;
   const points = [...(v.moves || []).flatMap((m) => [was.get(m.key), { x: m.x, z: m.z }]), ...(v.removes || []).map((k) => was.get(k))].filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.z));

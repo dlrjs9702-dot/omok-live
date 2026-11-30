@@ -185,3 +185,15 @@ test('461 P2 소스: 화면 · AI 고침 자리', () => {
   assert.match(app, /if \(t\?\.removes\.has\(k\)\) continue; const m = t\?\.moves\.get\(k\);/, 'P2-17');
   assert.match(orbit, /if \(e == null && d > 1 && v === a && Number\.isFinite\(a\)\) v = -aiNega\(k\.s, op, d - 1, -Infinity, Infinity, until\);/, 'P2-18');
 });
+
+// P3-19: the perf line keeps a missing number as null and a place not reached as fail; P3-20: an empty layout saved is applied at the next start
+test('461 P3-19 · P3-20 성능 줄 null · fail, 빈 배치도 반영 rev', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'c461p3-')); rmAtExit(dir);
+  let server = await boot(t, dir); let { req } = server;
+  assert.equal((await req('/api/admin/perf', server.admin, { phone: true, gpu: 'x', rows: [{ place: 'plaza', tier: 1, see: true, fps: null, p50: null, p95: 30 }, { place: 'stop', tier: 1, see: true, fail: true }] })).status, 200);
+  let line = ''; for (let k = 0; k < 20 && !line; k += 1) { line = server.logs().split('\n').find((l) => l.startsWith('[perf]')) || ''; if (!line) await new Promise((ok) => { setTimeout(ok, 100); }); }
+  const rows = JSON.parse(line.slice(7)).rows; assert.equal(rows[0].fps, null); assert.equal(rows[0].p50, null); assert.equal(rows[0].p95, 30); assert.equal(rows[1].fail, true);
+  assert.equal((await req('/api/admin/layout', server.admin, { rev: 0, moves: [], removes: [] })).status, 200);
+  await server.stop(); server = await boot(t, dir); req = server.req;
+  const d = (await req('/api/admin/layout', server.admin)).data; assert.equal(d.saved.rev, 1); assert.equal(d.applied.rev, 1, '빈 배치도 반영');
+});
