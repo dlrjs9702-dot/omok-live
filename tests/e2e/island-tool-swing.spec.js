@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, get, post, expectNoScriptError, spaceOn } = require('./skin-support');
+const { shopper, get, post, adminToken, expectNoScriptError, spaceOn } = require('./skin-support');
 const T = require('../../public/plaza/island-terrain.js');
 
 // 문제 기록 3회차 22 「낚싯대·잠자리채를 들면 손에 장착, 상호작용 키로 휘두르기 — 앞에 곤충이 있으면 잡히고, 주민이 있으면 맞고
@@ -55,6 +55,10 @@ test('도구 휘두르기: 가방에서 잠자리채 들기, 앞의 곤충은 �
   await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [T.SPAWN.x, T.SPAWN.z]); await page.waitForTimeout(1000); // (back among the islanders)
   // an islander right in front: struck -- HitReact, then cross words over the head
   const swingTries = [];
+  /* (#614 CI at 05:4x: at that hour no islander stood still for a minute -- their rounds held at 「day」 here, back to 「auto」 after) */
+  const admin = await adminToken(request); expect((await post(request, '/api/admin/island/time', admin, { mode: 'day' })).status).toBe(200);
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().time().mode), { timeout: 15000 }).toBe('day');
+  try {
   await expect.poll(async () => {
     const all = await page.evaluate(() => window.PlazaDebug().wanderersAt());
     if (!all.length) { await page.evaluate(async () => { const w = window.PlazaDebug().wanderersAt(true)[0]; if (w) await window.PlazaWarp(w.x, w.z + 3); }); return 'no islander'; } // (R3: in the evening and at night they gather elsewhere -- go to them)
@@ -84,6 +88,7 @@ test('도구 휘두르기: 가방에서 잠자리채 들기, 앞의 곤충은 �
     await expect.poll(async () => (await page.evaluate(() => window.PlazaDebug().struck())).some((s) => s.n === swing.hit.resident && s.bubble), { timeout: 5000 }).toBe(true);
     return 'struck';
   }, { timeout: 60000, intervals: [1000] }).toBe('struck').catch((error) => { error.message += `\ntries: ${swingTries.slice(-8).join(' | ')}`; throw error; });
+  } finally { await post(request, '/api/admin/island/time', admin, { mode: 'auto' }); }
   // put away: no swing
   await page.keyboard.press('KeyI'); await page.locator('.bagTab[data-tab="tool"]').click(); /* (430: the tools' tab) */ await page.locator('.islandBagSlot.inHand').click(); await page.locator('#islandBagGrid button', { hasText: '넣기' }).first().click();
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().heldTool())).toBe(null);
