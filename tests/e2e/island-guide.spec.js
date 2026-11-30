@@ -34,24 +34,29 @@ test('안내 주민: 단계마다 큰 안내·화살표, 걷기·화면 돌리�
   await page.evaluate((p) => window.PlazaDebug().teleport(p.x, p.z), T.PLAZA_C || { x: 0, z: 0 }); // (the plaza's middle, either island)
   await expect(page.locator('#guidePanel')).toContainText('화면 돌려 보기', { timeout: 10000 });
   await page.evaluate(() => window.PlazaDebug().setCamYaw(1.5));
-  await expect(page.locator('#guidePanel')).toContainText('주민에게 말 걸기', { timeout: 10000 });
-  // 3 말 걸기: the arrow toward her while far, gone by her; talking to her marks it
+  await expect(page.locator('#guidePanel')).toContainText('출석하기', { timeout: 10000 });
+  // 3 출석 (1.10.458 결정 142 A): the arrow toward the desk while far, gone by it; 「오늘 출석하기」 there marks it (opening the card alone not)
   await page.evaluate((p) => window.PlazaDebug().teleport(p.x - 20, p.z - 20), T.PLAZA_C || { x: 0, z: 0 }); await page.waitForTimeout(800);
   expect(await page.evaluate(() => window.PlazaDebug().guide())).toMatchObject({ arrow: true, target: { x: G.x, z: G.z } });
   await toDesk(); expect((await page.evaluate(() => window.PlazaDebug().guide())).arrow).toBe(false);
-  await expect(page.locator('#guidePanel')).toContainText('잡초 하나 뽑기', { timeout: 10000 });
-  await page.evaluate(() => document.getElementById('plazaDialog').close());
-  // a step out of order counts for nothing; the rest in order, the welcome once
+  await expect(page.locator('#guidePanel')).toContainText('출석하기'); await page.getByRole('button', { name: /오늘 출석하기/ }).click();
+  // 4 낚싯대 사기: the arrow toward the 백화점
+  await expect(page.locator('#guidePanel')).toContainText('낚싯대 사기', { timeout: 10000 }); await page.evaluate(() => document.getElementById('plazaDialog').close());
+  { const S = T.facilityDoor('store'); await page.evaluate((p) => window.PlazaDebug().teleport(p.x - 20, p.z - 20), T.PLAZA_C || { x: 0, z: 0 }); await expect.poll(() => page.evaluate(() => window.PlazaDebug().guide()), { timeout: 15000 }).toMatchObject({ arrow: true, target: { x: S.x, z: S.z } }); }
+  // a step out of order counts for nothing; the rest in order (5 물고기: an arrow to a shore), the welcome once
   expect((await post(request, '/api/island/guide', a.token, { done: 'menu' })).data.step).toBe(3);
-  let last = null; for (const kind of ['weed', 'deliver', 'games', 'menu']) last = (await post(request, '/api/island/guide', a.token, { done: kind })).data;
+  let last = (await post(request, '/api/island/guide', a.token, { done: 'rod' })).data; expect(last.step).toBe(4);
+  await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
+  await expect(page.locator('#guidePanel')).toContainText('물고기 1마리 낚기', { timeout: 15000 }); await expect.poll(() => page.evaluate(() => Boolean(window.PlazaDebug().guide().target)), { timeout: 15000 }).toBe(true);
+  for (const kind of ['fish', 'games', 'menu']) last = (await post(request, '/api/island/guide', a.token, { done: kind })).data;
   expect([last.done, last.active, last.gift]).toEqual([true, false, 2000]);
   await post(request, '/api/island/guide', a.token, { restart: true });
-  for (const kind of ['move', 'camera', 'talk', 'weed', 'deliver', 'games', 'menu']) last = (await post(request, '/api/island/guide', a.token, { done: kind })).data;
+  for (const kind of ['move', 'camera', 'attend', 'rod', 'fish', 'games', 'menu']) last = (await post(request, '/api/island/guide', a.token, { done: kind })).data;
   expect([last.done, last.gift]).toEqual([true, 0]); // (the welcome was paid)
-  if (process.env.SHOT_DIR) { // (v1.10.241 Codex 10판 P2: the 납품 and 게임관 steps point at their doors -- a mid-line `//` had cut them off; photos)
-    await post(request, '/api/island/guide', a.token, { restart: true }); for (const kind of ['move', 'camera', 'talk']) await post(request, '/api/island/guide', a.token, { done: kind });
-    for (const [kind, id] of [['weed', 'townhall'], ['deliver', 'games']]) {
-      await post(request, '/api/island/guide', a.token, { done: kind }); await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
+  if (process.env.SHOT_DIR) { // (458: the 백화점 and 게임관 steps point at their doors; photos)
+    await post(request, '/api/island/guide', a.token, { restart: true }); for (const kind of ['move', 'camera']) await post(request, '/api/island/guide', a.token, { done: kind });
+    for (const [kind, id] of [['attend', 'store'], ['rod', null], ['fish', 'games']]) {
+      await post(request, '/api/island/guide', a.token, { done: kind }); if (!id) continue; await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
       const D = T.facilityDoor(id); await page.evaluate((p) => window.PlazaDebug().teleport(p.x - 20, p.z - 20), T.PLAZA_C || { x: 0, z: 0 });
       await expect.poll(() => page.evaluate(() => window.PlazaDebug().guide()), { timeout: 15000 }).toMatchObject({ arrow: true, target: { x: D.x, z: D.z } });
       await page.waitForTimeout(1500); await page.screenshot({ path: `${process.env.SHOT_DIR}/chromium-guide-${id}.png` });
