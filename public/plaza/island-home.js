@@ -58,11 +58,11 @@
     };
     const linear = (hex) => [1, 3, 5].map((i) => Math.round((parseInt(hex.slice(i, i + 2), 16) / 255) * 1000) / 1000);
     // the painted zones' brightness: 1 keeps today's houses' look (assets 162 baked shade × 0.8 -- a cream wall reads grey-brown); 1.25 would undo
-    // the 0.8 (결정 124 waits on the user -- the photo set; one number here)
+    // the 0.8 (결정 124 A: kept at 1 -- MEAN below matches the colour instead)
     const GAIN = 1;
-    // (총괄's trial for 결정 124: each painted zone's baked colours divided by their mean -- the chosen colour becomes the zone's mean, its shade and
-    // grain kept; the hut's logs too. Off till the user answers -- the loader's `paintMean`)
-    const MEAN = false;
+    // (결정 124 A, 사용자 2026-11-30: each painted zone's baked colours divided by their mean -- the chosen colour becomes the zone's mean, its shade and
+    // grain kept; the hut's logs too -- the loader's `paintMean`)
+    const MEAN = true;
     // the loader's per-material paint for a look (assets 162: wall · roof · awning · trim · door; fixed and glow as they are)
     const paintOf = (look, gain = GAIN) => { const p = {}; for (const z of ZONES) p[z] = linear(colorOf(z, look[z]).hex).map((v) => Math.round(v * gain * 1000) / 1000); p.awning = p.roof; return p; };
     // the paint kit while it is painted (assets 162 README §3 -- by the door, the house's way round), lot-local
