@@ -539,6 +539,7 @@
   REGISTRY['facility.store'] = { url: '/assets/island/mall-v2/mall_exterior4.glb', low: null, near: 140, rotationY: Math.PI }; /* (its Low lost the roof garden -- test/floor-low) */ // v1.10.92 백화점 (assets 43); v1.10.211 4층 (assets 82 mall.exterior4, the same footprint)
   REGISTRY['character.storekeeper'] = { url: `${CH}/npc_storekeeper.glb`, low: { url: `${CH}/npc_storekeeper_low.glb` }, rotationY: Math.PI, motions: true };
   for (const id of ['bait', 'bait_premium', 'seed_flower_red', 'seed_flower_yellow', 'seed_flower_white', 'seed_flower_pink', 'seed_flower_purple', 'sapling', 'fertilizer', 'firework', 'balloon', 'bubbles', 'gift_wrap', 'bread', 'milk', 'bouquet', 'letter_paper', 'bulb', 'paint', 'guitar_string', 'nail_box', 'frame', 'badge']) REGISTRY[`good.${id}`] = st(id, { shadows: false });
+  for (const id of ['sack', 'basket']) REGISTRY[`good.${id}`] = st(id, { shadows: false, keepNodes: true }); /* (1.10.456 「오늘의 물건」, assets 185: its `fill` coloured the day's material's -- keepNodes, or the nodes merge) */
   // 달마루섬 2단계 (assets 55, Claude Code's Blender build): the structures that stand once -- front -Z in the files, turned
   // to the game's +Z; on the preview the 관공서 and 백화점 are their cliff fronts (the rooms inside are as now)
   const DAL = '/assets/island/dalmaru-v1';

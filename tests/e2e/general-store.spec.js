@@ -23,6 +23,13 @@ test('잡화점: 들어가기 → 진열된 미끼 앞 SPACE → 사기 → 가�
   await expect.poll(async () => ((await get(request, '/api/island/bag', token)).data.items || []).find((e) => e.itemId === 'bait')?.qty || 0).toBe(5);
   expect((await get(request, '/api/points', token)).data.balance).toBe(before - 1500);
   await page.keyboard.press('Escape');
+  // 1.10.456 「오늘의 물건」: the table's front row the day's -- its first a material (sack or basket, coloured), 1 bought at the day's price, 19 more left
+  { const day = (await get(request, '/api/island/store', token)).data; const t0 = day.goods.find((g) => g.id === 'today:0');
+    await require('./skin-support').standForGood(page, 'today:0', `오늘의 물건 · ${t0.name}`); await press();
+    await expect(card).toContainText('오늘 20개 더'); const b1 = (await get(request, '/api/points', token)).data.balance;
+    await card.getByRole('button', { name: /^1개/ }).click(); await expect(card).toContainText('오늘 19개 더', { timeout: 10000 });
+    expect((await get(request, '/api/points', token)).data.balance).toBe(b1 - t0.price);
+    expect(await page.evaluate(() => window.PlazaDebug().storeToday?.() ?? null)).not.toBe(null); await page.keyboard.press('Escape'); }
   // (B 45: the seeds are on sale now)
   await require('./skin-support').standForGood(page, 'seed_flower_red', '꽃씨');
   await require('./skin-support').standInMall(page, 0, -9.1, '나가기');

@@ -44,8 +44,24 @@
   const gondola = (gx, side, k) => on(gx, 0.2, Math.PI / 2, [ROW[k], 0.815, side === 'a' ? -0.24 : 0.24]);
   // where each good stands: the play things and gifts on the 오늘의 물건 table, the 소모품 on the gondolas (seeds and growing,
   // then the kitchen and the toolbox), the net and the rod on the tool wall's hooks, the bikes on the floor by the door
+  // 1.10.456 「오늘의 물건」 (notes store-daily-prep-20261130, 사용자 결정 126~ 「전부 추천」; assets 185): the table's front row, from Seoul midnight the
+  // same for everyone -- three of the house's materials (never crops, fish, insects, gems or stars; 열매 · 버섯 only so) in a sack or a basket, its
+  // `fill` the material's colour, and one 소모품 at its own price. The play things moved to the middle gondola's other face
+  const TODAY_MATS = Object.freeze([['ore_iron', 'sack', '#8a7f74'], ['ore_copper', 'sack', '#b8734a'], ['ore_tin', 'sack', '#a9adb0'], ['ore_coal', 'sack', '#45403c'], ['ore_clay', 'sack', '#b5764f'],
+    ['ore_sandstone', 'sack', '#d8bf8a'], ['ore_granite', 'sack', '#9b958e'], ['ore_crystal', 'sack', '#bfe3ef'], ['ore_jade', 'sack', '#6fae8a'], ['branch', 'sack', '#9a7048'], ['twig', 'sack', '#b58d5f'],
+    ['stone', 'sack', '#c4c2bc'], ['compost', 'sack', '#5b4632'], ['berry', 'basket', '#c8504a'], ['mushroom', 'basket', '#b07a52'], ['mushroom_blue', 'basket', '#5d8fc4']].map(([id, look, fill]) => Object.freeze({ id, look, fill })));
+  const TODAY_USE = Object.freeze(['firework', 'bubbles', 'balloon', 'badge', 'gift_wrap', 'bait_premium', 'bulb', 'paint']);
+  const seeded = (key) => { let h = 2166136261; for (const ch of key) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return () => { h = (h + 0x6d2b79f5) >>> 0; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  // the day's four (`day` the Seoul date YYYY-MM-DD): slots 0-2 materials, 3 the 소모품 -- [{ slot, id, kind: 'mat' | 'use', look, fill }]
+  function todayOf(day) {
+    const r = seeded(`store:${day}`); const pool = [...TODAY_MATS]; const out = [];
+    for (let k = 0; k < 3; k += 1) { const m = pool.splice(Math.floor(r() * pool.length), 1)[0]; out.push({ slot: k, id: m.id, kind: 'mat', look: m.look, fill: m.fill }); }
+    const u = TODAY_USE[Math.floor(r() * TODAY_USE.length)]; out.push({ slot: 3, id: u, kind: 'use', look: u, fill: null });
+    return out;
+  }
   const SHELF = Object.freeze([
-    ...['firework', 'bubbles', 'balloon', 'badge'].map((id, k) => [id, on(0, -3.2, 0, TODAY[k])]), // (the front row: the back rows are always behind a nearer one)
+    ...[0, 1, 2, 3].map((k) => [`today:${k}`, on(0, -3.2, 0, TODAY[k]), k < 3 ? 'sack' : 'badge']), // (456: the front row the day's -- its look set by the day's list; the back rows are always behind a nearer one)
+    ...['firework', 'bubbles', 'balloon', 'badge'].map((id, k) => [id, gondola(7.7, 'b', k + 1)]), // (456: the play things on the middle gondola's other face)
     ...['bouquet', 'gift_wrap', 'letter_paper', 'frame'].map((id, k) => [id, on(13.0, 9.98, 0, [SHELF_ROW[k + 1], 1.015, -0.25])]), // (the wall shelf by the counter, its third shelf)
     ...['seed_flower_red', 'seed_flower_yellow', 'seed_flower_white', 'seed_flower_pink', 'seed_flower_purple', 'sapling'].map((id, k) => [id, gondola(4.6, 'a', k)]),
     ...['fertilizer', 'bait', 'bait_premium'].map((id, k) => [id, gondola(4.6, 'b', k + 1)]),
@@ -91,5 +107,5 @@
     }
     return null;
   }
-  return { ROOM, SECTORS, PROPS, FIXTURES, SHELF, REACH, LIFT, FLOORS, standFor, world, local, inStore, clamp, goodAt, sectorOf, sectorPoint };
+  return { TODAY_MATS, TODAY_USE, todayOf /* (456) */, ROOM, SECTORS, PROPS, FIXTURES, SHELF, REACH, LIFT, FLOORS, standFor, world, local, inStore, clamp, goodAt, sectorOf, sectorPoint };
 }));
