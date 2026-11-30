@@ -205,6 +205,12 @@ const A = {
   watermelon: `<path d="M8 30a24 24 0 0 0 48 0z" fill="${W}"/><path d="M13 30a19 19 0 0 0 38 0z" fill="${W}" opacity=".55"/>
     <g fill="${D}"><ellipse cx="24" cy="38" rx="1.8" ry="2.6"/><ellipse cx="32" cy="42" rx="1.8" ry="2.6"/><ellipse cx="40" cy="38" rx="1.8" ry="2.6"/></g>
     <circle cx="48" cy="14" r="7" fill="${W}" opacity=".8"/><circle cx="36" cy="12" r="5" fill="${W}" opacity=".6"/>`,
+  // (1.10.460 H2: 한판마당 자료 00-공통 icons.js)
+  bullets: `<circle cx="14" cy="13" r="4.5" fill="${W}" opacity=".9"/><circle cx="50" cy="11" r="4.5" fill="${W}" opacity=".9"/><circle cx="25" cy="24" r="3.2" fill="${W}" opacity=".6"/><circle cx="41" cy="21" r="3.2" fill="${W}" opacity=".6"/>
+    <path d="M30 30h4v8h14v5H34v8l5 3v3H25v-3l5-3v-8H16v-5h14z" fill="${W}"/><circle cx="32" cy="41" r="2.6" fill="${D}"/>`,
+  racing: `<path d="M6 50c10-2 14-10 20-18s14-12 30-12" stroke="${W}" stroke-width="9" fill="none" stroke-linecap="round" opacity=".35"/>
+    <g transform="translate(30 34) rotate(-28)"><rect x="-13" y="-7" width="26" height="14" rx="5" fill="${W}"/><rect x="-10" y="-10" width="7" height="3.5" rx="1.5" fill="${W}" opacity=".8"/><rect x="4" y="-10" width="7" height="3.5" rx="1.5" fill="${W}" opacity=".8"/><rect x="-10" y="6.5" width="7" height="3.5" rx="1.5" fill="${W}" opacity=".8"/><rect x="4" y="6.5" width="7" height="3.5" rx="1.5" fill="${W}" opacity=".8"/><rect x="2" y="-4.5" width="5" height="9" rx="1.5" fill="${D}" opacity=".55"/></g>
+    <g transform="translate(44 8)"><rect x="0" y="0" width="14" height="10" fill="${W}"/><g fill="${D}" opacity=".6"><rect x="0" y="0" width="3.5" height="3.3"/><rect x="7" y="0" width="3.5" height="3.3"/><rect x="3.5" y="3.3" width="3.5" height="3.3"/><rect x="10.5" y="3.3" width="3.5" height="3.3"/><rect x="0" y="6.6" width="3.5" height="3.4"/><rect x="7" y="6.6" width="3.5" height="3.4"/></g><rect x="-1.5" y="0" width="2" height="20" fill="${W}"/></g>`,
   circuit: `<g stroke="${W}" stroke-width="6" stroke-linecap="round" fill="none"><path d="M32 32V10M32 32h22M32 32v12a6 6 0 0 1-6 6H10" /></g>
     <g stroke="${W}" stroke-width="6" stroke-linecap="round" opacity=".35"><path d="M10 14h10M54 50h-8"/></g>
     <circle cx="32" cy="32" r="9" fill="${W}"/><path d="M33.5 26l-5 7h4l-1.5 6 5-7.5h-4z" fill="${D}"/>`,

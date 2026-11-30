@@ -76,6 +76,11 @@
       intro: '비트에 맞춰 떨어지는 노트를 누르세요', how: how('노트가 판정선에 닿는 순간 그 줄을 누릅니다', 'PC는 D·F·J·K 키', '놓치면 체력이 줄어요, 60초를 버텨 보세요') },
     { id: 'stairs', name: '하늘 계단', cats: ['reflex'], players: '혼자', colors: ['#0e7490', '#164e63'], art: 'stairs', set: 'reflex', // R7 (IDEAS #future-stair-dash)
       intro: '왼쪽·오른쪽 두 버튼으로 끝없는 하늘 계단을 올라요', how: how('다음 계단이 있는 쪽을 누르면 한 칸 올라요(PC는 ← → 또는 A D)', '반대쪽을 누르면 헛디뎌요', '숨 막대가 줄어요 — 오를수록 빨리, 한 칸마다 조금 차요') },
+  // 1.10.460 한판마당 H2 혼자 액션 (자료 12 · 13, 결정 148~155 A)
+  { id: 'bullets', name: '총알 피하기', cats: ['reflex'], players: '혼자', colors: ['#7c3aed', '#3b0764'], art: 'bullets', set: 'reflex',
+    intro: '쏟아지는 총알을 피해 오래 버텨요', how: how('끌거나 방향키로 움직여요', '총알에 닿으면 끝 — 스치면 보너스 점수', '1초마다 점수가 올라요') },
+  { id: 'racing', name: '질주 레이싱', cats: ['reflex'], players: '혼자', colors: ['#dc2626', '#7f1d1d'], art: 'racing', set: 'reflex',
+    intro: '드리프트 부스트로 AI 차를 제치고 3바퀴', how: how('화면 왼쪽 · 오른쪽을 누르면 그쪽으로 꺾어요(PC ← →)', '빠를 때 꾹 누르면 드리프트 · 떼면 부스트', '난이도마다 기록 코스가 하나 — 가장 빠른 시간이 기록') },
     { id: 'sudoku', name: '스도쿠', cats: ['puzzle'], players: '혼자', colors: ['#0369a1', '#0c4a6e'], art: 'sudoku', set: 'puzzle',
       intro: '가로·세로·3×3 칸마다 1부터 9까지 한 번씩', how: how('빈칸을 누르고 숫자를 골라 채웁니다', '메모로 들어갈 수 있는 숫자를 적어 둘 수 있어요', '오늘의 문제는 처음 푼 기록만 남아요') },
     { id: 'nonogram', name: '네모로직', cats: ['puzzle'], players: '혼자', colors: ['#4d7c0f', '#365314'], art: 'nonogram', set: 'puzzle',
