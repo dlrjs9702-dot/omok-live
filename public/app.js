@@ -2446,7 +2446,9 @@
       const n = document.createElement('b'); n.textContent = `🥇${g.trophies.gold} 🥈${g.trophies.silver} 🥉${g.trophies.bronze}`; const who = document.createElement('span'); who.textContent = g.name;
       const rec = document.createElement('strong'); const best = g.levels.find((l) => l.level === R.BY_ID[g.game].board) || g.levels[0]; rec.textContent = best ? `${R.format(g.game, best.best)}${best.place ? ` · ${best.place}위` : ''}` : '—'; li.append(who, n, rec); return li; });
     const total = document.createElement('li'); total.className = 'recordTowerTotal'; total.textContent = `🏆 트로피 모두 ${d.trophies}개${d.star ? ` · 게임관의 별 ${d.star}번` : ''}`; /* (§3-2: the total on top) */
-    list.replaceChildren(total, ...rows); if (!rows.length) { const li = document.createElement('li'); li.className = 'recordTowerEmpty'; li.textContent = '아직 기록이 없어요. 도전해 보세요!'; list.append(li); }
+    const stars = document.createElement('li'); stars.className = 'recordTowerTotal recordTowerStars'; /* (457: the stars gathered, the next tier) */
+    api('/api/solo/stars').then((s) => { if (ask !== towerAsk) return; hallStars = s; hallStarsAt = Date.now(); const next = s.tiers.find((t) => !t.got); stars.textContent = `⭐ 별 ${s.total} / ${s.max}${next ? ` · ${next.at}개에 「${next.name}」` : ' · 모든 단계 달성'}`; }).catch(() => {});
+    list.replaceChildren(total, stars, ...rows); if (!rows.length) { const li = document.createElement('li'); li.className = 'recordTowerEmpty'; li.textContent = '아직 기록이 없어요. 도전해 보세요!'; list.append(li); }
     me.textContent = ''; byId('recordTowerGo').textContent = `${R.BY_ID[towerPick.game].name} 도전하기`;
   }
   // 대회 순위 (notes docs/contest-results-20261110.md 1): the open contest's whole board (every 10 s while it runs), else the latest
@@ -2535,7 +2537,11 @@
     hallReturn();
     showView('lobby');
   }
+  // 1.10.457 게임관 별 3개: my stars a game (fetched when the hall is drawn, again after 20 s), on each solo card
+  let hallStars = null; let hallStarsAt = 0;
+  const starOf = (gameId) => hallStars?.games?.[gameId === 'mines' ? 'minesweeper' : gameId];
   function renderGamehall() {
+    if (Date.now() - hallStarsAt > 20000) { hallStarsAt = Date.now(); api('/api/solo/stars').then((d) => { hallStars = d; if (!hallGrid.classList.contains('hidden')) renderGamehall(); }).catch(() => {}); }
     const today = HALL.todayGame(Date.now());
     const banner = byId('gamehallToday'); paintColors(banner, today);
     const art = hallEl('span', 'gameArt'); art.innerHTML = gameArtHtml(today);
@@ -2561,6 +2567,7 @@
       const art = hallEl('span', 'gameArt'); art.innerHTML = gameArtHtml(g);
       card.append(art, hallEl('strong', null, g.name), hallEl('small', null, `${g.cats.map(catName).join(' · ')} · ${g.players}`));
       if (g.soon) card.append(hallEl('em', 'gameCardFlag', '준비 중'));
+      { const n = starOf(g.id); if (n !== undefined) { const s = hallEl('span', 'gameCardStars', `${'★'.repeat(n)}${'☆'.repeat(3 - n)}`); s.setAttribute('aria-label', `별 ${n}개`); s.dataset.stars = String(n); card.append(s); } } /* (457) */
       card.addEventListener('click', () => openGameSheet(g));
       hallGrid.append(card);
     }

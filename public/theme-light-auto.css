@@ -1072,6 +1072,7 @@ html[data-theme="light"].sidePipLayout,html[data-theme="light"].sidePipLayout bo
 :root[data-theme="light"] .gameCard{color:#fff;background:linear-gradient(135deg,var(--g1),var(--g2))}
 :root[data-theme="light"] .gameCard small{color:#fff}
 :root[data-theme="light"] .gameCardFlag{background:rgba(0,0,0,.35)}
+:root[data-theme="light"] .gameCardStars{background:rgba(0,0,0,.35);color:#ffd76a}
 :root[data-theme="light"] .gamehallToday:focus-visible,:root[data-theme="light"] .gameCard:focus-visible,:root[data-theme="light"] .gamehallChip:focus-visible,:root[data-theme="light"] .hpBtn:focus-visible,:root[data-theme="light"] .hpPill:focus-visible,:root[data-theme="light"] .hpX:focus-visible{outline:3px solid var(--hp-blue)}
 :root[data-theme="light"] .gameSheet{border:0;background:var(--hp-bg2);color:var(--hp-t1);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 :root[data-theme="light"] .gameSheet::backdrop{background:rgba(11,12,26,.6)}

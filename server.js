@@ -44,6 +44,7 @@ const DexNotes = require('./lib/island-dex-notes'); // v1.10.257 잡기 카드·
 const PuzzleDaily = require('./lib/puzzle-daily'); // v1.10.69 오늘의 문제
 const Cards = require('./lib/cards'); // v1.10.70 카드 게임
 const SoloRanking = require('./public/solo-ranking'); // v1.10.250 기록의 탑
+const SoloStars = require('./lib/solo-stars'); // 1.10.457 게임관 별 3개
 const GameRanking = require('./lib/game-ranking'); // v1.10.71 게임별 랭킹
 const RoomAi = require('./lib/room-ai');
 const IslandWeather = require('./lib/island-weather'); // A4 날씨
@@ -1633,11 +1634,18 @@ async function settleSoloWeeks(now = nowMs()) {
   })().catch((error) => console.error('기록의 탑 정산 실패:', error.message)).finally(() => { soloSettling = null; });
   return soloSettling;
 }
+// 1.10.457 게임관 별 3개 (lib/solo-stars.js, 결정 133~139 A): my stars from my records as they are now (old ones too, the first time), and each tier
+// reached (10 · 25 · 40) its title and its yard decor once -- the decor as a trophy is given (by its claim, a letter from the 게임관)
+async function soloStarsSync(account) {
+  const s = SoloStars.starsAll(await pointStore.soloRecords(account));
+  for (const t of SoloStars.tiersAt(s.total)) { await eventTitleGive(account, t.title); await giveTrophy(account, t.decor, `별 ${t.at}개`, `star-tier-${t.at}:${account}`, { lead: `게임관 별 ${t.at}개를 모아 「${t.name}」 칭호와` }); }
+  return s;
+}
 async function giveTrophy(account, good, plate, claim, { line = plate, lead = '' } = {}) {
   await worldEdit(async () => { const owned = (await pointStore.worldValue(`furniture:${account}`)) || []; if (!owned.some((p) => p.claim === claim)) await pointStore.setWorldValue(`furniture:${account}`, [...owned, { uid: crypto.randomUUID(), id: good, at: nowMs(), price: 0, claim, plate, line }]); });
   // (§3-1: a letter from the 게임관 -- once by the claim's id; a failed letter does not undo the trophy)
   const name = IslandFurniture.good(good)?.name || '트로피'; const now = nowMs(); const id = `trophy-${claim}`;
-  await pointStore.questApply(account, 'mail', (d) => ((d.letters || []).some((l) => l.id === id) ? null : { doc: { ...d, letters: Together.withLetter(d.letters, { id, from: 'gamehall', fromName: '게임관', text: `${lead ? `${lead} ` : ''}${name}가 창고에 들어왔어요. 가구 창고 「마당」 칸에서 꺼내 집 마당에 세워 보세요.`, itemId: null, itemName: null, at: now, read: false }, now) } })).catch(() => {});
+  await pointStore.questApply(account, 'mail', (d) => ((d.letters || []).some((l) => l.id === id) ? null : { doc: { ...d, letters: Together.withLetter(d.letters, { id, from: 'gamehall', fromName: '게임관', text: `${lead ? `${lead} ` : ''}${name}${(name.charCodeAt(name.length - 1) - 0xac00) % 28 > 0 ? '이' : '가'} 창고에 들어왔어요.`/* (457: 이 after a closing consonant -- 「작은 별 등이」) */ + ` 가구 창고 「마당」 칸에서 꺼내 집 마당에 세워 보세요.`, itemId: null, itemName: null, at: now, read: false }, now) } })).catch(() => {});
 }
 // the 기록의 탑 titles' holders week by week for the titles' hall (/api/island/titles) -- as titleWeeks gives the others'
 async function soloTitleWeeks() {
@@ -5291,7 +5299,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.456' });
+    return sendJson(res, 200, { ok: true, version: '1.10.457' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -8528,7 +8536,7 @@ async function requestHandler(req, res) {
       g.paid = true;
       const L = Minesweeper.LEVELS[g.level];
       const account = pointAccountForSession(session);
-      const out = await pointStore.soloClear({ userId: account, gameId: g.id, game: 'minesweeper', level: g.level, ms: view.ms, points: 0, title: `지뢰찾기 ${L.label}`, week: climbWeekOf(nowMs()) });
+      const out = await pointStore.soloClear({ userId: account, gameId: g.id, game: 'minesweeper', level: g.level, ms: view.ms, points: 0, title: `지뢰찾기 ${L.label}`, week: climbWeekOf(nowMs()) }); soloStarsSync(account).catch(() => {}); /* (457) */
       result = { best: out.best, clears: out.clears, newBest: out.newBest, weekRank: await soloWeekRank(account, 'minesweeper', g.level) };
     }
     return sendJson(res, 200, { ok: true, view, result });
@@ -8549,6 +8557,11 @@ async function requestHandler(req, res) {
   }
   // v1.10.251 「내 업적」 (§3-2): each game's all-time best of mine (each level) and its all-time place, and the trophies won
   // (every settled week's record kept for good -- a trophy thrown away still counts); someone's counts by `of` (a profile)
+  if (pathname === '/api/solo/stars' && req.method === 'GET') { // 1.10.457: my stars a game, the sum, the tiers (got or the next) -- and any tier newly reached given now
+    const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
+    const s = await soloStarsSync(account);
+    return sendJson(res, 200, { ok: true, games: s.games, total: s.total, max: s.max, tiers: SoloStars.TIERS.map((t) => ({ at: t.at, name: t.name, decor: IslandFurniture.good(t.decor)?.name || '', got: s.total >= t.at })) });
+  }
   if (pathname === '/api/solo/awards' && req.method === 'GET') {
     const session = requireSession(req, res);
     if (!session) return;
@@ -8562,6 +8575,11 @@ async function requestHandler(req, res) {
       for (const level of g.levels) { if (!mine[level]) continue; const place = SoloRanking.rank(g.id, await pointStore.soloLeaders({ game: g.id, level })).find((r) => r.userId === account)?.rank ?? null; levels.push({ level, best: mine[level].best, clears: mine[level].clears, place }); }
       games.push({ game: g.id, name: g.name, levels, trophies: counts.byGame[g.id] || { gold: 0, silver: 0, bronze: 0 } }); }
     return sendJson(res, 200, { ok: true, trophies: counts.total, star: counts.star, games });
+  }
+  if (process.env.NODE_ENV === 'test' && pathname === '/api/test/solo/record' && req.method === 'POST') { // 1.10.457: a record kept as a game's end keeps it (the stars' tests)
+    const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const body = await parseJson(req); const g = SoloRanking.BY_ID[body.game];
+    if (!g) return sendError(res, 400, 'BAD_REQUEST', 'game'); await pointStore.soloClear({ userId: account, gameId: crypto.randomUUID(), game: g.id, level: String(body.level), ms: Number(body.ms), higher: g.higher, points: 0, title: g.name, week: climbWeekOf(nowMs()) });
+    return sendJson(res, 200, { ok: true });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/solo/settle' && req.method === 'POST') { // (a week settled now: `now` a time in the week after it)
     const body = await parseJson(req); const now = Number(body.now) || nowMs(); await settleSoloWeeks(now);
@@ -8635,7 +8653,7 @@ async function requestHandler(req, res) {
     let out;
     try {
       out = await pointStore.soloClear({ userId: account, gameId: runId, game: run.game, level: run.level, ms: score, higher: G.higher, points: 0,
-        title: G.levels ? `${G.name} ${Reflex.LEVELS[run.level]}` : G.name, week: climbWeekOf(endAt) /* (443 Codex #9: the week it ended in -- a retry past Monday 00:00 not on the new week's board) */ });
+        title: G.levels ? `${G.name} ${Reflex.LEVELS[run.level]}` : G.name, week: climbWeekOf(endAt) /* (443 Codex #9: the week it ended in -- a retry past Monday 00:00 not on the new week's board) */ }); soloStarsSync(account).catch(() => {}); /* (457) */
     } catch (error) {
       run.saving = false;
       console.error('혼자 게임 기록 저장 실패:', error.message);
@@ -8693,7 +8711,7 @@ async function requestHandler(req, res) {
     const fast = score < PuzzleDaily.MIN_MS[level] || (startedAt !== undefined && now - startedAt < PuzzleDaily.MIN_MS[level]);
     const claim = puzzleClaim(account, game, level, date);
     const out = await pointStore.soloClear({ userId: account, gameId: `pz-${claim}`, game, level, ms: score, points: 0,
-      title: `${PuzzleDaily.GAMES[game]} ${PuzzleDaily.LEVELS[level]} 오늘의 문제`, week: climbWeekOf(nowMs()) });
+      title: `${PuzzleDaily.GAMES[game]} ${PuzzleDaily.LEVELS[level]} 오늘의 문제`, week: climbWeekOf(nowMs()) }); soloStarsSync(account).catch(() => {}); /* (457) */
     islandProgress(`minigame:${game}`, account, 1); // A2b 마을 주민 부탁: a right answer of the day counts
     return sendJson(res, 200, { ok: true, already: !out.applied, fast, best: out.best, newBest: Boolean(out.applied && out.newBest), weekRank: await soloWeekRank(account, game, level) });
   }
@@ -8736,7 +8754,7 @@ async function requestHandler(req, res) {
     const score = G.higher ? out.score : elapsed; // spider: the replay's own score; the others: the server's clock
     if (!Number.isSafeInteger(score) || score < 0) return sendError(res, 400, 'BAD_SCORE', '잘못된 기록입니다.');
     const fast = elapsed < Cards.MIN_MS;
-    const kept = await pointStore.soloClear({ userId: account, gameId: body.id, game: run.game, level: run.level, ms: score, higher: G.higher, points: 0, title: `${G.name} ${G.levels[run.level]}`, week: climbWeekOf(nowMs()) });
+    const kept = await pointStore.soloClear({ userId: account, gameId: body.id, game: run.game, level: run.level, ms: score, higher: G.higher, points: 0, title: `${G.name} ${G.levels[run.level]}`, week: climbWeekOf(nowMs()) }); soloStarsSync(account).catch(() => {}); /* (457) */
     const contest = run.contest && !fast ? await contestNote(account, session, run.contest, run.game, score) : null; // (A4: a deal opened at the tent)
     return sendJson(res, 200, { ok: true, fast, score, best: kept.best, newBest: kept.newBest, contest, weekRank: await soloWeekRank(account, run.game, run.level) });
   }
@@ -11549,7 +11567,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.456 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.457 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

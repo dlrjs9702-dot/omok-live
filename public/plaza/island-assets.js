@@ -504,7 +504,7 @@
   { const SV = '/assets/island/star-v1';
     REGISTRY['star.fragment'] = pair(SV, 'item_star_fragment'); REGISTRY['star.fragment_shiny'] = pair(SV, 'item_star_fragment_shiny');
     REGISTRY['star.lamp'] = pair(SV, 'star_lamp', { near: 26, keepNodes: true }); REGISTRY['star.mobile'] = pair(SV, 'star_mobile', { near: 26 });
-    REGISTRY['star.rug'] = pair(SV, 'star_rug', { near: 26, low: null }); REGISTRY['yard.star_ornament'] = pair(SV, 'star_ornament', { near: 50 }); }
+    REGISTRY['star.rug'] = pair(SV, 'star_rug', { near: 26, low: null }); REGISTRY['yard.star_ornament'] = pair(SV, 'star_ornament', { near: 50 }); for (const k of ['lamp', 'arch', 'tower']) REGISTRY[`yard.starlight_${k}`] = { url: `/assets/island/yard-v1/starlight_${k}.glb`, low: { url: `/assets/island/yard-v1/starlight_${k}_low.glb` }, near: 30 }; /* (1.10.457 게임관 별 단계 장식, assets 186: their stars `glass` -- lit at night as windows) */ }
   for (const f of ['rock_wall_a', 'rock_wall_b']) REGISTRY[`quarry.${f}`] = far(V2, f);
   REGISTRY['quarry.rock_wall_a_granite'] = far(V2, 'rock_wall_a', { paint: { primary: [1.45, 1.5, 1.62] } }); /* (1.10.350 화강암 벽: the same wall, granite's pale grey) */
   REGISTRY['quarry.work_tent'] = far(V2, 'work_tent', { nightGlow: true });

@@ -2164,6 +2164,7 @@ body.stickEdit .islandStick { outline: 2px dashed #facc15; outline-offset: 4px; 
 .gameCard small{font-size:.7rem;font-weight:700;color:#fff;line-height:1.35}
 .gameCard.soon{opacity:.7}
 .gameCardFlag{position:absolute;top:10px;right:10px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.35);font-style:normal;font-size:.66rem;font-weight:900}
+.gameCardStars{position:absolute;top:10px;right:10px;padding:1px 7px;border-radius:999px;background:rgba(0,0,0,.35);color:#ffd76a;font-size:.72rem;letter-spacing:1px;line-height:1.4} /* (1.10.457 게임관 별: a solo game's three) */
 .gamehallToday:focus-visible,.gameCard:focus-visible,.gamehallChip:focus-visible,.hpBtn:focus-visible,.hpPill:focus-visible,.hpX:focus-visible{outline:3px solid var(--hp-blue);outline-offset:2px}
 .gamehallRooms{display:grid;gap:10px}
 .gamehallRooms .joinForm{display:flex;gap:8px;align-items:center;flex-wrap:wrap}

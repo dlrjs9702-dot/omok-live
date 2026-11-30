@@ -27,6 +27,8 @@
     bench: { foot: [1.25, 0.5], solids: [[-0.35, 0.05, 0.25], [0.35, 0.05, 0.25]], seats: [[-0.3, -0.18], [0.3, -0.18]] },
     lantern_stone: { foot: [0.5, 0.5], solids: [[0, 0, 0.24]], glow: true },
   star_ornament: { foot: [0.75, 0.75], solids: [[0, 0, 0.35]], glow: true }, // (366 마당 별 장식, assets 154: one circle over the base and the arms' small stars)
+  /* (1.10.457 게임관 별 10 · 25 · 40, assets 186: the lamp, the arch -- only its two posts block, walked under -- and the tower) */
+  starlight_lamp: { foot: [0.5, 0.5], solids: [[0, 0, 0.18]], glow: true }, starlight_arch: { foot: [1.5, 0.5], solids: [[-0.62, 0, 0.12], [0.62, 0, 0.12]], glow: true }, starlight_tower: { foot: [1.0, 1.0], solids: [[0, 0, 0.44]], glow: true },
     arch: { foot: [1.5, 0.5], solids: [[-0.65, 0, 0.12], [0.65, 0, 0.12]] }, // (only its two posts: walked through)
     // v1.10.318 마당 농사 F1 (assets 115 README): the 텃밭, 2.8 × 1.9 m, each of its six cells a 0.45 m round that blocks; how many a
     // yard holds: island-farm bedsFor(level)

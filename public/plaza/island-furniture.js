@@ -79,7 +79,10 @@
     zone: 'yard', rarity: 'trophy', kind: 'yard', model: `yard.trophy_${sym}`, yard: true, trophy: true, metal }))));
   // (366 마당 별 장식: made from star fragments, never on the 「마당」 shelf -- as a trophy, kept and placed in the yard)
   const CRAFT_YARD = Object.freeze([Object.freeze({ id: 'yard_star_ornament__plain', shape: 'yard_star_ornament', yardShape: 'star_ornament', variant: 'plain', name: '마당 별 장식', zone: 'yard', rarity: 'craft', kind: 'yard', model: 'yard.star_ornament', yard: true, craft: true })]);
-  const byId = new Map([...GOODS, ...EVENT_GOODS, ...YARD_GOODS, ...TROPHY_GOODS, ...CRAFT_YARD].map((g) => [g.id, g]));
+  // (1.10.457 게임관 별 단계 장식, 결정 135 · 136 A: given at 10 · 25 · 40 stars -- kept and placed in the yard as a trophy is; their own models
+  // are assets 186's)
+  const STAR_TIER = Object.freeze([['lamp', '작은 별 등', 1], ['arch', '별 아치', 2], ['tower', '큰 별 탑', 3]].map(([k, name, n]) => Object.freeze({ id: `yard_starlight_${k}__plain`, shape: `yard_starlight_${k}`, yardShape: `starlight_${k}`, variant: 'plain', name, zone: 'yard', rarity: 'craft', kind: 'yard', model: `yard.starlight_${k}`, yard: true, craft: true, starTier: n })));
+  const byId = new Map([...GOODS, ...EVENT_GOODS, ...YARD_GOODS, ...TROPHY_GOODS, ...CRAFT_YARD, ...STAR_TIER].map((g) => [g.id, g]));
   // always on sale, no end to them (and not counted in a day's three)
   const BASE = Object.freeze(['stool__oak', 'floor_cushion__red', 'plant_pot__terracotta', 'dining_chair__oak']);
 
