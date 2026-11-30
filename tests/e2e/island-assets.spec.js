@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, post, get, expectNoScriptError } = require('./skin-support');
+const { shopper, post, get, adminToken, expectNoScriptError } = require('./skin-support');
 // A separate test type preserves the first character reload failure without tracing every 3D test.
 const characterTest = test.extend({ trace: 'retain-on-failure' });
 
@@ -606,6 +606,9 @@ test('겨울 지붕 눈: 그날 겨울 구역의 집·시설만 지붕 모양에
 // shows its zone's season, the plaza's benches and flower beds (neutral) the plain summer files
 test('운영 등록부: 사계절 나무·관목이 모두 쓰이고, 정자는 그 구역의 계절, 광장 소품은 중립(여름) 파일, 섬은 그대로 동작한다', async ({ browser, request }) => {
   test.setTimeout(240000); // every island model (all four seasons, High and Low) on a software renderer, then a whale's breach
+  /* (12-01: in December the winter decor's files come in too -- the island's decor held 「off」 here, back to 「auto」 after) */
+  const admin = await adminToken(request); expect((await post(request, '/api/admin/island/decor', admin, { mode: 'off' })).status).toBe(200);
+  try {
   const a = await island(browser, request, '운영모델', null);
   const { page } = a;
   // 관리실: admins only; the whale only now and then (below); a wardrobe part only on whoever wears it, a find's prop only
@@ -666,7 +669,8 @@ test('운영 등록부: 사계절 나무·관목이 모두 쓰이고, 정자는 
   const islandAssets = manifest.assets.filter(asset => asset.url.startsWith('/assets/island/'));
   const requiredIsland = islandAssets.filter(asset => requiredGroups.has(asset.group || 'core')).map(asset => asset.url);
   expect(requiredIsland.length).toBeGreaterThan(0);
-  expect(cached.slice().sort()).toEqual(requiredIsland.slice().sort());
+  /* (12-01: in December the first frames, before the island's decor arrives, take the winter decor -- 'island.later' files, cached once used) */
+  expect(cached.filter((p) => !p.startsWith('/assets/island/winter-v1/')).sort()).toEqual(requiredIsland.slice().sort());
   const transformations = require('../../tools/assets/transformation-choices-import.json');
   const transformationPaths = transformations.files.map(file => '/assets/island/' + file.out);
   expect(new Set(transformationPaths).size).toBe(transformations.GLBs);
@@ -698,6 +702,7 @@ test('운영 등록부: 사계절 나무·관목이 모두 쓰이고, 정자는 
   await stillPlays(page);
   expect(a.errors).toEqual([]);
   await a.context.close();
+  } finally { await post(request, '/api/admin/island/decor', admin, { mode: 'auto' }); }
 });
 
 // v1.10.28 섬 전체 High/Low LOD (사용자 결정 2026-10-05): the registered models as players get them -- near the player a
@@ -924,9 +929,13 @@ test('10월 할로윈: 밤 조명·창문 불빛, 분수 자리에 단상과 잭
   if (new Date(Date.now() + 9 * 3600000).getUTCMonth() === 9) await expect.poll(() => page.evaluate(() => window.PlazaDebug().quests().map((q) => q.id)), { timeout: 30000 }).toContain('questkid'); // the costumed kid's request (October -- the server's month; the decor above is set by hand any month)
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().wardrobe), { timeout: 90000 }).toEqual(expect.arrayContaining(['wear.outfit_hw_witch', 'wear.hat_hw_witch', 'wear.cape_hw_moon']));
   // the rest of the year: the day and the fountain back
-  await page.evaluate(() => { window.PlazaDebug().halloween.set(false); window.PlazaDebug().setTime('day'); });
-  await expect.poll(() => page.evaluate(() => window.PlazaDebug().halloween.on()), { timeout: 15000 }).toBe(false);
-  expect(await page.evaluate(() => [window.PlazaDebug().halloween.fountain(), window.PlazaDebug().halloween.background(), window.PlazaDebug().halloween.glass().lit, window.PlazaDebug().halloween.decor().shown])).toEqual([true, 0xbfe6ff, 0, false]);
+  /* (12-01: in December the winter tree stands on the fountain's spot -- the island's decor held 「off」 for this part, back to 「auto」 after) */
+  const admin = await adminToken(request); expect((await post(request, '/api/admin/island/decor', admin, { mode: 'off' })).status).toBe(200);
+  try {
+    await page.evaluate(() => { window.PlazaDebug().halloween.set(false); window.PlazaDebug().setTime('day'); });
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().halloween.on()), { timeout: 15000 }).toBe(false);
+    await expect.poll(() => page.evaluate(() => [window.PlazaDebug().halloween.fountain(), window.PlazaDebug().halloween.background(), window.PlazaDebug().halloween.glass().lit, window.PlazaDebug().halloween.decor().shown]), { timeout: 15000 }).toEqual([true, 0xbfe6ff, 0, false]);
+  } finally { await post(request, '/api/admin/island/decor', admin, { mode: 'auto' }); }
   await expectNoScriptError(page);
   await who.context.close();
 });

@@ -7434,7 +7434,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (box.max.x - box.min.x > 60 || box.max.z - box.min.z > 60) return; boxes.push(box.clone());
     });
     const r1 = (v) => Math.round(v * 10) / 10; /* (묶음 1: drawn = standing 0.15 m over the ground -- a plaza channel's bank is 0.17) */
-    const unseen = live.filter((s) => !s.nature && !s.batch && !s.hw && !boxes.some((b) => s.x > b.min.x - 0.3 && s.x < b.max.x + 0.3 && s.z > b.min.z - 0.3 && s.z < b.max.z + 0.3 && b.max.y > heightAt(s.x, s.z) + 0.15)).map((s) => [r1(s.x), r1(s.z), s.r]);
+    const unseen = live.filter((s) => s.r > 0 /* (a hidden board's ring: blocks nothing) */ && !s.nature && !s.batch && !s.hw && !boxes.some((b) => s.x > b.min.x - 0.3 && s.x < b.max.x + 0.3 && s.z > b.min.z - 0.3 && s.z < b.max.z + 0.3 && b.max.y > heightAt(s.x, s.z) + 0.15)).map((s) => [r1(s.x), r1(s.z), s.r]);
     const things = [...buildingRoots.filter((r) => !r.userData.occlusionAt /* (the yard: a group laid out in world coordinates, its own place the origin) */).map((r) => [r.userData.facility || 'house', r]), ...pieces.map((g) => [g.userData.piece, g])].filter(([, r]) => r.visible && r.parent);
     const unblocked = []; const floating = []; const sunk = [];
     for (const [name, root] of things) {
