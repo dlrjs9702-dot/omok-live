@@ -138,3 +138,31 @@ test('461 P1-6 택시: 안 탄 표는 10분 뒤에도 같은 요청으로 · 멈
   await edit((raw) => { const c = claimOf(raw); raw.settlements[`taxi_done:${c}`] = { kind: 'taxi_done', claim: c, at: new Date().toISOString() }; });
   assert.equal((await req('/api/island/taxi', a, body)).data.error, 'TAXI_PRICE', '끝난 승차의 표는 다시 안 됨');
 });
+
+// P1-7: a full fish section (10 places) holding two old two-fish lots; one fish thrown from each (no place freed), both undone in time -- both fit,
+// each back into its own lot (12 fish in 10 places); JSON and PostgreSQL
+test('461 P1-7 옛 두 마리 묶음: 가득 찬 물고기 칸에서 둘 다 버렸다 되돌려도 둘 다 제 묶음으로', async (t) => {
+  const W = 'guest:00000000-0000-4000-8000-000000004617';
+  const old = [...Array.from({ length: 8 }, (_, k) => ({ entryId: `fish_carp:old-${k}`, itemId: 'fish_carp', qty: 1, meta: { sizes: [30 + k] } })),
+    { entryId: 'fish_carp:lot-a', itemId: 'fish_carp', qty: 2, meta: { sizes: [50, 51] } }, { entryId: 'fish_carp:lot-b', itemId: 'fish_carp', qty: 2, meta: { sizes: [60, 61] } }];
+  const check = async (store, tag) => {
+    const t0 = Date.now(); const fishIn = (bag) => (bag.items || bag).filter((e) => e.itemId === 'fish_carp');
+    const a = await store.islandDiscard({ userId: W, requestId: `c461-${tag}-da-0001`, entryId: 'fish_carp:lot-a', qty: 1, now: t0 });
+    const b = await store.islandDiscard({ userId: W, requestId: `c461-${tag}-db-0001`, entryId: 'fish_carp:lot-b', qty: 1, now: t0 + 100 });
+    assert.equal(a.applied && b.applied, true, tag);
+    const ua = await store.islandDiscardUndo({ userId: W, undo: a.undo, now: t0 + 1000 }); assert.equal(ua.applied, true, `${tag}: 첫째`);
+    const ub = await store.islandDiscardUndo({ userId: W, undo: b.undo, now: t0 + 1500 }); assert.equal(ub.applied, true, `${tag}: 둘째도`);
+    const fish = fishIn(await store.islandBag(W)); assert.equal(fish.length, 10, `${tag}: 칸은 10 그대로`); assert.equal(fish.reduce((n, e) => n + e.qty, 0), 12);
+    assert.deepEqual(fish.find((e) => e.entryId === 'fish_carp:lot-a').sizes.slice().sort(), [50, 51]);
+  };
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'c461lot-')); rmAtExit(dir); const file = path.join(dir, 'points.json');
+  const json0 = new JsonPointStore(file, { initialGrant: 0 }); await json0.init(); await json0.islandGive({ userId: W, claimId: 'c461-seed-0001', itemId: 'herb', qty: 1, quiet: true });
+  const raw = JSON.parse(require('node:fs').readFileSync(file, 'utf8')); raw.island.bags[W] = old; require('node:fs').writeFileSync(file, JSON.stringify(raw));
+  const json = new JsonPointStore(file, { initialGrant: 0 }); await json.init(); await check(json, 'json');
+  const database = await testDatabase(); t.after(() => database.stop());
+  const pg = new PostgresPointStore(database.url, { initialGrant: 0 }); t.after(() => pg.pool.end()); await pg.init();
+  await pg.islandGive({ userId: W, claimId: 'c461-seed-0002', itemId: 'herb', qty: 1, quiet: true });
+  await pg.pool.query('DELETE FROM island_bags WHERE user_id = $1', [W]);
+  for (const e of old) await pg.pool.query('INSERT INTO island_bags (user_id, entry_id, item_id, qty, meta) VALUES ($1, $2, $3, $4, $5::jsonb)', [W, e.entryId, e.itemId, e.qty, JSON.stringify(e.meta)]);
+  await check(pg, 'pg');
+});
