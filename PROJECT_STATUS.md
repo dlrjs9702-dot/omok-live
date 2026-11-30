@@ -13,6 +13,12 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.459 도박장 안 다른 사람 높이 (문제 기록 ff5b6754)
+
+- 원인: 다른 사람 높이를 정할 때 도박장(space 'den') 바닥 DEN.ROOM.y가 빠져 섬 땅 높이를 써서 1 m 묻혀 그려짐.
+- 고침: plaza-scene.js 다른 사람 높이에 o.space === 'den' ? DEN.ROOM.y.
+- 시험: e2e island-den 두 사람 높이(고치기 전 1.0 m 재현 확인).
+
 ## v1.10.458 첫날 안내 (결정 140~147 A)
 
 - 7단계: move → camera → attend → rod → fish → games → menu(잡초 · 납품 뺌).
@@ -27,12 +33,3 @@
 - 보상: 별 10 · 25 · 40에 칭호 + 마당 장식(에셋 186 별빛: 작은 별 등 · 별 아치 · 큰 별 탑, 아치는 기둥만 막음).
 - 화면: 게임관 카드 · 내 업적에 별. /api/solo/stars.
 - 시험: 유닛 gamehall-stars-457 · solo-stars 자체 검사 · 파이프라인 id, e2e 게임관.
-
-## v1.10.456 잡화점 「오늘의 물건」 (사용자 결정 「전부 추천」, 에셋 185)
-
-- 자리: 진열판 앞줄 4자리 today:0~3. 놀이 물건 넷은 가운데 곤돌라 빈 면으로(계속 팜).
-- 무엇: 집 재료 3(광석 9 · 나뭇가지 · 잔가지 · 작은 돌 · 퇴비 · 나무 열매 · 버섯 · 푸른 버섯 중) + 소모품 1. 작물 · 물고기 · 곤충 · 보석 · 별 없음. 서울 0시, 모두 같음(IslandStore.todayOf 날짜 씨앗).
-- 값 · 한도: 재료 상인 값 × store:todayMul(2), 소모품은 제 값(상인 값 없음, 총괄 확인). 한 사람 물건마다 하루 store:todayMax(20)개, 넘으면 409 TODAY_MAX. 재료는 「산 것」 표시.
-- 모습: 에셋 185 자루 · 바구니(keepNodes, fill만 복제해 재료 색). glb-budget 파일 예외(몸 + fill 두 메시).
-- 0시에 가게 안이면 목록을 다시 받음.
-- 시험: 유닛 store-today-456 · store-tools · island-asset-pipeline · glb-budget, e2e general-store.

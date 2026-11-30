@@ -41,6 +41,17 @@ test('지하 도박장: 쪽지 → 테드에게 암호 → 지하 바에서 칩 
   await page.locator('#plazaDialog .denBet').fill('100'); await page.locator('#plazaDialog .denPicks button', { hasText: '크다' }).click();
   await expect(page.locator('#plazaDialog .denOut')).toContainText('주사위', { timeout: 10000 });
   await page.evaluate(() => document.getElementById('plazaDialog').close());
+  // 1.10.459 문제 기록 ff5b6754 「파묻혀 보여」: another below with me stands on the den's floor on my screen (it was drawn at the island's ground, 1 m down)
+  { const c = await shopper(browser, request, '지하동행', 100000, 'male'); const cp = c.page; await cp.evaluate(() => { localStorage.removeItem('gc.testClassic'); }); await cp.reload();
+    await expect.poll(() => cp.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
+    const cSpace = () => cp.evaluate(() => window.PlazaDebug().space);
+    const cAt = async (door) => { await expect.poll(async () => { await cp.evaluate((id) => { const d = window.PlazaDebug(); const w = d.doors[id]; if (w) d.teleport(w.x, w.z); }, door); await cp.waitForTimeout(500); return cp.evaluate(() => window.PlazaDebug().near); }, { timeout: 30000 }).toBe(door); };
+    const cThrough = async (door, want) => { for (let k = 0; k < 6 && await cSpace() !== want; k += 1) { await cAt(door); await spaceOn(cp, door, false); await expect.poll(cSpace, { timeout: 8000 }).toBe(want).catch(() => {}); } expect(await cSpace()).toBe(want); };
+    await cThrough('stocks', 'exchange'); await cAt('exchange:clerk'); await spaceOn(cp, 'exchange:clerk', false); await cp.locator('#plazaDialog .tedWord').fill(day.word); await cp.locator('#plazaDialog button', { hasText: '작게 말하기' }).click();
+    await expect.poll(() => cp.evaluate(() => window.PlazaDebug().den().open), { timeout: 10000 }).toBe(true); await cp.evaluate(() => document.getElementById('plazaDialog').close());
+    await cThrough('den:door', 'den');
+    await expect.poll(async () => { const o = (await page.evaluate(() => window.PlazaDebug().othersActs())).find((x) => x.space === 'den' && x.shown); return o ? Math.abs(o.y - o.myY) : null; }, { timeout: 20000 }).toBeLessThan(0.05);
+    await c.context.close(); }
   // a raid: another screen on the island sees the four walk and the sign; then they come down -- the cell
   const b = await shopper(browser, request, '단속구경꾼', 0, 'male'); await b.page.evaluate(() => { localStorage.removeItem('gc.testClassic'); }); await b.page.reload();
   await expect.poll(() => b.page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
