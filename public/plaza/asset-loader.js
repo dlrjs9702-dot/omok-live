@@ -82,7 +82,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   }
   function instance(gltf, entry) {
     if (entry.nightGlow) nightGlowFiles.add(gltf); // (v1.10.223: its `glow` parts lit at night, as windows)
-    const flat = !entry.keepNodes && !gltf.animations?.length && partsOf(gltf, entry.paint); // (S2: `keepNodes` -- a model with a part that moves, its nodes kept; 1.10.342 `paint`)
+    const flat = !entry.keepNodes && !gltf.animations?.length && partsOf(gltf, entry.paint, entry.paintMean); // (S2: `keepNodes` -- a model with a part that moves, its nodes kept; 1.10.342 `paint`)
     if (flat && flat.length === 1 && flat[0].material.vertexColors) {
       const mesh = new THREE.Mesh(flat[0].geometry, entry.haze ? hazed(flat[0].material, entry.haze) : flat[0].material);
       mesh.applyMatrix4(flat[0].matrix); // its place in the model (a quantized model's dequantizing scale too)
@@ -135,7 +135,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   // that sit on the look (the map board's picture moves onto the model's panel).
   /* (1.10.398 결정 55 A: a building's -- its stand-in now, its model as it comes -- seen through by SEE.cliff; its holder listed for the camera's line) */
   const seeHolders = [];
-  function attach(ids, holder, procedural, onSwap = null) { const rec = { ids, holder, procedural, onSwap, url: null, object: null }; rec.see = [].concat(ids).some((id) => SEE_BUILDING_IDS.test(id)); if (rec.see) { seeHolders.push(holder); if (procedural) seeBuilding(procedural); } attaches.push(rec); applyAttach(rec); }
+  function attach(ids, holder, procedural, onSwap = null, { paint = null, paintMean = false } = {}) { const rec = { ids, holder, procedural, onSwap, url: null, object: null, paint, paintMean }; /* (450 `paint`: this copy's own material colours over the entry's -- a house's 집 꾸미기; copies painted alike share their parts) */ rec.see = [].concat(ids).some((id) => SEE_BUILDING_IDS.test(id)); if (rec.see) { seeHolders.push(holder); if (procedural) seeBuilding(procedural); } attaches.push(rec); applyAttach(rec); }
   // (Codex PR #401 P2) a holder thrown away (the yard's trophies drawn again): its records, its model's LOD and own geometry
   // go -- a model still loading for it finds no record and is dropped
   function detach(holder) {
@@ -252,7 +252,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   function applyAttach(rec) {
     rec.holder.getWorldPosition(placeOf);
     rec.zone = T ? T.seasonZoneAt(placeOf.x, placeOf.z) : -1; // v1.10.27: the season of the zone it stands in
-    const hit = P.pick(registry, rec.ids, off, lookOf(rec.zone)); const url = hit?.entry.url || null;
+    const picked = P.pick(registry, rec.ids, off, lookOf(rec.zone)); const hit = picked && rec.paint ? { ...picked, entry: { ...picked.entry, paint: { ...(picked.entry.paint || {}), ...rec.paint }, ...(rec.paintMean ? { paintMean: true } : {}) } } : picked; const url = hit?.entry.url || null;
     const selection = JSON.stringify(hit ? [hit.id, hit.entry] : null);
     if (selection === rec.selection) return;
     rec.selection = selection;
@@ -323,8 +323,10 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   // (1.10.342 `paint`: a material's own colour by its name -- a copy per material and colour, shared by every model painted so)
   const painted = new Map();
   function paintedOf(material, colour) { if (!colour) return material; const key = `${material.uuid}|${colour}`; if (!painted.has(key)) { const m = material.clone(); if (Array.isArray(colour)) m.color.setRGB(colour[0], colour[1], colour[2]); else m.color.set(colour); /* (1.10.350: [r, g, b] -- a multiplier, over 1 to lighten a vertex-coloured one) */ painted.set(key, m); made.push(m); } return painted.get(key); }
-  function partsOf(gltf, paint = null) {
-    const paintKey = paint ? JSON.stringify(paint) : ''; if (!partsCache.has(gltf)) partsCache.set(gltf, new Map()); const cached = partsCache.get(gltf); if (cached.has(paintKey)) return cached.get(paintKey);
+  // (450 `paintMean`, 총괄 결정 124 시험: a painted part's own baked colours divided by their mean -- the chosen colour then the part's mean,
+  // its shade and grain kept; else multiplied over the baked colour as before)
+  function partsOf(gltf, paint = null, paintMean = false) {
+    const paintKey = paint ? `${paintMean ? 'mean:' : ''}${JSON.stringify(paint)}` : ''; if (!partsCache.has(gltf)) partsCache.set(gltf, new Map()); const cached = partsCache.get(gltf); if (cached.has(paintKey)) return cached.get(paintKey);
     gltf.scene.updateMatrixWorld(true);
     const meshes = []; gltf.scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) meshes.push(o); });
     // v1.10.36: a model that glows (an emissive material, the jack-o'-lantern's inside) keeps its own materials
@@ -335,7 +337,8 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       const indexed = meshes.every((m) => m.geometry.index);
       const colourOf = (m) => (g) => {
         if (!g.attributes.normal) g.computeVertexNormals();
-        const count = g.attributes.position.count; const colour = new Float32Array(count * 3); const own = g.attributes.color; const tone = paint?.[m.material.name] ? new THREE.Color(paint[m.material.name]) : m.material.color;
+        const count = g.attributes.position.count; const colour = new Float32Array(count * 3); const own = g.attributes.color; const p = paint?.[m.material.name]; const tone = p ? (Array.isArray(p) ? new THREE.Color().setRGB(p[0], p[1], p[2]) : new THREE.Color(p)) : m.material.color;
+        if (p && paintMean && own && own.count) { let r = 0; let gg = 0; let b = 0; for (let i = 0; i < own.count; i += 1) { r += own.getX(i); gg += own.getY(i); b += own.getZ(i); } tone.setRGB(tone.r / Math.max(0.02, r / own.count), tone.g / Math.max(0.02, gg / own.count), tone.b / Math.max(0.02, b / own.count)); } /* (450: [r, g, b] linear as paintedOf -- `new Color([..])` was white: the storehouse's roof never took its colour) */
         for (let i = 0; i < count; i += 1) {
           colour[i * 3] = tone.r * (own ? own.getX(i) : 1); colour[i * 3 + 1] = tone.g * (own ? own.getY(i) : 1); colour[i * 3 + 2] = tone.b * (own ? own.getZ(i) : 1);
         }
@@ -467,7 +470,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
           /* (1.10.369 §6: a tree's or bush's batch -- the hole round me; 검토 369: its near (High) copies only -- a `discard` costs a tile GPU its
              early depth test, and the Low and far ones are never between the camera and me) */
           const see = [].concat(rec.ids).some((id) => SEE_IDS.test(id)) ? 'tree' : [].concat(rec.ids).some((id) => SEE_CLIFF_IDS.test(id)) ? 'cliff' : false; /* (380: the cliffs' and rock walls' by SEE.cliff) */
-          const meshesOf = (model, shadow, seeHere = false) => partsOf(model, hit.entry.paint).map(({ geometry, material, matrix }) => {
+          const meshesOf = (model, shadow, seeHere = false) => partsOf(model, hit.entry.paint, hit.entry.paintMean).map(({ geometry, material, matrix }) => {
             const im = new THREE.InstancedMesh(geometry, seeHere ? seeThrough(instTwinOf(swapOf(material, hit.entry)), seeHere === 'cliff') : instTwinOf(swapOf(material, hit.entry)), count); /* (1.10.353 ⓐ: the batches' own twin) */ /* (377: a swapped one, the scene's) */
             im.userData.part = matrix; // the part's place in the model, after the copy's own and the entry's
             let k = 0; cell.matrices.forEach((m, i) => { if (p.zones[i] === zone) im.setMatrixAt(k++, both.multiplyMatrices(m, local).multiply(matrix)); });

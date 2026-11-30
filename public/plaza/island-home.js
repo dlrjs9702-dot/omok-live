@@ -21,7 +21,56 @@
   // v1.10.318 집 손보기: the 「손보기 상자」 by the door -- 1.6 m to its right (lot-local +x, clear of the way to the gate), facing the
   // way the door does; lx/lz lot-local, x/z world
   const upkeepBoxOf = (lot, stage = 2) => { const lx = 1.6; const lz = -(DOOR[stage] || DOOR[2]) + 0.2; const c = Math.cos(lot.yaw); const s = Math.sin(lot.yaw); return { lx, lz, x: Math.round((lot.x + lx * c + lz * s) * 100) / 100, z: Math.round((lot.z - lx * s + lz * c) * 100) / 100, yaw: lot.yaw + Math.PI }; };
-  const ROOFS = Object.freeze(['red', 'blue', 'green', 'brown']);
+  const ROOFS = Object.freeze(['red', 'blue', 'green', 'brown']); // (the free four: the apply card and the old style route; 450's eight are EXT.COLORS.roof)
+  // 1.10.450 집 꾸미기 ① 색 (notes docs/home-decor-overhaul-draft-20261120.md §3 · §5, 결정 28 · 29 · 31 · 36 A; assets 162): each house's
+  // wall, roof, door and trim from these, each change dyed with things from the bag (×2 for the wall and roof, × home:ext:scale),
+  // then 5 minutes' painting (ext.work) before everyone sees it. The models' painted zones are white × shade, so the colour is
+  // multiplied in as linear r/255 (assets 162 README §3 -- as the storehouse's roof); `awning` takes the roof's colour.
+  const EXT = (() => {
+    const list = (rows) => Object.freeze(rows.map(([id, hex, name]) => Object.freeze({ id, hex, name })));
+    const COLORS = Object.freeze({
+      wall: list([['cream', '#f3e8d2', '크림'], ['white', '#fbf7ee', '흰색'], ['yellow', '#f2dc8e', '노랑'], ['pink', '#f0c9c9', '분홍'], ['sky', '#cfe3f0', '하늘'], ['mint', '#cfe8d8', '민트'], ['gray', '#c9c5bd', '회색'], ['brown', '#c9a27a', '갈색']]),
+      roof: list([['red', '#c96a4a', '빨강'], ['blue', '#5a7fae', '파랑'], ['green', '#6f9a5a', '초록'], ['brown', '#8a5f3e', '갈색'], ['charcoal', '#4a4f57', '먹색'], ['orange', '#d98a3d', '주황'], ['mint', '#7fbfa8', '민트'], ['purple', '#8a6fb0', '보라']]),
+      door: list([['brown', '#8a5a36', '갈색'], ['red', '#b5463c', '빨강'], ['blue', '#3f6fa0', '파랑'], ['green', '#4f7f52', '초록'], ['white', '#f1ece0', '흰색'], ['charcoal', '#3a3d42', '먹색']]),
+      trim: list([['wood', '#a8754a', '나무색'], ['white', '#f4efe4', '흰색'], ['charcoal', '#4a4f57', '먹색'], ['gold', '#d6aa3f', '금빛']]),
+    });
+    const ZONES = Object.freeze(['wall', 'roof', 'door', 'trim']);
+    const ZONE_NAME = Object.freeze({ wall: '외벽', roof: '지붕', door: '문', trim: '창틀' });
+    const DEFAULT = Object.freeze({ wall: 'cream', roof: 'red', door: 'brown', trim: 'wood' });
+    const FREE = Object.freeze({ wall: ['cream'], roof: [...ROOFS], door: ['brown'], trim: ['wood'] });
+    // a colour's dye (the door and trim's amounts; the wall and roof twice): one way, or a second used only when the first falls short
+    const DYE = Object.freeze({
+      red: [[['berry', 15]]], orange: [[['crop_carrot', 10]], [['crop_pumpkin', 3]]], yellow: [[['crop_corn', 5]], [['seed_flower_yellow', 5]]],
+      green: [[['weed', 40]]], mint: [[['ore_jade', 5], ['weed', 10]]], cream: [[['ore_sandstone', 20]]], white: [[['ore_sandstone', 20]]],
+      charcoal: [[['ore_coal', 20]]], sky: [[['ore_crystal', 8]]], blue: [[['mushroom_blue', 2]], [['insect_butterfly_blue', 5]]],
+      purple: [[['seed_flower_purple', 5], ['berry', 5]]], pink: [[['seed_flower_pink', 5]]], brown: [[['ore_clay', 20]]], gray: [[['ore_granite', 30]]], gold: [[['ore_gold', 5]]],
+    });
+    const WORK_MS = 5 * 60 * 1000; // (결정 31-1 C: a colour, 5 minutes)
+    const has = (zone, id) => COLORS[zone]?.some((c) => c.id === id) || false;
+    const colorOf = (zone, id) => COLORS[zone]?.find((c) => c.id === id) || COLORS[zone]?.find((c) => c.id === DEFAULT[zone]);
+    // the ways to dye one zone that colour: [] when free; else each way's [[itemId, qty]], qty × 2 for the wall and roof, × scale, rounded up
+    const ways = (zone, id, scale = 1) => (FREE[zone]?.includes(id) || !DYE[id] ? [] : DYE[id].map((way) => way.map(([item, q]) => [item, Math.ceil(q * (zone === 'wall' || zone === 'roof' ? 2 : 1) * Math.max(0, Number(scale) || 1))])));
+    // what a house shows now: its roof and ext, a finished work's colours over them (`now` the server's clock)
+    const lookOf = (home, now = Date.now()) => {
+      const base = { ...DEFAULT, ...(home?.ext || {}), roof: home?.roof || DEFAULT.roof }; delete base.work;
+      const w = home?.ext?.work; const look = w && now >= w.until ? { ...base, ...w.next } : base;
+      return Object.fromEntries(ZONES.map((z) => [z, has(z, look[z]) ? look[z] : DEFAULT[z]]));
+    };
+    const linear = (hex) => [1, 3, 5].map((i) => Math.round((parseInt(hex.slice(i, i + 2), 16) / 255) * 1000) / 1000);
+    // the painted zones' brightness: 1 keeps today's houses' look (assets 162 baked shade × 0.8 -- a cream wall reads grey-brown); 1.25 would undo
+    // the 0.8 (결정 124 A: kept at 1 -- MEAN below matches the colour instead)
+    const GAIN = 1;
+    // (결정 124 A, 사용자 2026-11-30: each painted zone's baked colours divided by their mean -- the chosen colour becomes the zone's mean, its shade and
+    // grain kept; the hut's logs too -- the loader's `paintMean`)
+    const MEAN = true;
+    // the loader's per-material paint for a look (assets 162: wall · roof · awning · trim · door; fixed and glow as they are)
+    const paintOf = (look, gain = GAIN) => { const p = {}; for (const z of ZONES) p[z] = linear(colorOf(z, look[z]).hex).map((v) => Math.round(v * gain * 1000) / 1000); p.awning = p.roof; return p; };
+    // the paint kit while it is painted (assets 162 README §3 -- by the door, the house's way round), lot-local
+    const KIT = Object.freeze({ 1: [2.6, 0, -1.9], 2: [1.55, 0, -2.5], 3: [1.55, 0.3, -3.3], 4: [1.55, 0.3, -3.3] });
+    return Object.freeze({ COLORS, ZONES, ZONE_NAME, DEFAULT, FREE, DYE, WORK_MS, KIT, GAIN, MEAN, has, colorOf, ways, lookOf, linear, paintOf });
+  })();
+  // the 「집 꾸미기」 spot: 1.6 m left of the door (lot-local -x), the upkeep box's twin across it
+  const decorOf = (lot, stage = 2) => { const lx = -1.6; const lz = -(DOOR[stage] || DOOR[2]) + 0.2; const c = Math.cos(lot.yaw); const s = Math.sin(lot.yaw); return { lx, lz, x: Math.round((lot.x + lx * c + lz * s) * 100) / 100, z: Math.round((lot.z - lx * s + lz * c) * 100) / 100, yaw: lot.yaw + Math.PI }; };
   const FLOORS = Object.freeze(['boards__oak', 'boards__walnut', 'boards__birch', 'tiles__mint', 'tiles__pink']);
   const WALLS = Object.freeze(['cream', 'mint', 'pink', 'sky']);
   const VISITS = Object.freeze(['anyone', 'friends', 'none']); // (사용자 2026-10-20: 아무나 / 친구만 / 안 받음, 아무나 first)
@@ -236,5 +285,5 @@
     const anyDir = ANY_DIR.has(shapeOf(p.id));
     return list.map(([sx, sy, sz], k) => { const lx = p.x + sx * Math.cos(a) + sz * Math.sin(a); const lz = p.z - sx * Math.sin(a) + sz * Math.cos(a); const w = world(lot, lx, lz); return { id: `home:${p.uid}:${k}`, x: w.x, z: w.z, y: ROOM.y + sy - SIT_BELOW, yaw: a, anyDir }; /* (yaw: the piece's front, the room turned half round) */ });
   }
-  return { FISH_ROOM, fishRoom, tankUsed, tankRoom, waterOf, tankWater, waterFits, WATER_WORD /* (368 민물·바다 수조) */, LOTS, lotById, upperLot, STAIRS, onFloor, floorView, doorOf, upkeepBoxOf, ROOFS, FLOORS, WALLS, VISITS, ROOM, STAGES, TOP_STAGE, allSeatsOf, stageOf, entryOf, doorwayOf, grownPieces, roomOf, world, local, inRoom, ENTRY, DOORWAY, MAX_PIECES, MAX_FISH, SIZE, HUNG, FLAT, SEATS, TANKS, FISH_SIZE, INSECTS, BOTTOM, fits, shapeOf, boxOf, placeError, snapPos, clamp, seatsOf, SMALL, TOPS, TOP_SIZE, topBox, supportOf, liftOf, heldOn, WALL_REACH, aimAt, pieceAt, turnBy, FINE, onTurn };
+  return { FISH_ROOM, fishRoom, tankUsed, tankRoom, waterOf, tankWater, waterFits, WATER_WORD /* (368 민물·바다 수조) */, LOTS, lotById, upperLot, STAIRS, onFloor, floorView, doorOf, upkeepBoxOf, decorOf, EXT, ROOFS, FLOORS, WALLS, VISITS, ROOM, STAGES, TOP_STAGE, allSeatsOf, stageOf, entryOf, doorwayOf, grownPieces, roomOf, world, local, inRoom, ENTRY, DOORWAY, MAX_PIECES, MAX_FISH, SIZE, HUNG, FLAT, SEATS, TANKS, FISH_SIZE, INSECTS, BOTTOM, fits, shapeOf, boxOf, placeError, snapPos, clamp, seatsOf, SMALL, TOPS, TOP_SIZE, topBox, supportOf, liftOf, heldOn, WALL_REACH, aimAt, pieceAt, turnBy, FINE, onTurn };
 }));
