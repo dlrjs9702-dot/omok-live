@@ -1853,6 +1853,14 @@ const DYE_NAMES = Object.freeze(Object.fromEntries([...new Set([...Object.values
 const homeExtView = (h) => { const still = { ...h, ext: { ...(h.ext || {}), work: null } }; const look = IslandHome.EXT.lookOf(still); const w = h.ext?.work; return { wall: look.wall, door: look.door, trim: look.trim, shape: IslandHome.EXT.shapeOf(still) /* (452) */, add: IslandHome.EXT.addOf(still, homeStage(h).n), mat: IslandHome.EXT.matOf(still, homeStage(h).n) /* (453) */, work: w ? { left: Math.max(0, w.until - nowMs()), next: w.next, size: w.size || 'small' } : null }; };
 // (452) the materials box by the door, for everyone to see filling: its target and how full (0..1); null when empty
 async function homeBoxView(account) { const d = (await pointStore.questDoc(account, 'homeext').catch(() => null))?.doc; const b = d?.box; if (!b?.target) return null; const need = IslandHome.EXT.recipe(b.target, Economy.value('home:ext:scale')); const all = need.reduce((n, [, q]) => n + q, 0); const got = need.reduce((n, [id, q]) => n + Math.min(q, b.given?.[id] || 0), 0); return { target: b.target, fill: all ? Math.round((got / all) * 100) / 100 : 0 }; }
+// 1.10.456 잡화점 「오늘의 물건」 (notes store-daily-prep-20261130, 사용자 결정 「전부 추천」): the table's front row -- the day's four (IslandStore.todayOf,
+// the same for everyone from Seoul midnight); a material at the merchant's price × store:todayMul, the 소모품 at its own; each up to store:todayMax a
+// person a day (the 'storetoday' doc: { day, n: { itemId: bought } })
+const storeTodayItem = (t) => { const def = IslandItems.ITEMS[t.id]; const price = t.kind === 'mat' ? Economy.shopOrePrice(t.id, 'store:todayMul') : Economy.value(`good:${t.id}`); return { def, price }; };
+async function storeTodayView(account) {
+  const day = kstDate(nowMs()); const d = (await pointStore.questDoc(account, 'storetoday').catch(() => null))?.doc; const n = d?.day === day ? d.n || {} : {}; const max = Economy.value('store:todayMax');
+  return Object.fromEntries(IslandStore.todayOf(day).map((t) => { const { def, price } = storeTodayItem(t); return [`today:${t.slot}`, { id: `today:${t.slot}`, itemId: t.id, name: def?.name || t.id, price, use: def?.use || null, icon: def?.icon || null, today: true, kind: t.kind, look: t.look, fill: t.fill, left: Math.max(0, max - (n[t.id] || 0)), max }]; }));
+}
 async function saveHome(account, home) { await pointStore.setWorldValue(`home:${account}`, home); homeCache.set(account, home); }
 /* (1.10.403 Codex 391~400 #3: the tank's done puts by request -- a week's, at most 300 -- with the home they belong to, saved with the fish) */
 const TANK_PUTS_KEEP = 300; const TANK_PUTS_MS = 7 * 86400000;
@@ -5283,7 +5291,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.455' });
+    return sendJson(res, 200, { ok: true, version: '1.10.456' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -8059,8 +8067,9 @@ async function requestHandler(req, res) {
     return sendJson(res, 200, { ok: true, pieces: owned.slice().reverse().map((p) => ({ ...p, ...(placed.has(p.uid) ? { placed: true } : {}), ...(() => { const g = IslandFurniture.good(p.id); return g ? { name: g.name, model: g.model, rarity: g.rarity, shape: g.shape } : {}; })() })) });
   }
   if (pathname === '/api/island/store' && req.method === 'GET') {
-    if (!requireSession(req, res)) return;
-    return sendJson(res, 200, { ok: true, goods: IslandStore.SHELF.map((s) => { const def = IslandItems.ITEMS[s.id]; return { id: s.id, name: def?.name || ({ seed_flower_red: '빨강 꽃씨', seed_flower_yellow: '노랑 꽃씨', seed_flower_white: '흰 꽃씨', seed_flower_pink: '분홍 꽃씨', seed_flower_purple: '보라 꽃씨', sapling: '묘목', fertilizer: '비료' })[s.id] || s.id, price: def?.good && !s.soon ? Economy.value(`good:${s.id}`) : 0, use: def?.use || null, icon: def?.icon || null }; }) });
+    const session = requireSession(req, res); if (!session) return;
+    const today = await storeTodayView(pointAccountForSession(session)); /* (456 「오늘의 물건」) */
+    return sendJson(res, 200, { ok: true, day: kstDate(nowMs()), goods: IslandStore.SHELF.map((s) => { if (today[s.id]) return today[s.id]; const def = IslandItems.ITEMS[s.id]; return { id: s.id, name: def?.name || ({ seed_flower_red: '빨강 꽃씨', seed_flower_yellow: '노랑 꽃씨', seed_flower_white: '흰 꽃씨', seed_flower_pink: '분홍 꽃씨', seed_flower_purple: '보라 꽃씨', sapling: '묘목', fertilizer: '비료' })[s.id] || s.id, price: def?.good && !s.soon ? Economy.value(`good:${s.id}`) : 0, use: def?.use || null, icon: def?.icon || null }; }) });
   }
   // B 47 생일: mine (set, hidden, how many cheered this year), today's birthdays; my own birthday pays its gift once a year
   if (pathname === '/api/island/birthday' && req.method === 'GET') {
@@ -8365,6 +8374,20 @@ async function requestHandler(req, res) {
     const body = await parseJson(req); const at = plazaPresence.get(session.token);
     const s = at && storeInside.has(session.token) ? IslandStore.goodAt(at.x, at.z) : null;
     if (!s || s.id !== body.itemId) { const g = IslandStore.SHELF.find((x) => x.id === body.itemId); nearLog(session, `store/buy ${String(body.itemId).slice(0, 24)} got=${s?.id || 'none'}`, at, g ? IslandStore.world(g.at[0], g.at[2]) : null); return sendError(res, 409, 'TOO_FAR', '물건 가까이 가서 다시 시도해 주세요.'); }
+    if (s.id.startsWith('today:')) { /* (456 「오늘의 물건」: the day's one in that place, up to store:todayMax a person a day -- the count taken first, given back if the buy fails) */
+      const t = IslandStore.todayOf(kstDate(nowMs())).find((x) => `today:${x.slot}` === s.id); const qty = Number(body.qty); const account = pointAccountForSession(session);
+      if (!t) return sendError(res, 409, 'NOT_ON_SALE', '아직 팔지 않는 물건입니다.'); if (![1, 5, 10].includes(qty)) return sendError(res, 400, 'BAD_QTY', '수량을 확인해 주세요.');
+      const day = kstDate(nowMs()); const max = Economy.value('store:todayMax'); const { price } = storeTodayItem(t);
+      const held = await pointStore.questApply(account, 'storetoday', (d) => { const n = d.day === day ? { ...(d.n || {}) } : {}; if ((n[t.id] || 0) + qty > max) return { error: 'MAX', left: Math.max(0, max - (n[t.id] || 0)) }; n[t.id] = (n[t.id] || 0) + qty; return { doc: { day, n } }; });
+      if (held?.error === 'MAX') return sendError(res, 409, 'TODAY_MAX', held.left ? `오늘은 ${held.left}개까지 더 살 수 있어요.` : '오늘 살 수 있는 만큼 다 샀어요. 내일 다시 와 주세요.');
+      const giveBack = () => pointStore.questApply(account, 'storetoday', (d) => (d.day === day ? { doc: { day, n: { ...(d.n || {}), [t.id]: Math.max(0, (d.n?.[t.id] || 0) - qty) } } } : null)).catch(() => {});
+      let out; try { out = await pointStore.islandBuy({ userId: account, requestId: String(body.requestId || ''), itemId: t.id, qty, unit: price, now: nowMs(), ...(t.kind === 'mat' ? { shopOre: true, today: true } : {}) }); } catch { await giveBack(); return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); }
+      if (!out.applied) await giveBack();
+      if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
+      if (out.reason === 'full') return bagFull(res, t.id);
+      if (out.applied) notifyPointsChanged([account]);
+      return sendJson(res, 200, { ok: true, itemId: t.id, qty, bag: out.bag, balance: out.balance ?? null });
+    }
     if (s.soon || !IslandItems.ITEMS[s.id]?.good) return sendError(res, 409, 'NOT_ON_SALE', '아직 팔지 않는 물건입니다.');
     const qty = Number(body.qty); if (![1, 5, 10].includes(qty)) return sendError(res, 400, 'BAD_QTY', '수량을 확인해 주세요.');
     const account = pointAccountForSession(session);
@@ -11526,7 +11549,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.455 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.456 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

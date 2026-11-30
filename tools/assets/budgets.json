@@ -74,6 +74,10 @@
     "textures": 0
   },
   "fileOverrides": {
+    "store-v1/sack.glb": { "meshes": 2, "nodes": 6, "reason": "1.10.456 「오늘의 물건」 (assets 185): sack_body + sack_fill kept apart (keepNodes) -- the fill coloured the day's material" },
+    "store-v1/sack_low.glb": { "meshes": 2, "nodes": 6, "reason": "1.10.456 (assets 185): as the High" },
+    "store-v1/basket.glb": { "meshes": 2, "nodes": 6, "reason": "1.10.456 「오늘의 물건」 (assets 185): basket_body + basket_fill kept apart (keepNodes) -- the fill coloured the day's material" },
+    "store-v1/basket_low.glb": { "meshes": 2, "nodes": 6, "reason": "1.10.456 (assets 185): as the High" },
     "forest156/autumn/tree_ancient.glb": {
       "triangles": 14272,
       "reason": "1.10.367 assets 156 §8: 별지기 느티 (40 m, 35 m crown, arched roots) -- one tree on the island, High within 70 m only"

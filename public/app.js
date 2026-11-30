@@ -3656,7 +3656,7 @@
     if (storeBusy) return; storeBusy = true;
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
-      if (entering) { storeGoods = (await api('/api/island/store')).goods; plaza.controller?.setGoodsPrices?.(Object.fromEntries(storeGoods.map((g) => [g.id, { name: g.name, price: g.price }]))); }
+      if (entering) await loadStoreGoods();
       const r = await api(entering ? '/api/island/store/enter' : '/api/island/store/leave', { method: 'POST', body: '{}' });
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space !== 'island');
     } catch (error) { showToast(error.message); } finally { storeBusy = false; }
@@ -4671,17 +4671,25 @@
   }
   const goodCard = document.createElement('div'); goodCard.className = 'goodCard'; goodCard.id = 'goodCard';
   let goodBusy = false;
+  // the 잡화점's list (1.10.456: with the day's 「오늘의 물건」 -- its look and colour for the table; again at Seoul midnight while I am in)
+  let storeDayTimer = null;
+  async function loadStoreGoods() {
+    const r = await api('/api/island/store'); storeGoods = r.goods;
+    plaza.controller?.setGoodsPrices?.(Object.fromEntries(storeGoods.map((g) => [g.id, { name: g.today ? `오늘의 물건 · ${g.name}` : g.name, price: g.price, look: g.look || null, fill: g.fill || null }])));
+    clearTimeout(storeDayTimer); const kst = Date.now() + 9 * 3600000; const next = 86400000 - (kst % 86400000) + 2000;
+    storeDayTimer = setTimeout(() => { if (plaza.controller?.space?.() === 'store') loadStoreGoods().catch(() => {}); }, next);
+  }
   function openGood(id) {
     const g = storeGoods.find((x) => x.id === id); if (!g || !g.price) { showToast('곧 판매할 물건이에요.'); return; }
-    const img = GOOD_ICONS.has(id) ? Object.assign(document.createElement('img'), { src: `/assets/items/goods/${id}.png`, alt: '', className: 'goodIcon' }) : Object.assign(document.createElement('span'), { textContent: g.icon || '🚲', className: `goodIcon${id.endsWith('_sturdy') ? ' sturdy' : ''}` }); /* (v1.10.221: a tool its own mark) */ // (자전거: no picture of its own -- its mark)
+    const pic = g.itemId || id; /* (456: the day's -- its item's picture) */ const img = GOOD_ICONS.has(pic) ? Object.assign(document.createElement('img'), { src: `/assets/items/goods/${pic}.png`, alt: '', className: 'goodIcon' }) : Object.assign(document.createElement('span'), { textContent: g.icon || '🚲', className: `goodIcon${id.endsWith('_sturdy') ? ' sturdy' : ''}` }); /* (v1.10.221: a tool its own mark) */ // (자전거: no picture of its own -- its mark)
     const name = document.createElement('strong'); name.textContent = `${g.name} · ${Number(g.price).toLocaleString('ko-KR')}P`;
-    const what = document.createElement('p'); what.className = 'lookMeta'; what.textContent = GOOD_USE[g.use] || '';
+    const what = document.createElement('p'); what.className = 'lookMeta'; what.textContent = g.today ? `오늘의 물건 · 오늘 ${g.left}개 더 살 수 있어요` : GOOD_USE[g.use] || ''; /* (456) */
     const row = document.createElement('div'); row.className = 'goodBuy';
     const once = ['tool', 'bike'].includes(g.use); // (5회차 10-①: a tool is bought once -- one, and 「가지고 있어요」 while one is in the bag; v1.10.221 a rod or a net: three of a kind)
-    for (const qty of once ? [1] : [1, 5, 10]) { const b = document.createElement('button'); b.type = 'button'; b.className = qty === 1 ? 'primary' : 'secondary'; b.textContent = `${qty}개 · ${Number(g.price * qty).toLocaleString('ko-KR')}P`; b.dataset.qty = qty;
+    for (const qty of once ? [1] : [1, 5, 10].filter((q) => !g.today || q <= g.left)) { const b = document.createElement('button'); b.type = 'button'; b.className = qty === 1 ? 'primary' : 'secondary'; b.textContent = `${qty}개 · ${Number(g.price * qty).toLocaleString('ko-KR')}P`; b.dataset.qty = qty;
       b.addEventListener('click', async () => {
         if (goodBusy) return; goodBusy = true;
-        try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/store/buy', { method: 'POST', body: JSON.stringify({ itemId: id, qty, requestId: crypto.randomUUID() }) }); showToast(`🛍️ ${g.name} ${qty}개를 가방에 넣었어요.`); loadPoints(); if (id.startsWith('bike_')) refreshBikes(); }
+        try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/store/buy', { method: 'POST', body: JSON.stringify({ itemId: id, qty, requestId: crypto.randomUUID() }) }); showToast(`🛍️ ${g.name} ${qty}개를 가방에 넣었어요.`); loadPoints(); if (id.startsWith('bike_')) refreshBikes(); if (g.today) { await loadStoreGoods().catch(() => {}); openGood(id); } }
         catch (error) { showToast(error.message, 4000); } finally { goodBusy = false; }
       }); row.append(b); }
     goodCard.replaceChildren(img, name, what, row);

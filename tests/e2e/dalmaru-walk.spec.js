@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, get, expectNoScriptError } = require('./skin-support');
+const { shopper, get, post, adminToken, expectNoScriptError } = require('./skin-support');
 
 // 달마루섬 개편 2단계 (gamecenter-notes docs/dalmaru-implementation-20261019.md 0. 원칙 — 단계마다 사용자 확인 대신 자동 검사):
 // on the preview island with its walks and buildings, what is drawn blocks and what blocks is drawn, nothing floats or
@@ -8,6 +8,9 @@ const { shopper, get, expectNoScriptError } = require('./skin-support');
 test.skip(({ isMobile }) => isMobile, 'PC 전용 검증');
 test('달마루섬 2단계: 보이는 것 = 막는 것, 뜨거나 묻힌 것 없음, 문·집·명소 모두 걸어서 닿음', async ({ browser, request }) => {
   test.setTimeout(300000);
+  /* (12-01: December's plaza decor has no stand-in -- with the models off its circles block with nothing drawn; the decor held 「off」 here) */
+  const admin = await adminToken(request); expect((await post(request, '/api/admin/island/decor', admin, { mode: 'off' })).status).toBe(200);
+  try {
   const who = await shopper(browser, request, '한바퀴', 0, 'male'); const { page } = who;
   await page.evaluate((models) => {
     localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.islandMap', 'dalmaru');
@@ -55,4 +58,5 @@ test('달마루섬 2단계: 보이는 것 = 막는 것, 뜨거나 묻힌 것 없
   await page.evaluate(() => window.PlazaDebug().teleport(0, 236)); await expect.poll(async () => (await isle()).state).toBe('none');
   await expectNoScriptError(page);
   await who.context.close();
+  } finally { await post(request, '/api/admin/island/decor', admin, { mode: 'auto' }); }
 });

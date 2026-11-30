@@ -3728,6 +3728,22 @@
       "precompressed": true
     },
     {
+      "out": "store-v1/sack.glb",
+      "src": "sacks185:01. High/sack.glb",
+      "sha256": "12462494680596b8b2d09d2710378cc4424bc2d83d5c6d87c269bcb2ee79bffe",
+      "lowSrc": "sacks185:02. Low/sack_low.glb",
+      "lowSha256": "d1e141a733e4edd1bd31d5b0a7e5bcd6ca14620f62dae8fe2a7f8253c1c59c5b",
+      "precompressed": true
+    },
+    {
+      "out": "store-v1/basket.glb",
+      "src": "sacks185:01. High/basket.glb",
+      "sha256": "ffdf30a394d20f7732389ae6d169fda341107042b68024a329cbeddcbd282ef9",
+      "lowSrc": "sacks185:02. Low/basket_low.glb",
+      "lowSha256": "7f70ce7fddff756ddb21ee164824f6bb860d9383d0ec1475da2acf22d06508d3",
+      "precompressed": true
+    },
+    {
       "out": "store-v1/bait.glb",
       "src": "flicker150:01. High/store-v1/bait.glb",
       "sha256": "54d64cc766c83f5c62f6c156c557ab7d8feeb30ad870947cdc80f2642c419afa",
@@ -16433,6 +16449,7 @@
     "neckcam184": "184. Game Island binna neck camera 2026-11-29",
     "decay167": "167. Game Island decay overlay fix 2026-11-21",
     "home162": "162. Game Island home exterior colours 2026-11-20",
-    "home165": "165. Game Island home shapes 2026-11-21"
+    "home165": "165. Game Island home shapes 2026-11-21",
+    "sacks185": "185. Game Island store material sacks 2026-11-30"
   }
 }

@@ -8,6 +8,8 @@ test.skip(({ isMobile }) => isMobile, 'PC 전용 검증');
 
 test('섬 날씨: 관리자가 비·무지개로 정하면 모두의 섬이 따라 바뀌고, 겨울 구역은 눈, 자동으로 되돌림', async ({ browser, request }) => {
   test.setTimeout(120000);
+  /* (12-01: from December the winter decor's snow is everywhere -- the summer spot's rain is a November day's) */
+  expect((await request.post('/api/test/festival/clock', { data: { at: Date.parse('2026-11-20T12:00:00+09:00') } })).status()).toBe(200);
   const who = await shopper(browser, request, '날씨', 500000, 'male');
   const { page, token } = who;
   await page.evaluate(() => localStorage.removeItem('gc.testClassic')); await page.reload();
@@ -32,7 +34,7 @@ test('섬 날씨: 관리자가 비·무지개로 정하면 모두의 섬이 따�
     await expect.poll(async () => (await weather()).kind, { timeout: 15000 }).toBe('rain');
     await intoMall(page);
     await expect.poll(async () => { const w = await weather(); return [w.indoors, w.rain, w.snow, w.bow, w.flakes]; }, { timeout: 15000 }).toEqual([true, false, false, false, 0]);
-  } finally { await set('auto'); }
+  } finally { await set('auto'); await request.post('/api/test/festival/clock', { data: { at: 0 } }); }
   expect((await get(request, '/api/island/weather', token)).data).toMatchObject({ mode: 'auto', fixed: false });
   await expectNoScriptError(page);
   await who.context.close();

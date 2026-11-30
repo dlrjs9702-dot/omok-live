@@ -13,6 +13,15 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.456 잡화점 「오늘의 물건」 (사용자 결정 「전부 추천」, 에셋 185)
+
+- 자리: 진열판 앞줄 4자리 today:0~3. 놀이 물건 넷은 가운데 곤돌라 빈 면으로(계속 팜).
+- 무엇: 집 재료 3(광석 9 · 나뭇가지 · 잔가지 · 작은 돌 · 퇴비 · 나무 열매 · 버섯 · 푸른 버섯 중) + 소모품 1. 작물 · 물고기 · 곤충 · 보석 · 별 없음. 서울 0시, 모두 같음(IslandStore.todayOf 날짜 씨앗).
+- 값 · 한도: 재료 상인 값 × store:todayMul(2), 소모품은 제 값(상인 값 없음, 총괄 확인). 한 사람 물건마다 하루 store:todayMax(20)개, 넘으면 409 TODAY_MAX. 재료는 「산 것」 표시.
+- 모습: 에셋 185 자루 · 바구니(keepNodes, fill만 복제해 재료 색). glb-budget 파일 예외(몸 + fill 두 메시).
+- 0시에 가게 안이면 목록을 다시 받음.
+- 시험: 유닛 store-today-456 · store-tools · island-asset-pipeline · glb-budget, e2e general-store.
+
 ## v1.10.455 배치 도구 2단계 — 1인칭 들고 놓기 (결정 122 · 123 A, 문제 기록 495fbc04)
 
 - 「1인칭」: 배치 도구 막대의 켜고 끄는 단추(처음 켜짐, gc.placeHand 기억). 켜면 위에서 보는 화면 대신 1인칭으로 걸으며 들고 놓기, 끄면 1단계 그대로.
@@ -29,12 +38,3 @@
 - 주식 알림 「아직 거래 중」 판정을 시장 시계로(우연 실패 원인).
 - #607 Codex P1(결정 167 A): 재료 상자 그만두기로 돌려받은 산 재료가 산 재료 표시를 잃던 것 — 넣을 때 산 수를 따로 두고 돌려줄 때 나눠 넣음.
 - 시험: 유닛 resident-tax · island-farm · island-contest 자체 · island-stocks · box-bought-454, e2e climb(폰) · island-contest.
-
-## v1.10.453 집 꾸미기 ③ 붙이는 것 + 외벽 재질 (결정 48 A, 확정안 §7, 에셋 165)
-
-- 붙이는 것 16: 현관 위 3 · 지붕 위 3 · 창 아래 4 · 문 옆 4 · 처마 2. 한 자리에 하나. 단계별 자리(48 A): 오두막 지붕 위 · 창 아래 → 작은 집 + 현관 위 → 큰 집 + 문 옆 → 2층 큰 집 + 처마. 넓히면 자리가 늘고 단 것은 그대로.
-- 외벽 재질: 회벽(기본) · 나무 판자 · 벽돌 · 돌. 오두막은 통나무 그대로.
-- 얻기: ②의 재료 상자(target add:<id> · mat:<id>), 경제 키 home:ext:scale 하나. 달기: POST /api/home/exterior { add, mat } — 가진 것만(NOT_OWNED), 없는 자리 NO_SLOT, 오두막 외벽 NO_WALL, 자리 안 맞음 BAD_ADDON. 달기 · 떼기 30분, 외벽 2시간.
-- 그리기: 붙이는 것도 집과 한 덩어리, 그 자리 몸 기본 장식 숨김. 외벽 그림은 wall만 따로 재질(집당 그리기 2, 같은 그림 공유). 등은 밤에 빛남. 부서짐 · 압류면 숨김.
-- 저장 { 자리: id }, 집과 합쳐 그려 90 m까지 보임(확정안과 다른 점, 총괄 확인).
-- 시험: 유닛 home-addon-453 · home-ext-450 · home-shape-452 · island-asset-pipeline · glb-budget · floor-low, e2e my-home(PC · 폰).

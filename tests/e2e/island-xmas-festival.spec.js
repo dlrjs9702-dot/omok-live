@@ -215,6 +215,11 @@ test('크리스마스 눈·점등식: 첫 저녁 17:30 눈·점등 카운트다�
 test('크리스마스 미리 보기: 이 브라우저만 장식·눈·점등·밤, 다른 화면은 날짜대로', async ({ browser, request }) => {
   test.setTimeout(240000);
   const a = await shopper(browser, request, '미리보기', 0, 'female'); const b = await shopper(browser, request, '옆사람', 0, 'male');
+  /* (12-01: from December the browser's own date is the winter decor's, the tree's lighting and its snow -- the other screen's 「날짜대로」 a November
+     day: its date fixed (its timers still run)) */
+  await b.page.clock.setFixedTime(new Date('2026-11-20T12:00:00+09:00')); await post(request, '/api/test/festival/clock', null, { at: Date.parse('2026-11-20T12:00:00+09:00'), tick: true });
+  const admin = await adminToken(request); await post(request, '/api/admin/island/decor', admin, { mode: 'off' }); /* (the decor follows the server's real date) */
+  try {
   const up = async (who) => { await who.page.reload(); await expect.poll(() => who.page.evaluate(() => window.PlazaDebug?.()?.running), { timeout: 60000 }).toBe(true); };
   await a.page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.xmasPreview', 'night'); }); await b.page.evaluate(() => localStorage.removeItem('gc.testClassic'));
   await up(a); await up(b);
@@ -224,9 +229,9 @@ test('크리스마스 미리 보기: 이 브라우저만 장식·눈·점등·�
   await expect.poll(async () => { const w = await a.page.evaluate(() => window.PlazaDebug().wanderers.find((x) => x.visible)); if (w) await a.page.evaluate(([x, z]) => window.PlazaDebug().teleport(x + 2, z + 2), [w.x, w.z]); await a.page.waitForTimeout(1500); return a.page.evaluate(() => window.PlazaDebug().xmasPlay().dressed); }, { timeout: 60000 }).toBeGreaterThan(0);
   await shoot(a.page, 'xmas-resident-dress');
   expect(await b.page.evaluate(() => window.PlazaDebug().xmasPlay().dressed)).toBe(0);
-  const other = await b.page.evaluate(() => { const D = window.PlazaDebug(); return [D.treeLight().state, D.xmasSnow().mode, D.assets.shown?.['winter.landmark_winter_tree'] || null]; });
+  const other = await b.page.evaluate(() => { const D = window.PlazaDebug(); return [D.treeLight().state, D.xmasSnow().mode, D.islandLook().winter || null]; }); /* (the decor on or not -- a model once loaded stays listed, hidden) */
   expect(other).toEqual([null, null, null]);
-  expect((await get(request, '/api/island/time', a.token)).data.decor).toBe('auto');
+  expect((await get(request, '/api/island/time', a.token)).data.decor).toBe('off'); /* (the preview never changes the island's) */
   /* (1.10.333 M6) the 24th's night: the sleigh round the island in the sky, its model in */
   await a.page.evaluate(() => localStorage.setItem('gc.xmasPreview', 'eve')); await up(a);
   await expect.poll(async () => { const s = await a.page.evaluate(() => window.PlazaDebug().sleigh()); return Boolean(s?.shown && s.model && s.y > 30); }, { timeout: 60000 }).toBe(true);
@@ -238,4 +243,5 @@ test('크리스마스 미리 보기: 이 브라우저만 장식·눈·점등·�
   await a.page.evaluate(() => localStorage.removeItem('gc.xmasPreview')); await up(a);
   await expect.poll(() => a.page.evaluate(() => window.PlazaDebug().treeLight().state), { timeout: 20000 }).toBe(null);
   await expectNoScriptError(a.page); await a.context.close(); await b.context.close();
+  } finally { await post(request, '/api/test/festival/clock', null, { at: 0 }); await post(request, '/api/admin/island/decor', admin, { mode: 'auto' }); }
 });
