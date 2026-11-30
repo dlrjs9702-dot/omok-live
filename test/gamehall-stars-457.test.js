@@ -34,7 +34,7 @@ test('457 별 서버: 지난 기록도 한 번에, 10개에 칭호 · 장식 한
   // three more: 10 -- 「별 줍는 사람」 and the 작은 별 등, once
   await rec('colorfind', 'normal', 30); s = await stars(); assert.equal(s.total, 10); assert.deepEqual(s.tiers.map((x) => x.got), [true, false, false]);
   await stars();
-  const owned = (await req('/api/island/furniture/mine', a)).data.pieces.filter((p) => p.id === 'yard_star_tier1__plain'); assert.equal(owned.length, 1, '장식 한 번');
+  const owned = (await req('/api/island/furniture/mine', a)).data.pieces.filter((p) => p.id === 'yard_starlight_lamp__plain'); assert.equal(owned.length, 1, '장식 한 번');
   const titles = (await req('/api/skins', a)).data; assert.ok(JSON.stringify(titles).includes('title_star_1'), '칭호');
   const mail = (await req('/api/island/mail', a)).data.letters.find((l) => l.from === 'gamehall' && l.text.includes('별 10개')); assert.ok(mail); assert.match(mail.text, /작은 별 등이 창고에/);
   assert.equal((await req('/api/points', a)).data.balance, bal0, '포인트 없음');

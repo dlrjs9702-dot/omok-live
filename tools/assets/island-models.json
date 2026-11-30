@@ -16210,6 +16210,30 @@
       "precompressed": true
     },
     {
+      "out": "yard-v1/starlight_lamp.glb",
+      "src": "startier186:01. High/starlight_lamp.glb",
+      "sha256": "d16edb48e529bddf0188067b2acb14ed6b3ddc9458bdd373321730f80b4d5922",
+      "lowSrc": "startier186:02. Low/starlight_lamp_low.glb",
+      "lowSha256": "476cd7ed5102629d93c6dd326d93a34c1bf61f261d16efe51d1dda85ca0fad13",
+      "precompressed": true
+    },
+    {
+      "out": "yard-v1/starlight_arch.glb",
+      "src": "startier186:01. High/starlight_arch.glb",
+      "sha256": "8a904fd3c6c3d0bcb2ee24759381075b01bc5ddce8e7b14bd0444385f8d0549c",
+      "lowSrc": "startier186:02. Low/starlight_arch_low.glb",
+      "lowSha256": "d4d3817faa80f6b3d3d489e2a462c790598114c163977fed2d6255016e46f3f5",
+      "precompressed": true
+    },
+    {
+      "out": "yard-v1/starlight_tower.glb",
+      "src": "startier186:01. High/starlight_tower.glb",
+      "sha256": "ce6cffb901a6cacef8de2181da9ffe07535ea4eab882b1605283528d2476eb08",
+      "lowSrc": "startier186:02. Low/starlight_tower_low.glb",
+      "lowSha256": "35e007541485275ccac9047070a2c7f608e8f7af04fe9aa3da1b7e8879bb499c",
+      "precompressed": true
+    },
+    {
       "out": "characters/motions/HeadSit.glb",
       "src": "petbike161:01. High/motions/HeadSit.glb",
       "sha256": "753298797d72257f554e60c5e95e7fa6b7f7b806adc5f8d675855aa62fd2a1f9",
@@ -16450,6 +16474,7 @@
     "decay167": "167. Game Island decay overlay fix 2026-11-21",
     "home162": "162. Game Island home exterior colours 2026-11-20",
     "home165": "165. Game Island home shapes 2026-11-21",
-    "sacks185": "185. Game Island store material sacks 2026-11-30"
+    "sacks185": "185. Game Island store material sacks 2026-11-30",
+    "startier186": "186. Game Island star tier yard decor 2026-11-30"
   }
 }
