@@ -135,6 +135,47 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   // that sit on the look (the map board's picture moves onto the model's panel).
   /* (1.10.398 결정 55 A: a building's -- its stand-in now, its model as it comes -- seen through by SEE.cliff; its holder listed for the camera's line) */
   const seeHolders = [];
+  // 1.10.452 집 꾸미기 ② (assets 165 HANDOFF §3): a house of parts -- `spec.high` [{ id, at, yaw, scale, hide }] (body, roof, door, windows) and
+  // `spec.low` [{ id }] (body, roof), each painted (`spec.paint`, `spec.paintMean` as attach's), put in its socket and merged into one mesh a level
+  // (one draw, as a whole house was); `spec.snow` the roof's id for the winter snow. Built once a combination, shared by the houses alike.
+  function attachHome(holder, procedural, spec, onSwap = null) { const rec = { ids: spec.ids, holder, procedural, onSwap, url: null, object: null, home: spec }; rec.see = [].concat(spec.ids).some((id) => SEE_BUILDING_IDS.test(id)); if (rec.see) { seeHolders.push(holder); if (procedural) seeBuilding(procedural); } attaches.push(rec); applyAttach(rec); }
+  const homeGeos = new Map(); const homeMat = new THREE.Matrix4(); const homeQ = new THREE.Quaternion(); const homeUp = new THREE.Vector3(0, 1, 0);
+  function homeLevel(parts, paint, paintMean) {
+    const key = JSON.stringify([parts, paint, paintMean]); if (homeGeos.has(key)) return homeGeos.get(key);
+    const run = Promise.all(parts.map((p) => { const e = P.pick(registry, [p.id], off, null)?.entry; return cache.get(p.low ? e?.lowUrl : e?.url); })).then((loaded) => { /* (`low`: the entry's far file) */
+      const geos = []; const loose = []; let material = null;
+      parts.forEach((p, i) => {
+        if (!loaded[i]) return;
+        homeMat.compose(new THREE.Vector3(...(p.at || [0, 0, 0])), homeQ.setFromAxisAngle(homeUp, p.yaw || 0), new THREE.Vector3(...(p.scale || [1, 1, 1])));
+        for (const part of partsOf(loaded[i], paint, paintMean, p.hide || null)) {
+          let g = floats(part.geometry.clone()); g.applyMatrix4(part.matrix); g.applyMatrix4(homeMat); if (g.index) { const flat = g.toNonIndexed(); g.dispose(); g = flat; }
+          if (part.material.vertexColors && g.attributes.color && g.attributes.glow) { material ||= part.material; geos.push(g); } else loose.push({ geometry: g, material: part.material });
+        }
+      });
+      const geometry = geos.length ? mergeGeometries(geos) : null; geos.forEach((g) => g.dispose()); if (geometry) made.push(geometry); for (const l of loose) made.push(l.geometry);
+      return geometry ? { geometry, material, loose } : null;
+    });
+    homeGeos.set(key, run); return run;
+  }
+  async function buildHome(spec) {
+    const [high, low] = await Promise.all([homeLevel(spec.high, spec.paint, spec.paintMean), spec.low?.length ? homeLevel(spec.low, spec.paint, spec.paintMean) : null]);
+    if (!high) return null;
+    const levelOf = (lv) => { const g = new THREE.Group(); const m = new THREE.Mesh(lv.geometry, lv.material); g.add(m); for (const l of lv.loose) g.add(new THREE.Mesh(l.geometry, l.material)); g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.updateMatrix(); o.matrixAutoUpdate = false; } }); return g; };
+    if (!low) return levelOf(high);
+    const lod = new THREE.LOD(); const near = spec.near ?? 90;
+    for (const [lv, d] of [[high, 0], [low, near]]) { const o = levelOf(lv); lodBase.set(o, { d, shadows: true }); lod.addLevel(o, P.lodDistance(d, quality, true), 0.1); }
+    lod.autoUpdate = false; lods.push(lod); return lod;
+  }
+  function applyHome(rec) {
+    rec.holder.getWorldPosition(placeOf); rec.zone = T ? T.seasonZoneAt(placeOf.x, placeOf.z) : -1;
+    const selection = JSON.stringify(rec.home); if (selection === rec.selection) return; rec.selection = selection;
+    const id = [].concat(rec.ids)[0]; if (!P.pick(registry, [rec.home.high[0].id], off, null)) { swapAttach(rec, null); return; }
+    shown[id] = 'loading'; const snow = rec.home.snow ? P.pick(registry, [rec.home.snow], off, null)?.entry : null;
+    buildHome(rec.home).then((object) => {
+      if (disposed || rec.dropped || rec.selection !== selection || !rec.holder.parent) { const i = lods.indexOf(object); if (i >= 0) lods.splice(i, 1); return; }
+      swapAttach(rec, object, snow); shown[id] = object ? 'model' : 'procedural';
+    }).catch((error) => { if (disposed || rec.selection !== selection) return; shown[id] = 'procedural'; onError(id, error); });
+  }
   function attach(ids, holder, procedural, onSwap = null, { paint = null, paintMean = false } = {}) { const rec = { ids, holder, procedural, onSwap, url: null, object: null, paint, paintMean }; /* (450 `paint`: this copy's own material colours over the entry's -- a house's 집 꾸미기; copies painted alike share their parts) */ rec.see = [].concat(ids).some((id) => SEE_BUILDING_IDS.test(id)); if (rec.see) { seeHolders.push(holder); if (procedural) seeBuilding(procedural); } attaches.push(rec); applyAttach(rec); }
   // (Codex PR #401 P2) a holder thrown away (the yard's trophies drawn again): its records, its model's LOD and own geometry
   // go -- a model still loading for it finds no record and is dropped
@@ -250,6 +291,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     }).catch((error) => onError(entry.url, error));
   }
   function applyAttach(rec) {
+    if (rec.home) { applyHome(rec); return; } /* (452: a house of parts) */
     rec.holder.getWorldPosition(placeOf);
     rec.zone = T ? T.seasonZoneAt(placeOf.x, placeOf.z) : -1; // v1.10.27: the season of the zone it stands in
     const picked = P.pick(registry, rec.ids, off, lookOf(rec.zone)); const hit = picked && rec.paint ? { ...picked, entry: { ...picked.entry, paint: { ...(picked.entry.paint || {}), ...rec.paint }, ...(rec.paintMean ? { paintMean: true } : {}) } } : picked; const url = hit?.entry.url || null;
@@ -325,10 +367,11 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   function paintedOf(material, colour) { if (!colour) return material; const key = `${material.uuid}|${colour}`; if (!painted.has(key)) { const m = material.clone(); if (Array.isArray(colour)) m.color.setRGB(colour[0], colour[1], colour[2]); else m.color.set(colour); /* (1.10.350: [r, g, b] -- a multiplier, over 1 to lighten a vertex-coloured one) */ painted.set(key, m); made.push(m); } return painted.get(key); }
   // (450 `paintMean`, 총괄 결정 124 시험: a painted part's own baked colours divided by their mean -- the chosen colour then the part's mean,
   // its shade and grain kept; else multiplied over the baked colour as before)
-  function partsOf(gltf, paint = null, paintMean = false) {
-    const paintKey = paint ? `${paintMean ? 'mean:' : ''}${JSON.stringify(paint)}` : ''; if (!partsCache.has(gltf)) partsCache.set(gltf, new Map()); const cached = partsCache.get(gltf); if (cached.has(paintKey)) return cached.get(paintKey);
+  function partsOf(gltf, paint = null, paintMean = false, hide = null) { /* (452 `hide`: node names whose meshes are left out -- a door's other leaf kind) */
+    const paintKey = `${paint ? `${paintMean ? 'mean:' : ''}${JSON.stringify(paint)}` : ''}${hide?.length ? `|-${hide.join(',')}` : ''}`; if (!partsCache.has(gltf)) partsCache.set(gltf, new Map()); const cached = partsCache.get(gltf); if (cached.has(paintKey)) return cached.get(paintKey);
     gltf.scene.updateMatrixWorld(true);
-    const meshes = []; gltf.scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) meshes.push(o); });
+    const hidden = (o) => { for (let p = o; p; p = p.parent) if (hide?.includes(p.name)) return true; return false; };
+    const meshes = []; gltf.scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && !hidden(o)) meshes.push(o); });
     // v1.10.36: a model that glows (an emissive material, the jack-o'-lantern's inside) keeps its own materials
     const plain = meshes.every((m) => [].concat(m.material).length === 1 && m.material.isMeshStandardMaterial && !m.material.transparent && TEXTURE_SLOTS.every((slot) => !m.material[slot]) && m.material.emissive.getHex() === 0);
     let parts;
@@ -1195,7 +1238,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       at: rec.cells[0]?.matrices[0] ? [rec.cells[0].matrices[0].elements[12], rec.cells[0].matrices[0].elements[14]] : null }; // one copy's place (tests)
   });
   const attachDebug = () => attaches.map((rec) => ({ ids: [].concat(rec.ids), zone: rec.zone, look: lookOf(rec.zone), url: rec.url, ...(rec.snowEntry ? { snow: rec.snow ? (rec.snow.visible ? rec.snow.userData.kind : 'hidden') : 'none' } : {}) }));
-  return { seeHolders: () => seeHolders /* (398 결정 55) */, pending: () => Math.max(0, managerCount.started - managerCount.ended) + cache.pending() /* (368 로딩 안정화: models and their pictures still on the way) */, ambientCounts: () => ambientState?.counts || {}, wearLodCounts: () => ({ high: wearing.filter((w) => w.isHigh).length, low: wearing.filter((w) => !w.isHigh).length }) /* (v1.10.213: the characters with a Low file, which copy shows) */, creature, setSwapMaterials: (map) => { Object.assign(swapMats, map || {}); } /* (1.10.377) */, attach, detach, dress, wear, face, props, hat, xmasDress /* (1.10.336) */, release, batch, shownOf, refill, unbatch, hold, letGo, handOver, reseat, update, setDay, setNight, setQuality, setFade, once, ambient, tick, dispose, debug: () => ({ fade: { on: fadeOn, fading, started: fadeStarts },
+  return { seeHolders: () => seeHolders /* (398 결정 55) */, pending: () => Math.max(0, managerCount.started - managerCount.ended) + cache.pending() /* (368 로딩 안정화: models and their pictures still on the way) */, ambientCounts: () => ambientState?.counts || {}, wearLodCounts: () => ({ high: wearing.filter((w) => w.isHigh).length, low: wearing.filter((w) => !w.isHigh).length }) /* (v1.10.213: the characters with a Low file, which copy shows) */, creature, setSwapMaterials: (map) => { Object.assign(swapMats, map || {}); } /* (1.10.377) */, attach, attachHome /* (452) */, detach, dress, wear, face, props, hat, xmasDress /* (1.10.336) */, release, batch, shownOf, refill, unbatch, hold, letGo, handOver, reseat, update, setDay, setNight, setQuality, setFade, once, ambient, tick, dispose, debug: () => ({ fade: { on: fadeOn, fading, started: fadeStarts },
     // (Codex 281~290 #2: each batch filled again with its own matrix -- how many came out different; 0 once the fades are done)
     fillSame: () => { let bad = 0; for (const rec of batches) for (const p of rec.placed || []) { const ims = [...p.groups.values()].flatMap((g) => [...g.high, ...(g.low || [])]); const was = ims.map((im) => [im.count, im.instanceMatrix.array.slice(0, im.count * 16)]); entryMatrix(rec.entry, local); fill(p); if (ims.some((im, k) => im.count !== was[k][0] || im.instanceMatrix.array.slice(0, im.count * 16).some((v, j) => Math.abs(v - was[k][1][j]) > 1e-4))) bad += 1; } return bad; },
     lodsNear: (x, z, r = 80, n = 8) => lods.filter((l) => l.parent && l.levels.length > 1).map((l) => { l.getWorldPosition(placeOf); return { x: +placeOf.x.toFixed(1), z: +placeOf.z.toFixed(1), d: Math.hypot(placeOf.x - x, placeOf.z - z), levels: l.levels.map((v) => +v.distance.toFixed(1)), at: l.userData.lodAt ?? null, fading: Boolean(l.userData.lodRun), name: l.levels[0].object.name || l.parent?.name || '' }; }).filter((l) => l.d <= r).sort((a, b) => a.d - b.d).slice(0, n), glass: { materials: glassMats.size, flat: flatGlass, lit: [...glassMats].filter((m) => m.emissiveIntensity > 0).length + (nightGlow.value > 0 ? flatGlass : 0) }, shown: { ...shown }, files: cache.status(), lods: lods.length, quality, day, batches: batchDebug(), attaches: attachDebug(), played: { ...played }, playing: playing.length, wearing: wearing.map((w) => ({ high: w.isHigh, transformation: w.c.transformation || null, transformationMode: w.c.transformationMode || null, nativeRig: w.c.nativeRig || null, parts: w.c.wardrobe || [], fitted: w.c.fitted || {}, meshes: { high: w.high.length, low: w.low.length } })), ambient: ambientState ? { kinds: Object.keys(ambientState.kinds), drawn: { ...ambientState.counts } } : null }) };

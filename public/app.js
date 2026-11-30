@@ -3922,35 +3922,53 @@
     await refreshHomes(); const lot = homesState?.lots?.find((l) => l.mine); if (!lot) { showToast('내 집 앞에서 열 수 있어요.'); return; }
     closeHomeDecor(); const E = globalThis.IslandHome.EXT;
     const band = document.createElement('section'); band.id = 'homeDecorBand'; band.className = 'homeDecorBand isle-sheet'; band.setAttribute('aria-label', '집 꾸미기');
-    decorOpen = { band, lot: lot.id, zone: 'wall', pick: E.lookOf({ roof: lot.roof, ext: lot.ext }), items: await bagItems(), status: '' };
+    decorOpen = { band, lot: lot.id, zone: 'wall', pick: E.lookOf({ roof: lot.roof, ext: lot.ext }), shapePick: E.shapeOf({ ext: { shape: lot.ext?.shape } }), items: await bagItems(), status: '' };
     document.body.append(band); plaza.controller?.decorView?.(lot.id); drawHomeDecor();
   }
   function closeHomeDecor() { if (!decorOpen) return; decorOpen.band.remove(); decorOpen = null; plaza.controller?.previewHome?.(null); plaza.controller?.decorView?.(null); }
   function drawHomeDecor() {
     const o = decorOpen; const lot = homesState?.lots?.find((l) => l.id === o.lot && l.mine); if (!lot) { closeHomeDecor(); return; }
-    const E = globalThis.IslandHome.EXT; const cur = E.lookOf({ roof: lot.roof, ext: lot.ext }); const work = lot.ext?.work;
+    const E = globalThis.IslandHome.EXT; const cur = E.lookOf({ roof: lot.roof, ext: lot.ext }); const curShape = E.shapeOf({ ext: { shape: lot.ext?.shape } }); const work = lot.ext?.work;
     const head = document.createElement('div'); head.className = 'homeDecorHead'; const h = document.createElement('h3'); h.textContent = '집 꾸미기'; head.append(h, btn('닫기', 'ghost tiny', closeHomeDecor));
     o.band.replaceChildren(head);
-    if (work) { o.band.append(line(`칠하는 중 · ${Math.max(1, Math.ceil(work.left / 60000))}분 남았어요`, 'lookMeta homeDecorWork')); plaza.controller?.previewHome?.(null); return; }
+    if (work) { o.band.append(line(`${work.size === 'small' ? '칠하는 중' : '공사 중'} · ${Math.max(1, Math.ceil(work.left / 60000))}분 남았어요`, 'lookMeta homeDecorWork')); plaza.controller?.previewHome?.(null); return; }
+    const owned = new Set(homesState.extOwned || []); const box = homesState.extBox; const scale = homesState.extScale || 1; const nameOf = (id) => homesState.dyeNames?.[id] || id;
+    const isPart = String(o.zone).startsWith('part:'); const part = isPart ? o.zone.slice(5) : null; const mine = (p, id) => id === E.SHAPE_DEFAULT[p] || owned.has(`${p}:${id}`);
+    const preview = () => plaza.controller?.previewHome?.(o.lot, o.pick, o.shapePick);
     const tabs = document.createElement('div'); tabs.className = 'homeDecorTabs'; tabs.setAttribute('role', 'tablist');
-    for (const z of E.ZONES) { const b = btn(`${E.ZONE_NAME[z]} 색`, 'ghost tiny', () => { o.zone = z; drawHomeDecor(); }); b.dataset.zone = z; b.setAttribute('aria-pressed', String(o.zone === z)); tabs.append(b); }
+    for (const z of E.ZONES) { const b = btn(`${E.ZONE_NAME[z]} 색`, 'ghost tiny', () => { o.zone = z; o.status = ''; drawHomeDecor(); }); b.dataset.zone = z; b.setAttribute('aria-pressed', String(o.zone === z)); tabs.append(b); }
+    for (const p of E.PARTS) { const b = btn(E.PART_NAME[p], 'ghost tiny', () => { o.zone = `part:${p}`; o.status = ''; drawHomeDecor(); }); b.dataset.part = p; b.setAttribute('aria-pressed', String(o.zone === `part:${p}`)); tabs.append(b); } /* (452: the shapes' tabs -- the roof's and the door's apart from their colours') */
     const sw = document.createElement('div'); sw.className = 'homeDecorSwatches';
-    for (const c of E.COLORS[o.zone]) { const b = btn('', 'decorSwatch', () => { o.pick[o.zone] = c.id; o.status = ''; plaza.controller?.previewHome?.(o.lot, o.pick); drawHomeDecor(); }); b.style.background = c.hex; b.dataset.color = c.id; b.title = c.name; b.setAttribute('aria-label', `${E.ZONE_NAME[o.zone]} ${c.name}`); b.setAttribute('aria-pressed', String(o.pick[o.zone] === c.id)); sw.append(b); }
-    const changed = E.ZONES.filter((z) => o.pick[z] !== cur[z]); const need = document.createElement('ul'); need.className = 'homeDecorNeed'; let short = false;
+    if (!isPart) for (const c of E.COLORS[o.zone]) { const b = btn('', 'decorSwatch', () => { o.pick[o.zone] = c.id; o.status = ''; preview(); drawHomeDecor(); }); b.style.background = c.hex; b.dataset.color = c.id; b.title = c.name; b.setAttribute('aria-label', `${E.ZONE_NAME[o.zone]} ${c.name}`); b.setAttribute('aria-pressed', String(o.pick[o.zone] === c.id)); sw.append(b); }
+    /* (452: a shape -- 「가짐」 when mine (the first of each always); tried on my house at once either way) */
+    else for (const s of E.SHAPES[part]) { const b = btn(`${s.name}${mine(part, s.id) ? ' · 가짐' : ''}`, 'ghost tiny decorShape', () => { o.shapePick[part] = s.id; o.status = ''; preview(); drawHomeDecor(); }); b.dataset.shape = s.id; b.setAttribute('aria-pressed', String(o.shapePick[part] === s.id)); sw.append(b); }
+    const extra = [];
+    if (isPart && !mine(part, o.shapePick[part])) { /* (not mine yet: its materials, what the box holds, 재료 넣기 -- one shape a box at a time) */
+      const target = `${part}:${o.shapePick[part]}`; const given = box?.target === target ? box.given || {} : {}; const ul = document.createElement('ul'); ul.className = 'homeDecorNeed homeDecorRecipe';
+      for (const [id, q] of E.recipe(target, scale)) { const li = document.createElement('li'); li.textContent = `${nameOf(id)} ${Math.min(q, given[id] || 0)} / ${q}${held(o.items, id) ? ` (가방 ${held(o.items, id)})` : ''}`; if ((given[id] || 0) < q && !held(o.items, id)) li.className = 'short'; ul.append(li); }
+      const busy = box?.target && box.target !== target;
+      const putIn = btn('재료 넣기', 'primary homeDecorPut', async (ev) => { ev.currentTarget.disabled = true; try { const r = await homePost('/api/home/exterior/box', { requestId: crypto.randomUUID(), target }); if (r.bag) drawIslandBag(r.bag); o.items = await bagItems(); showToast(r.done ? `${E.shapeName(part, o.shapePick[part])}을(를) 만들었어요! 이제 골라 쓸 수 있어요.` : '재료를 넣었어요.'); o.status = ''; await refreshHomes(); } catch (e) { o.status = e.message || '넣지 못했어요.'; drawHomeDecor(); } });
+      putIn.disabled = Boolean(busy); extra.push(line(busy ? `재료 상자에 「${E.shapeName(...box.target.split(':'))}」 재료가 들어 있어요` : '모양 만들기 · 한 번 만들면 내 것', 'lookMeta'), ul, putIn);
+    }
+    if (box?.target) { const back = btn('재료 돌려받기', 'ghost tiny homeDecorBack', async (ev) => { ev.currentTarget.disabled = true; try { const r = await homePost('/api/home/exterior/box/cancel', { requestId: crypto.randomUUID() }); if (r.bag) drawIslandBag(r.bag); o.items = await bagItems(); showToast(Object.keys(r.left || {}).length ? '가방에 들어가는 만큼 돌려받았어요. 나머지는 상자에 있어요.' : '넣은 재료를 돌려받았어요.'); await refreshHomes(); } catch (e) { o.status = e.message || '돌려받지 못했어요.'; drawHomeDecor(); } }); extra.push(back); }
+    const changed = E.ZONES.filter((z) => o.pick[z] !== cur[z]); const changedShapes = E.PARTS.filter((p) => o.shapePick[p] !== curShape[p]); const need = document.createElement('ul'); need.className = 'homeDecorNeed'; let short = false;
     for (const z of changed) {
-      const ways = E.ways(z, o.pick[z], homesState.extScale || 1); const way = ways.find((w) => w.every(([id, q]) => held(o.items, id) >= q)) || ways[0];
-      const li = document.createElement('li'); li.textContent = `${E.ZONE_NAME[z]} ${E.colorOf(z, o.pick[z]).name}: ${way ? way.map(([id, q]) => `${homesState.dyeNames?.[id] || id} ${Math.min(held(o.items, id), q)}/${q}`).join(' · ') : '재료 없이'}`;
+      const ways = E.ways(z, o.pick[z], scale); const way = ways.find((w) => w.every(([id, q]) => held(o.items, id) >= q)) || ways[0];
+      const li = document.createElement('li'); li.textContent = `${E.ZONE_NAME[z]} ${E.colorOf(z, o.pick[z]).name}: ${way ? way.map(([id, q]) => `${nameOf(id)} ${Math.min(held(o.items, id), q)}/${q}`).join(' · ') : '재료 없이'}`;
       if (way && way.some(([id, q]) => held(o.items, id) < q)) { li.className = 'short'; short = true; } need.append(li);
     }
+    for (const p of changedShapes) { const li = document.createElement('li'); const ok = mine(p, o.shapePick[p]); li.textContent = `${E.PART_NAME[p]} ${E.shapeName(p, o.shapePick[p])}: ${ok ? '가짐' : '아직 없음 · 재료를 넣어 만들어요'}`; if (!ok) { li.className = 'short'; short = true; } need.append(li); }
+    const size = E.workOf(changedShapes.length ? { shape: Object.fromEntries(changedShapes.map((p) => [p, o.shapePick[p]])) } : {}); const mins = E.WORK[size] / 60000;
     const go = btn('이대로 하기', 'primary', async (ev) => {
       ev.currentTarget.disabled = true;
-      try { const r = await homePost('/api/home/exterior', { requestId: crypto.randomUUID(), ...Object.fromEntries(changed.map((z) => [z, o.pick[z]])) }); if (r.bag) drawIslandBag(r.bag); showToast('칠하기 시작했어요. 5분 뒤에 바뀌어요.'); plaza.controller?.previewHome?.(null); await refreshHomes(); }
+      try { const r = await homePost('/api/home/exterior', { requestId: crypto.randomUUID(), ...Object.fromEntries(changed.map((z) => [z, o.pick[z]])), ...(changedShapes.length ? { shape: Object.fromEntries(changedShapes.map((p) => [p, o.shapePick[p]])) } : {}) }); if (r.bag) drawIslandBag(r.bag); showToast(size === 'small' ? '칠하기 시작했어요. 5분 뒤에 바뀌어요.' : `공사를 시작했어요. ${mins >= 60 ? `${mins / 60}시간` : `${mins}분`} 뒤에 바뀌어요.`); plaza.controller?.previewHome?.(null); await refreshHomes(); }
       catch (e) { o.status = e.message || '꾸미지 못했어요.'; drawHomeDecor(); }
     });
-    go.disabled = !changed.length || short; go.classList.add('homeDecorGo');
-    const stop = btn('그만두기', 'ghost', () => { o.pick = { ...cur }; plaza.controller?.previewHome?.(null); closeHomeDecor(); });
+    go.disabled = (!changed.length && !changedShapes.length) || short; go.classList.add('homeDecorGo');
+    const stop = btn('그만두기', 'ghost', () => { o.pick = { ...cur }; o.shapePick = { ...curShape }; plaza.controller?.previewHome?.(null); closeHomeDecor(); });
     const row = document.createElement('div'); row.className = 'homeDecorButtons'; row.append(stop, go);
-    o.band.append(tabs, sw, changed.length ? need : line('색을 골라 보세요', 'lookMeta'), ...(o.status ? [line(o.status, 'lookMeta homeDecorStatus')] : []), row);
+    const any = changed.length || changedShapes.length;
+    o.band.append(tabs, sw, ...extra, any ? need : line(isPart ? '모양을 골라 보세요' : '색을 골라 보세요', 'lookMeta'), ...(any && size !== 'small' ? [line(`공사 ${mins >= 60 ? `${mins / 60}시간` : `${mins}분`}${size === 'big' ? ' · 집 둘레에 비계가 서요' : ''}`, 'lookMeta homeDecorTime')] : []), ...(o.status ? [line(o.status, 'lookMeta homeDecorStatus')] : []), row);
   }
   // 1.10.348 4b 「오늘 알림」 (notes review-plan §1-12): the day's first look at the island -- one window, a part each, instead of
   // the windows and toasts one after another: my house (only with this week's upkeep left, or not 깨끗함), today's 출석 not yet

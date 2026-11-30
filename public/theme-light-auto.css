@@ -1833,3 +1833,4 @@ html[data-theme="light"].sidePipLayout,html[data-theme="light"].sidePipLayout bo
 :root[data-theme="light"] body.plazaMode .guidePanel .guideStep{color:var(--isle-value)}
 :root[data-theme="light"] body.plazaMode .dressDetail{background:var(--isle-card);color:var(--isle-ink);border:1px solid var(--isle-line)}
 :root[data-theme="light"] body.plazaMode .dressDetail p{color:var(--isle-soft)}
+:root[data-theme="light"] .homeDecorSwatches .decorShape[aria-pressed="true"]{background:var(--isle-select);border-color:var(--isle-ink)}

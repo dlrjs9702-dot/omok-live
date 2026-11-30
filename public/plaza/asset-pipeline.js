@@ -377,6 +377,7 @@
     return {
       // a structure: `holder` keeps position, collision and interaction; `procedural` is hidden only once the model is in
       attach: (targetIds, holder, procedural, onSwap, opts) => call('attach', [targetIds, holder, procedural, onSwap, opts]), /* (450: opts.paint) */
+      attachHome: (holder, procedural, spec, onSwap) => call('attachHome', [holder, procedural, spec, onSwap]), /* (452: a house of parts) */
       detach: (holder) => call('detach', [holder]), /* (Codex 251-260 #4: the attached thing let go of -- out of the loader's records and LODs) */
       // a character (plaza-scene makeCharacter): the model goes under c.root, the procedural body is hidden
       dress: (targetIds, character) => call('dress', [targetIds, character]),
