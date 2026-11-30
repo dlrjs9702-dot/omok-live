@@ -92,6 +92,7 @@
     title_event_christmas: { name: '메리 크리스마스' },
     title_event_newyear: { name: '해피 뉴 이어' }, // (X2 카운트다운: round the board at midnight)
     title_story_lighthouse: { name: '등대의 이웃' }, // (S2 섬 이야기: the last chapter's)
+    title_star_1: { name: '별 줍는 사람' }, title_star_2: { name: '별을 모으는 사람' }, title_star_3: { name: '별빛 수집가' }, // (1.10.457 게임관 별 10 · 25 · 40)
     ...Object.fromEntries(['fish', 'bug'].flatMap((k) => [1, 2, 3].map((r) => [`title_contest_${k}_${r}`, { name: `${k === 'fish' ? '낚시' : '곤충'} 대회 ${['금', '은', '동'][r - 1]}상` }]))),
   });
   const titleOf = (id) => (TITLES[id] ? { id, ...TITLES[id] } : null);
