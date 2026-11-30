@@ -26,6 +26,11 @@
     if (down) { keys.add(event.key); tapped.add(event.key); } else keys.delete(event.key);
   };
   const keydown = onKey(true); const keyup = onKey(false); const blur = () => { keys.clear(); tapped.clear(); };
+  // 1.10.454 결정 121 A: the phone's touch pad (.climbPad) -- a finger on a button holds its key as the keyboard would, till it lifts
+  const padHeld = new Map(); /* (pointerId -> key) */
+  const padOf = (event) => event.target?.closest?.('.climbPad [data-key]');
+  document.addEventListener('pointerdown', (event) => { const b = padOf(event); if (!b || !running) return; event.preventDefault(); const k = b.dataset.key === 'Space' ? ' ' : b.dataset.key; b.setPointerCapture?.(event.pointerId); padHeld.set(event.pointerId, k); keys.add(k); tapped.add(k); b.classList.add('held'); });
+  for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, (event) => { const k = padHeld.get(event.pointerId); if (k == null) return; padHeld.delete(event.pointerId); if (![...padHeld.values()].includes(k)) keys.delete(k); padOf(event)?.classList.remove('held'); });
 
   // Send the inputs the server has not seen, starting exactly at its tick. One request at a time.
   // Returns true (sent or nothing to send), 'busy' (a request is already out) or false (it failed).
@@ -141,7 +146,7 @@
     cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
   }
   function stop() {
-    running = false; keys.clear(); cancelAnimationFrame(raf); raf = 0;
+    running = false; keys.clear(); padHeld.clear(); cancelAnimationFrame(raf); raf = 0;
     window.removeEventListener('keydown', keydown); window.removeEventListener('keyup', keyup); window.removeEventListener('blur', blur);
   }
   async function finish() {

@@ -5,7 +5,7 @@ const { post, shopper, expectNoScriptError } = require('./skin-support');
 // (record + daily points), leaving without a record and resuming after a reload, and two climbers
 // at once (they never collide). The record height comes from the server's simulation; the test hook only places
 // the climber on a platform so a test does not have to climb 300 m by hand.
-test.skip(({ isMobile }) => isMobile, 'PC 전용 검증');
+test.beforeEach(({ isMobile }, info) => { if (isMobile !== info.title.startsWith('등반 폰')) info.skip(true, isMobile ? 'PC 전용 검증' : '폰 전용 검증'); }); /* (1.10.454: the pad's test on a phone only) */
 
 const debug = (page) => page.evaluate(() => window.ClimbDebug());
 
@@ -47,6 +47,21 @@ test('등반: 창에서 시작, 키로 이동·점프, 고정 HUD, 발판에서 
   await expect(page.locator('#climbRanking .climbRankRow.me')).toContainText('300m');
   await expectNoScriptError(page);
   await a.context.close();
+});
+
+// 1.10.454 결정 121 A: on a phone the pad -- ← → held moves, 점프 tapped jumps (the keyboard's line hidden)
+test('등반 폰: 터치 단추 왼쪽 · 오른쪽 · 점프', async ({ browser, request }) => {
+  test.setTimeout(60000);
+  const a = await shopper(browser, request, '폰등반가'); const { page } = a;
+  await startClimb(page);
+  await expect(page.locator('.climbPad')).toBeVisible(); await expect(page.locator('.climbKeys')).toBeHidden();
+  const start = await debug(page); const right = page.locator('.climbPad [data-key="ArrowRight"]'); const box = await right.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+  await expect.poll(async () => (await debug(page)).x - start.x, { timeout: 5000 }).toBeGreaterThan(1);
+  await page.mouse.up(); const stopped = (await debug(page)).x; await page.waitForTimeout(600); expect(Math.abs((await debug(page)).x - stopped)).toBeLessThan(0.6);
+  await page.locator('.climbPad [data-key="Space"]').tap();
+  await expect.poll(async () => (await debug(page)).y, { timeout: 3000 }).toBeGreaterThan(0.3);
+  await expectNoScriptError(page); await a.context.close();
 });
 
 test('등반: 끝내지 않고 나가거나 새로고침하면 기록되지 않고, 이어서 하거나 처음부터 할 수 있다', async ({ browser, request }) => {

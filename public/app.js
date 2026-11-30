@@ -4784,7 +4784,8 @@
     const c = d.contest; const now = Date.now() + (d.serverNow - Date.now()); const mins = (ms) => Math.max(1, Math.ceil(ms / 60000));
     const says = []; const sayLine = (text) => { if (!text) return; const p = document.createElement('p'); p.className = 'lostRequestLine'; p.textContent = text; says.push(p); }; const row = tentCard; row.replaceChildren(); /* (v1.10.242: his lines one after another) */
     const G = globalThis.ContestLines; const his = (key, vars) => G?.say(c.kind, key, vars) || ''; const seoul = (ms) => { const t = new Date(ms + 9 * 3600000); return `${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')}`; };
-    const tomorrow = () => (d.next && G ? G.say(null, 'idle', { game: String(d.next.name || '').replace(/ 대회$/, '') }).replace('14:00', seoul(d.next.start)) : ''); /* (the next one, at its own time) */
+    const kstDay = (ms) => new Date(ms + 9 * 3600000).toISOString().slice(0, 10);
+    const tomorrow = () => (d.next && G ? G.say(null, 'idle', { game: String(d.next.name || '').replace(/ 대회$/, '') }).replace('14:00', seoul(d.next.start)).replace('내일', kstDay(d.next.start) === kstDay(now) ? '오늘' : '내일') : ''); /* (the next one, at its own time; 454: tonight's 21:00 「오늘」) */
     const button = (label, fn, kind = 'primary') => { const b = document.createElement('button'); b.type = 'button'; b.className = kind; b.textContent = label; b.addEventListener('click', fn); row.append(b); return b; };
     const R = d.rewards || {}; const prize = `1위 ${Number(R[1] || 0).toLocaleString('ko-KR')} · 2위 ${Number(R[2] || 0).toLocaleString('ko-KR')} · 3위 ${Number(R[3] || 0).toLocaleString('ko-KR')} · 참가 ${Number(R.join || 0).toLocaleString('ko-KR')}P(${d.minEntrants || 2}명 이상일 때)`;
     const rule = `${c.how} · 몇 판이든 해도 가장 좋은 한 판으로 겨뤄요. 여기서 연 판만 대회 기록이 돼요.`;

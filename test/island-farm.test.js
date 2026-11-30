@@ -36,6 +36,8 @@ test('마당 농사 규칙: 단계 4개(시간의 1/3마다), 퇴비 뒤 두 배
   const wk = (s) => Farm.wearOf(s, mon + HOUR);
   assert.deepEqual([wk({ since: '2026-10-26', levelWeek: '2026-10-26', level: 0 }).level, wk({ since: '2026-11-09', levelWeek: '2026-11-09', level: 0 }).level, wk({ since: '2026-11-02', levelWeek: '2026-11-02', level: 1, done: ['2026-11-09'] }).level], [3, 1, 2], '빠진 주마다 한 단계, 낸 주는 그대로, 부서짐까지');
   assert.equal(wk({ since: '2026-11-02', levelWeek: '2026-11-16', level: 2 }).level, 2, '이번 주는 아직 안 셈');
+  /* (1.10.454 휴식 보호, 결정 117 A: away from 11-03 -- rest from 11-07: the weeks of 10-26 (its step 11-02) wears, 11-02 · 11-09 (steps 11-09 · 11-16) don't) */
+  { const s = { since: '2026-10-26', levelWeek: '2026-10-26', level: 0 }; assert.equal(Farm.wearOf(s, mon + HOUR, '2026-11-07').level, 1); assert.equal(Farm.wearOf(s, mon + HOUR, '2026-11-20').level, 3, '쉬기 전 주는 그대로 셈'); assert.equal(Farm.wearOf(s, mon + HOUR, '2026-11-07').levelWeek, '2026-11-16'); }
   // (총괄 2026-11-17, 사용자 「압류 처분은 새 섬 이후로」: 4c 전에는 부서짐이 끝 -- 몇 주를 더 빠져도, 저장된 단계가 4여도 압류 없음)
   const long = wk({ since: '2026-06-01', levelWeek: '2026-06-01', level: 3 }); assert.equal(long.level, Farm.WEAR_MAX); assert.equal(Farm.WEAR_MAX, 3); assert.equal(Farm.decayOf(long.level), 'broken', '부서짐에 머묾');
   assert.equal(wk({ since: '2026-06-01', levelWeek: '2026-11-16', level: 4 }).level, 3, '저장된 4도 부서짐으로'); assert.equal(Farm.WEAR.length, 4, '압류 이름 없음');
@@ -51,6 +53,7 @@ test('마당 농사·집 손보기 서버: 텃밭 개수(마당 단계) · 심�
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'farm-')); rmAtExit(dir);
   const server = await boot(t, dir); const { req } = server;
   const a = await server.enter(await server.issue('농사주인')); const b = await server.enter(await server.issue('이웃손님'));
+  await req('/api/test/visit', a, {}); /* (in today, as the lobby's stream notes it -- else away: 454 휴식 보호 holds the wear) */
   const key = (await req('/api/admin/keys', server.admin)).data.keys.find((k) => k.label === '농사주인');
   await req(`/api/admin/keys/${key.id}/points`, server.admin, { amount: 500000, category: 'other', memo: '시험', requestId: crypto.randomUUID() });
   const stand = (who, x, z) => req('/api/plaza/state', who, { x, z, yaw: 0, moving: false });
