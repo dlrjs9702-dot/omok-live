@@ -4696,7 +4696,7 @@
     for (const qty of once ? [1] : [1, 5, 10].filter((q) => !g.today || q <= g.left)) { const b = document.createElement('button'); b.type = 'button'; b.className = qty === 1 ? 'primary' : 'secondary'; b.textContent = `${qty}개 · ${Number(g.price * qty).toLocaleString('ko-KR')}P`; b.dataset.qty = qty;
       b.addEventListener('click', async () => {
         if (goodBusy) return; goodBusy = true;
-        try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/store/buy', { method: 'POST', body: JSON.stringify({ itemId: id, qty, requestId: crypto.randomUUID() }) }); showToast(`🛍️ ${g.name} ${qty}개를 가방에 넣었어요.`); loadPoints(); if (id.startsWith('bike_')) refreshBikes(); if (g.today) { await loadStoreGoods().catch(() => {}); openGood(id); } }
+        try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/store/buy', { method: 'POST', body: JSON.stringify({ itemId: id, qty, requestId: crypto.randomUUID() }) }); showToast(`🛍️ ${g.name} ${qty}개를 가방에 넣었어요.`); loadPoints(); if (id.startsWith('bike_')) refreshBikes(); if (id.startsWith('fishing_rod')) guideDone('rod'); /* (458) */ if (g.today) { await loadStoreGoods().catch(() => {}); openGood(id); } }
         catch (error) { showToast(error.message, 4000); } finally { goodBusy = false; }
       }); row.append(b); }
     goodCard.replaceChildren(img, name, what, row);
@@ -5178,6 +5178,7 @@
     } catch (error) { plaza.controller?.fishResult?.(null); showToast(error.message); console.info('fish', error.data?.error); }
   }
   function fishLanded(data) { // (the catch: the scene, the card or the note -- a big one after its tug)
+    guideDone('fish'); /* (458) */
     { /* (1.10.355 잡았을 때: the fish leaps out of the water first -- 「찰방!」, a big one's splash bigger) */ const p = plaza.controller?.fishFeel?.('catch', data.grade === 'big' ? 1.8 : 1); if (p) window.IslandFeel?.word('찰방!', p.x, p.y - 20, 'splash'); window.IslandFeel?.sound('splash'); }
     plaza.controller?.fishResult?.(data.species);
     catchShow(`fish_${data.species}`, data, `${data.grade === 'big' ? '🎉 대어! ' : ''}🐟 ${data.name}${Number.isFinite(data.size) ? ` ${data.size} cm` : ''} +1${data.best ? ' · 내 최고!' : ''}${data.firstTime ? ' · 도감 등록' : ''}`); toolWorn(data.tool, data.bag); // (v1.10.231 물고기 크기 · 257 잡기 카드)
@@ -5631,9 +5632,10 @@
   const GUIDE = {
     move: { title: '걸어 보기', pc: 'W·A·S·D 키를 눌러 걸어 보세요. (v1.10.217부터 방향키는 시점이에요)', phone: '왼쪽 아래 조이스틱을 밀어서 걸어 보세요.' },
     camera: { title: '화면 돌려 보기', pc: '방향키(←→)로 화면을 돌려 보세요. ↑↓는 위아래로 봐요. 섬을 한 번 클릭하면 마우스로 둘러봐요(Esc로 풀기). Q는 가까이, E는 멀리 봐요(마우스 휠과 같아요).', phone: '조이스틱이 아닌 빈 화면을 손가락으로 끌어서 돌려 보세요.' },
-    talk: { title: '주민에게 말 걸기', pc: '화살표를 따라 광장 출석대 주민이나 걸어 다니는 주민 가까이 가서 Space를 누르세요.', phone: '주민 가까이 가서 오른쪽 아래 행동 버튼을 누르세요.' },
-    weed: { title: '잡초 하나 뽑기', pc: '풀숲의 잡초 가까이 가서 Space를 1초쯤 누르고 있으세요.', phone: '잡초 가까이 가서 행동 버튼을 1초쯤 누르고 있으세요.' },
-    deliver: { title: '관공서에 납품하기', pc: '화살표를 따라 관공서에 들어가 민원 창구에서 잡초를 납품하세요. 포인트를 받아요.', phone: '화살표를 따라 관공서 민원 창구에서 잡초를 납품하세요. 포인트를 받아요.' },
+    /* (1.10.458 첫날 안내, 결정 142 A: 출석 → 낚싯대 → 물고기 1마리 -- 잡초 · 납품 대신) */
+    attend: { title: '출석하기', pc: '화살표를 따라 출석대 도우미에게 가서 Space → 「오늘 출석하기」를 누르세요. 포인트를 받아요.', phone: '화살표를 따라 출석대 도우미에게 가서 행동 버튼 → 「오늘 출석하기」를 누르세요.' },
+    rod: { title: '낚싯대 사기', pc: '화살표를 따라 백화점 1층 잡화점에 들어가 도구 벽의 낚싯대 앞에서 Space를 눌러 사세요.', phone: '화살표를 따라 백화점 1층 잡화점의 도구 벽 낚싯대 앞에서 행동 버튼을 눌러 사세요.' },
+    fish: { title: '물고기 1마리 낚기', pc: '낚싯대를 들고(가방 → 들기) 화살표의 물가에서 Space로 던진 뒤, 화살표가 뜨면 따라 누르세요.', phone: '낚싯대를 들고 화살표의 물가에서 행동 버튼으로 던진 뒤, 화살표가 뜨면 따라 누르세요.' },
     games: { title: '게임관 들어가 보기', pc: '화살표를 따라 게임관 앞에서 Space를 눌러 들어가 보세요.', phone: '화살표를 따라 게임관 앞에서 행동 버튼을 눌러 보세요.' },
     menu: { title: '메뉴 열어 보기', pc: 'Esc 키를 누르면 메뉴가 열려요. 테마·전체 화면·접속 종료가 여기 있어요.', phone: '왼쪽 위 ☰ 버튼을 누르면 메뉴가 열려요.' },
   };
@@ -5641,8 +5643,9 @@
   const guidePanel = document.createElement('div'); guidePanel.id = 'guidePanel'; guidePanel.className = 'guidePanel hidden'; guidePanel.setAttribute('role', 'status'); document.body.append(guidePanel);
   function guideTargetOf(kind) {
     const T = globalThis.IslandTerrain; if (!T) return null;
-    if (kind === 'talk') return T.facilityDoor('attendance'); /* (1103 9: the guide's work at the attendance desk) */
-    if (kind === 'deliver') return T.facilityDoor('townhall'); /* (v1.10.241 Codex 10판 P2: a mid-line `//` had cut these two off) */
+    if (kind === 'attend') return T.facilityDoor('attendance'); /* (1103 9: the guide's work at the attendance desk) */
+    if (kind === 'rod') return T.facilityDoor('store'); /* (458: the 백화점) */
+    if (kind === 'fish') { const me = plaza.controller?.debug?.(); const s = (typeof T.shoreSpots === 'function' ? T.shoreSpots() : []).filter((p) => Number.isFinite(p.x)); if (!me || !s.length) return null; return s.reduce((b, p) => (Math.hypot(p.x - me.x, p.z - me.z) < Math.hypot(b.x - me.x, b.z - me.z) ? p : b)); } /* (458: the nearest shore to fish from) */
     if (kind === 'games') return T.facilityDoor('games');
     return null;
   }
@@ -5652,6 +5655,7 @@
     guidePanel.classList.toggle('hidden', !kind); if (!kind) return;
     const g = GUIDE[kind]; const el = (tag, cls, text) => { const n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
     guidePanel.replaceChildren(el('span', 'guideStep', `안내 ${guideNow.step + 1}/${guideNow.steps.length}`), el('strong', 'guideTitle', g.title), el('span', 'guideText', touchNow() ? g.phone : g.pc));
+    if (kind === 'rod') api('/api/island/bag').then((b) => { if ((b.items || []).some((e) => e.tool === 'fishing_rod' && e.qty > 0)) guideDone('rod'); }).catch(() => {}); /* (458: one in the bag already -- on) */
     if (kind === 'move' || kind === 'camera') { // watched here (the island knows where I am and how the view turned)
       const D = () => plaza.controller?.debug?.(); const start = D(); if (!start) return;
       guideWatch = setInterval(() => { const n = D(); if (!n) return; if (kind === 'move' ? Math.hypot(n.x - start.x, n.z - start.z) > 3 : Math.abs((n.camYaw ?? 0) - (start.camYaw ?? 0)) > 0.6) guideDone(kind); }, 500);
@@ -5660,8 +5664,8 @@
   function refreshGuide(body = null) {
     return api('/api/island/guide', body ? { method: 'POST', body: JSON.stringify(body) } : {}).then((d) => {
       showGuide(d);
-      if (d.gift) showToast(`🎉 안내를 모두 마쳤어요! 환영 선물 +${Number(d.gift).toLocaleString('ko-KR')}P`, 7000);
-      else if (d.done && body?.done) showToast('🎉 안내를 모두 마쳤어요!', 5000);
+      if (d.gift) showToast(`🎉 안내를 모두 마쳤어요! 환영 선물 +${Number(d.gift).toLocaleString('ko-KR')}P · 잡은 물고기는 백화점 1층 노점에서 팔아요`, 8000); /* (458 결정 143 A) */
+      else if (d.done && body?.done) showToast('🎉 안내를 모두 마쳤어요! 잡은 물고기는 백화점 1층 노점에서 팔아요', 6000);
       return d;
     }).catch(() => null);
   }
@@ -8421,7 +8425,7 @@
     attendanceBtn.disabled = true;
     try {
       const result = await api('/api/points/attendance', { method: 'POST', body: '{}' });
-      showToast(result.granted ? `출석 완료 +${Number(result.amount).toLocaleString('ko-KR')}P` : '오늘은 이미 출석했습니다.');
+      showToast(result.granted ? `출석 완료 +${Number(result.amount).toLocaleString('ko-KR')}P` : '오늘은 이미 출석했습니다.'); guideDone('attend'); /* (458) */
     } catch (err) { showToast(err.message); }
     await loadPoints();
   }
