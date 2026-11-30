@@ -990,7 +990,7 @@ html[data-theme="light"].sidePipLayout,html[data-theme="light"].sidePipLayout bo
 :root[data-theme="light"] .stickEditBar .ghost{background:#fffaf0;color:var(--isle-ink);border:1px solid var(--isle-line)}
 :root[data-theme="light"] .reflexView{background:#05070f}
 :root[data-theme="light"] .reflexFrame{background:#f4ede0;color:#fff}
-:root[data-theme="light"] .reflexFrame .hud-label{color:rgba(255,255,255,.6)}
+:root[data-theme="light"] .reflexFrame .hud-label{color:rgba(255,255,255,.85)}
 :root[data-theme="light"] .reflexFrame .hud-right{background:rgba(20,22,44,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 :root[data-theme="light"] .reflexFrame .hud-bar{background:rgba(255,255,255,.14)}
 :root[data-theme="light"] .reflexFrame .hud-bar i{background:var(--bar,#fff)}
