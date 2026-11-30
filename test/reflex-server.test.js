@@ -108,7 +108,7 @@ test('순발력 API: 판을 열고 한 번만 보고, 포인트 없이 기록만
   const balance = async () => (await req('/api/points', sa)).data.balance;
   const info = (await req('/api/solo/reflex', sa)).data;
   assert.deepEqual([info.points, info.cap, info.today], [undefined, undefined, undefined]);
-  assert.deepEqual(Object.keys(info.records), ['whack', 'reaction', 'colorfind', 'numbers', 'rhythm', 'stairs', 'slide', 'blockpuzzle', 'apple10', 'watermelon' /* (H1 점수 퍼즐) */]);
+  assert.deepEqual(Object.keys(info.records), ['whack', 'reaction', 'colorfind', 'numbers', 'rhythm', 'stairs', 'slide', 'blockpuzzle', 'apple10', 'watermelon' /* (H1 점수 퍼즐) */, 'bullets', 'racing' /* (460 H2 혼자 액션) */]);
   assert.equal((await req('/api/solo/reflex/start', sa, { game: 'whack', level: 'huge' })).status, 400);
   const round = async (game, level, ageMs) => {
     const id = (await req('/api/solo/reflex/start', sa, { game, level })).data.id;
