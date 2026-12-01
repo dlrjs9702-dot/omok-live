@@ -11,6 +11,7 @@ const T = require('../../public/plaza/island-terrain.js');
 test('주민 사진 부탁: 명소로 걸어와 부탁, 말 안 걸고 ×, 틀 밖이면 ×, 명소 밖 ×, 틀 안에 들게 찍으면 6,000P·호감도·앨범 줄', async ({ browser, request, isMobile }) => {
   test.setTimeout(process.env.CI ? 400000 : 240000);
   const who = await shopper(browser, request, isMobile ? '사진사m' : '사진사', 0, 'female'); const { page, token } = who;
+  await post(request, '/api/test/contest/clock', token, { to: 'after' }); /* (461: at 14:00 / 21:00 the contest's 「시작!」 toast would take these toasts' place -- put back at the end) */
   await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.testIslandAssets', JSON.stringify(Object.fromEntries(Object.keys(window.IslandAssets.REGISTRY).map((id) => [id, null])))); });
   await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
   // (a visitor stood in a photo spot -- one with room in it to stand 8.5~11.5 m off: the 「out of the frame」 check below needs
@@ -59,5 +60,5 @@ test('주민 사진 부탁: 명소로 걸어와 부탁, 말 안 걸고 ×, 틀 �
   const album = (await get(request, '/api/island/dex', token)).data.photoWith; expect(album[0]).toMatchObject({ n: ev.resident, with: name, spot: spot.name }); // (the album's 「○○와 ○○에서」)
   if (process.env.SHOT_DIR) { await page.locator('#islandBagTab').click(); await page.locator('#islandPhotoBtn').click(); await expect(page.locator('.islandPhotoWith')).toContainText(`${spot.name}에서`); await page.screenshot({ path: `${process.env.SHOT_DIR}/${test.info().project.name}-photo-album.png` }); }
   expect(((await get(request, '/api/test/island/events', token)).data.events || []).some((e) => e.id === ev.id)).toBe(false);
-  await expectNoScriptError(page); await who.context.close();
+  await expectNoScriptError(page); await who.context.close(); await post(request, '/api/test/contest/clock', token, { to: 'reset' });
 });

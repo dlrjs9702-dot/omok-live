@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { post, get, shopper, buyAndEquip, expectNoScriptError, spaceOn, pressFishArrows, bagTabFor } = require('./skin-support');
+const { post, get, shopper, buyAndEquip, expectNoScriptError, spaceOn, pressFishArrows, bagTabFor, adminToken } = require('./skin-support');
 const { paperLooks } = require('./island-paper');
 
 // 게임 아일랜드: 방향키 이동, 시설 근처 안내, Space·클릭이 같은 시설 창을 열고, 창이 열린 동안 이동이 멈춘다.
@@ -1135,6 +1135,8 @@ test('일반 자원: 미니맵 ! 없음, 근접 강조·SPACE 채집·다른 화
 // each screen works out their rounds from the server clock), and they walk.
 test('배회 NPC: 10명이 걸어 다니고, 두 화면에서 같은 자리에 보인다', async ({ browser, request }) => {
   test.setTimeout(180000); // two 3D island pages
+  /* (461: December's plaza decor blocks ten circles the islanders walk round -- `clear` counted against them; the decor 「끔」 here, 「자동」 at the end) */
+  const adm = await adminToken(request); await post(request, '/api/admin/island/decor', adm, { mode: 'off' });
   const a = await intoPlaza(browser, request, '구경꾼하나');
   const b = await intoPlaza(browser, request, '구경꾼둘');
   await post(request, '/api/test/island/free-residents', a.token, {}); // (no resident held by an earlier test's event: they all walk their rounds)
@@ -1183,7 +1185,7 @@ test('배회 NPC: 10명이 걸어 다니고, 두 화면에서 같은 자리에 �
   const gap = await a.page.evaluate((n) => { const d = window.PlazaDebug(); const w = d.wanderers.find((o) => o.n === n); return { d: Math.hypot(w.x - d.x, w.z - d.z), min: d.wandererR + d.radiusAt(d.x, d.z) }; }, target.n);
   expect(gap.d).toBeGreaterThan(gap.min - 0.05);
   for (const who of [a, b]) await expectNoScriptError(who.page);
-  for (const who of [a, b]) await who.context.close();
+  for (const who of [a, b]) await who.context.close(); await post(request, '/api/admin/island/decor', adm, { mode: 'auto' });
 });
 
 // v1.10.63 주민 대화 말풍선 + 몰입형 카메라: a resident's words at the bottom, one line at a time (Space), the camera in

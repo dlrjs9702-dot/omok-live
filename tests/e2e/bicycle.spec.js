@@ -14,6 +14,8 @@ test('자전거: B·빠른 칸(폰)으로 타고 내리기, 다른 사람에게 
   test.setTimeout(300000);
   const a = await shopper(browser, request, '자전거A', 0, 'female'); const b = await shopper(browser, request, '자전거B', 0, 'male');
   const ready = async (who) => { await who.page.evaluate(() => localStorage.removeItem('gc.testClassic')); await who.page.reload(); await expect.poll(() => who.page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true); };
+  /* (461: a festival day's once-a-day toast takes the one-time tip's place -- a plain November day here, put back at the end) */
+  await post(request, '/api/test/festival/clock', null, { at: Date.parse('2026-11-12T12:00:00+09:00') });
   // no bike: nothing to ride (no 🚲 button any more -- v1.10.281 문제 기록 4)
   await ready(a);
   await expect(a.page.locator('#islandBikeBtn')).toHaveCount(0);
@@ -84,7 +86,7 @@ test('자전거: B·빠른 칸(폰)으로 타고 내리기, 다른 사람에게 
   await toggle(); expect(await page.evaluate(() => window.PlazaDebug().cycling)).toBe(null); // (not inside)
   for (const who of [a, b]) await expectNoScriptError(who.page);
   for (const who of [a, b]) await who.context.close();
-  if (isMobile) await post(request, '/api/test/contest/clock', a.token, { to: 'reset' });
+  if (isMobile) await post(request, '/api/test/contest/clock', a.token, { to: 'reset' }); await post(request, '/api/test/festival/clock', null, { at: 0 });
 });
 
 // v1.10.271 섬 택시 (gamecenter-notes docs/taxi-20261104.md 5절, B7: with the island's other ride): at 대청마당's stop SPACE (the
@@ -94,6 +96,7 @@ test('자전거: B·빠른 칸(폰)으로 타고 내리기, 다른 사람에게 
 test('섬 택시: 대청마당 정류장에서 타기(1,000P) → 툇마루섬 마을에서 내림 → 자유이용권(5,000P)으로 돌아오기, 다른 화면에도 택시', async ({ browser, request, isMobile }) => {
   test.setTimeout(240000);
   const a = await shopper(browser, request, isMobile ? '택시타m' : '택시타', 0, 'female'); const b = await shopper(browser, request, isMobile ? '택시보m' : '택시보', 0, 'male');
+  await post(request, '/api/test/contest/clock', a.token, { to: 'after' }); /* (461: at 14:00 / 21:00 the contest's 「시작!」 toast would take the arrival's place -- put back at the end) */
   await grant(request, a, 1_000_000); await buyAndEquip(request, a, ['avatar_x2_hat_coral_tiara', 'avatar_hair_16']); /* (294 문제 기록 「건」: the coral tiara on the vampire sweep) */
   for (const who of [a, b]) { await who.page.evaluate(() => { localStorage.removeItem('gc.testClassic'); }); await who.page.reload(); await expect.poll(() => who.page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true); }
   const { page } = a; const X = require('../../public/plaza/island-taxi.js');
@@ -163,5 +166,5 @@ test('섬 택시: 대청마당 정류장에서 타기(1,000P) → 툇마루섬 �
     const run = { x: me.x - Math.cos(s.yaw) * 0.3, z: me.z + Math.sin(s.yaw) * 0.3, yaw: s.yaw, running: true }; const put = await page.evaluate((c) => window.PlazaDebug().taxiPush(c), run);
     expect(Math.hypot(put.x - run.x, put.z - run.z)).toBeCloseTo(1.2, 1); }
   for (const who of [a, b]) await expectNoScriptError(who.page);
-  for (const who of [a, b]) await who.context.close();
+  for (const who of [a, b]) await who.context.close(); await post(request, '/api/test/contest/clock', a.token, { to: 'reset' });
 });
