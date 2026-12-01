@@ -1996,8 +1996,9 @@ body.stickEdit .islandStick { outline: 2px dashed #facc15; outline-offset: 4px; 
 .reflexFrame.playing .hud{display:grid}
 .reflexFrame .hud>*{pointer-events:auto}
 .reflexFrame .hud-center{pointer-events:none;text-align:center;grid-column:2}
-.reflexFrame .hud-label{font-size:11px;font-weight:800;color:rgba(255,255,255,.6);letter-spacing:.06em;min-height:14px}
+.reflexFrame .hud-label{font-size:11px;font-weight:800;color:rgba(255,255,255,.85);letter-spacing:.06em;min-height:14px} /* (460: .6 → .85, over the race's kerbs) */
 .reflexFrame .hud-score{font-size:32px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+.reflexFrame .hud-label,.reflexFrame .hud-score{text-shadow:0 1px 2px rgba(0,0,0,.7),0 0 8px rgba(0,0,0,.45)} /* (1.10.460: readable over a bright field -- the race's kerbs) */
 .reflexFrame .hud-right{grid-column:3;min-width:44px;height:34px;padding:0 12px;border-radius:99px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;background:rgba(20,22,44,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 .reflexFrame .hud-right[hidden],.reflexFrame .hud-bar[hidden],.reflexFrame .hud-lives[hidden]{display:none}
 .reflexFrame .hud-right svg,.reflexFrame .banner svg{width:15px;height:15px}

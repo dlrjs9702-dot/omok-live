@@ -9041,6 +9041,22 @@
       "precompressed": true
     },
     {
+      "out": "yard-v1/trophy_bullets.glb",
+      "src": "trophies187:01. High/yard-v1/trophy_bullets.glb",
+      "sha256": "5404c25aed10fa5c81c6038ecbff109be38d7227d762f911b617f75a69af4b75",
+      "lowSrc": "trophies187:02. Low/yard-v1/trophy_bullets_low.glb",
+      "lowSha256": "2e0c1cc262127fb2696a933776d49902d6bb52b7782c42b0d8050e49718db604",
+      "precompressed": true
+    },
+    {
+      "out": "yard-v1/trophy_racing.glb",
+      "src": "trophies187:01. High/yard-v1/trophy_racing.glb",
+      "sha256": "1423aef07e6c9c2e62a38ff0d591c40f7cf2f777270b6b5abdd5db7a4df644e2",
+      "lowSrc": "trophies187:02. Low/yard-v1/trophy_racing_low.glb",
+      "lowSha256": "94a89280947cc760c59bffe3ce9cf3121b4af2f06fa2076c7142d35b32060023",
+      "precompressed": true
+    },
+    {
       "out": "characters/motions/ShowCatch.glb",
       "src": "show97:01. High/motions/ShowCatch.glb",
       "sha256": "f2fe18a9748ab645bc68d3639fcdb1b5be31e22bd80895aa6d7fe71865536cb7"
@@ -16475,6 +16491,7 @@
     "home162": "162. Game Island home exterior colours 2026-11-20",
     "home165": "165. Game Island home shapes 2026-11-21",
     "sacks185": "185. Game Island store material sacks 2026-11-30",
-    "startier186": "186. Game Island star tier yard decor 2026-11-30"
+    "startier186": "186. Game Island star tier yard decor 2026-11-30",
+    "trophies187": "187. Game Island H2 trophies 2026-11-30"
   }
 }

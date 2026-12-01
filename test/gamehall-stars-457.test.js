@@ -14,7 +14,7 @@ const Y = require('../public/plaza/island-yard');
 const C = require('../public/plaza/island-calendar');
 
 test('457 별 기준 · 단계 · 장식 · 칭호', () => {
-  assert.equal(Stars.GAMES.length, 19); assert.equal(Stars.starsAll({}).max, 57);
+  assert.equal(Stars.GAMES.length, 21); assert.equal(Stars.starsAll({}).max, 63); /* (460 H2: 21 games) */
   for (const t of Stars.TIERS) { assert.ok(F.good(t.decor), t.decor); assert.ok(Y.shapeOf(t.decor), t.decor); assert.equal(C.titleOf(t.title)?.name, t.name); }
   assert.deepEqual(Stars.TIERS.map((t) => [t.at, t.name]), [[10, '별 줍는 사람'], [25, '별을 모으는 사람'], [40, '별빛 수집가']]);
   for (const [id, sc] of Object.entries(Stars.SCORE)) { const at = Array.isArray(sc) ? sc : sc.at; assert.equal(at.length, 3, id); assert.ok(Array.isArray(sc) ? at[0] < at[1] && at[1] < at[2] : at[0] > at[1] && at[1] > at[2], id); }
@@ -26,7 +26,7 @@ test('457 별 서버: 지난 기록도 한 번에, 10개에 칭호 · 장식 한
   const a = await server.enter(await server.issue('별모으기'));
   const rec = (game, level, ms) => req('/api/test/solo/record', a, { game, level, ms });
   const stars = async () => (await req('/api/solo/stars', a)).data;
-  let s = await stars(); assert.deepEqual([s.total, s.max, s.tiers.map((x) => x.got)], [0, 57, [false, false, false]]);
+  let s = await stars(); assert.deepEqual([s.total, s.max, s.tiers.map((x) => x.got)], [0, 63, [false, false, false]]);
   const bal0 = (await req('/api/points', a)).data.balance;
   // records kept before -- counted at the first look: whack 600 (3), reaction 250 ms (2), sudoku easy + hard (2), a too-fast normal (0)
   await rec('whack', 'normal', 600); await rec('reaction', 'normal', 250); await rec('sudoku', 'easy', 20000); await rec('sudoku', 'normal', 5000); await rec('sudoku', 'hard', 90000);

@@ -13,6 +13,14 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.460 한판마당 H2 — 총알 피하기 · 질주 레이싱
+
+- 게임 파일: bullets.js, racing.js, racing-core.js(1인칭 · 자유 코스 · 온라인 · 이어하기 뺌). 점수 규칙은 순발력 규칙에.
+- 게임관 카드 · 아이콘, 기록의 탑 · 칭호 · 주간 트로피(에셋 187), 게임관 별 21게임.
+- 레이싱 위 글 「기록 · 보통」(시간 게임), 순발력 위 글 · 숫자 그림자 + 작은 글 진하게(밝은 연석 위에서도 읽힘).
+- DESIGN.md 색 표: 총알 피하기 #7c3aed · #3b0764, 질주 레이싱 #dc2626 · #7f1d1d.
+- 시험: 유닛 solo-ranking · reflex-server · gamehall-stars-457 · solo-stars(21게임), e2e hanpan-h2.
+
 ## v1.10.459 도박장 안 다른 사람 높이 (문제 기록 ff5b6754)
 
 - 원인: 다른 사람 높이를 정할 때 도박장(space 'den') 바닥 DEN.ROOM.y가 빠져 섬 땅 높이를 써서 1 m 묻혀 그려짐.
@@ -25,11 +33,3 @@
 - 출석은 「오늘 출석하기」로, 낚싯대는 사거나 이미 있으면, 물고기는 잡으면 넘어감. 화살표는 백화점 · 가까운 물가.
 - 끝 알림에 「백화점 1층 노점에서 팔아요」. 보상 0P · 2,000P · 건너뛰기 없음은 그대로.
 - 시험: 유닛 첫날 안내 단계, e2e 첫날 안내.
-
-## v1.10.457 게임관 별 3개 (결정 133~139 A, 에셋 186)
-
-- 별: 혼자 게임 19개마다 동 · 은 · 금. 점수 게임은 paid 기록 기준 · 역대 1위의 55% · 80%(고정), 깨기 게임은 쉬움 · 보통 · 어려움. lib/solo-stars.js.
-- 지난 기록도 한 번에(soloStarsSync), 너무 빠른 기록은 셈하지 않음. 포인트 없음.
-- 보상: 별 10 · 25 · 40에 칭호 + 마당 장식(에셋 186 별빛: 작은 별 등 · 별 아치 · 큰 별 탑, 아치는 기둥만 막음).
-- 화면: 게임관 카드 · 내 업적에 별. /api/solo/stars.
-- 시험: 유닛 gamehall-stars-457 · solo-stars 자체 검사 · 파이프라인 id, e2e 게임관.

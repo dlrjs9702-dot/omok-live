@@ -38,6 +38,7 @@ import hashi from './js/games/hashi.js';
 import circuit from './js/games/circuit.js';
 import lightup from './js/games/lightup.js'; // (H1 불빛 채우기)
 import slide from './js/games/slide.js'; import blockpuzzle from './js/games/blockpuzzle.js'; import apple10 from './js/games/apple10.js'; import watermelon from './js/games/watermelon.js'; // (H1 점수 퍼즐 넷)
+import bullets from './js/games/bullets.js'; import racing from './js/games/racing.js'; // (1.10.460 H2 혼자 액션: 자료 12 · 13)
 import klondike from './js/games/klondike.js';
 import freecell from './js/games/freecell.js';
 import spider from './js/games/spider.js';
@@ -48,7 +49,7 @@ import reversi from './js/games/reversi.js';
 import mines from './js/games/mines.js';
 
 const SETS = {
-  reflex: { title: '순발력 게임', games: [whack, reaction, colorfind, numbers, rhythm, stairs], info: '/api/solo/reflex' },
+  reflex: { title: '순발력 게임', games: [whack, reaction, colorfind, numbers, rhythm, stairs, bullets, racing], info: '/api/solo/reflex' }, // (460 H2: 총알 피하기 · 질주 레이싱)
   puzzle: { title: '퍼즐', games: [sudoku, nonogram, hashi, circuit, lightup], info: '/api/solo/puzzle' },
   cards: { title: '카드 게임', games: [klondike, freecell, spider], info: '/api/solo/cards' },
   // H1 (한판마당 자료 2 08~11): puzzles played for a score -- their rounds as the 순발력 games' (the server opens each, keeps a score a person can make)
