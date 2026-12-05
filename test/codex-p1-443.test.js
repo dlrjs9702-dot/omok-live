@@ -26,8 +26,9 @@ test('443 #1 택시: 승차권 저장이 한 번 실패하면 503 TAXI_RETRY, �
   await req('/api/test/store/fail', null, { method: 'useTaxiTicket' });
   const first = await req('/api/island/taxi', a, body); assert.deepEqual([first.status, first.data.error], [503, 'TAXI_RETRY'], JSON.stringify(first.data));
   const again = await req('/api/island/taxi', a, body); assert.equal(again.status, 200, JSON.stringify(again.data));
-  const fare = before - await balance(); assert.ok(fare > 0 && fare === again.data.fare + (again.data.fare ? 0 : fare), '한 번만 빠짐');
-  assert.equal((await req('/api/points', a)).data.balance, before - fare);
+  /* (461 Codex: the ride's own fare from the stop's list -- the retry answers 0 (paid by the first), so never the total against itself) */
+  const fare = (await req('/api/island/taxi?from=plaza', a)).data.dests.find((d) => d.id === 'isle').fare; assert.ok(fare > 0);
+  assert.equal(before - await balance(), fare, '한 번만 빠짐');
   const app = read('public/app.js'); assert.match(app, /if \(error\?\.status && error\?\.data\?\.error !== 'TAXI_RETRY'\) taxiPending\.delete\(key\)/, '화면은 TAXI_RETRY에서 요청 ID 유지');
 });
 

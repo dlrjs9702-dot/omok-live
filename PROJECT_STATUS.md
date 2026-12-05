@@ -13,6 +13,18 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.461 Codex 441~451 검토 고침 (결정 166 A, P1 8 · P2 10 · P3 2)
+
+- P1-1 · P1-8 칠하기: 염료와 공사(pending)를 한 걸음에, 저장이 안 된 공사는 다음 요청에서 올림(ext.last로 한 번만), 요청 id 180일(최대 5,000).
+- P1-2 · 3 · 4 관리자 배치: worldEdit 안에서 rev 비교 · 저장, 목록 빠짐 400 · 400개 넘으면 통째 거절, 기록 먼저 · 기록 못 읽으면 저장 안 함.
+- P1-5 수조: hometank 문서에 미완료 넣기 → 다음 수조 요청 · 내 집 문에서 마무리(수조 아니면 가방).
+- P1-6 택시: 안 탄 표 7일, 끝나지 않은 승차는 한 번 다시(taxi_resumed), 끝나면 taxi_done. 433 P1-9 시험을 이 규칙으로.
+- P1-7: 옛 두 마리 묶음 되돌리기는 제 묶음으로(undoIntoLot), JSON · PostgreSQL.
+- P2-9 ~ 18: 집 교체 때 로더 detach(#605) · 공사 끝나면 고른 값 새로(#605) · 옷 비교 want/ready(#606) · 공사 중 옛 지붕 거절 · 재료 셈 서버처럼 · 나무 · 덤불 · 바위 저장 yaw · 배치 읽기 재시도 · 배 타기 nearDock · 배치 도구 옮긴 자리에서 잡기 · 사목 AI 동점 재탐색.
+- P3-19 · 20: [perf] null · fail, 빈 배치도 반영 rev.
+- e2e 실제 시계 기대는 시계 · 섬 시간 · 장식으로 고정.
+- 시험: 유닛 codex-461(JSON 서버 + 저장소 JSON · PostgreSQL), layout-443 · codex-p1-433 · codex-p1-443 바꿈.
+
 ## v1.10.460 한판마당 H2 — 총알 피하기 · 질주 레이싱
 
 - 게임 파일: bullets.js, racing.js, racing-core.js(1인칭 · 자유 코스 · 온라인 · 이어하기 뺌). 점수 규칙은 순발력 규칙에.
@@ -26,10 +38,3 @@
 - 원인: 다른 사람 높이를 정할 때 도박장(space 'den') 바닥 DEN.ROOM.y가 빠져 섬 땅 높이를 써서 1 m 묻혀 그려짐.
 - 고침: plaza-scene.js 다른 사람 높이에 o.space === 'den' ? DEN.ROOM.y.
 - 시험: e2e island-den 두 사람 높이(고치기 전 1.0 m 재현 확인).
-
-## v1.10.458 첫날 안내 (결정 140~147 A)
-
-- 7단계: move → camera → attend → rod → fish → games → menu(잡초 · 납품 뺌).
-- 출석은 「오늘 출석하기」로, 낚싯대는 사거나 이미 있으면, 물고기는 잡으면 넘어감. 화살표는 백화점 · 가까운 물가.
-- 끝 알림에 「백화점 1층 노점에서 팔아요」. 보상 0P · 2,000P · 건너뛰기 없음은 그대로.
-- 시험: 유닛 첫날 안내 단계, e2e 첫날 안내.

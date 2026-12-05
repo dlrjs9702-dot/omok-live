@@ -753,7 +753,7 @@ function releaseSessionToken(token, { message = null, voluntary = false } = {}) 
   fishCasts.delete(token); // v1.10.42: a cast left in the water ends with the visit
   freeSeat(token); // v1.10.44
   trainRiders.delete(token); trainVisitors.delete(token); // v1.10.47
-  taxiRides.delete(token); // v1.10.271 (the next visit starts at the other stop: each pose of the ride noted it there)
+  taxiRideEnded(taxiRides.get(token)); taxiRides.delete(token); // v1.10.271 (the next visit starts at the other stop: each pose of the ride noted it there)
   IslandBoat.drop(boatFleet, token); boatDone.delete(token); // 1.10.390 (their seat free at once, out of any queue)
   let cancelledInvitation = false;
   for (const [id, invite] of invitations) {
@@ -1837,7 +1837,7 @@ async function homeOf(account) {
     await pointStore.questApply(account, 'mail', (d) => ((d.letters || []).some((l) => l.id === 'village-move') ? null : { doc: { ...d, letters: Together.withLetter(d.letters, { id: 'village-move', from: 'office', fromName: '관공서', text: `새 울타리 마을로 이사했어요! ${n ? `마당 물건 ${n}개는 가구 창고에 넣어 뒀어요. ` : ''}울타리 안에서 마당 꾸미기로 다시 놓아 보세요.`, itemId: null, itemName: null, at: now, read: false }, now) } })).catch(() => {});
   }
   // 1.10.450 집 꾸미기 ①: its painting done (ext.work's until passed) -- the new colours its own; held so here, saved with the next change
-  if (h?.ext?.work && nowMs() >= h.ext.work.until) { const look = IslandHome.EXT.lookOf(h, nowMs()); h = { ...h, roof: look.roof, ext: { wall: look.wall, door: look.door, trim: look.trim, shape: IslandHome.EXT.shapeOf(h, nowMs()) /* (452) */, add: IslandHome.EXT.addOf(h, null, nowMs()), mat: IslandHome.EXT.matOf(h, null, nowMs()) /* (453) */ } }; homeCache.set(account, h); }
+  if (h?.ext?.work && nowMs() >= h.ext.work.until) { const look = IslandHome.EXT.lookOf(h, nowMs()); h = { ...h, roof: look.roof, ext: { wall: look.wall, door: look.door, trim: look.trim, shape: IslandHome.EXT.shapeOf(h, nowMs()) /* (452) */, add: IslandHome.EXT.addOf(h, null, nowMs()), mat: IslandHome.EXT.matOf(h, null, nowMs()) /* (453) */, last: h.ext.work.id /* (461: the finished work's request -- never put on twice) */ } }; homeCache.set(account, h); }
   // 묶음 4-2: made bigger the day after 「집 넓히기」 (from 00:00) -- the pieces where they stood, the hung ones onto the new
   // walls; held so here at once, saved with the next change of the house
   // (묶음 4-2 실내 크기, 2026-10-21: the rooms made bigger -- a house from before (roomV < 2) once: its hung pieces onto the
@@ -1859,6 +1859,18 @@ const homeStage = (h) => IslandHome.stageOf(h?.stage);
 const DYE_NAMES = Object.freeze(Object.fromEntries([...new Set([...Object.values(IslandHome.EXT.DYE).flat(3), ...Object.values(IslandHome.EXT.RECIPES).flat(2)].filter((x) => typeof x === 'string'))].map((id) => [id, IslandItems.ITEMS[id]?.name || id]))); /* (450 · 452: the band's material words) */
 // (1.10.450 집 꾸미기 ①) a house's wall, door and trim for the lists (its roof is its own field), and its painting's time left and colours
 const homeExtView = (h) => { const still = { ...h, ext: { ...(h.ext || {}), work: null } }; const look = IslandHome.EXT.lookOf(still); const w = h.ext?.work; return { wall: look.wall, door: look.door, trim: look.trim, shape: IslandHome.EXT.shapeOf(still) /* (452) */, add: IslandHome.EXT.addOf(still, homeStage(h).n), mat: IslandHome.EXT.matOf(still, homeStage(h).n) /* (453) */, work: w ? { left: Math.max(0, w.until - nowMs()), next: w.next, size: w.size || 'small' } : null }; };
+// (1.10.461 Codex P1-1 · P1-8) a house's work from its paid request (the look as it stands now, the work's next on top); the request ids
+// kept 180 days (5,000 at most) -- not the last 50, so an old paid request sent again is never done twice
+const extWorkOn = (h, p) => { const E = IslandHome.EXT; const now = E.lookOf(h); return { ...h, ext: { wall: now.wall, door: now.door, trim: now.trim, shape: E.shapeOf(h), add: E.addOf(h), mat: E.matOf(h), work: { id: p.id, until: nowMs() + E.WORK[p.size], size: p.size, next: p.next } } }; };
+const extDoneIds = (done, id) => { const keep = nowMs() - 180 * 86400000; return Object.fromEntries(Object.entries({ ...(done || {}), [id]: nowMs() }).filter(([, at]) => at >= keep).sort((a, b) => b[1] - a[1]).slice(0, 5000)); };
+const extPendingClear = (account, id) => pointStore.questApply(account, 'homeext', (d) => (d.pending?.id === id ? { doc: { ...d, pending: null } } : null)).catch(() => null);
+/* (the dye taken and the work kept in one step; the house saved after -- a save that never landed (an error, the server down) is put on here, once) */
+async function extPendingFinish(account, h) {
+  const p = (await pointStore.questDoc(account, 'homeext').catch(() => null))?.doc?.pending; if (!p?.id) return h;
+  if (h.ext?.work?.id === p.id || h.ext?.last === p.id) { await extPendingClear(account, p.id); return h; }
+  if (h.ext?.work || h.upgradeDay) return h; /* (another work on it: kept till that is done) */
+  const next = extWorkOn(h, p); await saveHome(account, next); broadcastIsland('homes', { lot: h.lot }); await extPendingClear(account, p.id); return next;
+}
 // (452) the materials box by the door, for everyone to see filling: its target and how full (0..1); null when empty
 async function homeBoxView(account) { const d = (await pointStore.questDoc(account, 'homeext').catch(() => null))?.doc; const b = d?.box; if (!b?.target) return null; const need = IslandHome.EXT.recipe(b.target, Economy.value('home:ext:scale')); const all = need.reduce((n, [, q]) => n + q, 0); const got = need.reduce((n, [id, q]) => n + Math.min(q, b.given?.[id] || 0), 0); return { target: b.target, fill: all ? Math.round((got / all) * 100) / 100 : 0 }; }
 // 1.10.456 잡화점 「오늘의 물건」 (notes store-daily-prep-20261130, 사용자 결정 「전부 추천」): the table's front row -- the day's four (IslandStore.todayOf,
@@ -1873,6 +1885,29 @@ async function saveHome(account, home) { await pointStore.setWorldValue(`home:${
 /* (1.10.403 Codex 391~400 #3: the tank's done puts by request -- a week's, at most 300 -- with the home they belong to, saved with the fish) */
 const TANK_PUTS_KEEP = 300; const TANK_PUTS_MS = 7 * 86400000;
 function tankPutsWith(puts, claim, now = nowMs()) { const kept = Object.entries(puts || {}).filter(([, at]) => Number.isFinite(at) && now - at < TANK_PUTS_MS).sort((a, b) => b[1] - a[1]).slice(0, TANK_PUTS_KEEP - 1); return Object.fromEntries([[claim, now], ...kept]); }
+/* (1.10.461 Codex P1-5: a put kept as pending (the account's `hometank` doc) before the fish leaves the bag; a stop before the tank was saved and
+   the page opened again (its request id gone) -- the next tank request or the house's door finishes it: into that tank if it still fits, else back
+   to the bag (its own claim), never a second fish taken) */
+const tankPendingClear = (account, id) => pointStore.questApply(account, 'hometank', (d) => (d.pending?.id === id ? { doc: { ...d, pending: null } } : null)).catch(() => null);
+async function tankPendingFinish(account, h) {
+  const p = (await pointStore.questDoc(account, 'hometank').catch(() => null))?.doc?.pending; if (!p?.id || !h) return h;
+  const claim = `home_tank_${p.id}`; const use = await pointStore.settlementOf(`island_use:hometank-${p.id}`);
+  const done = !use || use.userId !== account || Object.values(h.tanks || {}).some((l) => l.some((f) => f.claim === claim)) || h.tankPuts?.[claim] || await pointStore.settlementOf(`home_tank_done:${account}:${claim}`) || await pointStore.settlementOf(`island_give:hometank-back-${p.id}`);
+  if (done) { await tankPendingClear(account, p.id); return h; }
+  const itemId = use.itemId || p.itemId; const tank = (h.pieces || []).find((x) => x.uid === p.tank); const shape = tank && IslandHome.shapeOf(tank.id); const T = shape && IslandHome.TANKS[shape];
+  const fishes = (tank && h.tanks?.[tank.uid]) || []; const total = Object.values(h.tanks || {}).reduce((n, l) => n + l.length, 0);
+  const meta = { ...(use.bought ? { bought: true } : {}), ...(Number.isFinite(use.size) ? { size: use.size } : {}) };
+  let next = h;
+  if (T && IslandHome.fits(shape, itemId) && (T.insects || (!(fishes.length && h.tankMixed?.[tank.uid]) && IslandHome.waterFits(fishes, itemId))) && IslandHome.tankRoom(shape, fishes, itemId) && total < homeStage(h).fish) {
+    next = { ...h, tankPuts: tankPutsWith(h.tankPuts, claim), tanks: { ...h.tanks, [tank.uid]: [...fishes, { fid: crypto.randomUUID(), itemId, claim, ...meta }] } };
+    await saveHome(account, next); await pointStore.markSettlement(`home_tank_done:${account}:${claim}`, 'island', { kind: 'home_tank_done', userId: account, itemId, claim }).catch(() => {});
+  } else {
+    /* (1.10.461 Antigravity: a full bag tab keeps the put pending -- the next door or tank request tries again, the fish never lost) */
+    const back = await pointStore.islandGive({ userId: account, claimId: `hometank-back-${p.id}`, itemId, qty: 1, quiet: true, ...(Object.keys(meta).length ? { meta } : {}) }, nowMs());
+    if (back?.reason === 'full') return h;
+  }
+  await tankPendingClear(account, p.id); return next;
+}
 async function homeLots() { return (await pointStore.worldValue('homeLots')) || {}; }
 // v1.10.227 주간 신상: the week (Monday 00:00 Seoul) -- NEW_WEEK or a test's /api/test/new-week holds it; on the test server
 // the shops keep to the week only once a test holds one (the other tests buy whatever they need)
@@ -2713,6 +2748,9 @@ function fishActOf(token, act) {
 const trainVisitors = new Map();
 const trainRiders = new Map(); let trainShift = 0; let trainTraffic = IslandTrain.createTraffic(nowMs());
 const taxiRides = new Map(); // v1.10.271 섬 택시: session token -> { from, startedAt, runMs? } while riding
+/* (461 Codex P1-6: a single fare's ride ended -- arrived, or the visit over (placed at the far stop) -- its ticket rides no more) */
+const taxiClaims = new WeakMap(); /* (ride -> its fare claim: kept off the ride itself, which others see) */
+const taxiRideEnded = (ride) => { const claim = ride && taxiClaims.get(ride); if (claim) pointStore.markSettlement(`taxi_done:${claim}`, 'island', { kind: 'taxi_done', claim }).catch((error) => console.error('택시 끝 기록 실패:', error.message)); };
 const taxiPaying = new Set(); // (v1.10.283: a fare being taken -- one at a time per session)
 // (1.10.433 Codex P1-9: taxi single-fare tickets are tracked persistently in pointStore settlements, surviving restarts)
 const unstuckAt = new Map(); // (1.10.322 U3: session token -> when it last asked to be put on 대청마당)
@@ -5299,7 +5337,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.460' });
+    return sendJson(res, 200, { ok: true, version: '1.10.461' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -6418,7 +6456,7 @@ async function requestHandler(req, res) {
     const platform = trainVisitors.get(session.token) || null;
     // v1.10.271 섬 택시: in the taxi I am where the road's clock says; once the ride is over, at the other stop's step out
     let taxi = taxiRides.get(session.token) || null; let taxiDone = null;
-    if (taxi && IslandTaxi.rideOver(taxi, nowMs())) { /* (317: on the road's clock -- later by every wait) */ taxiDone = IslandTaxi.arrivalOf(taxi); taxiRides.delete(session.token); taxi = null; }
+    if (taxi && IslandTaxi.rideOver(taxi, nowMs())) { /* (317: on the road's clock -- later by every wait) */ taxiDone = IslandTaxi.arrivalOf(taxi); taxiRideEnded(taxi); taxiRides.delete(session.token); taxi = null; }
     // 1.10.390 탐방선: in a boat I am where my seat is (the boats' clock); just off one, on the float by its door
     const boatSeat = IslandBoat.riderOf(boatFleet, session.token); const boatOut = boatSeat ? null : boatDone.get(session.token) || null; if (boatOut) boatDone.delete(session.token);
     // R4 구치소: a visit's first pose -- one owing the tax (not passed today) starts in the cell
@@ -6788,9 +6826,14 @@ async function requestHandler(req, res) {
   if (pathname === '/api/admin/layout' && req.method === 'POST') {
     const session = requireAdmin(req, res); if (!session) return;
     const body = await parseJson(req).catch(() => null); if (!body || typeof body !== 'object') return sendError(res, 400, 'BAD_LAYOUT', '배치 값이 올바르지 않아요.');
-    const was = (await pointStore.worldValue('layoutEdits').catch(() => null)) || null; const rev = Number(was?.rev) || 0;
+    /* (461 Codex P1-3: both lists sent -- an empty one means none, a missing one is refused; past 400 the whole save refused, never cut) */
+    if (!Array.isArray(body.moves) || !Array.isArray(body.removes)) return sendError(res, 400, 'BAD_LAYOUT', '배치 값이 올바르지 않아요.');
+    if (body.moves.length > 400 || new Set(body.removes).size > 400) return sendError(res, 400, 'LAYOUT_TOO_MANY', '한 번에 400개까지 저장할 수 있어요.');
+    /* (461 Codex P1-2 · P1-4: the rev read, checked and written one save at a time; the log read first -- a failed read stops the save -- and written before the set) */
+    return worldEdit(async () => {
+    const was = (await pointStore.worldValue('layoutEdits')) || null; const rev = Number(was?.rev) || 0;
     if ((Number(body.rev) || 0) !== rev) return sendError(res, 409, 'LAYOUT_STALE', '그사이 다른 저장이 있었어요. 다시 열어 주세요.');
-    const moves = Array.isArray(body.moves) ? body.moves.slice(0, 400) : []; const removes = Array.isArray(body.removes) ? [...new Set(body.removes)].slice(0, 400) : [];
+    const moves = body.moves; const removes = [...new Set(body.removes)];
     const stops = IslandNpcs.stopPlaces(); const misfits = [];
     for (const m of moves) {
       const it = IslandTerrain.layoutItem(m?.key); const x = Math.round(Number(m?.x) * 100) / 100; const z = Math.round(Number(m?.z) * 100) / 100;
@@ -6800,20 +6843,20 @@ async function requestHandler(req, res) {
     for (const k of removes) if (!IslandTerrain.layoutItem(k)) misfits.push({ key: String(k).slice(0, 64), why: '없는 것이에요' });
     if (misfits.length) return sendJson(res, 422, { ok: false, code: 'LAYOUT_MISFIT', message: '놓을 수 없는 자리가 있어요.', misfits });
     const next = { rev: rev + 1, moves: moves.map((m) => ({ key: m.key, x: Math.round(Number(m.x) * 100) / 100, z: Math.round(Number(m.z) * 100) / 100, ...(Number.isFinite(Number(m.yaw)) && m.yaw !== null && m.yaw !== '' ? { yaw: Math.round(Number(m.yaw) * 100) / 100 } : {}) })), removes };
-    await pointStore.setWorldValue('layoutEdits', next);
-    const log = ((await pointStore.worldValue('layoutLog').catch(() => null)) || []).slice(-199); log.push({ at: new Date().toISOString(), by: session.guestKeyId || null, rev: next.rev, moved: next.moves.length, removed: next.removes.length, before: was });
-    await pointStore.setWorldValue('layoutLog', log).catch(() => {});
+    const log = ((await pointStore.worldValue('layoutLog')) || []).slice(-199); log.push({ at: new Date().toISOString(), by: session.guestKeyId || null, rev: next.rev, moved: next.moves.length, removed: next.removes.length, before: was });
+    await pointStore.setWorldValue('layoutLog', log); await pointStore.setWorldValue('layoutEdits', next);
     console.log(`[layout] saved rev=${next.rev} moved=${next.moves.length} removed=${next.removes.length}`);
     return sendJson(res, 200, { ok: true, saved: next });
+    }).catch((error) => { console.error('배치 저장 실패:', error.message); return sendError(res, 503, 'LAYOUT_SAVE_FAILED', '저장하지 못했어요. 다시 눌러 주세요.'); });
   }
   /* 1.10.439 ④ 폰 실측 P1 「성능 재기」 (notes engine-borrow §3-4, 결정 62: 관리자만): the run's table as one `[perf]` log line -- the device's kind, its GPU,
      its numbers; never an account, a name or a place of anyone. Numbers only, a row's place one of five words; once a minute */
   if (pathname === '/api/admin/perf' && req.method === 'POST') {
     if (!requireAdmin(req, res)) return;
     const now = Date.now(); if (now - perfLoggedAt < 60000) return sendError(res, 429, 'PERF_SOON', '1분 뒤에 다시 남길 수 있어요.'); perfLoggedAt = now;
-    const body = await parseJson(req).catch(() => null); const num = (v, max) => (Number.isFinite(Number(v)) ? Math.max(0, Math.min(max, Math.round(Number(v) * 10) / 10)) : null);
+    const body = await parseJson(req).catch(() => null); const num = (v, max) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Math.max(0, Math.min(max, Math.round(Number(v) * 10) / 10)) : null); /* (461 Codex P3-19: null -- no frames, a locked phone -- stays null, never 0 FPS) */
     const PLACES = ['plaza', 'stop', 'bridge', 'street', 'forest'];
-    const rows = (Array.isArray(body?.rows) ? body.rows : []).slice(0, 20).filter((w) => PLACES.includes(w?.place)).map((w) => ({ place: w.place, tier: num(w.tier, 2), see: Boolean(w.see), fps: num(w.fps, 240), p50: num(w.p50, 5000), p95: num(w.p95, 5000), over50: num(w.over50, 10000), long: num(w.long, 100) /* (440 P2: %, the [client] line's yardstick) */, js: num(w.js, 1000), calls: num(w.calls, 100000), tris: num(w.tris, 1e8) }));
+    const rows = (Array.isArray(body?.rows) ? body.rows : []).slice(0, 20).filter((w) => PLACES.includes(w?.place)).map((w) => ({ place: w.place, tier: num(w.tier, 2), see: Boolean(w.see), fps: num(w.fps, 240), p50: num(w.p50, 5000), p95: num(w.p95, 5000), over50: num(w.over50, 10000), long: num(w.long, 100) /* (440 P2: %, the [client] line's yardstick) */, js: num(w.js, 1000), calls: num(w.calls, 100000), tris: num(w.tris, 1e8), ...(w.fail ? { fail: true } : {}) /* (461 P3-19: a place the run could not reach) */ }));
     console.log(`[perf] ${JSON.stringify({ v: SERVER_VERSION, phone: Boolean(body?.phone), gpu: String(body?.gpu || '').replace(/[^\w ().,-]/g, '').slice(0, 80), dpr: num(body?.dpr, 8), px: String(body?.px || '').replace(/[^\dx]/g, '').slice(0, 12), rows })}`);
     return sendJson(res, 200, { ok: true, rows: rows.length });
   }
@@ -6984,6 +7027,7 @@ async function requestHandler(req, res) {
   if ((pathname === '/api/home/enter' || pathname === '/api/home/leave') && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
     const at = plazaPresence.get(session.token); const body = await parseJson(req);
+    if (!pathname.endsWith('/leave')) await worldEdit(async () => { await tankPendingFinish(account, await homeOf(account)); }).catch((error) => console.error('수조 마무리 실패:', error.message)); /* (461 P1-5: at my door, a put left half way) */
     if (pathname.endsWith('/leave')) {
       const owner = homeInside.get(session.token); const lot = IslandHome.lotById((await homeOf(owner))?.lot);
       if (!owner || !lot || !at) return sendError(res, 409, 'TOO_FAR', '방에서 다시 시도해 주세요.');
@@ -7741,7 +7785,8 @@ async function requestHandler(req, res) {
     const wantAdd = {}; for (const [slot, id] of Object.entries(body.add && typeof body.add === 'object' ? body.add : {})) { if (!E.SLOT_NAME[slot] || (id !== null && E.addon(id)?.slot !== slot)) return sendError(res, 400, 'BAD_ADDON', '그 자리에 달 수 없는 것이에요.'); wantAdd[slot] = id; }
     const wantMat = body.mat ?? null; if (wantMat !== null && !E.WALLS.includes(wantMat)) return sendError(res, 400, 'BAD_MAT', '고를 수 없는 외벽이에요.');
     return worldEdit(async () => {
-      const h = await homeOf(account); if (!h || !IslandHome.lotById(h.lot)) return sendError(res, 404, 'NO_HOME', '아직 집이 없어요.');
+      let h = await homeOf(account); if (!h || !IslandHome.lotById(h.lot)) return sendError(res, 404, 'NO_HOME', '아직 집이 없어요.');
+      h = await extPendingFinish(account, h); /* (461 Codex P1-1: a paid work whose house save never landed -- put on the house now) */
       if (h.ext?.work?.id === body.requestId) return sendJson(res, 200, { ok: true, ext: homeExtView(h) }); /* (the same request again) */
       if (h.ext?.work) return sendError(res, 409, 'PAINTING', `공사 중이에요. ${Math.max(1, Math.ceil((h.ext.work.until - nowMs()) / 60000))}분 남았어요.`);
       if (h.upgradeDay) return sendError(res, 409, 'BUILDING', '집을 넓히는 중이에요. 내일 완성된 뒤에 꾸며 주세요.');
@@ -7754,6 +7799,8 @@ async function requestHandler(req, res) {
       const changedAdd = Object.keys(wantAdd).filter((slot) => wantAdd[slot] !== (nowAdd[slot] || null)); const changedMat = wantMat !== null && wantMat !== nowMat;
       if (!changed.length && !changedShapes.length && !changedAdd.length && !changedMat) return sendError(res, 400, 'NO_CHANGE', '바뀐 것이 없어요.');
       const scale = Economy.value('home:ext:scale');
+      const nextLook = { ...Object.fromEntries(changed.map((z) => [z, want[z]])), ...(changedShapes.length ? { shape: Object.fromEntries(changedShapes.map((p) => [p, wantShape[p]])) } : {}), ...(changedAdd.length ? { add: Object.fromEntries(changedAdd.map((s) => [s, wantAdd[s]])) } : {}), ...(changedMat ? { mat: wantMat } : {}) };
+      const size = E.workOf(nextLook); /* (452: colours 5 min, a door or windows 30 min, a roof 2 hours -- the biggest; 453: an add-on 30 min, a wall 2 hours) */
       const out = await pointStore.questApply(account, 'homeext', (d, bag) => {
         if (d.done?.[body.requestId]) return { error: 'DONE' };
         const owns = (t) => (d.owned || []).includes(t);
@@ -7768,17 +7815,16 @@ async function requestHandler(req, res) {
           for (const [id, q] of way) { take.push({ itemId: id, qty: q }); used.set(id, (used.get(id) || 0) + q); }
         }
         if (short.length) return { error: 'MISSING', short };
-        const done = Object.fromEntries(Object.entries({ ...(d.done || {}), [body.requestId]: nowMs() }).sort((a, b) => b[1] - a[1]).slice(0, 50));
-        return { doc: { ...d, done }, ...(take.length ? { take } : {}) };
+        /* (461 Codex P1-1: the work itself kept with the dye taken -- one step; P1-8: the done ids kept by age, not the last 50) */
+        return { doc: { ...d, done: extDoneIds(d.done, body.requestId), pending: { id: body.requestId, next: nextLook, size } }, ...(take.length ? { take } : {}) };
       });
       if (out?.error === 'DONE') return sendError(res, 409, 'DONE', '이미 처리한 요청이에요.');
       if (out?.error === 'NOT_OWNED') return sendError(res, 409, 'NOT_OWNED', `아직 내 것이 아닌 ${out.name}이에요. 재료 상자에 재료를 넣어 먼저 만들어 주세요.`);
       if (out?.error === 'MISSING') return sendError(res, 409, 'NEED_ITEMS', `재료가 모자라요: ${(out.short || []).map((s) => `${s.name} ${s.have}/${s.need}`).join(' · ')}`, { short: out.short || [] });
       if (!out?.doc) return sendError(res, 409, 'EXT_FAILED', '꾸미지 못했어요. 다시 시도해 주세요.');
-      const nextLook = { ...Object.fromEntries(changed.map((z) => [z, want[z]])), ...(changedShapes.length ? { shape: Object.fromEntries(changedShapes.map((p) => [p, wantShape[p]])) } : {}), ...(changedAdd.length ? { add: Object.fromEntries(changedAdd.map((s) => [s, wantAdd[s]])) } : {}), ...(changedMat ? { mat: wantMat } : {}) };
-      const size = E.workOf(nextLook); /* (452: colours 5 min, a door or windows 30 min, a roof 2 hours -- the biggest; 453: an add-on 30 min, a wall 2 hours) */
-      const next = { ...h, ext: { wall: now.wall, door: now.door, trim: now.trim, shape: nowShape, add: nowAdd, mat: nowMat, work: { id: body.requestId, until: nowMs() + E.WORK[size], size, next: nextLook } } };
+      const next = extWorkOn(h, { id: body.requestId, next: nextLook, size });
       await saveHome(account, next); broadcastIsland('homes', { lot: h.lot });
+      await extPendingClear(account, body.requestId);
       return sendJson(res, 200, { ok: true, ext: homeExtView(next), bag: out.bag });
     });
   }
@@ -7797,7 +7843,7 @@ async function requestHandler(req, res) {
     const scale = Economy.value('home:ext:scale'); const cap = IslandItems.capOf(account);
     const out = await pointStore.questApply(account, 'homeext', (d, bag) => {
       if (d.done?.[body.requestId]) return { error: 'DONE' };
-      const done = Object.fromEntries(Object.entries({ ...(d.done || {}), [body.requestId]: nowMs() }).sort((a, b) => b[1] - a[1]).slice(0, 50));
+      const done = extDoneIds(d.done, body.requestId); /* (461 P1-8) */
       if (cancel) {
         if (!d.box?.target) return { error: 'EMPTY' };
         /* (what fits in the bag back; what doesn't stays in the box -- never lost: empty some of the bag and 그만두기 again) */
@@ -7844,6 +7890,8 @@ async function requestHandler(req, res) {
     return worldEdit(async () => {
       const h = await homeOf(account); if (!h) return sendError(res, 404, 'NO_HOME', '아직 집이 없어요.');
       if (Object.keys(body).some((k) => k !== 'visit') && await houseWear(account) >= 2) return sendError(res, 409, 'HOUSE_WORN', WEAR_LOCK); /* (1.10.348: the room's look -- 방문 허용 still free) */
+      /* (461 Codex P2-12: an old screen's roof while the house is being worked on -- refused before anything is paid; the work would paint over it) */
+      if (body.roof != null && body.roof !== h.roof && h.ext?.work) return sendError(res, 409, 'PAINTING', `공사 중이에요. ${Math.max(1, Math.ceil((h.ext.work.until - nowMs()) / 60000))}분 뒤에 바꿔 주세요.`);
       const next = { ...h };
       if (body.visit != null) { if (!IslandHome.VISITS.includes(body.visit)) return sendError(res, 400, 'BAD_STYLE', '방문 허용을 확인해 주세요.'); next.visit = body.visit; }
       for (const [k, list] of [['floor', IslandHome.FLOORS], ['wall', IslandHome.WALLS], ['roof', IslandHome.ROOFS]]) {
@@ -7864,7 +7912,7 @@ async function requestHandler(req, res) {
     if (homeInside.get(session.token) !== account) return sendError(res, 409, 'NOT_INSIDE', '내 집 안에서만 할 수 있어요.');
     const body = await parseJson(req); if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
     return worldEdit(async () => {
-      const h = await homeOf(account); const tank = h.pieces.find((p) => p.uid === String(body.tank)); const T = tank && IslandHome.TANKS[IslandHome.shapeOf(tank.id)];
+      const h = await tankPendingFinish(account, await homeOf(account)); const tank = h.pieces.find((p) => p.uid === String(body.tank)); const T = tank && IslandHome.TANKS[IslandHome.shapeOf(tank.id)];
       if (!T) return sendError(res, 404, 'NO_TANK', '수조를 확인해 주세요.');
       const fishes = h.tanks[tank.uid] || []; const total = Object.values(h.tanks).reduce((n, l) => n + l.length, 0); const claim = `home_tank_${body.requestId}`;
       if (body.put) {
@@ -7878,8 +7926,9 @@ async function requestHandler(req, res) {
         if (!T.insects && !IslandHome.waterFits(fishes, itemId)) { const w = IslandHome.tankWater(fishes); return sendError(res, 409, 'TANK_WATER', w === 'mixed' ? '섞인 수조예요. 꺼내기만 할 수 있고, 다 비우면 다시 넣을 수 있어요.' : `${IslandHome.WATER_WORD[w]} 수조예요. ${IslandHome.WATER_WORD[w]} 물고기만 넣어요.`); } /* (368 민물·바다 수조: the first fish sets the water) */
         if (!IslandHome.tankRoom(IslandHome.shapeOf(tank.id), fishes, itemId)) return sendError(res, 409, 'TANK_FULL', T.insects ? '곤충 상자에는 한 마리만 넣어요.' : IslandHome.FISH_ROOM[itemId] || fishes.some((f) => IslandHome.FISH_ROOM[f.itemId]) ? '참치는 자리를 많이 차지해서 더 못 넣어요.' : '수조가 가득 찼어요.'); // (v1.10.227: a tuna six places)
         if (total >= homeStage(h).fish) return sendError(res, 409, 'TOO_MANY', `물고기는 집 전체에 ${homeStage(h).fish}마리까지예요.`);
+        await pointStore.questApply(account, 'hometank', (d) => ({ doc: { ...d, pending: { id: body.requestId, tank: tank.uid, itemId } } })); /* (461 P1-5) */
         const out = await pointStore.islandUse({ userId: account, requestId: `hometank-${body.requestId}`, itemId, keep: true });
-        if (!out.applied && !out.already) return sendError(res, 409, 'NOT_IN_BAG', '가방에 없는 물고기예요.');
+        if (!out.applied && !out.already) { await tankPendingClear(account, body.requestId); return sendError(res, 409, 'NOT_IN_BAG', '가방에 없는 물고기예요.'); }
         /* (1.10.395 Codex #1 · 1.10.433 Codex P1-5: a rolled-back put, another account's claim, or an ancient pre-433 evicted put can never add a fresh fish) */
         if (out.already) {
           if (out.userId && out.userId !== account) return sendError(res, 409, 'NOT_IN_BAG', '가방에 없는 물고기예요.');
@@ -7894,7 +7943,7 @@ async function requestHandler(req, res) {
         const next = { ...h, tankPuts: tankPutsWith(h.tankPuts, claim), tanks: { ...h.tanks, [tank.uid]: [...fishes, { fid: crypto.randomUUID(), itemId, claim, ...(out.bought ? { bought: true } : {}), ...(Number.isFinite(out.size) ? { size: out.size } : {}) }] } }; /* (1.10.344 P2-6: a 「산 것」 stays one in the tank; Codex 361~370 #1: and its length) */
         /* (383 Codex 371~380 #3: the tank not saved -- the fish back in the bag (its own claim), never gone between the two) */
         try { await saveHome(account, next); } catch (error) { if (out.applied) await pointStore.islandGive({ userId: account, claimId: `hometank-back-${body.requestId}`, itemId, qty: 1, quiet: true, ...((out.bought || Number.isFinite(out.size)) ? { meta: { ...(out.bought ? { bought: true } : {}), ...(Number.isFinite(out.size) ? { size: out.size } : {}) } } : {}) }, nowMs()).catch((e) => console.error('수조 되돌리기 실패:', e.message)); throw error; }
-        await pointStore.markSettlement(doneKey, 'island', { kind: 'home_tank_done', userId: account, itemId, claim }).catch(() => {});
+        await pointStore.markSettlement(doneKey, 'island', { kind: 'home_tank_done', userId: account, itemId, claim }).catch(() => {}); await tankPendingClear(account, body.requestId);
         return sendJson(res, 200, { ok: true, home: homeAs(session.token, next) });
       }
       const f = fishes.find((x) => x.fid === String(body.take)); if (!f) return sendJson(res, 200, { ok: true, home: homeAs(session.token, h) }); // (already taken out)
@@ -9179,9 +9228,18 @@ async function requestHandler(req, res) {
         if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', `포인트가 모자라요(${price.toLocaleString('ko-KR')}P)`);
         if (pay !== 'pass') {
           if (!out.applied && !rid) return sendError(res, 409, 'TAXI_PRICE', '이미 쓴 결제예요. 다시 타기를 눌러 주세요.');
-          let failed = false; const ticket = await pointStore.useTaxiTicket({ userId: account, claimId: fareClaim, from, to, price, now: nowMs(), maxAgeMs: 600000 }).catch(() => { failed = true; return null; });
+          /* (461 Codex P1-6: a paid ticket not yet ridden stays good 7 days -- the same id rides on it, not lost after 10 minutes; one used whose ride
+             never ended (the server stopped mid-ride: the ride was in memory) rides again on the same id, once more till it ends) */
+          let failed = false; const ticket = await pointStore.useTaxiTicket({ userId: account, claimId: fareClaim, from, to, price, now: nowMs(), maxAgeMs: 7 * 86400000 }).catch(() => { failed = true; return null; });
           if (failed) return sendError(res, 503, 'TAXI_RETRY', '잠시 뒤 다시 타 주세요.'); /* (443 #1: the ticket's store failed -- not used: the same id rides on it) */
-          if (!ticket?.applied) return sendError(res, 409, 'TAXI_PRICE', '이미 쓴 결제예요. 다시 타기를 눌러 주세요.');
+          if (!ticket?.applied) {
+            const rec = rid ? await pointStore.settlementOf(fareClaim).catch(() => null) : null;
+            const unended = rec?.kind === 'taxi' && rec.userId === account && rec.used === true && rec.from === from && rec.to === to && !(await pointStore.settlementOf(`taxi_done:${fareClaim}`).catch(() => null));
+            /* (once: the resume its own claim -- 433 P1-9's replay refusal kept past that one) */
+            const resumed = unended && (await pointStore.markSettlement(`taxi_resumed:${fareClaim}`, 'island', { kind: 'taxi_resumed', claim: fareClaim }).catch(() => null))?.applied;
+            if (!resumed) return sendError(res, 409, 'TAXI_PRICE', '이미 쓴 결제예요. 다시 타기를 눌러 주세요.');
+          }
+          taxiClaims.set(ride, fareClaim);
         }
         if (out.applied) { paid = price; notifyPointsChanged([account]); } /* (a pass already bought today -- by another screen at once: not again) */
       }
@@ -10411,8 +10469,9 @@ async function requestHandler(req, res) {
     const body = await parseJson(req); const was = IslandContest.config((await pointStore.worldValue('contest'))?.config); const kinds = { ...was.kinds };
     if (body.day != null || body.kind != null) { /* (a day's event, chosen -- only a contest not yet begun: Codex 10판 P3, an open or past one's board and result keep their event) */
       if (!Number.isInteger(body.day) || !IslandContest.KINDS[body.kind]) return sendError(res, 400, 'BAD_CONTEST', '대회 날과 종목을 확인해 주세요.');
-      if (body.day < IslandContest.nextContest(nowMs(), was).day) return sendError(res, 400, 'CONTEST_STARTED', '이미 시작했거나 끝난 대회의 종목은 바꿀 수 없어요.');
-      kinds[body.day] = body.kind;
+      const nx = IslandContest.nextContest(nowMs(), was);
+      if (body.day < nx.day) return sendError(res, 400, 'CONTEST_STARTED', '이미 시작했거나 끝난 대회의 종목은 바꿀 수 없어요.');
+      kinds[body.day === nx.day && nx.id.endsWith('e') ? `${body.day}e` : body.day] = body.kind; /* (1.10.461: that day's afternoon one begun -- its evening one, the next) */
     }
     const cfg = IslandContest.config({ hour: Number(body.hour), minute: Number(body.minute), minutes: Number(body.minutes), enabled: body.enabled !== false, kinds });
     if (cfg.hour !== Number(body.hour) || cfg.minute !== Number(body.minute) || cfg.minutes !== Number(body.minutes)) return sendError(res, 400, 'BAD_CONTEST', '시각·길이(10~120분)를 확인해 주세요.');
@@ -11406,7 +11465,9 @@ const bootMarks = []; const bootMark = (stage) => { bootMarks.push(`${stage} ${M
    A key the rules no longer make is an orphan: left out, counted in the [layout] line (no account in it) */
 let layoutApplied = { rev: 0, moved: 0, removed: 0, orphans: [] }; let layoutEditsNow = null;
 async function applyLayoutEdits() {
-  const v = await pointStore.worldValue('layoutEdits').catch(() => null); if (!v || (!v.moves?.length && !v.removes?.length)) return;
+  const v = await pointStore.worldValue('layoutEdits').catch(() => null); if (!v) return;
+  /* (461 Codex P3-20: an empty set saved -- the island as the rules made it -- is this start's applied rev too, so the page asks for no more restarts) */
+  if (!v.moves?.length && !v.removes?.length) { layoutApplied = { rev: Number(v.rev) || 0, moved: 0, removed: 0, orphans: [] }; return; }
   const was = new Map(); const n0 = IslandTerrain.nature(); for (const g of IslandTerrain.LAYOUT_GROUPS || []) for (const p of n0[g] || []) was.set(IslandTerrain.layoutKey(g, p), p);
   layoutApplied = IslandTerrain.setLayout(v); layoutEditsNow = v;
   const points = [...(v.moves || []).flatMap((m) => [was.get(m.key), { x: m.x, z: m.z }]), ...(v.removes || []).map((k) => was.get(k))].filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.z));
@@ -11567,7 +11628,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.460 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.461 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

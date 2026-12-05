@@ -9,6 +9,7 @@ test.skip(({ isMobile }) => isMobile && !process.env.SHOT_DIR, 'PC 흐름 하나
 // stake gone) -> another's match bet: an AI room 「○○와 내기」 with them in its seat. A won round's 2x: unit island-bets.
 test('주민 내기: 제안 말풍선 → 「내기해요」 → 점수 내기 한 판(나가면 짐) → 결과 대사·포인트·감정 → 대국 내기 방 열림', async ({ browser, request }) => {
   test.setTimeout(240000);
+  { const m = (Date.now() + 9 * 3600000) % 86400000; test.skip(m > 86400000 - 120000 || m < 120000, '461: 서울 자정 앞뒤 2분은 오늘의 심부름이 바뀌는 때'); }
   const who = await shopper(browser, request, '내기꾼', 50000, 'female'); const { page, token } = who;
   const day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); const fixed = new Set(Object.values(R.FIXED));
   const asking = new Set(require('../../lib/island-errands.js').errandsOf(day).map((e) => e.from)); /* (1.10.325: today's errand askers offer 「할게요!」 in place of the topics -- 2026-11-16 봄이; CI #476) */

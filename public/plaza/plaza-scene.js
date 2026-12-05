@@ -1540,7 +1540,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function startWalkOn(c, bs) {
     const b = boatsState?.boats?.find((x) => x.id === bs.id); const o = boatOf(bs.id); const s = c.root.position;
     if (!b || !o?.pose || !BT.DOCKS[b.at] || !['hold', 'docked', 'back'].includes(b.phase)) return false; /* (seen first already out at sea: sat at once) */
-    const e = BT.exitOf(b.at, b.berth); if (Math.hypot(e.x - s.x, e.z - s.z) > 16) return false;
+    const e = BT.exitOf(b.at, b.berth); if (!BT.nearDock(b.at, s.x, s.z)) return false; /* (461 Codex P2-16: the server's own boarding region -- the far berth ~17 m off the landing side's pier is walked, not jumped) */
     const N = BT.NODES; const seat = N.seats[bs.seat]; const near = [-1, 1].map((k) => { const p = BT.worldOf(o.pose, [k * N.beam / 2, 0, N.gateZ]); return Math.hypot(p.x - e.x, p.z - e.z); });
     const k = near[0] < near[1] ? -1 : 1; const stand = seat[2] - 0.45; /* (in front of the seat -- the bow -Z) */
     walkOns.set(c, { id: bs.id, d: 0, on: false, pts: [{ w: [s.x, s.z] }, { w: [e.x, e.z] }, { m: [k * (N.beam / 2 - 0.2), N.gateZ], gate: true }, { m: [0, N.gateZ] }, { m: [0, stand] }, { m: [seat[0], stand] }] });
@@ -4765,7 +4765,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       const wallMat = pv?.mat ?? HOME.EXT.matOf({ ext: { mat: l.ext?.mat } }, sn);
       const ext = JSON.stringify([homeGain, homeMean, look, shape, add, wallMat, work ? [work.size, work.next] : null, l.box?.fill ?? null]);
       const key = `${l.owner}:${look.roof}:${l.mine}:${l.visit}:${l.stage}:${l.building}`; const lv = l.yardLevel || 1; const was = homesShown.get(l.id); if (was?.key === key && was.lv === lv && was.decay === decay && was.ext === ext) continue; // (v1.10.230: its fence's level too; 1.10.348: its overlay -- kept apart from the key the specs read)
-      if (was) { was.root.removeFromParent(); occlusion.remove(was.root); const k = buildingRoots.indexOf(was.root); if (k >= 0) buildingRoots.splice(k, 1); }
+      if (was) { was.root.removeFromParent(); occlusion.remove(was.root); const k = buildingRoots.indexOf(was.root); if (k >= 0) buildingRoots.splice(k, 1);
+        /* (461 Codex P2-9 · #605: each colour swatch built a new house -- the old one and its children let go of in the loader (records, LODs), then its own stand-ins freed) */
+        const holders = []; was.root.traverse((o) => holders.push(o)); for (const o of holders) assets.detach(o); disposeOwn(was.root); }
       const root = new THREE.Group(); root.position.set(lot.x, heightAt(lot.x, lot.z), lot.z); root.rotation.y = lot.yaw; homesGroup.add(root); // (the model's front, -Z, toward the walk)
       const f = new THREE.Group(); root.add(f); const d = HOME.doorOf(lot, l.owner !== null ? HOME.stageOf(l.stage).n : 2); const who = l.owner || '이웃';
       if (l.owner !== null) {

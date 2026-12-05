@@ -10,6 +10,7 @@ test.skip(({ isMobile }) => isMobile, 'PC 전용 검증');
 
 test('생일·우체통: 오늘 생일이면 광장 장식·선물 한 번·칭호, 옆 사람 축하 하루 한 번, 우체통 편지와 소포', async ({ browser, request }) => {
   test.setTimeout(180000);
+  { const m = (Date.now() + 9 * 3600000) % 86400000; test.skip(m > 86400000 - 120000 || m < 120000, '461: 서울 자정 앞뒤 2분은 오늘 날짜가 바뀌는 때'); }
   const a = await shopper(browser, request, '생일손님', 100000, 'female');
   const b = await shopper(browser, request, '편지손님', 100000, 'male');
   for (const w of [a, b]) {
