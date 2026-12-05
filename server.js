@@ -2209,14 +2209,24 @@ const nearMailbox = (session) => { const me = plazaPresence.get(session.token); 
 const visitNoted = new Map();
 // (1.10.454 휴식 보호, 결정 117 A) each account's last visit day, kept here once read -- the house's wear stops 3 days after it
 const visitDays = new Map();
-async function restDayOf(account) { if (!visitDays.has(account)) visitDays.set(account, await pointStore.visitDayOf(account).catch(() => null)); return PointStore.restDayOf(visitDays.get(account)); }
+/* (465 Codex 452~460 #6: a first visit after weeks away keeps the visit before it in the upkeep doc (`restFrom`) till the wear up to now is
+   saved -- a stop or a failed save in between, and the next look still works the wear out on the old day, not on today's) */
+async function restDayOf(account) {
+  const kept = (upkeepDocs.get(account) || (await pointStore.questDoc(account, 'upkeep').catch(() => null))?.doc)?.restFrom;
+  if (kept) return PointStore.restDayOf(kept === 'none' ? null : kept);
+  if (!visitDays.has(account)) visitDays.set(account, await pointStore.visitDayOf(account).catch(() => null)); return PointStore.restDayOf(visitDays.get(account));
+}
 function noteVisit(account) {
   const today = kstDate(nowMs()); if (!account || visitNoted.get(account) === today) return;
   visitNoted.set(account, today);
   const noted = pointStore.noteVisit(account); /* (at once, as before: the day's tax sees it) */
   (async () => { /* (454: the house's wear kept as it stood while away -- worked out on the old visit day (what noteVisit gives back) first) */
     const was = await noted;
-    if (was !== today) { visitDays.set(account, was || null); const h = await homeOf(account).catch(() => null); if (h) await upkeepNow(account, h).catch(() => null); }
+    if (was !== today) { visitDays.set(account, was || null); const h = await homeOf(account).catch(() => null);
+      if (h) { await upkeepApply(account, (d) => (d.restFrom ? null : { doc: { ...d, restFrom: was || 'none' } })); /* (465 #6: kept first; an older one kept stays) */
+        await upkeepNow(account, h).catch(() => null);
+        const rest = await restDayOf(account); const now = nowMs(); /* (dropped only once the wear it worked out is the doc's) */
+        await upkeepApply(account, (d) => { if (!d.restFrom) return null; const x = IslandFarm.wearOf(d, now, rest); if (d.since && (x.levelWeek !== d.levelWeek || x.level !== (d.level || 0))) return null; const { restFrom, ...rest2 } = d; return { doc: rest2 }; }).catch(() => null); } }
     visitDays.set(account, today);
   })().catch((error) => { visitNoted.delete(account); visitDays.delete(account); console.error('접속 기록 실패:', error.message); });
 }
@@ -5711,6 +5721,10 @@ async function requestHandler(req, res) {
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/stocks/clock' && req.method === 'POST') { // v1.10.320: the market's clock set to `at` (or back: 0)
     if (!requireSession(req, res)) return; const body = await parseJson(req); const at = Number(body.at);
     stockClock = Number.isFinite(at) && at > 0 ? at - Date.now() : 0; return sendJson(res, 200, { ok: true, now: stockNow() });
+  }
+  if (process.env.NODE_ENV === 'test' && pathname === '/api/test/home/upkeep-doc' && req.method === 'POST') { // 465 #6: my upkeep doc as given (the weeks away, its kept visit day)
+    const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const body = await parseJson(req);
+    await upkeepApply(account, () => ({ doc: { ...(body.doc || {}) } })); return sendJson(res, 200, { ok: true });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/visit' && req.method === 'POST') { // 1.10.454: in today, as the lobby's stream notes it (휴식 보호 counts from it)
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); visitNoted.delete(account); noteVisit(account); await pointStore.noteVisit(account).catch(() => null);
