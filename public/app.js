@@ -5669,6 +5669,7 @@
     const g = GUIDE[kind]; const el = (tag, cls, text) => { const n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
     guidePanel.replaceChildren(el('span', 'guideStep', `안내 ${guideNow.step + 1}/${guideNow.steps.length}`), el('strong', 'guideTitle', g.title), el('span', 'guideText', touchNow() ? g.phone : g.pc));
     if (kind === 'rod') api('/api/island/bag').then((b) => { if ((b.items || []).some((e) => e.tool === 'fishing_rod' && e.qty > 0)) guideDone('rod'); }).catch(() => {}); /* (458: one in the bag already -- on) */
+    if (kind === 'attend') api('/api/points/attendance/month').then((m) => { if ((m.days || []).includes(m.today)) guideDone('attend'); }).catch(() => {}); /* (465 Codex 452~460 #11: attended today already -- on) */
     if (kind === 'move' || kind === 'camera') { // watched here (the island knows where I am and how the view turned)
       const D = () => plaza.controller?.debug?.(); const start = D(); if (!start) return;
       guideWatch = setInterval(() => { const n = D(); if (!n) return; if (kind === 'move' ? Math.hypot(n.x - start.x, n.z - start.z) > 3 : Math.abs((n.camYaw ?? 0) - (start.camYaw ?? 0)) > 0.6) guideDone(kind); }, 500);

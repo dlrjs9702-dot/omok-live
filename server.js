@@ -8220,7 +8220,12 @@ async function requestHandler(req, res) {
     let gift = 0;
     if (body.restart === true) doc = (await pointStore.questApply(account, 'guide', (d) => ({ doc: { started: true, step: 0, paid: d.paid } })))?.doc || doc;
     else if (typeof body.done === 'string' && doc.started && !doc.skipped) {
-      const out = await pointStore.questApply(account, 'guide', (d) => { const next = Together.guideAfter(d, body.done); if (!next) return null; return next.done && !d.paid ? { doc: { ...next, paid: true }, reward: Together.GUIDE_GIFT, payKey: `guide:${account}` } : { doc: next }; });
+      /* (465 Codex 452~460 #9: the steps the gift rests on, by the server's own records -- today's 출석, a rod in the bag, a fish caught (the 도감
+         or the bag); the page's word alone was taken before) */
+      const today = kstDate(nowMs()); const dex = body.done === 'fish' ? await pointStore.dexOf(account).catch(() => ({})) : null;
+      const shown = body.done !== 'attend' || (await pointStore.attendanceDays(account, today.slice(0, 7)).catch(() => [])).includes(Number(today.slice(8)));
+      const out = !shown ? null : await pointStore.questApply(account, 'guide', (d, bag) => { if (body.done === 'rod' && !IslandItems.toolCount(bag || [], 'fishing_rod')) return null; if (body.done === 'fish' && !Object.keys(dex || {}).some((id) => IslandItems.fishOf(id)) && !(bag || []).some((e) => IslandItems.fishOf(e.itemId))) return null;
+        const next = Together.guideAfter(d, body.done); if (!next) return null; return next.done && !d.paid ? { doc: { ...next, paid: true }, reward: Together.GUIDE_GIFT, payKey: `guide:${account}` } : { doc: next }; });
       if (out?.doc) doc = out.doc; if (out?.reward) { gift = out.reward; notifyPointsChanged([account]); }
     }
     return sendJson(res, 200, { ok: true, active: Boolean(doc.started && !doc.skipped && !doc.done), step: doc.step || 0, done: Boolean(doc.done), steps: Together.GUIDE_STEPS, gift });
