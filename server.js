@@ -1645,7 +1645,10 @@ async function soloStarsSync(account) {
   return s;
 }
 async function giveTrophy(account, good, plate, claim, { line = plate, lead = '' } = {}) {
-  await worldEdit(async () => { const owned = (await pointStore.worldValue(`furniture:${account}`)) || []; if (!owned.some((p) => p.claim === claim)) await pointStore.setWorldValue(`furniture:${account}`, [...owned, { uid: crypto.randomUUID(), id: good, at: nowMs(), price: 0, claim, plate, line }]); });
+  /* (465 Codex 452~460 #1: given once for good -- kept in its own list, not looked for in the 창고 alone: a 별 장식 put up at the 벼룩시장 was given again) */
+  await worldEdit(async () => { const owned = (await pointStore.worldValue(`furniture:${account}`)) || []; const given = (await pointStore.worldValue(`trophyClaims:${account}`)) || [];
+    if (given.includes(claim)) return; if (!owned.some((p) => p.claim === claim)) await pointStore.setWorldValue(`furniture:${account}`, [...owned, { uid: crypto.randomUUID(), id: good, at: nowMs(), price: 0, claim, plate, line }]);
+    await pointStore.setWorldValue(`trophyClaims:${account}`, [...given, claim]); });
   // (§3-1: a letter from the 게임관 -- once by the claim's id; a failed letter does not undo the trophy)
   const name = IslandFurniture.good(good)?.name || '트로피'; const now = nowMs(); const id = `trophy-${claim}`;
   await pointStore.questApply(account, 'mail', (d) => ((d.letters || []).some((l) => l.id === id) ? null : { doc: { ...d, letters: Together.withLetter(d.letters, { id, from: 'gamehall', fromName: '게임관', text: `${lead ? `${lead} ` : ''}${name}${(name.charCodeAt(name.length - 1) - 0xac00) % 28 > 0 ? '이' : '가'} 창고에 들어왔어요.`/* (457: 이 after a closing consonant -- 「작은 별 등이」) */ + ` 가구 창고 「마당」 칸에서 꺼내 집 마당에 세워 보세요.`, itemId: null, itemName: null, at: now, read: false }, now) } })).catch(() => {});
@@ -1875,7 +1878,7 @@ async function extPendingFinish(account, h) {
   const next = extWorkOn(h, p); await saveHome(account, next); broadcastIsland('homes', { lot: h.lot }); await extPendingClear(account, p.id); return next;
 }
 // (452) the materials box by the door, for everyone to see filling: its target and how full (0..1); null when empty
-async function homeBoxView(account) { const d = (await pointStore.questDoc(account, 'homeext').catch(() => null))?.doc; const b = d?.box; if (!b?.target) return null; const need = IslandHome.EXT.recipe(b.target, Economy.value('home:ext:scale')); const all = need.reduce((n, [, q]) => n + q, 0); const got = need.reduce((n, [id, q]) => n + Math.min(q, b.given?.[id] || 0), 0); return { target: b.target, fill: all ? Math.round((got / all) * 100) / 100 : 0 }; }
+async function homeBoxView(account) { const d = (await pointStore.questDoc(account, 'homeext').catch(() => null))?.doc; const b = d?.box; if (!b?.target) return null; const need = Array.isArray(b.need) ? b.need : IslandHome.EXT.recipe(b.target, Economy.value('home:ext:scale')); const all = need.reduce((n, [, q]) => n + q, 0); const got = need.reduce((n, [id, q]) => n + Math.min(q, b.given?.[id] || 0), 0); return { target: b.target, fill: all ? Math.round((got / all) * 100) / 100 : 0 }; }
 // 1.10.456 잡화점 「오늘의 물건」 (notes store-daily-prep-20261130, 사용자 결정 「전부 추천」): the table's front row -- the day's four (IslandStore.todayOf,
 // the same for everyone from Seoul midnight); a material at the merchant's price × store:todayMul, the 소모품 at its own; each up to store:todayMax a
 // person a day (the 'storetoday' doc: { day, n: { itemId: bought } })
@@ -7852,29 +7855,37 @@ async function requestHandler(req, res) {
         /* (what fits in the bag back; what doesn't stays in the box -- never lost: empty some of the bag and 그만두기 again) */
         /* (1.10.454 #607 Codex P1, 결정 167 A: the bought part goes back marked bought -- else a bought material came back plain, sold at the plain rate.
            A box from before keeps no `bought` -- none) */
-        let next = bag.map((e) => ({ ...e })); const back = {}; const left = {}; const leftBought = {};
+        /* (465 Codex 452~460 #2: a fish keeps its own length -- the lengths that went in, kept by bought / not, come back as they were; #13: the
+           bought part and the rest go back each as it fits -- the rest no longer waits on the bought part) */
+        let next = bag.map((e) => ({ ...e })); const back = {}; const left = {}; const leftBought = {}; const leftSizes = {};
         for (const [id, n] of Object.entries(d.box.given || {})) {
-          if (!(n > 0)) continue; const b = Math.min(n, Math.max(0, Number(d.box.bought?.[id]) || 0));
-          let gave = 0; let gaveBought = 0;
-          if (b > 0) { const put = IslandItems.addToBag(next, id, b, undefined, { bought: true }, cap); if (put) { next = put; gave += b; gaveBought = b; } }
-          if (n - b > 0 && gaveBought === b) { const put = IslandItems.addToBag(next, id, n - b, undefined, null, cap); if (put) { next = put; gave += n - b; } }
-          if (gave) back[id] = gave; if (gave < n) { left[id] = n - gave; if (b - gaveBought > 0) leftBought[id] = b - gaveBought; }
+          if (!(n > 0)) continue; const b = Math.min(n, Math.max(0, Number(d.box.bought?.[id]) || 0)); const sz = d.box.sizes?.[id] || {};
+          let gave = 0; let gaveBought = 0; let gavePlain = 0;
+          if (b > 0) { const put = IslandItems.addToBag(next, id, b, undefined, { bought: true, ...(sz.b ? { sizes: [...sz.b] } : {}) }, cap); if (put) { next = put; gave += b; gaveBought = b; } }
+          if (n - b > 0) { const put = IslandItems.addToBag(next, id, n - b, undefined, sz.p ? { sizes: [...sz.p] } : null, cap); if (put) { next = put; gave += n - b; gavePlain = n - b; } }
+          if (gave) back[id] = gave;
+          if (gave < n) { left[id] = n - gave; if (b - gaveBought > 0) leftBought[id] = b - gaveBought; const ls = { ...(!gaveBought && sz.b ? { b: sz.b } : {}), ...(!gavePlain && sz.p ? { p: sz.p } : {}) }; if (ls.b || ls.p) leftSizes[id] = ls; }
         }
         if (!Object.keys(back).length) return { error: 'FULL', itemId: Object.keys(left)[0] };
-        return { doc: { ...d, box: Object.keys(left).length ? { target: d.box.target, given: left, ...(Object.keys(leftBought).length ? { bought: leftBought } : {}) } : null, done }, bagNext: next, back, left };
+        return { doc: { ...d, box: Object.keys(left).length ? { target: d.box.target, given: left, ...(d.box.need ? { need: d.box.need } : {}), ...(Object.keys(leftBought).length ? { bought: leftBought } : {}), ...(Object.keys(leftSizes).length ? { sizes: leftSizes } : {}) } : null, done }, bagNext: next, back, left };
       }
       if ((d.owned || []).includes(target)) return { error: 'OWNED' };
       if (d.box?.target && d.box.target !== target) return { error: 'BUSY', busy: d.box.target };
-      const given = { ...(d.box?.given || {}) }; const bought = { ...(d.box?.bought || {}) }; const take = [];
+      /* (465 #12: what a box needs is fixed when it starts -- the 배수 changed after neither stops a full box nor asks it for more) */
+      const need = (d.box?.target === target && Array.isArray(d.box.need) && d.box.need) || E.recipe(target, scale);
+      const given = { ...(d.box?.given || {}) }; const bought = { ...(d.box?.bought || {}) }; const sizes = JSON.parse(JSON.stringify(d.box?.sizes || {})); const take = [];
       const boughtIn = (b, id) => (b || []).filter((e) => e.itemId === id && e.meta?.bought).reduce((s, e) => s + (Number(e.qty) || 1), 0);
-      for (const [id, q] of E.recipe(target, scale)) {
+      const sizesIn = (b, id, isB) => (b || []).filter((e) => e.itemId === id && Boolean(e.meta?.bought) === isB).flatMap((e) => IslandItems.sizesOf(e));
+      const minus = (a, b) => { const l = [...b]; return a.filter((x) => { const i = l.indexOf(x); if (i < 0) return true; l.splice(i, 1); return false; }); };
+      for (const [id, q] of need) {
         const n = Math.min(q - (given[id] || 0), bagCount(bag, id)); if (!(n > 0)) continue;
         const after = IslandItems.takeFromBag(bag, id, n); const b = after ? boughtIn(bag, id) - boughtIn(after, id) : 0; /* (454: how many of those were bought -- the same take the store makes) */
+        if (after && IslandItems.fishOf(id)) { const s = sizes[id] || (sizes[id] = {}); for (const [k, isB] of [['p', false], ['b', true]]) { const gone = minus(sizesIn(bag, id, isB), sizesIn(after, id, isB)); if (gone.length) s[k] = [...(s[k] || []), ...gone]; } }
         take.push({ itemId: id, qty: n }); given[id] = (given[id] || 0) + n; if (b > 0) bought[id] = (bought[id] || 0) + b;
       }
-      if (!take.length) return { error: 'NOTHING' };
-      const full = E.recipe(target, scale).every(([id, q]) => (given[id] || 0) >= q);
-      return { doc: { ...d, done, box: full ? null : { target, given, ...(Object.keys(bought).length ? { bought } : {}) }, owned: full ? [...new Set([...(d.owned || []), target])] : d.owned || [] }, take, given, full };
+      const full = need.every(([id, q]) => (given[id] || 0) >= q);
+      if (!take.length && !full) return { error: 'NOTHING' };
+      return { doc: { ...d, done, box: full ? null : { target, given, need, ...(Object.keys(bought).length ? { bought } : {}), ...(Object.keys(sizes).length ? { sizes } : {}) }, owned: full ? [...new Set([...(d.owned || []), target])] : d.owned || [] }, take, given, full, need };
     });
     const name = cancel ? '' : E.targetName(target); /* (453: a shape, an add-on or a wall) */
     if (out?.error === 'DONE') return sendError(res, 409, 'DONE', '이미 처리한 요청이에요.');
@@ -7882,10 +7893,10 @@ async function requestHandler(req, res) {
     if (out?.error === 'OWNED') return sendError(res, 409, 'OWNED', `${name}은(는) 이미 내 것이에요.`);
     if (out?.error === 'BUSY') { return sendError(res, 409, 'BOX_BUSY', `재료 상자에 「${E.targetName(out.busy)}」 재료가 들어 있어요. 먼저 그만두기로 돌려받아 주세요.`); }
     if (out?.error === 'NOTHING') return sendError(res, 409, 'NEED_ITEMS', `넣을 재료가 가방에 없어요: ${E.recipe(target, scale).map(([id, q]) => `${IslandItems.ITEMS[id]?.name || id} ${q}`).join(' · ')}`);
+    if (out?.error === 'FULL') return bagFull(res, out.itemId); /* (nothing fits back -- the box keeps it all; 465 #13: before the general failure) */
     if (!out?.doc) return sendError(res, 409, 'BOX_FAILED', '재료를 넣지 못했어요. 다시 시도해 주세요.');
-    if (out?.error === 'FULL') return bagFull(res, out.itemId); /* (nothing fits back -- the box keeps it all) */
     broadcastIsland('homes', { lot: lot.id });
-    return sendJson(res, 200, { ok: true, ...(cancel ? { back: out.back, left: out.left } : { target, given: out.given, need: E.recipe(target, scale), done: Boolean(out.full) }), bag: out.bag });
+    return sendJson(res, 200, { ok: true, ...(cancel ? { back: out.back, left: out.left } : { target, given: out.given, need: out.need || E.recipe(target, scale), done: Boolean(out.full) }), bag: out.bag });
   }
   // the owner, inside or out: the room's floor, wallpaper, the roof (each a small price), who may come in (free)
   if (pathname === '/api/home/style' && req.method === 'POST') {
