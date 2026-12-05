@@ -334,5 +334,26 @@
     const anyDir = ANY_DIR.has(shapeOf(p.id));
     return list.map(([sx, sy, sz], k) => { const lx = p.x + sx * Math.cos(a) + sz * Math.sin(a); const lz = p.z - sx * Math.sin(a) + sz * Math.cos(a); const w = world(lot, lx, lz); return { id: `home:${p.uid}:${k}`, x: w.x, z: w.z, y: ROOM.y + sy - SIT_BELOW, yaw: a, anyDir }; /* (yaw: the piece's front, the room turned half round) */ });
   }
-  return { FISH_ROOM, fishRoom, tankUsed, tankRoom, waterOf, tankWater, waterFits, WATER_WORD /* (368 민물·바다 수조) */, LOTS, lotById, upperLot, STAIRS, onFloor, floorView, doorOf, upkeepBoxOf, decorOf, EXT, ROOFS, FLOORS, WALLS, VISITS, ROOM, STAGES, TOP_STAGE, allSeatsOf, stageOf, entryOf, doorwayOf, grownPieces, roomOf, world, local, inRoom, ENTRY, DOORWAY, MAX_PIECES, MAX_FISH, SIZE, HUNG, FLAT, SEATS, TANKS, FISH_SIZE, INSECTS, BOTTOM, fits, shapeOf, boxOf, placeError, snapPos, clamp, seatsOf, SMALL, TOPS, TOP_SIZE, topBox, supportOf, liftOf, heldOn, WALL_REACH, aimAt, pieceAt, turnBy, FINE, onTurn };
+  // 1.10.463 집 공사 연출 (결정 176 A): one build clock (0..1) from the work's start and end -- the same time, the same look, whoever
+  // looks and however often the page comes back. 넓히기: the new stage's body rises from its plinth (a height cut), the roof settles
+  // onto it, then the door, the windows and the add-ons one by one; 2시간 공사: the new walls, then the new roof. `pose` fills `out`.
+  const BUILD = (() => {
+    const seg = (p, a, b) => (p <= a ? 0 : p >= b ? 1 : (p - a) / (b - a));
+    const ROOF_DROP = 1.6; const TRIM_DROP = 0.5; const TRIM_SETTLE = 0.04;
+    function clock(now, from, to) { if (!Number.isFinite(now) || !Number.isFinite(from) || !Number.isFinite(to) || to <= from) return 1; return Math.min(1, Math.max(0, (now - from) / (to - from))); }
+    // 넓히기 from the day's request (ms; none kept: that day's 00:00 Seoul) to the next day's 00:00 Seoul
+    function upgradeSpan(day, at) { const d0 = Date.parse(`${day}T00:00:00+09:00`); if (!Number.isFinite(d0)) return null; const from = Number.isFinite(at) && at >= d0 && at < d0 + 86400000 ? at : d0; return { from, to: d0 + 86400000 }; }
+    // out: { body (0..1 of its height shown), roof (0..1: 0 none, 1 seated), roofDrop (m above its seat), trims [k] (0..1), trimDrop [k] (m) }
+    function pose(p, plan, out) {
+      const n = plan.trims || 0; out.trims ||= []; out.trimDrop ||= []; out.trims.length = n; out.trimDrop.length = n;
+      let wallAt = [0, 0.55]; let roofAt = [0.55, 0.8]; let trimAt = [0.8, 1];
+      if (plan.kind === 'work') { const w = plan.wall; const r = plan.roof; wallAt = w ? [0, r ? 0.5 : 1] : [0, 0]; roofAt = r ? [w ? 0.5 : 0, 1] : [1, 1]; trimAt = [1, 1]; }
+      out.body = wallAt[1] > wallAt[0] ? seg(p, wallAt[0], wallAt[1]) ** 1.5 : 1; /* (slow first: the plinth and the low walls read before the gables) */
+      const r = roofAt[1] > roofAt[0] ? seg(p, roofAt[0], roofAt[1]) : 1; out.roof = r; out.roofDrop = r > 0 ? (1 - r) * (1 - r) * ROOF_DROP : ROOF_DROP;
+      for (let k = 0; k < n; k += 1) { const a = trimAt[0] + ((trimAt[1] - trimAt[0]) * k) / n; const t = p >= 1 ? 1 : seg(p, a, Math.min(trimAt[1], a + TRIM_SETTLE)); out.trims[k] = t; out.trimDrop[k] = (1 - t) * TRIM_DROP; }
+      return out;
+    }
+    return Object.freeze({ clock, upgradeSpan, pose, ROOF_DROP, TRIM_DROP });
+  })();
+  return { BUILD, FISH_ROOM, fishRoom, tankUsed, tankRoom, waterOf, tankWater, waterFits, WATER_WORD /* (368 민물·바다 수조) */, LOTS, lotById, upperLot, STAIRS, onFloor, floorView, doorOf, upkeepBoxOf, decorOf, EXT, ROOFS, FLOORS, WALLS, VISITS, ROOM, STAGES, TOP_STAGE, allSeatsOf, stageOf, entryOf, doorwayOf, grownPieces, roomOf, world, local, inRoom, ENTRY, DOORWAY, MAX_PIECES, MAX_FISH, SIZE, HUNG, FLAT, SEATS, TANKS, FISH_SIZE, INSECTS, BOTTOM, fits, shapeOf, boxOf, placeError, snapPos, clamp, seatsOf, SMALL, TOPS, TOP_SIZE, topBox, supportOf, liftOf, heldOn, WALL_REACH, aimAt, pieceAt, turnBy, FINE, onTurn };
 }));

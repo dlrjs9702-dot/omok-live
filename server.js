@@ -1848,7 +1848,7 @@ async function homeOf(account) {
     const to = Math.min(IslandHome.TOP_STAGE, IslandHome.stageOf(h.stage).n + 1); const g = IslandHome.grownPieces(h.pieces, to); const keep = new Set(g.pieces.map((p) => p.uid));
     // (v1.10.225: the yard's pieces the bigger house now stands on go back to the 가구 창고, and a note from the 관공서 says so)
     const lot = IslandHome.lotById(h.lot); const off = lot ? IslandYard.misfits(h.yard || [], lot, to, await yardLevelOf(account)) : []; const gone = new Set(off.map((p) => p.uid));
-    const next = { ...h, stage: to, roomV: 2, upgradeDay: null, pieces: g.pieces, tanks: Object.fromEntries(Object.entries(h.tanks || {}).filter(([uid]) => keep.has(uid))), yard: (h.yard || []).filter((p) => !gone.has(p.uid)) }; homeCache.set(account, next);
+    const next = { ...h, stage: to, roomV: 2, upgradeDay: null, upgradeAt: null, pieces: g.pieces, tanks: Object.fromEntries(Object.entries(h.tanks || {}).filter(([uid]) => keep.has(uid))), yard: (h.yard || []).filter((p) => !gone.has(p.uid)) }; homeCache.set(account, next);
     if (off.length) { const now = nowMs(); const id = `yard-grow-${h.upgradeDay}`; const n = IslandYard.counted(off).length; const store = off.some(IslandYard.isStore); /* (386: the storehouse is only put away -- its things stay in it) */
       const text = [n ? `집이 커져서 마당 물건 ${n}개를 창고에 넣었어요. 가구 창고 「마당」 칸에 있어요.` : '', store ? '마당 창고는 자리가 맞지 않아 접어 두었어요. 안의 물건은 그대로예요. 마당 꾸미기에서 다시 놓아 주세요.' : ''].filter(Boolean).join(' ');
       await pointStore.questApply(account, 'mail', (d) => ((d.letters || []).some((l) => l.id === id) ? null : { doc: { ...d, letters: Together.withLetter(d.letters, { id, from: 'office', fromName: '관공서', text, itemId: null, itemName: null, at: now, read: false }, now) } })).catch(() => {}); }
@@ -1859,7 +1859,7 @@ async function homeOf(account) {
 const homeStage = (h) => IslandHome.stageOf(h?.stage);
 const DYE_NAMES = Object.freeze(Object.fromEntries([...new Set([...Object.values(IslandHome.EXT.DYE).flat(3), ...Object.values(IslandHome.EXT.RECIPES).flat(2)].filter((x) => typeof x === 'string'))].map((id) => [id, IslandItems.ITEMS[id]?.name || id]))); /* (450 · 452: the band's material words) */
 // (1.10.450 집 꾸미기 ①) a house's wall, door and trim for the lists (its roof is its own field), and its painting's time left and colours
-const homeExtView = (h) => { const still = { ...h, ext: { ...(h.ext || {}), work: null } }; const look = IslandHome.EXT.lookOf(still); const w = h.ext?.work; return { wall: look.wall, door: look.door, trim: look.trim, shape: IslandHome.EXT.shapeOf(still) /* (452) */, add: IslandHome.EXT.addOf(still, homeStage(h).n), mat: IslandHome.EXT.matOf(still, homeStage(h).n) /* (453) */, work: w ? { left: Math.max(0, w.until - nowMs()), next: w.next, size: w.size || 'small' } : null }; };
+const homeExtView = (h) => { const still = { ...h, ext: { ...(h.ext || {}), work: null } }; const look = IslandHome.EXT.lookOf(still); const w = h.ext?.work; return { wall: look.wall, door: look.door, trim: look.trim, shape: IslandHome.EXT.shapeOf(still) /* (452) */, add: IslandHome.EXT.addOf(still, homeStage(h).n), mat: IslandHome.EXT.matOf(still, homeStage(h).n) /* (453) */, work: w ? { left: Math.max(0, w.until - nowMs()), next: w.next, size: w.size || 'small', until: w.until, from: w.until - (IslandHome.EXT.WORK[w.size || 'small'] || 0) /* (1.10.463) */ } : null }; };
 // (1.10.461 Codex P1-1 · P1-8) a house's work from its paid request (the look as it stands now, the work's next on top); the request ids
 // kept 180 days (5,000 at most) -- not the last 50, so an old paid request sent again is never done twice
 const extWorkOn = (h, p) => { const E = IslandHome.EXT; const now = E.lookOf(h); return { ...h, ext: { wall: now.wall, door: now.door, trim: now.trim, shape: E.shapeOf(h), add: E.addOf(h), mat: E.matOf(h), work: { id: p.id, until: nowMs() + E.WORK[p.size], size: p.size, next: p.next } } }; };
@@ -5338,7 +5338,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.462' });
+    return sendJson(res, 200, { ok: true, version: '1.10.463' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -6981,7 +6981,7 @@ async function requestHandler(req, res) {
        once had queued past the pool's 10 s, 11-10 07:35) */
     const cold = [...new Set(Object.values(lots))].flatMap((o) => [...(homeCache.has(o) ? [] : [`home:${o}`]), ...(yardLevels.has(o) ? [] : [`yard:${o}`])]);
     if (cold.length) for (const [k, v] of Object.entries(await pointStore.worldValues(cold))) { const o = k.slice(5); if (k.startsWith('home:')) { if (!homeCache.has(o)) homeCache.set(o, v || null); } else if (!yardLevels.has(o)) yardLevels.set(o, Number(v?.level) || 1); }
-    const out = await Promise.all(IslandHome.LOTS.map(async (l) => { const owner = lots[l.id]; const h = owner ? await homeOf(owner) : null; return { id: l.id, owner: owner ? names.get(owner) || '' : null, mine: owner === account, roof: h?.roof || null, ext: h ? homeExtView(h) : null /* (1.10.450 집 꾸미기 ①) */, box: owner && h ? await homeBoxView(owner) : null /* (452) */, visit: h?.visit || null, stage: h ? homeStage(h).n : null, building: Boolean(h?.upgradeDay), yard: h?.yard || [], yardLevel: owner ? await yardLevelOf(owner) : 1, ...(owner && h ? await farmView(owner, h) : {}) }; })); // (v1.10.225: the yard outside, for everyone; 318: its beds' crops, 허름함, its weeds)
+    const out = await Promise.all(IslandHome.LOTS.map(async (l) => { const owner = lots[l.id]; const h = owner ? await homeOf(owner) : null; return { id: l.id, owner: owner ? names.get(owner) || '' : null, mine: owner === account, roof: h?.roof || null, ext: h ? homeExtView(h) : null /* (1.10.450 집 꾸미기 ①) */, box: owner && h ? await homeBoxView(owner) : null /* (452) */, visit: h?.visit || null, stage: h ? homeStage(h).n : null, building: Boolean(h?.upgradeDay), build: h?.upgradeDay ? IslandHome.BUILD.upgradeSpan(h.upgradeDay, h.upgradeAt) : null /* (1.10.463 집 공사 연출) */, yard: h?.yard || [], yardLevel: owner ? await yardLevelOf(owner) : 1, ...(owner && h ? await farmView(owner, h) : {}) }; })); // (v1.10.225: the yard outside, for everyone; 318: its beds' crops, 허름함, its weeds)
     const mine = await homeOf(account); const grow = Math.min(IslandHome.TOP_STAGE, mine ? homeStage(mine).n + 1 : 2); // (the next stage's price)
     const yardLevel = await yardLevelOf(account);
     const upkeep = mine ? IslandFarm.upkeepState(await upkeepDocOf(account), homeStage(mine).n, nowMs()) : null; /* (318: this week's owing, given, 허름함) */
@@ -7019,7 +7019,7 @@ async function requestHandler(req, res) {
       const out = await pointStore.charge({ userId: account, claimId: `home:grow:${account}:${homeStage(h).n}`, price: Economy.value(`home:price_${to}`), title: `집 넓히기(${IslandHome.stageOf(to).name})` }).catch(() => null);
       if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
       if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
-      const next = { ...h, upgradeDay: day }; await saveHome(account, next); notifyPointsChanged([account]); broadcastIsland('homes', { lot: h.lot });
+      const next = { ...h, upgradeDay: day, upgradeAt: nowMs() /* (1.10.463: the build clock's start) */ }; await saveHome(account, next); notifyPointsChanged([account]); broadcastIsland('homes', { lot: h.lot });
       return sendJson(res, 200, { ok: true, home: next });
     });
   }
@@ -11649,7 +11649,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.462 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.463 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
