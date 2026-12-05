@@ -13,6 +13,14 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.462 문제 기록 관리자 취급 · 답 한 줄 · 이용자 한도 (결정 169~172 A, 쓰기 허용은 그대로 — 결정 B 12-05)
+
+- 관리 화면 계정 「권한」에 「관리자 취급」(world issueOwners, POST /api/admin/keys/<id>/issueOwner, 관리자만). 그 계정 · 관리자 기록은 by.owner(지시).
+- 쓴 사람 고르기 맨 앞 「관리자 · 내 계정」 · 「이용자 전체」, 「열린 것 복사」도 고른 칸대로. [issue] 줄 who: 'owner' | 'user'.
+- 답: action 'reply' 100자(관리자만, 빈 값은 지움, 띄어쓰기 하나로), 이용자 「내가 쓴 기록」에 「답: …」. [issue] 'reply' 줄은 by 없이 reply만.
+- 한도: owner 아닌 기록은 계정마다 서울 날짜 하루 5(429 ISSUE_DAY) · 열린(open+doing) 20(409 ISSUE_OPEN). 500 한도는 이용자 기록 · owner 기록 따로.
+- 시험: 유닛 issue-writers 462(켜기 관리자만 · 5 · 20 · owner 제외 · 답 길이 · 이용자 답 못 씀 · 남의 답 안 보임 · 로그에 이름/토큰 없음 · 띄어쓰기), e2e admin-issue-log 답 저장.
+
 ## v1.10.461 Codex 441~451 검토 고침 (결정 166 A, P1 8 · P2 10 · P3 2)
 
 - P1-1 · P1-8 칠하기: 염료와 공사(pending)를 한 걸음에, 저장이 안 된 공사는 다음 요청에서 올림(ext.last로 한 번만), 요청 id 180일(최대 5,000).
@@ -32,9 +40,3 @@
 - 레이싱 위 글 「기록 · 보통」(시간 게임), 순발력 위 글 · 숫자 그림자 + 작은 글 진하게(밝은 연석 위에서도 읽힘).
 - DESIGN.md 색 표: 총알 피하기 #7c3aed · #3b0764, 질주 레이싱 #dc2626 · #7f1d1d.
 - 시험: 유닛 solo-ranking · reflex-server · gamehall-stars-457 · solo-stars(21게임), e2e hanpan-h2.
-
-## v1.10.459 도박장 안 다른 사람 높이 (문제 기록 ff5b6754)
-
-- 원인: 다른 사람 높이를 정할 때 도박장(space 'den') 바닥 DEN.ROOM.y가 빠져 섬 땅 높이를 써서 1 m 묻혀 그려짐.
-- 고침: plaza-scene.js 다른 사람 높이에 o.space === 'den' ? DEN.ROOM.y.
-- 시험: e2e island-den 두 사람 높이(고치기 전 1.0 m 재현 확인).

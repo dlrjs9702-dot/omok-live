@@ -1384,8 +1384,9 @@ const OPS_DEFAULTS = { signups: true, messenger: true }; let opsCache = null;
 // world values read-modify-written one at a time (one server process; two admin saves must not undo each other)
 let worldQueue = Promise.resolve();
 let issueTidyDay = null; // (문제 기록 저장 정리: the Seoul day the list was last tidied)
-const ISSUE_KINDS = ['bug', 'odd', 'idea']; const ISSUE_STATUS = ['open', 'doing', 'done']; const ISSUE_MAX = 500; // 관리자 「문제 기록」
+const ISSUE_KINDS = ['bug', 'odd', 'idea']; const ISSUE_STATUS = ['open', 'doing', 'done']; const ISSUE_MAX = 500; const ISSUE_USER_DAY = 5; const ISSUE_USER_OPEN = 20; const ISSUE_REPLY_MAX = 100; // 관리자 「문제 기록」
 const issueWriters = async () => (await pointStore.worldValue('issueWriters')) || []; // (the accounts the administrator lets write)
+const issueOwners = async () => (await pointStore.worldValue('issueOwners')) || []; /* (1.10.462 결정 169 추가: 「관리자 취급」 accounts -- their records are 지시, outside the user limits) */
 const canWriteIssues = async (session) => session?.role === 'admin' || Boolean(session?.guestKeyId && (await issueWriters()).includes(session.guestKeyId));
 function worldEdit(fn) { const run = worldQueue.then(fn); worldQueue = run.catch(() => {}); return run; }
 // R2 호감도 = 보상: the levels an account reached with the walking islanders (points `before` -> `after`), each paid once
@@ -5337,7 +5338,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.461' });
+    return sendJson(res, 200, { ok: true, version: '1.10.462' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -10539,7 +10540,13 @@ async function requestHandler(req, res) {
     const list = (await pointStore.worldValue('issueLog')) || [];
     const text = String(body.text ?? '').replace(/\u0000/g, '').trim();
     if (!text || [...text].length > 1000 || !ISSUE_KINDS.includes(body.kind)) return sendError(res, 400, 'BAD_ISSUE', '내용(1,000자까지)과 종류를 확인해 주세요.');
-    if (list.length >= ISSUE_MAX) return sendError(res, 409, 'TOO_MANY_ISSUES', `문제 기록은 ${ISSUE_MAX}개까지입니다. 해결된 오래된 것을 지워 주세요.`);
+    /* (1.10.462 결정 172 A: a user (not 관리자 취급) -- 5 a Seoul day, 20 open; the 500 counts users' records and the owners' apart) */
+    if (!by.owner) {
+      const own = list.filter((i) => !IssueLog.isOwner(i) && i.by?.id === by.id); const today = kstDate(nowMs());
+      if (own.filter((i) => kstDate(i.at) === today).length >= ISSUE_USER_DAY) return sendError(res, 429, 'ISSUE_DAY', `문제 기록은 하루 ${ISSUE_USER_DAY}개까지예요. 내일 다시 써 주세요.`);
+      if (own.filter((i) => i.status !== 'done').length >= ISSUE_USER_OPEN) return sendError(res, 409, 'ISSUE_OPEN', `아직 열린 기록이 ${ISSUE_USER_OPEN}개예요. 해결되면 다시 쓸 수 있어요.`);
+    }
+    if (list.filter((i) => IssueLog.isOwner(i) === Boolean(by.owner)).length >= ISSUE_MAX) return sendError(res, 409, 'TOO_MANY_ISSUES', `문제 기록은 ${ISSUE_MAX}개까지입니다. 해결된 오래된 것을 지워 주세요.`);
     // (2026-10-21: no day cap any more -- the 500 above, the tidy and the request rate limit stay)
     const shot = typeof body.shot === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(body.shot) && body.shot.length <= 60000 ? body.shot : null;
     let ctx = body.ctx && typeof body.ctx === 'object' ? body.ctx : {}; if (JSON.stringify(ctx).length > 6000) ctx = { ...ctx, errors: [] }; if (JSON.stringify(ctx).length > 6000) ctx = {};
@@ -10560,7 +10567,7 @@ async function requestHandler(req, res) {
     if (req.method === 'GET') { const list = (await pointStore.worldValue('issueLog')) || []; return sendJson(res, 200, { ok: true, issues: list.filter((i) => (i.by?.id || 'admin') === mine) }); }
     const body = await parseJson(req); if (body.action !== 'add') return sendError(res, 400, 'BAD_ISSUE', '잘못된 요청입니다.');
     const label = session.role === 'admin' ? '관리자' : String((await accessStore.get(session.guestKeyId))?.label || '').slice(0, 24);
-    return addIssue(res, body, { id: mine, label });
+    return addIssue(res, body, { id: mine, label, ...(session.role === 'admin' || (await issueOwners()).includes(session.guestKeyId) ? { owner: true } : {}) });
   }
   // 문제 기록 2회차: a record's picture by the signed link in the log line (lib/issue-log.js shotLink) -- no sign-in, the one
   // JPEG, never cached; a wrong, old or deleted one is a 404
@@ -10585,13 +10592,16 @@ async function requestHandler(req, res) {
     if (!requireAdmin(req, res)) return; await issueTidy();
     if (req.method === 'GET') return sendJson(res, 200, { ok: true, max: ISSUE_MAX, issues: (await pointStore.worldValue('issueLog')) || [] });
     const body = await parseJson(req);
-    if (body.action === 'add') return addIssue(res, body, { id: 'admin', label: '관리자' });
+    if (body.action === 'add') return addIssue(res, body, { id: 'admin', label: '관리자', owner: true });
     return worldEdit(async () => {
       const list = (await pointStore.worldValue('issueLog')) || [];
       const i = list.findIndex((x) => x.id === body.id); if (i < 0) return sendError(res, 404, 'ISSUE_NOT_FOUND', '기록을 찾을 수 없습니다.');
       const before = list[i];
       if (body.action === 'status' && ISSUE_STATUS.includes(body.status)) list[i] = { ...list[i], status: body.status, changedAt: nowMs() };
-      else if (body.action === 'delete') { list.splice(i, 1); if (before.hasShot) await pointStore.deleteWorldValue(`issueShot:${before.id}`); }
+      else if (body.action === 'reply') { /* (1.10.462 결정 171 A: one line back, shown in the writer's 「내가 쓴 기록」; empty takes it away) */
+        const reply = String(body.text ?? '').replace(/\u0000/g, '').replace(/\s+/g, ' ').trim(); if ([...reply].length > ISSUE_REPLY_MAX) return sendError(res, 400, 'BAD_REPLY', `답은 ${ISSUE_REPLY_MAX}자까지예요.`);
+        list[i] = { ...list[i], reply, repliedAt: nowMs() }; if (!reply) { delete list[i].reply; delete list[i].repliedAt; }
+      } else if (body.action === 'delete') { list.splice(i, 1); if (before.hasShot) await pointStore.deleteWorldValue(`issueShot:${before.id}`); }
       else return sendError(res, 400, 'BAD_ISSUE', '잘못된 요청입니다.');
       await pointStore.setWorldValue('issueLog', list); console.log(IssueLog.logLine(body.action, list[i]?.id === before.id ? list[i] : before));
       return sendJson(res, 200, { ok: true });
@@ -10816,13 +10826,13 @@ async function requestHandler(req, res) {
   if (pathname === '/api/admin/keys' && req.method === 'GET') {
     if (!requireAdmin(req, res)) return;
     const messenger = new Set(await messengerStore.allowedIds());
-    const writers = new Set(await issueWriters()); // (2026-10-20 문제 기록 허용)
+    const writers = new Set(await issueWriters()); /* (2026-10-20 문제 기록 허용) */ const owners = new Set(await issueOwners());
     // (293 계정 탭 6-5: what the list sorts and filters by, in one read -- points, tax owed, jail, a home, the admin's tags)
     const points = await pointStore.holdings(); const tags = await adminTags(); const now = nowMs();
     const inCell = new Set([...sessions].filter(([token]) => jailInmates.has(token)).map(([, s]) => pointAccountForSession(s))); /* (294: 「구치소」 -- sent, or in the cell now; a debt alone is 「체납」) */
     const keys = await Promise.all((await accessStore.list()).map(async (key) => { const account = `guest:${key.id}`; const presence = guestPresence(key.id); const aj = adminJailNow(account, now);
       const home = homeCache.has(account) ? homeCache.get(account) : await pointStore.worldValue(`home:${account}`); /* (ponytail: one read an account not in the cache -- a home index if the accounts grow into the hundreds) */
-      return { ...key, presence, messenger: messenger.has(key.id), issues: writers.has(key.id), lastSeenAt: presence?.online ? new Date(now).toISOString() : key.lastUsedAt || null,
+      return { ...key, presence, messenger: messenger.has(key.id), issues: writers.has(key.id), issueOwner: owners.has(key.id), lastSeenAt: presence?.online ? new Date(now).toISOString() : key.lastUsedAt || null,
         points: points[account] || 0, debt: taxDebt.get(account) || 0, jail: aj ? { admin: true, until: aj.until, reason: aj.reason } : inCell.has(account) ? { admin: false } : null, hasHome: Boolean(home), tags: tags.of[key.id] || [] }; }));
     return sendJson(res, 200, { keys, tags: tags.tags, persistence: DATABASE_URL ? 'database' : 'ephemeral-file', entryKeys: entryKeysOn });
   }
@@ -10945,6 +10955,17 @@ async function requestHandler(req, res) {
       const ids = new Set(await issueWriters()); if (body.allowed === true) ids.add(issuesMatch[1]); else ids.delete(issuesMatch[1]);
       await pointStore.setWorldValue('issueWriters', [...ids]);
       return sendJson(res, 200, { ok: true, issues: body.allowed === true });
+    });
+  }
+  const ownerMatch = pathname.match(/^\/api\/admin\/keys\/([0-9a-f-]{36})\/issueOwner$/i); // (1.10.462 결정 169 추가) 관리자 취급
+  if (ownerMatch && req.method === 'POST') {
+    if (!requireAdmin(req, res)) return;
+    const body = await parseJson(req);
+    if (!await accessStore.get(ownerMatch[1])) return sendError(res, 404, 'KEY_NOT_FOUND', '입장 파일을 찾을 수 없습니다.');
+    return worldEdit(async () => {
+      const ids = new Set(await issueOwners()); if (body.allowed === true) ids.add(ownerMatch[1]); else ids.delete(ownerMatch[1]);
+      await pointStore.setWorldValue('issueOwners', [...ids]);
+      return sendJson(res, 200, { ok: true, issueOwner: body.allowed === true });
     });
   }
 
@@ -11628,7 +11649,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.461 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.462 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
