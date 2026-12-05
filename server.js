@@ -6731,6 +6731,7 @@ async function requestHandler(req, res) {
     if (!ORE_SHOP.includes(itemId)) return sendError(res, 400, 'BAD_REQUEST', '파는 광석이 아니에요.'); if (!Number.isInteger(qty) || qty < 1 || qty > 99) return sendError(res, 400, 'BAD_QTY', '수량을 확인해 주세요.'); /* (1.10.370 개수 칸: any count 1~99, not only 1 · 5 · 10) */
     if (mallFloor(session.token) !== 1) return sendError(res, 409, 'TOO_FAR', '백화점 1층 잡화점에서 살 수 있어요.');
     let out; try { out = await pointStore.islandBuy({ userId: account, requestId: String(body.requestId || ''), itemId, qty, unit: Economy.shopOrePrice(itemId), shopOre: true }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); }
+    if (out.reason === 'mismatch') return sendError(res, 409, 'REQUEST_REUSED', '이미 다른 물건에 쓴 요청이에요. 다시 시도해 주세요.'); /* (465 #4) */
     if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
     if (out.reason === 'full') return bagFull(res, itemId);
     if (out.applied) notifyPointsChanged([account]);
@@ -8449,11 +8450,16 @@ async function requestHandler(req, res) {
       const t = IslandStore.todayOf(kstDate(nowMs())).find((x) => `today:${x.slot}` === s.id); const qty = Number(body.qty); const account = pointAccountForSession(session);
       if (!t) return sendError(res, 409, 'NOT_ON_SALE', '아직 팔지 않는 물건입니다.'); if (![1, 5, 10].includes(qty)) return sendError(res, 400, 'BAD_QTY', '수량을 확인해 주세요.');
       const day = kstDate(nowMs()); const max = Economy.value('store:todayMax'); const { price } = storeTodayItem(t);
-      const held = await pointStore.questApply(account, 'storetoday', (d) => { const n = d.day === day ? { ...(d.n || {}) } : {}; if ((n[t.id] || 0) + qty > max) return { error: 'MAX', left: Math.max(0, max - (n[t.id] || 0)) }; n[t.id] = (n[t.id] || 0) + qty; return { doc: { day, n } }; });
+      /* (465 Codex 452~460 #3: the window's thing and price, as shown -- past Seoul midnight the table's one changed: the new one told, nothing bought) */
+      if (body.todayId !== t.id || Number(body.unit) !== price) return sendError(res, 409, 'TODAY_CHANGED', `오늘의 물건이 「${IslandItems.ITEMS[t.id]?.name || t.id}」 ${price.toLocaleString('ko-KR')}P로 바뀌었어요. 다시 확인해 주세요.`);
+      const requestId = String(body.requestId || '');
+      /* (#10: the request's own count kept with it -- the same request again goes on to its stored buy, never refused by the limit it already counted) */
+      const held = await pointStore.questApply(account, 'storetoday', (d) => { const n = d.day === day ? { ...(d.n || {}) } : {}; const reqs = d.day === day ? { ...(d.reqs || {}) } : {}; if (reqs[requestId]) return { error: 'AGAIN', again: true }; /* (an error-shaped answer: nothing written) */ if ((n[t.id] || 0) + qty > max) return { error: 'MAX', left: Math.max(0, max - (n[t.id] || 0)) }; n[t.id] = (n[t.id] || 0) + qty; reqs[requestId] = qty; return { doc: { day, n, reqs } }; });
       if (held?.error === 'MAX') return sendError(res, 409, 'TODAY_MAX', held.left ? `오늘은 ${held.left}개까지 더 살 수 있어요.` : '오늘 살 수 있는 만큼 다 샀어요. 내일 다시 와 주세요.');
-      const giveBack = () => pointStore.questApply(account, 'storetoday', (d) => (d.day === day ? { doc: { day, n: { ...(d.n || {}), [t.id]: Math.max(0, (d.n?.[t.id] || 0) - qty) } } } : null)).catch(() => {});
-      let out; try { out = await pointStore.islandBuy({ userId: account, requestId: String(body.requestId || ''), itemId: t.id, qty, unit: price, now: nowMs(), ...(t.kind === 'mat' ? { shopOre: true, today: true } : {}) }); } catch { await giveBack(); return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); }
-      if (!out.applied) await giveBack();
+      const giveBack = () => (held?.again ? Promise.resolve() : pointStore.questApply(account, 'storetoday', (d) => { if (d.day !== day || !d.reqs?.[requestId]) return null; const reqs = { ...d.reqs }; delete reqs[requestId]; return { doc: { day, n: { ...(d.n || {}), [t.id]: Math.max(0, (d.n?.[t.id] || 0) - qty) }, reqs } }; }).catch(() => {}));
+      let out; try { out = await pointStore.islandBuy({ userId: account, requestId, itemId: t.id, qty, unit: price, now: nowMs(), ...(t.kind === 'mat' ? { shopOre: true, today: true } : {}) }); } catch { await giveBack(); return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); }
+      if (!out.applied && !out.settlementId) await giveBack(); /* (a stored buy -- its count stays) */
+      if (out.reason === 'mismatch') return sendError(res, 409, 'REQUEST_REUSED', '이미 다른 물건에 쓴 요청이에요. 다시 시도해 주세요.');
       if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
       if (out.reason === 'full') return bagFull(res, t.id);
       if (out.applied) notifyPointsChanged([account]);
@@ -8470,6 +8476,7 @@ async function requestHandler(req, res) {
       if (!IslandItems.TOOL_KIND[s.id] && ((await pointStore.islandBag(account, [])).items || []).some((e) => e.itemId === s.id && e.qty > 0)) return sendError(res, 409, 'ALREADY_HAVE', '이미 가지고 있어요.');
     }
     let out; try { out = await pointStore.islandBuy({ userId: account, requestId: String(body.requestId || ''), itemId: s.id, qty, unit: Economy.value(`good:${s.id}`), now: nowMs() }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); }
+    if (out.reason === 'mismatch') return sendError(res, 409, 'REQUEST_REUSED', '이미 다른 물건에 쓴 요청이에요. 다시 시도해 주세요.'); /* (465 #4) */
     if (out.reason === 'max') return sendError(res, 409, 'TOOL_MAX', `${{ bugnet: '잠자리채', pickaxe: '곡괭이', fishing_rod: '낚싯대' }[IslandItems.TOOL_KIND[s.id]] || '도구'}는 ${IslandItems.TOOL_MAX}개까지 가질 수 있어요.`); /* (379 「결정 6 A」: 곡괭이는 곡괭이로) */
     if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
     if (out.reason === 'full') return bagFull(res, s.id);
