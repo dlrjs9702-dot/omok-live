@@ -1,6 +1,6 @@
 {
   "name": "omok-live",
-  "version": "1.10.463",
+  "version": "1.10.464",
   "private": true,
   "description": "입장 파일 + 공용 방/채팅 + 오목/오델로 기반 실시간 보드게임 서버",
   "main": "server.js",
@@ -19,6 +19,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
     "pg": "^8.16.3",
     "three": "0.186.1"
   },

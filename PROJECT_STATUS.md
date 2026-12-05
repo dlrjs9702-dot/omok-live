@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.464 Rapier 시험판 (결정 178 B, 이용자에게는 꺼짐 · 공지 없음)
+
+- `?physics=rapier`(또는 `PlazaDebug().physics('rapier')`)일 때만 `@dimforge/rapier3d-compat` 0.21.0(정확한 버전, `/vendor/rapier/rapier.mjs`)을 늦게 받아 내 캐릭터 걷기를 KinematicCharacterController(캡슐)로 -- 땅은 그대로 heightAt, 충돌체는 y = 0의 기둥: 원은 원기둥, 박물관 · 큰 집(모든 자리)은 모델에서 잰 상자, 켜고 꺼짐은 blocksNow 그대로(public/plaza/rapier-walk.js). 벽에 붙은 채 한 걸음이 통째로 지나가는 경우를 3 cm 얇은 캡슐 겹침 검사로 막음. 끄면 받지 않고 원 방식, 불러오기 실패도 원 방식. 유닛 rapier-walk-464.
+
 ## v1.10.463 집 공사 연출 (결정 176 A, 지침 animate-3d-construction 결정 175 A)
 
 - 하나의 시계: island-home.js BUILD.clock(지금, 시작, 끝) 0~1, BUILD.pose(p, 계획, out) -- 같은 시각이면 같은 모습, 매 프레임 같은 객체에 채움.
@@ -28,15 +32,3 @@
 - 답: action 'reply' 100자(관리자만, 빈 값은 지움, 띄어쓰기 하나로), 이용자 「내가 쓴 기록」에 「답: …」. [issue] 'reply' 줄은 by 없이 reply만.
 - 한도: owner 아닌 기록은 계정마다 서울 날짜 하루 5(429 ISSUE_DAY) · 열린(open+doing) 20(409 ISSUE_OPEN). 500 한도는 이용자 기록 · owner 기록 따로.
 - 시험: 유닛 issue-writers 462(켜기 관리자만 · 5 · 20 · owner 제외 · 답 길이 · 이용자 답 못 씀 · 남의 답 안 보임 · 로그에 이름/토큰 없음 · 띄어쓰기), e2e admin-issue-log 답 저장.
-
-## v1.10.461 Codex 441~451 검토 고침 (결정 166 A, P1 8 · P2 10 · P3 2)
-
-- P1-1 · P1-8 칠하기: 염료와 공사(pending)를 한 걸음에, 저장이 안 된 공사는 다음 요청에서 올림(ext.last로 한 번만), 요청 id 180일(최대 5,000).
-- P1-2 · 3 · 4 관리자 배치: worldEdit 안에서 rev 비교 · 저장, 목록 빠짐 400 · 400개 넘으면 통째 거절, 기록 먼저 · 기록 못 읽으면 저장 안 함.
-- P1-5 수조: hometank 문서에 미완료 넣기 → 다음 수조 요청 · 내 집 문에서 마무리(수조 아니면 가방).
-- P1-6 택시: 안 탄 표 7일, 끝나지 않은 승차는 한 번 다시(taxi_resumed), 끝나면 taxi_done. 433 P1-9 시험을 이 규칙으로.
-- P1-7: 옛 두 마리 묶음 되돌리기는 제 묶음으로(undoIntoLot), JSON · PostgreSQL.
-- P2-9 ~ 18: 집 교체 때 로더 detach(#605) · 공사 끝나면 고른 값 새로(#605) · 옷 비교 want/ready(#606) · 공사 중 옛 지붕 거절 · 재료 셈 서버처럼 · 나무 · 덤불 · 바위 저장 yaw · 배치 읽기 재시도 · 배 타기 nearDock · 배치 도구 옮긴 자리에서 잡기 · 사목 AI 동점 재탐색.
-- P3-19 · 20: [perf] null · fail, 빈 배치도 반영 rev.
-- e2e 실제 시계 기대는 시계 · 섬 시간 · 장식으로 고정.
-- 시험: 유닛 codex-461(JSON 서버 + 저장소 JSON · PostgreSQL), layout-443 · codex-p1-433 · codex-p1-443 바꿈.
