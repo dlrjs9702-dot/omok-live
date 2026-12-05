@@ -3927,7 +3927,7 @@
     if (homesAsk !== ask) { await homesAsk; return; }
     if (r) { homesState = r; if (Number.isFinite(r.now)) homesOffset = r.now - Date.now(); plaza.controller?.setHomes?.(r.lots); yardWeedNote(r); todayNotice(r);
       /* (1.10.450 집 꾸미기 ①: a house being painted -- asked again as its 5 minutes end, the new colours then on every screen) */
-      clearTimeout(homesWorkTimer); const left = Math.min(...(r.lots || []).filter((l) => l.ext?.work).map((l) => l.ext.work.left), ...(r.lots || []).filter((l) => l.build).map((l) => Math.max(0, l.build.to - Date.now()))); /* (1.10.463: a grown house at its next 00:00 -- the finished house drawn as usual) */ if (Number.isFinite(left)) homesWorkTimer = setTimeout(refreshHomes, left + 800);
+      clearTimeout(homesWorkTimer); const left = Math.min(...(r.lots || []).filter((l) => l.ext?.work).map((l) => l.ext.work.left), ...(r.lots || []).filter((l) => l.build).map((l) => Math.max(0, l.build.to - (Date.now() + homesOffset)))); /* (1.10.463: a grown house at its next 00:00 -- the finished house drawn as usual; 464: by the server's clock -- #618 review P3) */ if (Number.isFinite(left)) homesWorkTimer = setTimeout(refreshHomes, left + 800);
       if (decorOpen) drawHomeDecor(); }
   }
   // 1.10.450 집 꾸미기 ① 색 (notes home-decor-overhaul-draft §5-3): by my door, a band -- the right side on a PC, the bottom on a phone -- the
