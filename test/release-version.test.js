@@ -27,7 +27,9 @@ test('릴리스 버전 문자열은 패키지·서버·캐시·공지에서 일�
     const code = fs.readFileSync(path.join(root, 'public', file), 'utf8');
     assert.doesNotMatch(code, /(?:from |import\()'[^']*\?v=/, `${file} import에 수동 버전 문자열이 남아 있습니다`);
   }
-  assert.ok(announcements.includes(`key: 'v${version}'`), '릴리스 공지 키가 package.json과 다릅니다');
+  /* (1.10.464 Rapier 시험판: a test the players do not see -- no notice, by the order; only versions listed here) */
+  const NO_NOTICE = ['1.10.464'];
+  if (!NO_NOTICE.includes(version)) assert.ok(announcements.includes(`key: 'v${version}'`), '릴리스 공지 키가 package.json과 다릅니다');
   assert.match(announcements, /key: 'v1\.6\.90'[\s\S]*?title: '\[안내\] v1\.6\.90 잿빛 원정 임시 비활성화'/,
     '기존 v1.6.90 공지 이력이 변경되면 안 됩니다');
   assert.match(announcements, /key: 'v1\.6\.91'[\s\S]*?title: '\[안내\] v1\.6\.91 잿빛 원정 게임 구현중 이동'/,
