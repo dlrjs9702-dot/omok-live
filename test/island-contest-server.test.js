@@ -83,9 +83,9 @@ test('섬 대회 천막 서버: 천막에서 연 판만 대회 기록, 대회 �
   const g = (await req('/api/admin/contest', admin)).data; assert.ok(g.kinds.whack && !g.kinds.fish && !g.kinds.weed);
   const pick = g.next.kind === 'spider' ? 'stairs' : 'spider';
   assert.ok(Number.isInteger(g.next.day) && g.next.start > Date.now() && g.config.day === undefined);
-  assert.equal((await req('/api/admin/contest', admin, { ...g.config, day: g.next.day, kind: pick })).status, 200);
+  assert.equal((await req('/api/admin/contest', admin, { ...g.config, contestId: g.next.id, kind: pick })).status, 200);
   assert.equal((await req('/api/admin/contest', admin)).data.next.kind, pick);
-  assert.equal((await req('/api/admin/contest', admin, { ...g.config, day: g.next.day, kind: 'fish' })).status, 400); assert.equal((await req('/api/admin/contest', admin)).data.next.kind, pick); // (낚시: not an event)
-  const started = await req('/api/admin/contest', admin, { ...g.config, day: g.next.day - 1, kind: pick }); assert.equal(started.status, 400); assert.equal(started.data.error, 'CONTEST_STARTED'); // (today's begun, or yesterday's)
+  assert.equal((await req('/api/admin/contest', admin, { ...g.config, contestId: g.next.id, kind: 'fish' })).status, 400); assert.equal((await req('/api/admin/contest', admin)).data.next.kind, pick); // (낚시: not an event)
+  const started = await req('/api/admin/contest', admin, { ...g.config, contestId: `contest_d${g.next.day - 1}`, kind: pick }); assert.equal(started.status, 409); /* (465 #5: by the id -- an earlier one, or the page's next gone by) */ assert.equal((await req('/api/admin/contest', admin, { ...g.config, day: g.next.day, kind: pick })).data.error, 'BAD_CONTEST', '날만으로는 바꾸지 않음'); assert.equal(started.data.error, 'CONTEST_STARTED'); // (today's begun, or yesterday's)
   assert.equal((await req('/api/admin/contest', admin, { ...g.config, hour: 25 })).status, 400); assert.equal((await req('/api/admin/contest', admin, { ...g.config, minutes: 45 })).data.config.minutes, 45); // (the time and length alone)
 });

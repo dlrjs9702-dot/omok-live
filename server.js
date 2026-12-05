@@ -10484,15 +10484,17 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res); if (!session) return; const out = await contestJoin(session); if (out.error) return sendError(res, ...out.error);
     return sendJson(res, 200, { ok: true, game: out.contest.game, level: out.contest.level, end: out.contest.end, serverNow: contestNow() });
   }
-  if (pathname === '/api/admin/contest' && req.method === 'GET') { if (!requireAdmin(req, res)) return; const cfg = IslandContest.config((await pointStore.worldValue('contest'))?.config); const n = IslandContest.nextContest(nowMs(), cfg); return sendJson(res, 200, { ok: true, config: cfg, next: { day: n.day, kind: n.kind, start: n.start }, /* (v1.10.241: the next contest not yet begun) */ kinds: Object.fromEntries(Object.entries(IslandContest.KINDS).map(([k, v]) => [k, v.name])) }); }
+  if (pathname === '/api/admin/contest' && req.method === 'GET') { if (!requireAdmin(req, res)) return; const cfg = IslandContest.config((await pointStore.worldValue('contest'))?.config); const n = IslandContest.nextContest(nowMs(), cfg); return sendJson(res, 200, { ok: true, config: cfg, next: { id: n.id, day: n.day, kind: n.kind, start: n.start }, /* (465 #5: the contest's own id -- 14:00 or 21:00) */ /* (v1.10.241: the next contest not yet begun) */ kinds: Object.fromEntries(Object.entries(IslandContest.KINDS).map(([k, v]) => [k, v.name])) }); }
   if (pathname === '/api/admin/contest' && req.method === 'POST') {
     if (!requireAdmin(req, res)) return;
     const body = await parseJson(req); const was = IslandContest.config((await pointStore.worldValue('contest'))?.config); const kinds = { ...was.kinds };
-    if (body.day != null || body.kind != null) { /* (a day's event, chosen -- only a contest not yet begun: Codex 10판 P3, an open or past one's board and result keep their event) */
-      if (!Number.isInteger(body.day) || !IslandContest.KINDS[body.kind]) return sendError(res, 400, 'BAD_CONTEST', '대회 날과 종목을 확인해 주세요.');
-      const nx = IslandContest.nextContest(nowMs(), was);
-      if (body.day < nx.day) return sendError(res, 400, 'CONTEST_STARTED', '이미 시작했거나 끝난 대회의 종목은 바꿀 수 없어요.');
-      kinds[body.day === nx.day && nx.id.endsWith('e') ? `${body.day}e` : body.day] = body.kind; /* (1.10.461: that day's afternoon one begun -- its evening one, the next) */
+    if (body.contestId != null || body.day != null || body.kind != null) { /* (a contest's event, chosen -- only the next one not yet begun: Codex 10판 P3, an open or past one's board and result keep their event) */
+      /* (465 Codex 452~460 #5: by the contest's id as the page showed it -- 14:00's or 21:00's slot (`<day>` or `<day>e`); during the 14:00 one
+         the next is 21:00, and a day alone wrote over the open afternoon's) */
+      const n = IslandContest.nextContest(nowMs(), was);
+      if (typeof body.contestId !== 'string' || !IslandContest.KINDS[body.kind]) return sendError(res, 400, 'BAD_CONTEST', '대회와 종목을 확인해 주세요.');
+      if (!n || body.contestId !== n.id) return sendError(res, 409, 'CONTEST_STARTED', '이미 시작했거나 끝난 대회예요. 화면을 다시 열어 주세요.');
+      kinds[n.id.slice('contest_d'.length)] = body.kind;
     }
     const cfg = IslandContest.config({ hour: Number(body.hour), minute: Number(body.minute), minutes: Number(body.minutes), enabled: body.enabled !== false, kinds });
     if (cfg.hour !== Number(body.hour) || cfg.minute !== Number(body.minute) || cfg.minutes !== Number(body.minutes)) return sendError(res, 400, 'BAD_CONTEST', '시각·길이(10~120분)를 확인해 주세요.');
