@@ -4392,7 +4392,7 @@
       const others = (p) => placed().filter((x) => x.uid !== p?.uid);
       return { kind, title: '꾸미기', placed, filter: (p) => p.rarity !== 'yard', reopen: () => openHomeEdit(),
         view: (on) => plaza.controller?.homeEditView?.(on), ghost: (p) => plaza.controller?.homeGhost?.(p) ?? null,
-        aim: (p, pt) => H.aimAt(p, pt.lx, pt.lz, stage(), others(p), placeFine), turn: (p) => { const rot = H.turnBy(p, placeFine); return { ...p, ...H.snapPos({ ...p, rot }, stage(), others(p), placeFine), rot }; }, // (v1.10.315 세밀: 0.05 m, 15°)
+        aim: (p, pt) => H.aimAt(p, pt.lx, pt.lz, stage(), others(p), placeFine), turn: (p, dir) => { const rot = H.turnBy(p, placeFine, dir); return { ...p, ...H.snapPos({ ...p, rot }, stage(), others(p), placeFine), rot }; }, // (v1.10.315 세밀: 0.05 m, 15°)
         step: (p, right, ahead) => { const s = H.supportOf(p, others(p)) || placeFine ? 0.05 : 0.25; return { ...p, ...H.snapPos({ ...p, x: p.x - right * s, z: p.z + ahead * s }, stage(), others(p), placeFine) }; }, // (the room seen from its doorway: my right is its -x)
         pick: (pt) => H.pieceAt(placed(), pt.lx, pt.lz), stuck: (p) => { const was = placed().find((x) => x.uid === p.uid); return Boolean(was && H.heldOn(was, others(was)).length && (was.x !== p.x || was.z !== p.z || was.rot !== p.rot)); },
         under: (p, pt) => { const b = H.boxOf(p); return Boolean(b) && pt.lx >= b.x0 - 0.4 && pt.lx <= b.x1 + 0.4 && pt.lz >= b.z0 - 0.4 && pt.lz <= b.z1 + 0.4; },
@@ -4402,7 +4402,7 @@
     const Y = window.IslandYard; const lotNow = () => myYardLot();
     return { kind, title: '마당 꾸미기', placed: () => lotNow()?.yard || [], filter: (p) => p.rarity === 'yard', reopen: () => openYardEdit(),
       view: (on) => plaza.controller?.yardEdit?.(on ? lotNow()?.lot.id : null), hand: (on) => plaza.controller?.yardHand?.(on ? lotNow()?.lot.id : null) /* (455) */, ghost: (p) => plaza.controller?.yardGhost?.(p) ?? null,
-      aim: (p, pt) => Y.aimAt(p, pt.lx, pt.lz, placeFine), turn: (p) => ({ ...p, rot: Y.turnBy(p.rot, placeFine) }), // (v1.10.315 세밀: 0.05 m, 15°)
+      aim: (p, pt) => Y.aimAt(p, pt.lx, pt.lz, placeFine), turn: (p, dir) => ({ ...p, rot: Y.turnBy(p.rot, placeFine, dir) }), // (v1.10.315 세밀: 0.05 m, 15°)
       step: (p, right, ahead) => { const [dx, dz] = plaza.controller?.yardStep?.(right, ahead) || [0, 0]; const k = placeFine ? Y.FINE / Y.STEP : 1; return { ...p, x: Y.snap(p.x + dx * k, placeFine), z: Y.snap(p.z + dz * k, placeFine) }; },
       pick: (pt) => Y.pieceAt(lotNow()?.yard || [], pt.lx, pt.lz), stuck: () => false,
       under: (p, pt) => Math.abs(pt.lx - p.x) <= 1.2 && Math.abs(pt.lz - p.z) <= 1.2,
@@ -4423,7 +4423,7 @@
   function placeHandPref() { try { return localStorage.getItem('gc.placeHand') !== '0'; } catch { return true; } }
   function placeMode() {
     const t = placeOn; if (!t) return; const a = t.a; document.body.classList.toggle('placeHand', t.hand); a.view(!t.hand); a.hand?.(t.hand); t.far = false;
-    plaza.controller?.placeTool?.({ kind: t.kind, hand: t.hand, onAim: placeAim, onClick: placeClick, onUse: placeUse, onTurn: () => placeTurn(), onPress: (pt) => Boolean(placeOn?.held && a.under(placeOn.held, pt)), onCancel: () => placeDrop(), onEnd: () => closePlaceTool(false) });
+    plaza.controller?.placeTool?.({ kind: t.kind, hand: t.hand, onAim: placeAim, onClick: placeClick, onUse: placeUse, onTurn: (dir) => placeTurn(dir), onPress: (pt) => Boolean(placeOn?.held && a.under(placeOn.held, pt)), onCancel: () => placeDrop(), onEnd: () => closePlaceTool(false) });
   }
   function placeUse(pt = null) { /* (455: in the hand -- down where it is aimed; empty-handed, the placed one at the middle picked up) */
     const t = placeOn; if (!t) return; if (t.held) { placePut(); return; }
@@ -4462,7 +4462,8 @@
     placeHold({ ...p, name: own?.name || p.name || '가구' });
   }
   function placeDrop() { const t = placeOn; if (!t) return; if (!t.held) { closePlaceTool(); return; } t.held = null; placeShow(); }
-  function placeTurn() { const t = placeOn; if (!t?.held) return; t.held = t.a.turn(t.held); placeShow(); }
+  /* (465 Codex 452~460 #17: the way to turn -- the wheel's up or down, Q the other way from E; one notch back undoes one) */
+  function placeTurn(dir = 1) { const t = placeOn; if (!t?.held) return; t.held = t.a.turn(t.held, dir < 0 ? -1 : 1); placeShow(); }
   function placeStep(right, ahead) { const t = placeOn; if (!t?.held) return; t.held = t.a.step(t.held, right, ahead); placeShow(); }
   let placeBusy = false;
   async function placeSend(body, done) {
@@ -4502,7 +4503,7 @@
     if (!placeOn || event.isComposing || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '')) return;
     if (placeOn.hand && !event.ctrlKey && !event.metaKey && !event.altKey) { /* (455: in the hand -- SPACE puts down or picks up, Q · E turn; the arrows and W/A/S/D walk, the island's) */
       if (event.code === 'Space' && !event.target?.closest?.('button')) { event.preventDefault(); event.stopPropagation(); if (!event.repeat) placeUse(); return; }
-      if (event.code === 'KeyQ' || event.code === 'KeyE') { event.preventDefault(); event.stopPropagation(); placeTurn(); return; }
+      if (event.code === 'KeyQ' || event.code === 'KeyE') { event.preventDefault(); event.stopPropagation(); placeTurn(event.code === 'KeyQ' ? -1 : 1); return; }
       if (event.code === 'KeyR') { event.preventDefault(); placeTurn(); return; } if (event.key === 'Escape') { event.preventDefault(); placeDrop(); return; } if (event.key === 'Enter') { event.preventDefault(); placePut(); } return;
     }
     const step ={ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[arrowKey(event)];
