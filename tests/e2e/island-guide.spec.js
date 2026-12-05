@@ -45,9 +45,12 @@ test('안내 주민: 단계마다 큰 안내·화살표, 걷기·화면 돌리�
   { const S = T.facilityDoor('store'); await page.evaluate((p) => window.PlazaDebug().teleport(p.x - 20, p.z - 20), T.PLAZA_C || { x: 0, z: 0 }); await expect.poll(() => page.evaluate(() => window.PlazaDebug().guide()), { timeout: 15000 }).toMatchObject({ arrow: true, target: { x: S.x, z: S.z } }); }
   // a step out of order counts for nothing; the rest in order (5 물고기: an arrow to a shore), the welcome once
   expect((await post(request, '/api/island/guide', a.token, { done: 'menu' })).data.step).toBe(3);
+  /* (465 Codex 452~460 #9: the rod and the fish steps by the server's records -- a rod in the bag, a fish in the 도감) */
+  await post(request, '/api/test/island/give', a.token, { itemId: 'fishing_rod', qty: 1 });
   let last = (await post(request, '/api/island/guide', a.token, { done: 'rod' })).data; expect(last.step).toBe(4);
   await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
   await expect(page.locator('#guidePanel')).toContainText('물고기 1마리 낚기', { timeout: 15000 }); await expect.poll(() => page.evaluate(() => Boolean(window.PlazaDebug().guide().target)), { timeout: 15000 }).toBe(true);
+  await post(request, '/api/test/island/give', a.token, { itemId: 'fish_goby', qty: 1, meta: { size: 8 }, dex: true });
   for (const kind of ['fish', 'games', 'menu']) last = (await post(request, '/api/island/guide', a.token, { done: kind })).data;
   expect([last.done, last.active, last.gift]).toEqual([true, false, 2000]);
   await post(request, '/api/island/guide', a.token, { restart: true });
