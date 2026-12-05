@@ -146,6 +146,9 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   function homeLevel(parts, paint, paintMean, wallMap = null) {
     const key = JSON.stringify([parts, paint, paintMean, wallMap]); if (homeGeos.has(key)) return homeGeos.get(key);
     const run = Promise.all(parts.map((p) => { const e = P.pick(registry, [p.id], off, null)?.entry; return Promise.resolve(cache.get(p.low ? e?.lowUrl : e?.url)).then((g) => { if (g && e?.nightGlow) nightGlowFiles.add(g); return g; }); })).then((loaded) => { /* (`low`: the entry's far file; 453: a lamp's glow lit at night) */
+      /* (465 Codex 452~460 #16: a part missing (the roof not received this time) -- no house of the parts that came: the stand-in stays, and the
+         combination is not kept, so it is built again once the file comes) */
+      if (parts.some((p, i) => !loaded[i])) { homeGeos.delete(key); throw new Error(`home part missing: ${parts.filter((p, i) => !loaded[i]).map((p) => p.id).join(',')}`); }
       const geos = []; const walls = []; const loose = []; let material = null; let wallRough = 0.9;
       parts.forEach((p, i) => {
         if (!loaded[i]) return;
@@ -179,7 +182,8 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     buildHome(rec.home).then((object) => {
       if (disposed || rec.dropped || rec.selection !== selection || !rec.holder.parent) { const i = lods.indexOf(object); if (i >= 0) lods.splice(i, 1); return; }
       swapAttach(rec, object, snow); shown[id] = object ? 'model' : 'procedural';
-    }).catch((error) => { if (disposed || rec.selection !== selection) return; shown[id] = 'procedural'; onError(id, error); });
+    }).catch((error) => { if (disposed || rec.selection !== selection) return; shown[id] = 'procedural'; onError(id, error);
+      rec.selection = null; setTimeout(() => { if (!disposed && !rec.dropped && rec.selection == null && rec.holder.parent) applyHome(rec); }, 30000); }); /* (465 #16: tried again) */
   }
   function attach(ids, holder, procedural, onSwap = null, { paint = null, paintMean = false } = {}) { const rec = { ids, holder, procedural, onSwap, url: null, object: null, paint, paintMean }; /* (450 `paint`: this copy's own material colours over the entry's -- a house's 집 꾸미기; copies painted alike share their parts) */ rec.see = [].concat(ids).some((id) => SEE_BUILDING_IDS.test(id)); if (rec.see) { seeHolders.push(holder); if (procedural) seeBuilding(procedural); } attaches.push(rec); applyAttach(rec); }
   // (Codex PR #401 P2) a holder thrown away (the yard's trophies drawn again): its records, its model's LOD and own geometry
