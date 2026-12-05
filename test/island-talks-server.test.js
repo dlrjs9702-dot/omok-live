@@ -14,6 +14,7 @@ const T = require('../public/plaza/island-terrain');
 const Talks = require('../lib/island-talks');
 const F = require('../lib/island-fishing');
 const { boot } = require('../test-support/test-server');
+const { pinClock } = require('../test-support/fake-clock'); const CLOCK = pinClock(); // (466 결정 186: this file and its servers on one fixed day -- not the day it is run)
 const seoulPhase = (ms) => { const h = new Date(ms + 9 * 3600000).getUTCHours(); return h >= 6 && h < 10 ? 'morning' : h >= 10 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'evening' : 'night'; };
 Npcs.setPhaseOf(seoulPhase);
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, -0.7]];
@@ -30,7 +31,7 @@ test('오늘의 물때: 날마다 바다 쪽 하나·민물 하나(모두 같음
 
 test('대화 힌트는 섬 지금 상태 그대로: 물때·밤 물고기·도감 빈칸·곤충·대회·사업, 이야기 책이 없으면 다음 갈 곳 없음', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'talk-hints-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const server = await boot(t, dir); const { req } = server;
+  const server = await boot(t, dir, CLOCK); const { req } = server;
   const a = await server.enter(await server.issue('힌트손님')); await req('/api/plaza/state', a, { x: 0, z: 6, yaw: 0, moving: false });
   const day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); const names = { sea: '바깥 바다', bay: '윤슬만', river: '강', lake: '거울호수', pool: '폭포 웅덩이' };
   for (const n of [0, 1]) {
@@ -51,7 +52,7 @@ test('대화 힌트는 섬 지금 상태 그대로: 물때·밤 물고기·도�
 
 test('주민 대화 나무 서버: 주제 시작·대답으로 마디 넘기기·호감도 +1·선물 하루 한 번·잡초 힌트 참·하루 한 번·하루 세 주제·끊긴 대답 거절', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'talks-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const server = await boot(t, dir); const { req } = server;
+  const server = await boot(t, dir, CLOCK); const { req } = server;
   const a = await server.enter(await server.issue('이야기손님'));
   await req('/api/test/island/free-residents', a, {});
   const n = 0; // 봄이 (her hint: the weeds)
@@ -103,7 +104,7 @@ test('주민 대화 나무 서버: 주제 시작·대답으로 마디 넘기기�
 
 test('대화 나무 호감도 구멍 막기(총괄 검토): 시작·대답·다시 시작은 TALK_DONE(그만둬도 그날 끝), 맞는 대답 여럿도 주민마다 하루 +2', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'talk-cap-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const server = await boot(t, dir); const { req } = server;
+  const server = await boot(t, dir, CLOCK); const { req } = server;
   const a = await server.enter(await server.issue('호감손님'));
   await req('/api/test/island/free-residents', a, {});
   const n = 0;

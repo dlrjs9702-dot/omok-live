@@ -17,6 +17,7 @@ const PASSWORD = 'mission-test';
 
 const freePort = require('../test-support/free-port'); // v1.10.77: one port per test, never shared across parallel files
 
+Object.assign(process.env, require('../test-support/fake-clock').pinClock()); // (466 결정 186: this file and its servers on one fixed day -- its own boot takes process.env)
 async function boot(t, dataDir) {
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;

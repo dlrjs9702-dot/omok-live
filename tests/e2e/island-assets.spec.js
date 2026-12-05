@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, post, get, adminToken, expectNoScriptError } = require('./skin-support');
+const { shopper, post, get, adminToken, expectNoScriptError, serverClock } = require('./skin-support');
 // A separate test type preserves the first character reload failure without tracing every 3D test.
 const characterTest = test.extend({ trace: 'retain-on-failure' });
 
@@ -926,7 +926,7 @@ test('10월 할로윈: 밤 조명·창문 불빛, 분수 자리에 단상과 잭
   for (const f of ways) expect(Math.hypot(f.dir.x, f.dir.z)).toBeCloseTo(1, 3);
   await page.evaluate(() => window.PlazaDebug().halloween.launchBats({ x: 250, z: 250 }));
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().halloween.decor().batsLow), { timeout: 15000 }).toBe(15);
-  if (new Date(Date.now() + 9 * 3600000).getUTCMonth() === 9) await expect.poll(() => page.evaluate(() => window.PlazaDebug().quests().map((q) => q.id)), { timeout: 30000 }).toContain('questkid'); // the costumed kid's request (October -- the server's month; the decor above is set by hand any month)
+  if (new Date((await serverClock(request)).now + 9 * 3600000).getUTCMonth() === 9) /* (466: the server's month) */ await expect.poll(() => page.evaluate(() => window.PlazaDebug().quests().map((q) => q.id)), { timeout: 30000 }).toContain('questkid'); // the costumed kid's request (October -- the server's month; the decor above is set by hand any month)
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().wardrobe), { timeout: 90000 }).toEqual(expect.arrayContaining(['wear.outfit_hw_witch', 'wear.hat_hw_witch', 'wear.cape_hw_moon']));
   // the rest of the year: the day and the fountain back
   /* (12-01: in December the winter tree stands on the fountain's spot -- the island's decor held 「off」 for this part, back to 「auto」 after) */

@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, get, post, expectNoScriptError, bagTabFor } = require('./skin-support');
+const { shopper, get, post, expectNoScriptError, bagTabFor, quietContest } = require('./skin-support');
+quietContest(test); // (466: no contest toast over the ones waited for)
 const Plants = require('../../lib/island-plants');
 
 // B 45 꽃·나무 심기 (assets 45): a seed from the bag goes into the ground where I stand (not on the plaza), both players see

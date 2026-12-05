@@ -11,6 +11,7 @@ const os = require('node:os');
 const path = require('node:path');
 process.env.ISLAND_QUEST_WEEK = '0'; // (the 정원사·어부 week: 물결's 부탁 open)
 const { boot } = require('../test-support/test-server');
+const { pinClock } = require('../test-support/fake-clock'); const CLOCK = pinClock(); // (466 결정 186: this file and its servers on one fixed day -- not the day it is run)
 const T = require('../public/plaza/island-terrain');
 const R = require('../public/plaza/island-roster');
 const Calendar = require('../public/plaza/island-calendar');
@@ -19,7 +20,7 @@ const Quests = require('../lib/island-quests');
 
 test('근무표 C1 서버: 계산대 주민은 계산대에서, 이야기 주민 부탁도 계산대에서, 쉬는 창구 일은 옆 창구에서', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'roster-server-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const { req, issue, enter } = await boot(t, dir);
+  const { req, issue, enter } = await boot(t, dir, CLOCK);
   const a = await enter(await issue('근무표손님'));
   const stand = (p) => req('/api/plaza/state', a, { x: p.x, z: p.z, yaw: 0, moving: false });
   assert.equal((await req('/api/island/roster', a)).data.day, null); // (off on a tests' server)
@@ -61,7 +62,7 @@ test('근무표 C1 서버: 계산대 주민은 계산대에서, 이야기 주민
 test('근무표 C2 서버: 걷는 이야기 주민에게서 부탁, 17명도 걸으며 대화, 역 근무 주민은 역에서 대화', async (t) => {
   const N = require('../public/plaza/island-npcs');
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'roster-c2-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const { req, issue, enter } = await boot(t, dir);
+  const { req, issue, enter } = await boot(t, dir, CLOCK);
   const a = await enter(await issue('걷는부탁'));
   const stand = (p) => req('/api/plaza/state', a, { x: p.x, z: p.z, yaw: 0, moving: false });
   const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });

@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, adminToken, spaceOn, intoMall, liftTo, revealTalk, expectNoScriptError } = require('./skin-support');
+const { shopper, adminToken, spaceOn, intoMall, liftTo, revealTalk, expectNoScriptError, serverClock } = require('./skin-support');
 const R = require('../../public/plaza/island-roster');
 const Calendar = require('../../public/plaza/island-calendar');
 const Assets = require('../../public/plaza/island-assets');
@@ -20,7 +20,7 @@ test('주민 근무표: 자리마다 그날 주민, 계산대에서 이야기·�
   // her talk would open with the errand's offer, not her 부탁)
   const fits = (d) => R.rosterOf(d).posts.mall1 === 11 && R.walks(10, d) && new Date(`${d}T00:00:00Z`).getUTCDay() !== 0 // (물결 at the 1st floor, 꽃님 walking, a weekday)
     && !Errands.errandsOf(d, (n) => R.walks(n, d, true)).some((e) => e.from === 10 || e.to === 10);
-  let day = Calendar.dayOf(Date.now()); for (let k = 0; k < 200 && !fits(day); k += 1) day = Calendar.addDays(day, 1);
+  let day = (await serverClock(request)).day; /* (466 결정 186 A: the server's clock, not this one) */ for (let k = 0; k < 200 && !fits(day); k += 1) day = Calendar.addDays(day, 1);
   const r = R.rosterOf(day); const name = (n) => Cast.RESIDENTS[n].name;
   expect((await request.post('/api/test/roster', { data: { on: true, day } })).ok()).toBe(true);
   // (local 3× run at 14:00 KST: the day's contest live -- 가락 at its tent, not walking (plaza-scene walksNow), and the walkers' list

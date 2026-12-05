@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, post, spaceOn, expectNoScriptError } = require('./skin-support');
+const { shopper, post, spaceOn, expectNoScriptError, serverClock } = require('./skin-support');
 test.skip(({ isMobile }) => isMobile, 'PC 실행이 같은 확인을 함 (v1.10.269 시험 정리: docs/test-audit-20261107.md)');
 
 // v1.10.89 칭호 명예의 전당 (IDEAS #future-title-history): the plaza board keeps its notices first; the hall below it,
@@ -8,7 +8,7 @@ test('게시판: 공지 아래 칭호 명예의 전당 — 챔피언 1대·현�
   test.setTimeout(120000);
   const who = await shopper(browser, request, '전당', 500000, 'male');
   const { page, token } = who;
-  expect((await post(request, '/api/test/climb/record', token, { altitude: 3000, at: Date.now() - 7 * 24 * 60 * 60 * 1000 })).status).toBe(200);
+  expect((await post(request, '/api/test/climb/record', token, { altitude: 3000, at: (await serverClock(request)).now - 7 * 24 * 60 * 60 * 1000 }) /* (466: the server's clock) */).status).toBe(200);
   expect((await post(request, '/api/test/climb/settle', null, { reopen: true })).status).toBe(200);
   await page.evaluate(() => localStorage.removeItem('gc.testClassic')); await page.reload();
   await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 30000 }).toBe(true);

@@ -13,6 +13,14 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.466 날짜 시험 고정 + 해 넘김 예행연습 (결정 186 ④, 공지 없음)
+
+- 시험 서버 시계: `TEST_SERVER_CLOCK=1`로 띄운 시험 서버만 프로세스 전체 시계를 옮김(`/api/test/server-clock { at }`, 옮긴 뒤 분 단위 정산 — 주간 · 행사 · 대회 · 세금 — 을 두 번 바로 돌림). 라이브 서버에는 없음.
+- 해 넘김 예행연습 `test/new-year-rehearsal.test.js`: 12/30 → 12/31 23:50 → 1/1 0:00~1:00 → 1/4 0:10. 출석 연속 · 세금(하루 한 번, 낼 날 해 넘김) · 오늘의 물건 · 카운트다운(0시 칭호 한 번) · 대회 · 주식 · 별 · 12/28 주 정산(트로피 한 번). 다음 해에는 `YEAR`만 바꾸고, 그해 행사를 달력에 넣어야 통과(지금 달력은 2026년 것만).
+- 유닛 날짜 고정: `test-support/fake-clock.js` `pinClock()` — 시험과 그 서버를 2026-11-11 12:00(수, 행사 · 장식 · 대회 없음)에 같이 맞춤. 17개 파일. 확인: `FAKE_REAL_SHIFT` + `NODE_OPTIONS=--require`로 「실제」 시계를 12/31 23:59:30 · 1/3 23:59:40 · 10/15 14:05로 옮겨도 통과.
+- e2e(결정 A): spec이 날짜 · 주를 스스로 계산하지 않고 서버 시각(`/api/test/now`, `serverClock`)을 씀 — 9개. 섬 대회 「시작!」 알림이 기다리는 알림을 가리던 14개 spec은 `quietContest(test)`(대회 시계 after → 끝나고 reset). 남은 위험: 서버가 시험 도중 자정 · 월요일 0시를 넘는 몇 초, 여러 spec이 같은 서버라 로컬 병렬 실행 때 대회 시계가 섞일 수 있음. 전체 가짜 날짜(B)는 하지 않음.
+- 찾은 것: 해 넘김에서 고칠 곳은 없었음. 겨울 장식 · 크리스마스 마켓은 「12월」 규칙이라 1/1 0시(카운트다운 중)에 꺼짐 — 설계 확인 필요.
+
 ## v1.10.465 Codex 452~460 검토 고침 (결정 186, P1 9 · P2 7 · P3 2)
 
 - 별 보상 가구: 준 기록을 `trophyClaims:<계정>`에 따로 남김(창고에서만 찾다가 벼룩시장에 맡기면 또 생김). 재료 상자: 물고기 길이(산 것 · 아닌 것 따로)를 상자에 두고 그대로 돌려줌, 상자 시작 때 필요량(`need`) 고정, 산 것과 아닌 것 따로 돌려받기, 가방 가득은 BAG_FULL 먼저.
@@ -25,11 +33,3 @@
 ## v1.10.464 Rapier 시험판 (결정 178 B, 이용자에게는 꺼짐 · 공지 없음)
 
 - `?physics=rapier`(또는 `PlazaDebug().physics('rapier')`)일 때만 `@dimforge/rapier3d-compat` 0.21.0(정확한 버전, `/vendor/rapier/rapier.mjs`)을 늦게 받아 내 캐릭터 걷기를 KinematicCharacterController(캡슐)로 -- 땅은 그대로 heightAt, 충돌체는 y = 0의 기둥: 원은 원기둥, 박물관 · 큰 집(모든 자리)은 모델에서 잰 상자, 켜고 꺼짐은 blocksNow 그대로(public/plaza/rapier-walk.js). 벽에 붙은 채 한 걸음이 통째로 지나가는 경우를 3 cm 얇은 캡슐 겹침 검사로 막음. 끄면 받지 않고 원 방식, 불러오기 실패도 원 방식. 유닛 rapier-walk-464.
-
-## v1.10.463 집 공사 연출 (결정 176 A, 지침 animate-3d-construction 결정 175 A)
-
-- 하나의 시계: island-home.js BUILD.clock(지금, 시작, 끝) 0~1, BUILD.pose(p, 계획, out) -- 같은 시각이면 같은 모습, 매 프레임 같은 객체에 채움.
-- 넓히기: 신청 시각 upgradeAt 저장(옛 기록은 그날 00:00), 집 목록 build { from, to(다음 날 00:00) }. 다음 단계 집을 조각별 holder(attachHome)로 -- 몸통은 재질 복사본 + 월드 높이 자르기(clipShadows, polygonOffset)로 기초부터 아래→위(처음 느리게 ^1.5), 지붕은 1.6 m 위에서 내려앉음, 문 · 창 · 덧붙임 차례로. 옛 집은 그대로, 충돌 원 그대로.
-- 2시간 공사(지붕 모양 · 외벽): 비계 그대로, 새 벽(자르기) → 새 지붕(내려앉음, 옛 지붕은 새 지붕이 거의 앉을 때 숨김). work { from, until } 내보냄.
-- 끝: 서버의 완성 집이 평소대로 그려짐 -- app.js refreshHomes가 넓히기 끝 시각(다음 날 00:00)에도 다시 부름.
-- 시험: 유닛 home-build-463(0 · 1/4 · 1/2 · 끝 직전 · 1, 거꾸로 안 감, 차례, 같은 out, 시작 시각 · 끝나면 지움), home-addon-453 공사 2시간 시계, e2e my-home 넓히기 흐름에 buildPin 두 줄.

@@ -8,6 +8,7 @@ const path = require('node:path');
 const PuzzleDaily = require('../lib/puzzle-daily');
 const { kstDate } = require('../lib/point-store');
 const { boot } = require('../test-support/test-server');
+const { pinClock } = require('../test-support/fake-clock'); const CLOCK = pinClock(); // (466 결정 186: this file and its servers on one fixed day -- not the day it is run)
 
 // v1.10.69 오늘의 문제 (한판마당 자료): the server makes the day's answer again with the page's own generator, pays the
 // first right answer of a game, level and day once, nothing for a wrong board, another day or a time nobody solves in.
@@ -27,7 +28,7 @@ test('오늘의 문제 정답: 네 퍼즐 모두 같은 날·난이도면 같은
 test('오늘의 문제 API: 처음 맞힌 한 번만 기록(G-포인트: 포인트 없음), 틀린 판·지난 날 거부', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'puzzle-server-'));
   rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const server = await boot(t, dir); const { req } = server;
+  const server = await boot(t, dir, CLOCK); const { req } = server;
   const sa = await server.enter(await server.issue('퍼즐러')); assert.ok(sa, server.logs());
   const balance = async () => (await req('/api/points', sa)).data.balance;
   const info = (await req('/api/solo/puzzle', sa)).data;

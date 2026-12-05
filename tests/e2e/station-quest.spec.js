@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, post, expectNoScriptError } = require('./skin-support');
+const { shopper, post, expectNoScriptError, quietContest } = require('./skin-support');
+quietContest(test); // (466: no contest toast over the ones waited for)
 const T = require('../../public/plaza/island-terrain.js');
 const Train = require('../../public/plaza/island-train.js');
 test.skip(({ isMobile }) => isMobile, 'PC 실행이 같은 확인을 함 (v1.10.269 시험 정리: docs/test-audit-20261107.md)');

@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, post, get, expectNoScriptError, spaceOn, holdTool } = require('./skin-support');
+const { shopper, post, get, expectNoScriptError, spaceOn, holdTool, quietContest } = require('./skin-support');
+quietContest(test); // (466: no contest toast over the ones waited for)
 
 // 1.10.355 캐기 미니게임 다듬기 (gamecenter-notes docs/island-expansion-20261115.md 「캐기 미니게임 다듬기」), the phone's part -- the
 // quarry's PC flow is plaza.spec's (PC only): on a phone the big 「⛏ 캐기」 presses the crack that is lit, the three pips over the

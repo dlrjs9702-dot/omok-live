@@ -1,3 +1,10 @@
+/* (1.10.466 해 넘김 예행연습, 결정 186: a test server started with TEST_SERVER_CLOCK=1 has a clock the tests move -- every Date in the
+   process, the libraries' too; POST /api/test/server-clock { at } (0: the real one). Never in a live server) */
+if (process.env.NODE_ENV === 'test' && process.env.TEST_SERVER_CLOCK === '1') {
+  const RealDate = Date; let shift = Number(process.env.TEST_SERVER_CLOCK_SHIFT) || 0; /* (a pinned test: its own clock's shift -- test-support/fake-clock.js) */
+  globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [RealDate.now() + shift])); } static now() { return RealDate.now() + shift; } };
+  globalThis.__serverClock = (at) => { shift = Number(at) ? Number(at) - RealDate.now() : 0; };
+}
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
@@ -1748,13 +1755,14 @@ const heldWeeklyTitles = (account) => Object.entries(WEEKLY_TITLES).filter(([id]
 function isChampion(account, now = nowMs()) {
   return championCache.week === previousWeek(climbWeekOf(now)) && championCache.ids.has(account);
 }
-const climbWeekTicker = setInterval(() => {
+const climbWeekTicker = setInterval(() => weekTick(), 60 * 1000);
+function weekTick() { /* (466: its own name -- the test clock runs it at once) */
   if (championCache.week !== previousWeek(climbWeekOf(nowMs()))) refreshChampions().catch(() => {}); // Monday 00:00: last week's champions expire at once
-  settleDonationWeeks(); // v1.10.5: closes last week's donations (Monday 00:00) and swaps the statues (00:30)
-  settleWeeklyTitles(); // v1.10.89 낚시왕 · v1.10.90 제초왕
-  settleClimbWeeks();
-  projectsNow().catch(() => {}); // v1.10.222: a new day -- yesterday's works open (everyone told), 바위's post by it
-}, 60 * 1000);
+  const settling = [settleDonationWeeks(), // v1.10.5: closes last week's donations (Monday 00:00) and swaps the statues (00:30)
+    settleWeeklyTitles(), // v1.10.89 낚시왕 · v1.10.90 제초왕
+    settleClimbWeeks()];
+  return Promise.all([...settling.map((p) => Promise.resolve(p).catch(() => {})), projectsNow().catch(() => {})]); // v1.10.222: a new day -- yesterday's works open (everyone told), 바위's post by it
+}
 climbWeekTicker.unref?.();
 
 async function climbRankingView(week, account) {
@@ -3272,7 +3280,8 @@ async function noticeEvents() {
   for (const [id, title, body] of notes) { if (await pointStore.worldValue(`eventNotice:${id}`)) continue; await pointStore.setWorldValue(`eventNotice:${id}`, nowMs()); await announcementStore.create(title, body, false); posted = true; }
   if (posted) await broadcastAnnouncements().catch(() => {});
 }
-setInterval(() => { settleEventContests().catch((error) => console.error('매주 대회 정산 실패:', error.message)); noticeEvents().catch((error) => console.error('행사 공지 실패:', error.message)); stockNotices().catch((error) => console.error('정리 매매 알림 실패:', error.message)); economyLogTick(); }, 60000).unref?.();
+const eventTick = () => Promise.all([settleEventContests().catch((error) => console.error('매주 대회 정산 실패:', error.message)), noticeEvents().catch((error) => console.error('행사 공지 실패:', error.message)), stockNotices().catch((error) => console.error('정리 매매 알림 실패:', error.message)), economyLogTick()]);
+setInterval(eventTick, 60000).unref?.();
 setTimeout(() => { economyLoggedDay = EconomyLog.dueDay(Date.now(), null); clientLoggedDay = economyLoggedDay || EconomyLog.dayOf(Date.now() - 86400000); clientLogResume().catch(() => {}); economyLogReady = true; logEconomy().catch((error) => console.error('경제 로그 실패:', error.message)); }, 60000).unref?.(); // (a minute after the start; that day counted if past 00:10)
 async function contestNote(account, session, contestId, kind, value) {
   const c = await contestState();
@@ -3323,12 +3332,13 @@ async function settleContest(c) {
 }
 // every 15 s: the latest contest over is settled until it is (settleContest is once per id; a failed one is tried again
 // -- Codex review), and the phase turns are told to the island (the notice 10 min before, the start, the end)
-setInterval(() => { contestState().then(async (c) => {
+const contestTick = () => contestState().then(async (c) => {
   if (contestWinnerStatue === null) { const r = await pointStore.worldValue('contestResult'); contestWinnerStatue = r?.winner ? { name: r.winner.name, look: r.winner.look, title: r.winner.title, label: r.name } : false; }
   if (soloContestStatue === null) { const r = await pointStore.worldValue('soloContestResult'); soloContestStatue = r?.winner ? { name: r.winner.name, look: r.winner.look, title: r.winner.title, label: r.name } : false; } // (after a restart)
   const ended = await contestEnded(); if (ended) await settleContest(ended);
   contestKeeperDuty(c);
-  if (c.phase === contestPhase) return; contestPhase = c.phase; broadcastIsland('contest', { phase: c.phase, id: c.id }); }).catch((error) => console.error('섬 대회 정산 실패:', error.message)); }, 15000).unref?.();
+  if (c.phase === contestPhase) return; contestPhase = c.phase; broadcastIsland('contest', { phase: c.phase, id: c.id }); }).catch((error) => console.error('섬 대회 정산 실패:', error.message));
+setInterval(contestTick, 15000).unref?.();
 function seatRoomAi(room, level) {
   const token = `ai:${room.id}`;
   room.ai = { level, token, seat: 'white' };
@@ -5359,7 +5369,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.465' });
+    return sendJson(res, 200, { ok: true, version: '1.10.466' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -10022,6 +10032,8 @@ async function requestHandler(req, res) {
     return sendJson(res, 200, { ok: true, spot: tigerSpot(), here: plazaPresence.get(session.token) ? { x: plazaPresence.get(session.token).x, z: plazaPresence.get(session.token).z } : null });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/away' && req.method === 'POST') { const body = await parseJson(req); plazaAwayMs = Number.isFinite(body.ms) && body.ms > 0 ? body.ms : 60000; return sendJson(res, 200, { ok: true, ms: plazaAwayMs }); } /* (380 자리 비움, tests: the minute shortened) */
+  if (process.env.NODE_ENV === 'test' && pathname === '/api/test/now' && req.method === 'GET') { const now = nowMs(); return sendJson(res, 200, { ok: true, now, day: kstDate(now), week: climbWeekOf(now) }); } // (466 결정 186 A: e2e read the server's day and time, not their own)
+  if (globalThis.__serverClock && pathname === '/api/test/server-clock' && req.method === 'POST') { const body = await parseJson(req); globalThis.__serverClock(body.at); for (let i = 0; i < 2; i += 1) { taxDay = null; await Promise.all([weekTick(), eventTick(), contestTick(), collectTaxes()]); } /* (twice: a settling already running from before the move hands back its old clock's run) */ return sendJson(res, 200, { ok: true, now: nowMs() }); } // (466: the whole server's clock moved, then the minute tickers run once)
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/festival/clock' && req.method === 'POST') { const body = await parseJson(req); festivalClock = Number(body.at) ? { at: Number(body.at), set: nowMs(), tick: Boolean(body.tick) } : null; return sendJson(res, 200, { ok: true }); } // (tests: the festival's own clock -- held, or running on from there: X2 카운트다운's last seconds)
   // v1.10.90 잡초 게시판 (IDEAS #future-weed-board): by the town hall's gate -- today's pulls and hand-ins (top 10 and mine,
   // the island's totals), yesterday's island pull count and today's weeds, yesterday's two best hand-ins (named as they
@@ -11698,7 +11710,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.465 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.466 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

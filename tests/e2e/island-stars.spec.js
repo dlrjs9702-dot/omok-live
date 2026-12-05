@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, get, post, expectNoScriptError } = require('./skin-support');
+const { shopper, get, post, expectNoScriptError, quietContest } = require('./skin-support');
+quietContest(test); // (466: no contest toast over the ones waited for)
 
 // A4 밤하늘 별똥별 (IDEAS 「함께하는 섬」): at a moment the server decides (the same for everyone) a star falls over the
 // island; while it falls 「소원 빌기」 shows -- one wish a star -- and the next day the first look at the island brings a

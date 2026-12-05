@@ -284,3 +284,13 @@ async function holdTool(page, itemId) {
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().heldTool())).toBe(itemId);
 }
 module.exports.holdTool = holdTool;
+// 1.10.466 (결정 186 A): the server's time, Seoul day and week -- a spec works its expectations out from these, never from its own clock
+async function serverClock(request) { const r = await get(request, '/api/test/now'); return r.data; }
+module.exports.serverClock = serverClock;
+// 1.10.466 (결정 186 A): the island's contest kept out of a file's tests -- at 14:00 / 21:00 its 「시작!」 toast takes the place of the toast a test
+// waits for (461 did it test by test); the contest's clock after today's tent before each, back after each
+function quietContest(test) {
+  test.beforeEach(async ({ request }) => { await post(request, '/api/test/contest/clock', null, { to: 'after' }); });
+  test.afterEach(async ({ request }) => { await post(request, '/api/test/contest/clock', null, { to: 'reset' }); });
+}
+module.exports.quietContest = quietContest;

@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const { post, get, shopper, buyAndEquip, expectNoScriptError, spaceOn, pressFishArrows, bagTabFor, adminToken } = require('./skin-support');
+const { post, get, shopper, buyAndEquip, expectNoScriptError, spaceOn, pressFishArrows, bagTabFor, adminToken, serverClock, quietContest } = require('./skin-support');
+quietContest(test); // (466: no contest toast over the ones waited for)
 const { paperLooks } = require('./island-paper');
 
 // 게임 아일랜드: 방향키 이동, 시설 근처 안내, Space·클릭이 같은 시설 창을 열고, 창이 열린 동안 이동이 멈춘다.
@@ -439,7 +440,7 @@ test('멀티유저 광장: 서로의 캐릭터와 이동이 보이고 입장·�
 // v1.9.5 주간 챔피언: 지난주 공동 1위 두 사람 모두 광장 이름표에 「챔피언」이 붙고, 다른 사람에게도 같게 보이며, 다시 접속해도 그대로다.
 test('광장 챔피언: 공동 1위 둘 다 챔피언 이름표, 다른 사람에게도 보이고 재접속 후에도 유지', async ({ browser, request }) => {
   test.setTimeout(240000); // three 3D pages on a software renderer: 52-96 s on a CI runner already (v1.10.41: more with the town hall)
-  const lastWeek = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const lastWeek = (await serverClock(request)).now - 7 * 24 * 60 * 60 * 1000; /* (466 결정 186 A: the server's clock, not this one) */
   const champs = [];
   for (const label of ['챔피언가', '챔피언나']) {
     const who = await shopper(browser, request, label);

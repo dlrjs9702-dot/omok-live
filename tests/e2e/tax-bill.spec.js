@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, get, post, spaceOn, standAt, expectNoScriptError } = require('./skin-support');
+const { shopper, get, post, spaceOn, standAt, expectNoScriptError, serverClock } = require('./skin-support');
 test.skip(({ isMobile }) => isMobile, 'PC 실행이 같은 확인을 함 (v1.10.269 시험 정리: docs/test-audit-20261107.md)');
 
 // 주민세 고지서 (gamecenter-notes docs/tax-bill-design-20261025.md, 사용자 「고지서 + 창구 납부」): the day's bill comes to the
@@ -8,7 +8,7 @@ test.skip(({ isMobile }) => isMobile, 'PC 실행이 같은 확인을 함 (v1.10.
 test('주민세 고지서: 우체통 편지, 세금 창구 「모두 내기」, 자동이체 없음', async ({ browser, request, isMobile }) => {
   test.setTimeout(240000);
   const who = await shopper(browser, request, isMobile ? '고지서m' : '고지서', 500000, 'female'); const { page, token } = who;
-  const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+  const today = (await serverClock(request)).day; /* (466 결정 186 A: the server's clock, not this one) */
   const before = (await get(request, '/api/points', token)).data.balance;
   expect((await post(request, '/api/test/tax', token, { day: today })).status).toBe(200);
   expect((await get(request, '/api/points', token)).data.balance).toBe(before); // (nothing taken)

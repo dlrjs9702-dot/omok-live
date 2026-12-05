@@ -9,12 +9,13 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { boot } = require('../test-support/test-server');
+const { pinClock } = require('../test-support/fake-clock'); const CLOCK = pinClock(); // (466 결정 186: this file and its servers on one fixed day -- not the day it is run)
 const T = require('../public/plaza/island-terrain');
 const Farm = require('../public/plaza/island-farm');
 
 test('465 오래 쉬고 온 첫 접속: 이전 방문일이 손보기 기록에 남아 있으면 그날로 휴식 보호', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'visit465-')); rmAtExit(dir);
-  const server = await boot(t, dir); const { req } = server;
+  const server = await boot(t, dir, CLOCK); const { req } = server;
   const home = async (label, lot) => {
     const a = await server.enter(await server.issue(label));
     const key = (await req('/api/admin/keys', server.admin)).data.keys.find((k) => k.label === label);

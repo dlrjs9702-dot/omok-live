@@ -12,6 +12,7 @@ const Npcs = require('../public/plaza/island-npcs');
 const Cast = require('../public/plaza/island-cast');
 const A = require('../lib/island-affinity');
 const { boot } = require('../test-support/test-server');
+const { pinClock } = require('../test-support/fake-clock'); const CLOCK = pinClock(); // (466 결정 186: this file and its servers on one fixed day -- not the day it is run)
 // (R3 ③: the islanders walk the round of the island's time of day -- here as the server has it, Seoul's hour)
 const seoulPhase = (ms) => { const h = new Date(ms + 9 * 3600000).getUTCHours(); return h >= 6 && h < 10 ? 'morning' : h >= 10 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'evening' : 'night'; };
 Npcs.setPhaseOf(seoulPhase);
@@ -33,7 +34,7 @@ test('호감도 단계·오늘의 이야기 순수 규칙: 지난 단계, 질문
 
 test('주민 호감도: 오늘의 이야기 하루 한 번, 단계 보상 한 번씩(포인트·가구·칭호), 기억 대사, 내 호감도 목록', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'affinity-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const server = await boot(t, dir); const { req } = server;
+  const server = await boot(t, dir, CLOCK); const { req } = server;
   const a = await server.enter(await server.issue('단짝후보'));
   await req('/api/test/island/free-residents', a, {});
   const n = 2; const by = async (i) => { const w = await serverAt(req, a, n); const [dx, dz] = SIDES[i % SIDES.length]; await req('/api/plaza/state', a, { x: w.x + dx, z: w.z + dz, yaw: 0, moving: false }); };
@@ -79,7 +80,7 @@ test('R3: 선물 하루 한 번(좋아함 +3·싫어함 0·보통 +1, 가방에�
   assert.ok(Math.hypot(day.x - morning.x, day.z - morning.z) > 1, JSON.stringify([day, morning])); assert.deepEqual(Npcs.at(1, 123456), morning); Npcs.setPhaseOf(seoulPhase);
   // ⑥ a gift
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'resgift-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const server = await boot(t, dir); const { req } = server;
+  const server = await boot(t, dir, CLOCK); const { req } = server;
   const a = await server.enter(await server.issue('선물주기'));
   await req('/api/test/island/free-residents', a, {});
   const n = 1; const by = async (i) => { const w = await serverAt(req, a, n); const [dx, dz] = SIDES[i % SIDES.length]; await req('/api/plaza/state', a, { x: w.x + dx, z: w.z + dz, yaw: 0, moving: false }); };
@@ -112,7 +113,7 @@ test('R3: 선물 하루 한 번(좋아함 +3·싫어함 0·보통 +1, 가방에�
 test('심부름 받기: 말 걸면 쪽지만, 다음에요는 기록 없음, 할게요로 시작, 그만두면 다시 부탁', async (t) => {
   const E = require('../lib/island-errands');
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'errand-accept-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const server = await boot(t, dir); const { req } = server;
+  const server = await boot(t, dir, CLOCK); const { req } = server;
   const a = await server.enter(await server.issue('심부름꾼'));
   await req('/api/test/island/free-residents', a, {});
   const e = E.errandsOf(new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10))[0]; const n = e.from;
@@ -135,7 +136,7 @@ test('심부름 받기: 말 걸면 쪽지만, 다음에요는 기록 없음, 할
 // 366 「재료 부탁」: today's fourth errand -- so many of a material from my bag, taken all at once, its merchant value and more
 test('재료 부탁: 모자라면 다시 부탁, 그만큼 있으면 한꺼번에 가져가고 상인 값 + 사례', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'errand-material-')); rmAtExit(dir);
-  const server = await boot(t, dir); const { req } = server;
+  const server = await boot(t, dir, CLOCK); const { req } = server;
   const a = await server.enter(await server.issue('재료꾼'));
   await req('/api/test/island/free-residents', a, {});
   const talkTo = async (n, body) => { for (let i = 0; i < 6; i += 1) { const w = await serverAt(req, a, n); const [dx, dz] = SIDES[i % SIDES.length]; await req('/api/plaza/state', a, { x: w.x + dx, z: w.z + dz, yaw: 0, moving: false }); const r = await req('/api/island/resident/talk', a, { n, ...body }); if (r.status !== 409 || r.data.error !== 'TOO_FAR') return r; } throw new Error('never by them'); };
