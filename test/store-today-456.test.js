@@ -40,14 +40,31 @@ test('456 오늘의 물건 서버: 목록 · 사기(물건 앞) · 값 · 산 �
   const list = (await req('/api/island/store', a)).data; const day = list.day; const want = S.todayOf(day);
   const m = list.goods.find((g) => g.id === 'today:0'); assert.equal(m.itemId, want[0].id); assert.equal(m.price, E.shopOrePrice(want[0].id, 'store:todayMul')); assert.deepEqual([m.left, m.max, m.look, m.fill], [20, 20, want[0].look, want[0].fill]);
   const u = list.goods.find((g) => g.id === 'today:3'); assert.equal(u.itemId, want[3].id); assert.equal(u.price, E.value(`good:${want[3].id}`));
-  const buy = async (slot, qty, id = crypto.randomUUID()) => { const w = S.standFor(`today:${slot}`); await req('/api/plaza/state', a, { x: w.x, z: w.z, yaw: 0 }); return req('/api/island/store/buy', a, { itemId: `today:${slot}`, qty, requestId: id }); };
+  /* (465 #3: what the window showed goes with the buy) */
+  const shown = (slot) => list.goods.find((g) => g.id === `today:${slot}`);
+  const buy = async (slot, qty, id = crypto.randomUUID(), who = a, seen = shown(slot)) => { const w = S.standFor(`today:${slot}`); await req('/api/plaza/state', who, { x: w.x, z: w.z, yaw: 0 }); return req('/api/island/store/buy', who, { itemId: `today:${slot}`, qty, requestId: id, todayId: seen.itemId, unit: seen.price }); };
   const bal = async () => (await req('/api/points', a)).data.balance;
   { const w = S.standFor('today:3'); await req('/api/plaza/state', a, { x: w.x, z: w.z, yaw: 0 }); assert.equal((await req('/api/island/store/buy', a, { itemId: 'today:0', qty: 1, requestId: crypto.randomUUID() })).data.error, 'TOO_FAR', '그 물건 앞에서만'); }
   const b0 = await bal(); const id1 = crypto.randomUUID(); const r1 = await buy(0, 10, id1); assert.equal(r1.status, 200, JSON.stringify(r1.data)); assert.equal(b0 - await bal(), m.price * 10);
   const got = (r1.data.bag.items || []).filter((e) => e.itemId === want[0].id); assert.equal(got.reduce((n, e) => n + (e.qty || 1), 0), 10); assert.ok(got.every((e) => e.bought || e.meta?.bought), `산 것 표시 ${JSON.stringify(got)}`);
   assert.equal((await buy(0, 10, id1)).status, 200); assert.equal(b0 - await bal(), m.price * 10, '같은 요청은 한 번');
   assert.equal((await req('/api/island/store', a)).data.goods.find((g) => g.id === 'today:0').left, 10);
-  assert.equal((await buy(0, 10)).status, 200); const over = await buy(0, 1); assert.equal(over.data.error, 'TODAY_MAX'); assert.equal((await req('/api/island/store', a)).data.goods.find((g) => g.id === 'today:0').left, 0);
+  /* (465 #3: a window opened before midnight -- another thing or price shown: nothing bought, the new one told) */
+  { const b1 = await bal(); const old = await buy(0, 1, crypto.randomUUID(), a, { itemId: shown(1).itemId, price: shown(0).price }); assert.equal(old.data.error, 'TODAY_CHANGED'); assert.match(old.data.message, /바뀌었어요/);
+    assert.equal((await buy(0, 1, crypto.randomUUID(), a, { itemId: shown(0).itemId, price: shown(0).price + 1 })).data.error, 'TODAY_CHANGED', '값이 달라도'); assert.equal(await bal(), b1); }
+  /* (465 #10: the last ones bought, the answer lost -- the same request again is that buy, not 「다 샀어요」) */
+  const idLast = crypto.randomUUID(); assert.equal((await buy(0, 10, idLast)).status, 200); const bLast = await bal();
+  const again = await buy(0, 10, idLast); assert.equal(again.status, 200, JSON.stringify(again.data)); assert.equal(await bal(), bLast, '두 번 사지 않음');
+  assert.equal((await buy(0, 1, idLast)).data.error, 'REQUEST_REUSED', '같은 요청 다른 수량은 거절 (#620 검토)');
+  const over = await buy(0, 1); assert.equal(over.data.error, 'TODAY_MAX'); assert.equal((await req('/api/island/store', a)).data.goods.find((g) => g.id === 'today:0').left, 0);
   assert.equal((await buy(1, 5)).status, 200, '다른 물건은 따로 셈'); assert.equal((await buy(3, 1)).status, 200, '소모품');
   assert.equal((await buy(2, 3)).data.error, 'BAD_QTY');
+  // 465 #4: another account's buy with the same request id -- its own buy, its own balance
+  const b = await server.enter(await server.issue('같은번호손님'));
+  const kb = (await req('/api/admin/keys', server.admin)).data.keys.find((k) => k.label === '같은번호손님');
+  await req(`/api/admin/keys/${kb.id}/points`, server.admin, { amount: 900000, category: 'other', memo: '시험', requestId: crypto.randomUUID() });
+  const door2 = T.facilityDoor('store'); await req('/api/plaza/state', b, { x: door2.x, z: door2.z, yaw: 0 }); assert.equal((await req('/api/island/store/enter', b, {})).status, 200);
+  const bb0 = (await req('/api/points', b)).data.balance; const rb = await buy(1, 5, id1, b); assert.equal(rb.status, 200, JSON.stringify(rb.data));
+  assert.equal(bb0 - (await req('/api/points', b)).data.balance, shown(1).price * 5, '내 돈으로 내 물건');
+  assert.equal((rb.data.bag.items || []).filter((e) => e.itemId === shown(1).itemId).reduce((n, e) => n + (e.qty || 1), 0), 5);
 });

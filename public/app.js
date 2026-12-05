@@ -3973,7 +3973,7 @@
     const shown = isPart ? (!mine(part, o.shapePick[part]) ? `${part}:${o.shapePick[part]}` : null) : isAdd ? (o.addPick[o.slot] && !owned.has(`add:${o.addPick[o.slot]}`) ? `add:${o.addPick[o.slot]}` : null) : isMat ? (o.matPick !== 'plaster' && !owned.has(`mat:${o.matPick}`) ? `mat:${o.matPick}` : null) : null;
     if (shown) { /* (not mine yet: its materials, what the box holds, 재료 넣기 -- one target a box at a time; 453 an add-on or a wall too) */
       const target = shown; const given = box?.target === target ? box.given || {} : {}; const ul = document.createElement('ul'); ul.className = 'homeDecorNeed homeDecorRecipe';
-      for (const [id, q] of E.recipe(target, scale)) { const li = document.createElement('li'); li.textContent = `${nameOf(id)} ${Math.min(q, given[id] || 0)} / ${q}${held(o.items, id) ? ` (가방 ${held(o.items, id)})` : ''}`; if ((given[id] || 0) < q && !held(o.items, id)) li.className = 'short'; ul.append(li); }
+      for (const [id, q] of (box?.target === target && Array.isArray(box.need) && box.need) || E.recipe(target, scale)) { const li = document.createElement('li'); /* (465 #12: the box's own need) */ li.textContent = `${nameOf(id)} ${Math.min(q, given[id] || 0)} / ${q}${held(o.items, id) ? ` (가방 ${held(o.items, id)})` : ''}`; if ((given[id] || 0) < q && !held(o.items, id)) li.className = 'short'; ul.append(li); }
       const busy = box?.target && box.target !== target;
       const putIn = btn('재료 넣기', 'primary homeDecorPut', async (ev) => { ev.currentTarget.disabled = true; try { const r = await homePost('/api/home/exterior/box', { requestId: crypto.randomUUID(), target }); if (r.bag) drawIslandBag(r.bag); o.items = await bagItems(); showToast(r.done ? `${E.targetName(target)}을(를) 만들었어요! 이제 골라 쓸 수 있어요.` : '재료를 넣었어요.'); o.status = ''; await refreshHomes(); } catch (e) { o.status = e.message || '넣지 못했어요.'; drawHomeDecor(); } });
       putIn.disabled = Boolean(busy); extra.push(line(busy ? `재료 상자에 「${E.targetName(box.target)}」 재료가 들어 있어요` : `${isPart ? '모양' : isAdd ? '붙이는 것' : '외벽'} 만들기 · 한 번 만들면 내 것`, 'lookMeta'), ul, putIn);
@@ -4392,7 +4392,7 @@
       const others = (p) => placed().filter((x) => x.uid !== p?.uid);
       return { kind, title: '꾸미기', placed, filter: (p) => p.rarity !== 'yard', reopen: () => openHomeEdit(),
         view: (on) => plaza.controller?.homeEditView?.(on), ghost: (p) => plaza.controller?.homeGhost?.(p) ?? null,
-        aim: (p, pt) => H.aimAt(p, pt.lx, pt.lz, stage(), others(p), placeFine), turn: (p) => { const rot = H.turnBy(p, placeFine); return { ...p, ...H.snapPos({ ...p, rot }, stage(), others(p), placeFine), rot }; }, // (v1.10.315 세밀: 0.05 m, 15°)
+        aim: (p, pt) => H.aimAt(p, pt.lx, pt.lz, stage(), others(p), placeFine), turn: (p, dir) => { const rot = H.turnBy(p, placeFine, dir); return { ...p, ...H.snapPos({ ...p, rot }, stage(), others(p), placeFine), rot }; }, // (v1.10.315 세밀: 0.05 m, 15°)
         step: (p, right, ahead) => { const s = H.supportOf(p, others(p)) || placeFine ? 0.05 : 0.25; return { ...p, ...H.snapPos({ ...p, x: p.x - right * s, z: p.z + ahead * s }, stage(), others(p), placeFine) }; }, // (the room seen from its doorway: my right is its -x)
         pick: (pt) => H.pieceAt(placed(), pt.lx, pt.lz), stuck: (p) => { const was = placed().find((x) => x.uid === p.uid); return Boolean(was && H.heldOn(was, others(was)).length && (was.x !== p.x || was.z !== p.z || was.rot !== p.rot)); },
         under: (p, pt) => { const b = H.boxOf(p); return Boolean(b) && pt.lx >= b.x0 - 0.4 && pt.lx <= b.x1 + 0.4 && pt.lz >= b.z0 - 0.4 && pt.lz <= b.z1 + 0.4; },
@@ -4402,7 +4402,7 @@
     const Y = window.IslandYard; const lotNow = () => myYardLot();
     return { kind, title: '마당 꾸미기', placed: () => lotNow()?.yard || [], filter: (p) => p.rarity === 'yard', reopen: () => openYardEdit(),
       view: (on) => plaza.controller?.yardEdit?.(on ? lotNow()?.lot.id : null), hand: (on) => plaza.controller?.yardHand?.(on ? lotNow()?.lot.id : null) /* (455) */, ghost: (p) => plaza.controller?.yardGhost?.(p) ?? null,
-      aim: (p, pt) => Y.aimAt(p, pt.lx, pt.lz, placeFine), turn: (p) => ({ ...p, rot: Y.turnBy(p.rot, placeFine) }), // (v1.10.315 세밀: 0.05 m, 15°)
+      aim: (p, pt) => Y.aimAt(p, pt.lx, pt.lz, placeFine), turn: (p, dir) => ({ ...p, rot: Y.turnBy(p.rot, placeFine, dir) }), // (v1.10.315 세밀: 0.05 m, 15°)
       step: (p, right, ahead) => { const [dx, dz] = plaza.controller?.yardStep?.(right, ahead) || [0, 0]; const k = placeFine ? Y.FINE / Y.STEP : 1; return { ...p, x: Y.snap(p.x + dx * k, placeFine), z: Y.snap(p.z + dz * k, placeFine) }; },
       pick: (pt) => Y.pieceAt(lotNow()?.yard || [], pt.lx, pt.lz), stuck: () => false,
       under: (p, pt) => Math.abs(pt.lx - p.x) <= 1.2 && Math.abs(pt.lz - p.z) <= 1.2,
@@ -4423,7 +4423,7 @@
   function placeHandPref() { try { return localStorage.getItem('gc.placeHand') !== '0'; } catch { return true; } }
   function placeMode() {
     const t = placeOn; if (!t) return; const a = t.a; document.body.classList.toggle('placeHand', t.hand); a.view(!t.hand); a.hand?.(t.hand); t.far = false;
-    plaza.controller?.placeTool?.({ kind: t.kind, hand: t.hand, onAim: placeAim, onClick: placeClick, onUse: placeUse, onTurn: () => placeTurn(), onPress: (pt) => Boolean(placeOn?.held && a.under(placeOn.held, pt)), onCancel: () => placeDrop(), onEnd: () => closePlaceTool(false) });
+    plaza.controller?.placeTool?.({ kind: t.kind, hand: t.hand, onAim: placeAim, onClick: placeClick, onUse: placeUse, onTurn: (dir) => placeTurn(dir), onPress: (pt) => Boolean(placeOn?.held && a.under(placeOn.held, pt)), onCancel: () => placeDrop(), onEnd: () => closePlaceTool(false) });
   }
   function placeUse(pt = null) { /* (455: in the hand -- down where it is aimed; empty-handed, the placed one at the middle picked up) */
     const t = placeOn; if (!t) return; if (t.held) { placePut(); return; }
@@ -4462,7 +4462,8 @@
     placeHold({ ...p, name: own?.name || p.name || '가구' });
   }
   function placeDrop() { const t = placeOn; if (!t) return; if (!t.held) { closePlaceTool(); return; } t.held = null; placeShow(); }
-  function placeTurn() { const t = placeOn; if (!t?.held) return; t.held = t.a.turn(t.held); placeShow(); }
+  /* (465 Codex 452~460 #17: the way to turn -- the wheel's up or down, Q the other way from E; one notch back undoes one) */
+  function placeTurn(dir = 1) { const t = placeOn; if (!t?.held) return; t.held = t.a.turn(t.held, dir < 0 ? -1 : 1); placeShow(); }
   function placeStep(right, ahead) { const t = placeOn; if (!t?.held) return; t.held = t.a.step(t.held, right, ahead); placeShow(); }
   let placeBusy = false;
   async function placeSend(body, done) {
@@ -4502,7 +4503,7 @@
     if (!placeOn || event.isComposing || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '')) return;
     if (placeOn.hand && !event.ctrlKey && !event.metaKey && !event.altKey) { /* (455: in the hand -- SPACE puts down or picks up, Q · E turn; the arrows and W/A/S/D walk, the island's) */
       if (event.code === 'Space' && !event.target?.closest?.('button')) { event.preventDefault(); event.stopPropagation(); if (!event.repeat) placeUse(); return; }
-      if (event.code === 'KeyQ' || event.code === 'KeyE') { event.preventDefault(); event.stopPropagation(); placeTurn(); return; }
+      if (event.code === 'KeyQ' || event.code === 'KeyE') { event.preventDefault(); event.stopPropagation(); placeTurn(event.code === 'KeyQ' ? -1 : 1); return; }
       if (event.code === 'KeyR') { event.preventDefault(); placeTurn(); return; } if (event.key === 'Escape') { event.preventDefault(); placeDrop(); return; } if (event.key === 'Enter') { event.preventDefault(); placePut(); } return;
     }
     const step ={ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[arrowKey(event)];
@@ -4708,8 +4709,8 @@
     for (const qty of once ? [1] : [1, 5, 10].filter((q) => !g.today || q <= g.left)) { const b = document.createElement('button'); b.type = 'button'; b.className = qty === 1 ? 'primary' : 'secondary'; b.textContent = `${qty}개 · ${Number(g.price * qty).toLocaleString('ko-KR')}P`; b.dataset.qty = qty;
       b.addEventListener('click', async () => {
         if (goodBusy) return; goodBusy = true;
-        try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/store/buy', { method: 'POST', body: JSON.stringify({ itemId: id, qty, requestId: crypto.randomUUID() }) }); showToast(`🛍️ ${g.name} ${qty}개를 가방에 넣었어요.`); loadPoints(); if (id.startsWith('bike_')) refreshBikes(); if (id.startsWith('fishing_rod')) guideDone('rod'); /* (458) */ if (g.today) { await loadStoreGoods().catch(() => {}); openGood(id); } }
-        catch (error) { showToast(error.message, 4000); } finally { goodBusy = false; }
+        try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/store/buy', { method: 'POST', body: JSON.stringify({ itemId: id, qty, requestId: crypto.randomUUID(), ...(g.today ? { todayId: g.itemId, unit: g.price } : {}) }) }); /* (465 #3: what I saw) */ showToast(`🛍️ ${g.name} ${qty}개를 가방에 넣었어요.`); loadPoints(); if (id.startsWith('bike_')) refreshBikes(); if (id.startsWith('fishing_rod')) guideDone('rod'); /* (458) */ if (g.today) { await loadStoreGoods().catch(() => {}); openGood(id); } }
+        catch (error) { showToast(error.message, 4000); if (error.data?.error === 'TODAY_CHANGED') loadStoreGoods().then(() => openGood(id)).catch(() => {}); } finally { goodBusy = false; }
       }); row.append(b); }
     goodCard.replaceChildren(img, name, what, row);
     /* (379 곡괭이 하나만 사지는 버그: a tool by its kind -- the 곡괭이 too -- up to three, as the server's TOOL_MAX; counted as toolCount, by qty) */
@@ -4858,7 +4859,7 @@
   }
   byId('contestForm')?.addEventListener('submit', async (event) => { // A4 관리자: 대회 일정
     event.preventDefault(); const [hour, minute] = byId('contestTime').value.split(':').map(Number);
-    try { await api('/api/admin/contest', { method: 'POST', body: JSON.stringify({ hour, minute, minutes: Number(byId('contestMinutes').value), enabled: byId('contestEnabled').checked, ...(byId('contestNextKind')?.dataset.day ? { day: Number(byId('contestNextKind').dataset.day), kind: byId('contestNextKind').value } : {}) }) }); showToast('섬 대회 일정을 바꿨어요.'); /* (v1.10.241: every day; the event of the next one only, not yet begun) */ } catch (error) { showToast(error.message, 4000); }
+    try { await api('/api/admin/contest', { method: 'POST', body: JSON.stringify({ hour, minute, minutes: Number(byId('contestMinutes').value), enabled: byId('contestEnabled').checked, ...(byId('contestNextKind')?.dataset.contest ? { contestId: byId('contestNextKind').dataset.contest, kind: byId('contestNextKind').value } : {}) }) }); showToast('섬 대회 일정을 바꿨어요.'); /* (v1.10.241: every day; the event of the next one only, not yet begun) */ } catch (error) { showToast(error.message, 4000); }
   });
   // A4 밤하늘 별똥별: the server says when the next star falls (the same moment for everyone); while it falls a streak
   // crosses the top of the view and 「소원 빌기」 shows; yesterday's wishes come back as a small gift on the first look
@@ -5034,7 +5035,7 @@
     const c = event.target.closest('input[data-switch]'); if (!c) return;
     try { drawSwitches((await api('/api/admin/switches', { method: 'POST', body: JSON.stringify({ [c.dataset.switch]: c.checked }) })).switches); showToast(`${c.parentElement.textContent.trim()}: ${c.checked ? '켬' : '끔'}`); if (c.dataset.switch === 'dalmaruPreview') { try { if (c.checked) localStorage.setItem('gc.islandMap', 'dalmaru'); else localStorage.removeItem('gc.islandMap'); } catch {} setTimeout(() => location.reload(), 800); } } catch (error) { c.checked = !c.checked; showToast(error.message, 4000); }
   });
-  new MutationObserver(() => { if (!adminPanel.classList.contains('hidden')) { api('/api/admin/contest').then(({ config: c, next, kinds }) => { const sel = byId('contestNextKind'); if (sel && next && kinds) { sel.replaceChildren(...Object.entries(kinds).map(([k, name]) => { const o = document.createElement('option'); o.value = k; o.textContent = `다음: ${name}`; return o; })); sel.value = next.kind; sel.dataset.day = String(next.day); } /* (v1.10.238: the next contest's game) */ byId('contestTime').value = `${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')}`; byId('contestMinutes').value = String(c.minutes); byId('contestEnabled').checked = c.enabled; }).catch(() => {}); // (A4 대회 일정)
+  new MutationObserver(() => { if (!adminPanel.classList.contains('hidden')) { api('/api/admin/contest').then(({ config: c, next, kinds }) => { const sel = byId('contestNextKind'); if (sel && next && kinds) { sel.replaceChildren(...Object.entries(kinds).map(([k, name]) => { const o = document.createElement('option'); o.value = k; o.textContent = `다음: ${name}`; return o; })); sel.value = next.kind; sel.dataset.contest = String(next.id); } /* (465 #5) */ /* (v1.10.238: the next contest's game) */ byId('contestTime').value = `${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')}`; byId('contestMinutes').value = String(c.minutes); byId('contestEnabled').checked = c.enabled; }).catch(() => {}); // (A4 대회 일정)
  api('/api/admin/switches').then((d) => drawSwitches(d.switches)).catch(() => {}); api('/api/island/time').then((d) => { const sel = byId('islandTimeSelect'); if (sel) sel.value = d.mode; }).catch(() => {}); } }).observe(adminPanel, { attributes: true, attributeFilter: ['class'] });
   { // 366 관리자 「로딩 팁」: add a line, change or remove my own, switch any on or off (the server keeps them, live at once)
     const send = async (body) => { try { drawTips(await api('/api/admin/loading-tips', { method: 'POST', body: JSON.stringify(body) })); byId('loadingTipStatus').textContent = '저장했어요.'; } catch (error) { byId('loadingTipStatus').textContent = error.message; } };
@@ -5669,6 +5670,7 @@
     const g = GUIDE[kind]; const el = (tag, cls, text) => { const n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
     guidePanel.replaceChildren(el('span', 'guideStep', `안내 ${guideNow.step + 1}/${guideNow.steps.length}`), el('strong', 'guideTitle', g.title), el('span', 'guideText', touchNow() ? g.phone : g.pc));
     if (kind === 'rod') api('/api/island/bag').then((b) => { if ((b.items || []).some((e) => e.tool === 'fishing_rod' && e.qty > 0)) guideDone('rod'); }).catch(() => {}); /* (458: one in the bag already -- on) */
+    if (kind === 'attend') api('/api/points/attendance/month').then((m) => { if ((m.days || []).includes(m.today)) guideDone('attend'); }).catch(() => {}); /* (465 Codex 452~460 #11: attended today already -- on) */
     if (kind === 'move' || kind === 'camera') { // watched here (the island knows where I am and how the view turned)
       const D = () => plaza.controller?.debug?.(); const start = D(); if (!start) return;
       guideWatch = setInterval(() => { const n = D(); if (!n) return; if (kind === 'move' ? Math.hypot(n.x - start.x, n.z - start.z) > 3 : Math.abs((n.camYaw ?? 0) - (start.camYaw ?? 0)) > 0.6) guideDone(kind); }, 500);

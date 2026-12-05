@@ -277,7 +277,7 @@
     return { x: one(p.x, w0 / 2, st.hx), z: one(p.z, d0 / 2, st.hz) };
   }
   // a turn: a quarter, or 15° 「세밀」 (a hung piece always a quarter) -- kept on the sixths of a quarter (0 <= rot < 4)
-  const turnBy = (p, fine = false) => { const k = Math.round((Number(p.rot) || 0) * 6) + (fine && !HUNG.has(shapeOf(p.id)) ? 1 : 6); return ((k % 24) + 24) % 24 / 6; };
+  const turnBy = (p, fine = false, dir = 1) => { const k = Math.round((Number(p.rot) || 0) * 6) + (dir < 0 ? -1 : 1) * (fine && !HUNG.has(shapeOf(p.id)) ? 1 : 6); return ((k % 24) + 24) % 24 / 6; }; /* (465 #17: dir -1 the other way) */
   // v1.10.232 배치 도구 (docs/place-tool-20261103.md): a held piece aimed at a room-local point -- on its step (on a top by
   // 0.05 m, as the arrows), a wall piece within 0.6 m of the back or a side wall turned with its back to it, flush on it
   const WALL_REACH = 0.6;

@@ -245,6 +245,7 @@ export function mount({ api, onBack, pieceSkin = null }) {
       line.textContent = out ? (out.newBest ? '최고 기록!' : `최고 ${fmtScore(out.best, g.unit)}`) + weekLine(out) : '';
       return;
     }
+    if (score == null) { line.textContent = '기록 없이 끝났어요'; return; } /* (465 Codex 452~460 #18: a race out of time is no record -- nothing sent; sent, it came back 「잘못된 기록」) */
     /* (1.10.433 Codex P1-10: transient server/storage failure keeps the run open on the server -- auto-retry once, then offer a retry button) */
     const sendReflex = async (autoRetry) => {
       try {

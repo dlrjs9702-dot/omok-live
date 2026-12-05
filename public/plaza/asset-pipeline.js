@@ -49,7 +49,8 @@
 
   // Every URL is fetched and parsed once; all targets asking for it share that one promise. A failure (404, a broken
   // file, a decoder error...) is reported once and resolves to null: the caller keeps its procedural visual.
-  function createLoadCache(load, onError) {
+  const RETRY_MS = 30000;
+  function createLoadCache(load, onError, retryMs = RETRY_MS) {
     const byUrl = new Map(); const state = new Map(); // url -> 'loading' | 'loaded' | 'failed: <reason>'
     return {
       get(url) {
@@ -61,6 +62,8 @@
           }).catch((error) => {
             state.set(url, `failed: ${error?.message || error}`);
             try { onError?.(url, error); } catch {}
+            /* (465 Codex 452~460 #16: a failed file asked again after a while -- before, once failed it stayed failed for the page's life) */
+            setTimeout(() => { if (state.get(url)?.startsWith('failed')) byUrl.delete(url); }, retryMs)?.unref?.(); /* (unref: a node test not held open) */
             return null;
           }));
         }

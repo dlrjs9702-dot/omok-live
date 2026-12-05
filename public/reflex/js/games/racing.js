@@ -305,18 +305,18 @@ export default {
   /** 소리 · 진동 · 효과 (내 차 일만 소리) */
   fxs() {
     return {
-      boost: (c, lv) => { this.puff(c, lv === 2 ? '#FF4D4D' : '#FFD23F', 14); if (c === s.me) { E.sfx.point(); E.sfx.whoosh(lv); E.haptic('medium'); s.cam.kick = lv === 2 ? 1 : 0.6; s.msg = { t: lv === 2 ? '부스트!!' : '부스트!', at: s.time }; } },
+      boost: (c, lv) => { this.puff(c, lv === 2 ? '#FF4D4D' : '#FFD23F', 14); if (c === s.me) { E.sfx.point?.(); E.sfx.whoosh?.(lv); E.haptic('medium'); s.cam.kick = lv === 2 ? 1 : 0.6; s.msg = { t: lv === 2 ? '부스트!!' : '부스트!', at: s.time }; } },
       cut: (c) => { if (c === s.me) { E.sfx.whoosh?.(1); E.haptic('light'); s.msg = { t: '지름길!', at: s.time }; } },
-      pad: (c) => { if (c === s.me) { E.sfx.graze(); E.sfx.whoosh(1); E.haptic('light'); s.cam.kick = Math.max(s.cam.kick, 0.5); } },
+      pad: (c) => { if (c === s.me) { E.sfx.graze?.(); E.sfx.whoosh?.(1); E.haptic('light'); s.cam.kick = Math.max(s.cam.kick, 0.5); } },
       wall: (c, v, nx, ny) => {
         const x = c.x + nx * 14, y = c.y + ny * 14;
         for (let i = 0; i < 10; i++) { const an = Math.atan2(-ny, -nx) + (Math.random() - 0.5) * 2.4, sp = 120 + Math.random() * 260; s.parts.push({ x, y, vx: Math.cos(an) * sp + c.vx * 0.4, vy: Math.sin(an) * sp + c.vy * 0.4, life: 0, max: 0.3 + Math.random() * 0.2, kind: 'spark', r: 2 }); }
         for (let i = 0; i < 3; i++) s.parts.push({ x, y, vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60, life: 0, max: 0.8, kind: 'smoke', r: 7 });
-        if (c === s.me) { E.sfx.thud(Math.min(1, v / 300)); E.haptic(v > 220 ? 'medium' : 'light'); E.shake(Math.min(6, v / 70)); }
+        if (c === s.me) { E.sfx.thud?.(Math.min(1, v / 300)); E.haptic(v > 220 ? 'medium' : 'light'); E.shake(Math.min(6, v / 70)); }
       },
       bump: (a, b, v) => {
         if ((a !== s.me && b !== s.me) || s.bumpT > 0) return;
-        E.sfx.thud(Math.min(1, v / 300)); E.haptic('light'); E.shake(2); s.bumpT = 0.3;
+        E.sfx.thud?.(Math.min(1, v / 300)); E.haptic('light'); E.shake(2); s.bumpT = 0.3;
         for (let q = 0; q < 8; q++) s.parts.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, vx: (Math.random() - 0.5) * 300, vy: (Math.random() - 0.5) * 300, life: 0, max: 0.3, kind: 'spark', r: 2 });
       },
     };
@@ -337,8 +337,14 @@ export default {
   },
 
   /* ---------- 진행 ---------- */
+  /* (465 Codex 452~460 #15: the race on the real time -- a slow frame (15 FPS) was cut to 1/30 s and the record clock ran at half speed;
+     now the time since the last frame (a pause or a hidden tab: the engine's own step) is run in steps of 1/30 s at most) */
   update(dt) {
-    dt = Math.min(dt, 1 / 30);
+    const now = performance.now(); const gap = s.lastNow == null ? dt : (now - s.lastNow) / 1000; s.lastNow = now;
+    let left = gap > 0 && gap <= 0.25 ? gap : dt;
+    while (left > 1e-6) { const d = Math.min(left, 1 / 30); this.step(d); left -= d; }
+  },
+  step(dt) {
     if (s.net) return this.netUpdate(dt);
     this.effects(dt);
     if (s.cd > 0) return this.countdown(dt, s.cd - dt);
@@ -370,8 +376,8 @@ export default {
   countdown(dt, next) {
     const before = Math.ceil(s.cd);
     s.cd = next;
-    if (Math.ceil(s.cd) !== before && s.cd > 0 && before <= 3) E.sfx.light(false);
-    if (s.cd <= 0 && before > 0) { E.sfx.light(true); E.haptic('light'); }
+    if (Math.ceil(s.cd) !== before && s.cd > 0 && before <= 3) E.sfx.light?.(false);
+    if (s.cd <= 0 && before > 0) { E.sfx.light?.(true); E.haptic('light'); }
     this.camera(dt, true);
     this.sound();
     this.hud();
@@ -385,7 +391,7 @@ export default {
       const lt = s.time - me.lapAt; me.laps.push(lt); me.lapAt = s.time; s.lastLap = lap;
       const isBest = s.best != null && lt < s.best;
       s.best = s.best == null ? lt : Math.min(s.best, lt);
-      E.sfx.score(); s.msg = { t: lap === s.laps - 1 ? '마지막 바퀴!' : `${lap + 1}바퀴째`, at: s.time };
+      E.sfx.score?.(); s.msg = { t: lap === s.laps - 1 ? '마지막 바퀴!' : `${lap + 1}바퀴째`, at: s.time };
       s.sub = { t: isBest ? `가장 빠른 바퀴! ${lt.toFixed(2)}초` : `지난 바퀴 ${lt.toFixed(2)}초`, at: s.time, best: isBest };
       if (lap === s.laps - 1) { E.flash('#FFE27A', 0.18); E.haptic('medium'); }
     }
@@ -394,7 +400,7 @@ export default {
       const p = this.placeOf(me);
       if (s.lastPlace && p !== s.lastPlace && s.time > 1.5 && s.time - (s.pop?.at ?? -9) > 0.5) {
         s.pop = { t: p < s.lastPlace ? `▲ ${p}등` : `▼ ${p}등`, col: p < s.lastPlace ? '#7DFFB0' : '#FF8A8A', at: s.time };
-        if (p < s.lastPlace) { E.sfx.rotate(); E.haptic('light'); }
+        if (p < s.lastPlace) { E.sfx.rotate?.(); E.haptic('light'); }
       }
       s.lastPlace = p;
     }
@@ -418,7 +424,7 @@ export default {
   finish() {
     s.done = true; s.place = this.placeOf(s.me); s.endT = 1.6;
     const lt = s.time - s.me.lapAt; s.me.laps.push(lt); s.best = s.best == null ? lt : Math.min(s.best, lt);
-    s.place === 1 ? (E.sfx.win(), E.haptic('success')) : E.sfx.clear();
+    s.place === 1 ? (E.sfx.win?.(), E.haptic('success')) : E.sfx.clear?.();
     s.msg = { t: s.place === 1 ? '1등으로 골인!' : `${s.place}등으로 골인`, at: s.time };
     s.sub = null;
     // 꽃가루 (1등이면 많이)
@@ -534,7 +540,7 @@ export default {
     const o = net(), st = r.st || o.st;
     if (r.winner == null || !st?.pl) { E.end('loss', { delay: 0.6, net: true, title: '판이 끝났어요', stats: [] }); return; }
     const pl = st.pl[o.you], ft = st.ft[o.you], out = pl === 1 ? 'win' : 'loss';
-    if (!s.done) { if (pl === 1) E.sfx.win(); else E.sfx.clear(); }
+    if (!s.done) { if (pl === 1) E.sfx.win?.(); else E.sfx.clear?.(); }
     E.end(out, { delay: s.done ? 0.6 : 1.2, net: true, title: pl === 1 ? '1등! 우승이에요' : ft >= 0 ? `${pl}등으로 완주했어요` : `${pl}등 · 다 돌기 전에 끝났어요`, stats: [['순위', `${pl}등 / ${st.pl.length}대`], ['완주 시간', ft >= 0 ? (ft / 1000).toFixed(2) + '초' : '-'], ['코스', s.track.name]] });
   },
   /** 온라인 결과 화면의 한 줄 (play.js showPartyResult) */

@@ -13,6 +13,7 @@ const { boot } = require('../test-support/test-server');
 const H = require('../public/plaza/island-home');
 const T = require('../public/plaza/island-terrain');
 const I = require('../lib/island-items');
+const noNeed = (b) => { if (!b) return b; const { need, ...rest } = b; return rest; }; /* (465 #12: a box keeps its need) */
 const D = require('../public/plaza/home-v2-data');
 
 test('452 모양 목록 · 조리법 · 자리 표', () => {
@@ -60,7 +61,7 @@ test('452 모양 서버: 상자에 나눠 넣기 · 완성 · 그만두기 · �
   await give('ore_crystal', 12); await give('branch', 20);
   const id1 = crypto.randomUUID(); const r1 = await box('door:glass', id1); assert.equal(r1.status, 200, JSON.stringify(r1.data)); assert.deepEqual(r1.data.given, { ore_crystal: 12, branch: 20 }); assert.equal(r1.data.done, false);
   assert.equal((await box('door:glass', id1)).data.error, 'DONE');
-  let h = await home(); assert.deepEqual(h.extBox, { target: 'door:glass', given: { ore_crystal: 12, branch: 20 } }); assert.equal(h.lots.find((l) => l.mine).box.target, 'door:glass'); assert.ok(h.lots.find((l) => l.mine).box.fill > 0.5);
+  let h = await home(); assert.deepEqual(noNeed(h.extBox), { target: 'door:glass', given: { ore_crystal: 12, branch: 20 } }); assert.equal(h.lots.find((l) => l.mine).box.target, 'door:glass'); assert.ok(h.lots.find((l) => l.mine).box.fill > 0.5);
   assert.equal((await box('win:round')).data.error, 'BOX_BUSY', 'one target a time');
   await give('ore_crystal', 8); await give('ore_iron', 10);
   const r2 = await box('door:glass'); assert.equal(r2.data.done, true); h = await home(); assert.deepEqual(h.extOwned, ['door:glass']); assert.equal(h.extBox, null);

@@ -39,3 +39,26 @@ test('457 별 서버: 지난 기록도 한 번에, 10개에 칭호 · 장식 한
   const mail = (await req('/api/island/mail', a)).data.letters.find((l) => l.from === 'gamehall' && l.text.includes('별 10개')); assert.ok(mail); assert.match(mail.text, /작은 별 등이 창고에/);
   assert.equal((await req('/api/points', a)).data.balance, bal0, '포인트 없음');
 });
+
+test('465 Codex 452~460 #1: 별 장식을 벼룩시장에 맡긴 뒤 별을 다시 열어도 장식이 또 생기지 않음', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'stars-flea-')); rmAtExit(dir);
+  const server = await boot(t, dir); const { req } = server;
+  const a = await server.enter(await server.issue('별장식팔기'));
+  const rec = (game, level, ms) => req('/api/test/solo/record', a, { game, level, ms });
+  await rec('whack', 'normal', 600); await rec('reaction', 'normal', 250); await rec('sudoku', 'easy', 20000); await rec('sudoku', 'normal', 5000); await rec('sudoku', 'hard', 90000); await rec('colorfind', 'normal', 30);
+  assert.equal((await req('/api/solo/stars', a)).data.total, 10);
+  const lamp = () => req('/api/island/furniture/mine', a).then((r) => r.data.pieces.filter((p) => p.id === 'yard_starlight_lamp__plain'));
+  const [piece] = await lamp(); assert.ok(piece);
+  const listed = await req('/api/island/flea/list', a, { requestId: require('node:crypto').randomUUID(), uid: piece.uid, price: 1000 });
+  if (listed.status === 200) { await req('/api/solo/stars', a); assert.equal((await lamp()).length, 0, '맡긴 장식이 다시 생기지 않음'); }
+  else assert.equal(listed.data.error, 'FLEA_NOT_SELLABLE');
+});
+
+test('465 Codex 452~460 #7: 너무 빠른 최단 기록이 있어도 다음 정상 완료로 그 난이도 별', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'stars-fast-')); rmAtExit(dir);
+  const server = await boot(t, dir); const { req } = server;
+  const a = await server.enter(await server.issue('빠른기록'));
+  const rec = (game, level, ms) => req('/api/test/solo/record', a, { game, level, ms });
+  await rec('sudoku', 'normal', 5000); assert.equal((await req('/api/solo/stars', a)).data.games.sudoku, 0, '너무 빠름: 별 없음');
+  await rec('sudoku', 'normal', 40000); assert.equal((await req('/api/solo/stars', a)).data.games.sudoku, 1, '느려도 정상 완료면 별');
+});

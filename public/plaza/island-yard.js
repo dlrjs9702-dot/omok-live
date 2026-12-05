@@ -146,7 +146,7 @@
   // (v1.10.315 「세밀」: on the 0.05 m steps -- a drag no longer jumps to the 0.25 m ones)
   const aimAt = (p, lx, lz, fine = false) => ({ ...p, x: snap(Number(lx), fine), z: snap(Number(lz), fine) });
   // a turn: a quarter, or 15° 「세밀」 -- kept on the sixths of a quarter (0 <= rot < 4)
-  const turnBy = (rot, fine = false) => { const k = Math.round((Number(rot) || 0) * 6) + (fine ? 1 : 6); return ((k % 24) + 24) % 24 / 6; };
+  const turnBy = (rot, fine = false, dir = 1) => { const k = Math.round((Number(rot) || 0) * 6) + (dir < 0 ? -1 : 1) * (fine ? 1 : 6); return ((k % 24) + 24) % 24 / 6; }; /* (465 #17) */
   const pieceAt = (items, lx, lz) => items.find((p) => { if (!ITEMS[shapeOf(p.id)]) return false; const [x0, x1, z0, z1] = footBox(p); return lx >= x0 - 1e-6 && lx <= x1 + 1e-6 && lz >= z0 - 1e-6 && lz <= z1 + 1e-6; }) || null;
   // is this spot (world) in the yard of that lot (its box at that level, a little round it): where 「마당 꾸미기」 shows
   function inYard(lot, stage, level, x, z, pad = 0.5) { const { lx, lz } = local(lot, x, z); const b = boxOf(lot, stage, level); return lx > b[0] - pad && lx < b[1] + pad && lz > b[2] - pad && lz < b[3] + pad && !inHouse(stage, lx, lz); }

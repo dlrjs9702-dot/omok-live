@@ -12,6 +12,7 @@ const { boot } = require('../test-support/test-server');
 const H = require('../public/plaza/island-home');
 const T = require('../public/plaza/island-terrain');
 const I = require('../lib/island-items');
+const noNeed = (b) => { if (!b) return b; const { need, ...rest } = b; return rest; }; /* (465 #12: a box keeps its need) */
 
 test('454 재료 상자 그만두기: 산 재료는 산 재료로 돌아옴, 가방이 가득이면 상자에 표시째 남음', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'boxbought-')); rmAtExit(dir);
@@ -28,7 +29,7 @@ test('454 재료 상자 그만두기: 산 재료는 산 재료로 돌아옴, 가
   await give('ore_crystal', 12, { bought: true }); await give('branch', 20);
   assert.deepEqual([units(await bag(), 'ore_crystal', true), units(await bag(), 'branch', false)], [12, 20]);
   await atBox(); const put = await req('/api/home/exterior/box', a, { requestId: crypto.randomUUID(), target: 'door:glass' }); assert.equal(put.status, 200, JSON.stringify(put.data));
-  assert.deepEqual((await req('/api/home', a)).data.extBox, { target: 'door:glass', given: { ore_crystal: 12, branch: 20 }, bought: { ore_crystal: 12 } });
+  assert.deepEqual(noNeed((await req('/api/home', a)).data.extBox), { target: 'door:glass', given: { ore_crystal: 12, branch: 20 }, bought: { ore_crystal: 12 } });
   // 그만두기: the crystals back bought, the branches plain
   const back = await req('/api/home/exterior/box/cancel', a, { requestId: crypto.randomUUID() }); assert.equal(back.status, 200, JSON.stringify(back.data));
   { const b = await bag(); assert.deepEqual([units(b, 'ore_crystal', true), units(b, 'ore_crystal', false), units(b, 'branch', false), units(b, 'branch', true)], [12, 0, 20, 0], '산 재료 표시 그대로'); }
@@ -39,5 +40,5 @@ test('454 재료 상자 그만두기: 산 재료는 산 재료로 돌아옴, 가
   const full = await req('/api/home/exterior/box/cancel', a, { requestId: crypto.randomUUID() });
   /* (the materials' section full: the branches (채집 칸) back, the crystals stay -- their bought count with them) */
   assert.ok(filled.length >= 5, `filled ${filled.length}`); assert.equal(full.status, 200, JSON.stringify(full.data)); assert.deepEqual([full.data.back, full.data.left], [{ branch: 20 }, { ore_crystal: 12 }]);
-  assert.deepEqual((await req('/api/home', a)).data.extBox, { target: 'door:glass', given: { ore_crystal: 12 }, bought: { ore_crystal: 12 } }, '일부만 돌아가면 남은 것은 표시째 상자에');
+  assert.deepEqual(noNeed((await req('/api/home', a)).data.extBox), { target: 'door:glass', given: { ore_crystal: 12 }, bought: { ore_crystal: 12 } }, '일부만 돌아가면 남은 것은 표시째 상자에');
 });
