@@ -1295,7 +1295,7 @@
     runSegment();
   }
 
-  if (sessionToken) history.replaceState(null, '', '/island/');
+  if (sessionToken) history.replaceState(null, '', `/island/${new URLSearchParams(location.search).get('physics') === 'rapier' ? '?physics=rapier' : ''}`); /* (1.10.464: ?physics=rapier kept for the island to read) */
 
   // (1.10.322 폰 화면 밀림, notes phone-screen-shift-20261115 검토) the island's page is never scrolled: body is 100dvh in
   // plazaMode (styles.css), and should a phone still scroll it (a keyboard, a drag) it goes back to the top at once; the
@@ -14870,7 +14870,7 @@
   const accountToken = { get: () => { try { return sessionStorage.getItem(ACCOUNT_KEY) || ''; } catch { return ''; } },
     set: (t) => { try { if (t) sessionStorage.setItem(ACCOUNT_KEY, t); else sessionStorage.removeItem(ACCOUNT_KEY); } catch {} } };
   // v1.10.190: an entry file only logs in (body data-account) -- 내 계정 here, the island by 「게임 접속」
-  if (document.body.dataset.account) { accountToken.set(document.body.dataset.account); history.replaceState(null, '', '/island/'); }
+  if (document.body.dataset.account) { accountToken.set(document.body.dataset.account); history.replaceState(null, '', `/island/${new URLSearchParams(location.search).get('physics') === 'rapier' ? '?physics=rapier' : ''}`); }
   const say = (text, bad = false) => { accountMessage.textContent = text; accountMessage.classList.toggle('bad', bad); };
   const accountApi = (path, body, method = 'POST') => api(path, { method, headers: { 'X-Account-Token': accountToken.get() }, ...(body ? { body: JSON.stringify(body) } : {}) });
   let accountPane = '';
@@ -14951,7 +14951,7 @@
     if (byId('setupPasswordInput').value !== byId('setupPasswordConfirm').value) { say('비밀번호 확인이 일치하지 않습니다.', true); return; }
     try {
       const data = await api('/api/account/setup', { method: 'POST', body: JSON.stringify({ ticket: setupTicket, loginId: byId('setupIdInput').value, password: byId('setupPasswordInput').value }) });
-      setupTicket = ''; accountToken.set(data.accountToken); say(''); showAccount(data.account); history.replaceState(null, '', '/island/');
+      setupTicket = ''; accountToken.set(data.accountToken); say(''); showAccount(data.account); history.replaceState(null, '', `/island/${new URLSearchParams(location.search).get('physics') === 'rapier' ? '?physics=rapier' : ''}`);
     } catch (err) { say(err.message, true); }
   });
   function enterWithAccount() { byId('accountEntryToken').value = accountToken.get(); byId('accountEntryForm').submit(); } // the same entry as a file's
