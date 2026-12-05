@@ -10469,8 +10469,9 @@ async function requestHandler(req, res) {
     const body = await parseJson(req); const was = IslandContest.config((await pointStore.worldValue('contest'))?.config); const kinds = { ...was.kinds };
     if (body.day != null || body.kind != null) { /* (a day's event, chosen -- only a contest not yet begun: Codex 10판 P3, an open or past one's board and result keep their event) */
       if (!Number.isInteger(body.day) || !IslandContest.KINDS[body.kind]) return sendError(res, 400, 'BAD_CONTEST', '대회 날과 종목을 확인해 주세요.');
-      if (body.day < IslandContest.nextContest(nowMs(), was).day) return sendError(res, 400, 'CONTEST_STARTED', '이미 시작했거나 끝난 대회의 종목은 바꿀 수 없어요.');
-      kinds[body.day] = body.kind;
+      const nx = IslandContest.nextContest(nowMs(), was);
+      if (body.day < nx.day) return sendError(res, 400, 'CONTEST_STARTED', '이미 시작했거나 끝난 대회의 종목은 바꿀 수 없어요.');
+      kinds[body.day === nx.day && nx.id.endsWith('e') ? `${body.day}e` : body.day] = body.kind; /* (1.10.461: that day's afternoon one begun -- its evening one, the next) */
     }
     const cfg = IslandContest.config({ hour: Number(body.hour), minute: Number(body.minute), minutes: Number(body.minutes), enabled: body.enabled !== false, kinds });
     if (cfg.hour !== Number(body.hour) || cfg.minute !== Number(body.minute) || cfg.minutes !== Number(body.minutes)) return sendError(res, 400, 'BAD_CONTEST', '시각·길이(10~120분)를 확인해 주세요.');
