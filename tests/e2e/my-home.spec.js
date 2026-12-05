@@ -196,9 +196,14 @@ test('내 집 방문 허용: 안 받음·친구만은 문이 닫히고, 플레�
   expect((await post(request, '/api/home/upgrade', a.token, {})).status).toBe(200);
   expect((await post(request, '/api/home/upgrade', a.token, {})).data.error).toBe('BUILDING');
   await expect.poll(() => b.page.evaluate((id) => window.PlazaDebug().homes()[id], lot), { timeout: 15000 }).toMatch(/:1:true$/);
+  /* (1.10.463 집 공사 연출: the next stage in pieces round the old house -- the same pose at the same moment, nothing of it once done) */
+  const pose = (p) => b.page.evaluate(([id, v]) => window.PlazaDebug().buildPin(v).filter((x) => x.lot === id), [lot, p]);
+  await expect.poll(async () => (await pose(0.5))[0]?.kind, { timeout: 15000 }).toBe('up');
+  { const [h] = await pose(0.5); expect(h.body).toBeGreaterThan(0); expect(h.body).toBeLessThan(1); expect(h.roof).toBe(0); const [e] = await pose(1); expect([e.body, e.roof, e.trims.every((t) => t === 1)]).toEqual([1, 1, true]); await pose(null); }
   await post(request, '/api/test/home/next-day', a.token, {});
   expect((await get(request, '/api/home', a.token)).data.mine).toMatchObject({ stage: 2, upgradeDay: null });
   await expect.poll(() => b.page.evaluate((id) => window.PlazaDebug().homes()[id], lot), { timeout: 15000 }).toMatch(/:2:false$/);
+  expect(await pose(null)).toEqual([]);
   // (3단계 큰 집, 2026-10-21: once more -- 16 x 13 m, its own price; and no further)
   const grow3 = (await get(request, '/api/home', a.token)).data.grow; expect(grow3).toBeGreaterThan(50000);
   expect((await post(request, '/api/home/upgrade', a.token, {})).status).toBe(200);

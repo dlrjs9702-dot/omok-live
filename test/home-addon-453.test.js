@@ -69,7 +69,7 @@ test('453 서버: 상자에서 만들기 · 자리 · 가진 것만 · 떼기 ·
   for (const [id, q] of [['branch', 60], ['twig', 40], ['ore_iron', 20]]) await give(id, q);
   await atBox(2); assert.equal((await box('mat:plank')).data.done, true);
   const r2 = await ext({ mat: 'plank', add: { porch: null } }); assert.equal(r2.status, 200, JSON.stringify(r2.data));
-  m = await mine(); assert.equal(m.ext.work.size, 'big'); assert.ok(m.ext.work.left > 119 * 60000);
+  m = await mine(); assert.equal(m.ext.work.size, 'big'); assert.ok(m.ext.work.left > 119 * 60000); assert.equal(m.ext.work.until - m.ext.work.from, 2 * 3600000, '463: the build clock span');
   await req('/api/test/home/paint-done', a, {}); m = await mine(); assert.equal(m.ext.mat, 'plank'); assert.deepEqual(m.ext.add, { roof: 'chimney_stone' });
   // 낡음 2: locked
   await req('/api/test/home/farm-time', a, { level: 2 }); assert.equal((await ext({ mat: 'plaster' })).data.error, 'HOUSE_WORN');

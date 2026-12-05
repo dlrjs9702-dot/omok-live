@@ -13,6 +13,14 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.463 집 공사 연출 (결정 176 A, 지침 animate-3d-construction 결정 175 A)
+
+- 하나의 시계: island-home.js BUILD.clock(지금, 시작, 끝) 0~1, BUILD.pose(p, 계획, out) -- 같은 시각이면 같은 모습, 매 프레임 같은 객체에 채움.
+- 넓히기: 신청 시각 upgradeAt 저장(옛 기록은 그날 00:00), 집 목록 build { from, to(다음 날 00:00) }. 다음 단계 집을 조각별 holder(attachHome)로 -- 몸통은 재질 복사본 + 월드 높이 자르기(clipShadows, polygonOffset)로 기초부터 아래→위(처음 느리게 ^1.5), 지붕은 1.6 m 위에서 내려앉음, 문 · 창 · 덧붙임 차례로. 옛 집은 그대로, 충돌 원 그대로.
+- 2시간 공사(지붕 모양 · 외벽): 비계 그대로, 새 벽(자르기) → 새 지붕(내려앉음, 옛 지붕은 새 지붕이 거의 앉을 때 숨김). work { from, until } 내보냄.
+- 끝: 서버의 완성 집이 평소대로 그려짐 -- app.js refreshHomes가 넓히기 끝 시각(다음 날 00:00)에도 다시 부름.
+- 시험: 유닛 home-build-463(0 · 1/4 · 1/2 · 끝 직전 · 1, 거꾸로 안 감, 차례, 같은 out, 시작 시각 · 끝나면 지움), home-addon-453 공사 2시간 시계, e2e my-home 넓히기 흐름에 buildPin 두 줄.
+
 ## v1.10.462 문제 기록 관리자 취급 · 답 한 줄 · 이용자 한도 (결정 169~172 A, 쓰기 허용은 그대로 — 결정 B 12-05)
 
 - 관리 화면 계정 「권한」에 「관리자 취급」(world issueOwners, POST /api/admin/keys/<id>/issueOwner, 관리자만). 그 계정 · 관리자 기록은 by.owner(지시).
@@ -32,11 +40,3 @@
 - P3-19 · 20: [perf] null · fail, 빈 배치도 반영 rev.
 - e2e 실제 시계 기대는 시계 · 섬 시간 · 장식으로 고정.
 - 시험: 유닛 codex-461(JSON 서버 + 저장소 JSON · PostgreSQL), layout-443 · codex-p1-433 · codex-p1-443 바꿈.
-
-## v1.10.460 한판마당 H2 — 총알 피하기 · 질주 레이싱
-
-- 게임 파일: bullets.js, racing.js, racing-core.js(1인칭 · 자유 코스 · 온라인 · 이어하기 뺌). 점수 규칙은 순발력 규칙에.
-- 게임관 카드 · 아이콘, 기록의 탑 · 칭호 · 주간 트로피(에셋 187), 게임관 별 21게임.
-- 레이싱 위 글 「기록 · 보통」(시간 게임), 순발력 위 글 · 숫자 그림자 + 작은 글 진하게(밝은 연석 위에서도 읽힘).
-- DESIGN.md 색 표: 총알 피하기 #7c3aed · #3b0764, 질주 레이싱 #dc2626 · #7f1d1d.
-- 시험: 유닛 solo-ranking · reflex-server · gamehall-stars-457 · solo-stars(21게임), e2e hanpan-h2.
