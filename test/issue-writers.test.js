@@ -70,6 +70,8 @@ test('462 관리자 취급 · 한도 5 · 20 · 답 한 줄', async (t) => {
   assert.ok(lines.some((l) => l.event === 'add' && l.who === 'owner') && lines.some((l) => l.event === 'add' && l.who === 'user'));
   const r = lines.find((l) => l.event === 'reply'); assert.equal(r.by, ''); assert.equal(r.reply, '재현 안 돼서 닫아요'); assert.equal(r.who, 'user');
   assert.ok(!JSON.stringify(r).includes('이용자1') && !JSON.stringify(r).includes(ku.key));
+  await req('/api/admin/issues', admin, { action: 'reply', id: one.id, text: ' sos   fixed\n ' });
+  assert.equal((await req('/api/issues', u)).data.issues.find((i) => i.id === one.id).reply, 'sos fixed', '띄어쓰기만 하나로');
   // open 20: the days move on, done ones do not count
   const raw = (await req('/api/admin/issues', admin)).data.issues;
   const pFile = path.join(dir, 'points.json'); await server.stop();

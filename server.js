@@ -10599,7 +10599,7 @@ async function requestHandler(req, res) {
       const before = list[i];
       if (body.action === 'status' && ISSUE_STATUS.includes(body.status)) list[i] = { ...list[i], status: body.status, changedAt: nowMs() };
       else if (body.action === 'reply') { /* (1.10.462 결정 171 A: one line back, shown in the writer's 「내가 쓴 기록」; empty takes it away) */
-        const reply = String(body.text ?? '').replace(/ /g, '').replace(/s+/g, ' ').trim(); if ([...reply].length > ISSUE_REPLY_MAX) return sendError(res, 400, 'BAD_REPLY', `답은 ${ISSUE_REPLY_MAX}자까지예요.`);
+        const reply = String(body.text ?? '').replace(/\u0000/g, '').replace(/\s+/g, ' ').trim(); if ([...reply].length > ISSUE_REPLY_MAX) return sendError(res, 400, 'BAD_REPLY', `답은 ${ISSUE_REPLY_MAX}자까지예요.`);
         list[i] = { ...list[i], reply, repliedAt: nowMs() }; if (!reply) { delete list[i].reply; delete list[i].repliedAt; }
       } else if (body.action === 'delete') { list.splice(i, 1); if (before.hasShot) await pointStore.deleteWorldValue(`issueShot:${before.id}`); }
       else return sendError(res, 400, 'BAD_ISSUE', '잘못된 요청입니다.');
