@@ -1901,7 +1901,11 @@ async function tankPendingFinish(account, h) {
   if (T && IslandHome.fits(shape, itemId) && (T.insects || (!(fishes.length && h.tankMixed?.[tank.uid]) && IslandHome.waterFits(fishes, itemId))) && IslandHome.tankRoom(shape, fishes, itemId) && total < homeStage(h).fish) {
     next = { ...h, tankPuts: tankPutsWith(h.tankPuts, claim), tanks: { ...h.tanks, [tank.uid]: [...fishes, { fid: crypto.randomUUID(), itemId, claim, ...meta }] } };
     await saveHome(account, next); await pointStore.markSettlement(`home_tank_done:${account}:${claim}`, 'island', { kind: 'home_tank_done', userId: account, itemId, claim }).catch(() => {});
-  } else await pointStore.islandGive({ userId: account, claimId: `hometank-back-${p.id}`, itemId, qty: 1, quiet: true, ...(Object.keys(meta).length ? { meta } : {}) }, nowMs());
+  } else {
+    /* (1.10.461 Antigravity: a full bag tab keeps the put pending -- the next door or tank request tries again, the fish never lost) */
+    const back = await pointStore.islandGive({ userId: account, claimId: `hometank-back-${p.id}`, itemId, qty: 1, quiet: true, ...(Object.keys(meta).length ? { meta } : {}) }, nowMs());
+    if (back?.reason === 'full') return h;
+  }
   await tankPendingClear(account, p.id); return next;
 }
 async function homeLots() { return (await pointStore.worldValue('homeLots')) || {}; }

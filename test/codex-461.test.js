@@ -109,6 +109,14 @@ test('461 P1-5 수조: 멈춘 넣기는 다시 열어도 문에서 마무리 · 
   assert.equal((await req('/api/home/enter', a, { lot: lot.id })).status, 200);
   assert.equal(await goby(), 1, '수조가 없으면 가방으로');
   await req('/api/home/enter', a, { lot: lot.id }); assert.equal(await goby(), 1, '다시 들어가도 한 번만');
+  // a full fish tab: the put stays pending (never lost), the door finishes it once there is room
+  await stop('c461-tank-0003', 'no-such-tank');
+  for (let k = 0; k < 20; k += 1) if ((await req('/api/test/island/give', a, { itemId: 'fish_goby', qty: 1, meta: { size: 30 + k } })).data.reason === 'full') break;
+  const n = await goby();
+  assert.equal((await req('/api/home/enter', a, { lot: lot.id })).status, 200); assert.equal(await goby(), n, '가방 가득이면 그대로 기다림');
+  const one = (await req('/api/island/bag', a)).data.items.find((e) => e.itemId === 'fish_goby');
+  assert.equal((await req('/api/island/bag/discard', a, { requestId: 'c461-tank-disc1', entryId: one.entryId, qty: 1 })).status, 200);
+  await req('/api/home/enter', a, { lot: lot.id }); assert.equal(await goby(), n, '빈칸이 생기면 문에서 돌려받음');
 });
 
 // P1-6: a paid ticket whose first try failed, ridden 20 minutes later on the same id -- once; a ride the server stopped in the middle of rides
