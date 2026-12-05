@@ -13,5 +13,5 @@ test('465 실패한 파일은 잠시 뒤 다시 받음 · 부품 빠진 집은 �
   await new Promise((r) => setTimeout(r, 40));
   assert.deepEqual(await cache.get('roof.glb'), { ok: true }, '잠시 뒤 다시');
   const loader = fs.readFileSync(path.join(__dirname, '../public/plaza/asset-loader.js'), 'utf8');
-  assert.match(loader, /if \(parts\.some\(\(p, i\) => !loaded\[i\]\)\) \{ homeGeos\.delete\(key\); throw/, '부품 하나라도 없으면 대체 집');
+  assert.match(loader, /if \(parts\.some\(\(p, i\) => !loaded\[i\] && wanted\(p\)\)\) \{ homeGeos\.delete\(key\); throw/, '받을 부품 하나라도 없으면 대체 집 (꺼진 부품 · 먼 파일 없는 부품은 빼고)');
 });

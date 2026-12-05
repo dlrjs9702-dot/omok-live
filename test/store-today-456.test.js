@@ -55,6 +55,7 @@ test('456 오늘의 물건 서버: 목록 · 사기(물건 앞) · 값 · 산 �
   /* (465 #10: the last ones bought, the answer lost -- the same request again is that buy, not 「다 샀어요」) */
   const idLast = crypto.randomUUID(); assert.equal((await buy(0, 10, idLast)).status, 200); const bLast = await bal();
   const again = await buy(0, 10, idLast); assert.equal(again.status, 200, JSON.stringify(again.data)); assert.equal(await bal(), bLast, '두 번 사지 않음');
+  assert.equal((await buy(0, 1, idLast)).data.error, 'REQUEST_REUSED', '같은 요청 다른 수량은 거절 (#620 검토)');
   const over = await buy(0, 1); assert.equal(over.data.error, 'TODAY_MAX'); assert.equal((await req('/api/island/store', a)).data.goods.find((g) => g.id === 'today:0').left, 0);
   assert.equal((await buy(1, 5)).status, 200, '다른 물건은 따로 셈'); assert.equal((await buy(3, 1)).status, 200, '소모품');
   assert.equal((await buy(2, 3)).data.error, 'BAD_QTY');

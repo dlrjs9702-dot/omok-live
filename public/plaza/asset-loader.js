@@ -148,7 +148,9 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     const run = Promise.all(parts.map((p) => { const e = P.pick(registry, [p.id], off, null)?.entry; return Promise.resolve(cache.get(p.low ? e?.lowUrl : e?.url)).then((g) => { if (g && e?.nightGlow) nightGlowFiles.add(g); return g; }); })).then((loaded) => { /* (`low`: the entry's far file; 453: a lamp's glow lit at night) */
       /* (465 Codex 452~460 #16: a part missing (the roof not received this time) -- no house of the parts that came: the stand-in stays, and the
          combination is not kept, so it is built again once the file comes) */
-      if (parts.some((p, i) => !loaded[i])) { homeGeos.delete(key); throw new Error(`home part missing: ${parts.filter((p, i) => !loaded[i]).map((p) => p.id).join(',')}`); }
+      /* (#620 검토: only a part with a file to get -- one off, or with no far file, is left out as before) */
+      const wanted = (p) => { const e = P.pick(registry, [p.id], off, null)?.entry; return Boolean(p.low ? e?.lowUrl : e?.url); };
+      if (parts.some((p, i) => !loaded[i] && wanted(p))) { homeGeos.delete(key); throw new Error(`home part missing: ${parts.filter((p, i) => !loaded[i] && wanted(p)).map((p) => p.id).join(',')}`); }
       const geos = []; const walls = []; const loose = []; let material = null; let wallRough = 0.9;
       parts.forEach((p, i) => {
         if (!loaded[i]) return;
