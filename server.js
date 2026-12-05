@@ -1640,10 +1640,16 @@ async function settleSoloWeeks(now = nowMs()) {
 // 1.10.457 게임관 별 3개 (lib/solo-stars.js, 결정 133~139 A): my stars from my records as they are now (old ones too, the first time), and each tier
 // reached (10 · 25 · 40) its title and its yard decor once -- the decor as a trophy is given (by its claim, a letter from the 게임관)
 async function soloStarsSync(account) {
-  const s = SoloStars.starsAll(await pointStore.soloRecords(account));
+  /* (465 Codex 452~460 #7: a level whose kept best is a 「너무 빠름」 one counts by its fair clears (the `solofair` doc, from 465 on) -- a fast
+     best no longer shuts that level's star for good) */
+  const recs = await pointStore.soloRecords(account); const fairDoc = (await pointStore.questDoc(account, 'solofair').catch(() => null))?.doc || {};
+  for (const [k, f] of Object.entries(fairDoc)) { const [game, level] = k.split('|'); const r = recs[game]?.[level]; if (r && !SoloStars.fairRec(game, level, r)) recs[game][level] = { best: f.best, clears: f.clears }; }
+  const s = SoloStars.starsAll(recs);
   for (const t of SoloStars.tiersAt(s.total)) { await eventTitleGive(account, t.title); await giveTrophy(account, t.decor, `별 ${t.at}개`, `star-tier-${t.at}:${account}`, { lead: `게임관 별 ${t.at}개를 모아 「${t.name}」 칭호와` }); }
   return s;
 }
+// (465 #7: a fair clear -- not 「너무 빠름」 -- kept on its own: its best and count, for the stars)
+const soloFairNote = (account, game, level, ms, higher = false) => pointStore.questApply(account, 'solofair', (d) => { const k = `${game}|${level}`; const r = d[k] || { best: null, clears: 0 }; const best = r.best === null || (higher ? ms > r.best : ms < r.best) ? ms : r.best; return { doc: { ...d, [k]: { best, clears: r.clears + 1 } } }; }).catch(() => null);
 async function giveTrophy(account, good, plate, claim, { line = plate, lead = '' } = {}) {
   /* (465 Codex 452~460 #1: given once for good -- kept in its own list, not looked for in the 창고 alone: a 별 장식 put up at the 벼룩시장 was given again) */
   await worldEdit(async () => { const owned = (await pointStore.worldValue(`furniture:${account}`)) || []; const given = (await pointStore.worldValue(`trophyClaims:${account}`)) || [];
@@ -8663,6 +8669,7 @@ async function requestHandler(req, res) {
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/solo/record' && req.method === 'POST') { // 1.10.457: a record kept as a game's end keeps it (the stars' tests)
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const body = await parseJson(req); const g = SoloRanking.BY_ID[body.game];
     if (!g) return sendError(res, 400, 'BAD_REQUEST', 'game'); await pointStore.soloClear({ userId: account, gameId: crypto.randomUUID(), game: g.id, level: String(body.level), ms: Number(body.ms), higher: g.higher, points: 0, title: g.name, week: climbWeekOf(nowMs()) });
+    if (SoloStars.fairRec(g.id, String(body.level), { best: Number(body.ms), clears: 1 })) await soloFairNote(account, g.id, String(body.level), Number(body.ms), g.higher); /* (465 #7: as the games note a fair one) */
     return sendJson(res, 200, { ok: true });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/solo/settle' && req.method === 'POST') { // (a week settled now: `now` a time in the week after it)
@@ -8795,7 +8802,7 @@ async function requestHandler(req, res) {
     const fast = score < PuzzleDaily.MIN_MS[level] || (startedAt !== undefined && now - startedAt < PuzzleDaily.MIN_MS[level]);
     const claim = puzzleClaim(account, game, level, date);
     const out = await pointStore.soloClear({ userId: account, gameId: `pz-${claim}`, game, level, ms: score, points: 0,
-      title: `${PuzzleDaily.GAMES[game]} ${PuzzleDaily.LEVELS[level]} 오늘의 문제`, week: climbWeekOf(nowMs()) }); soloStarsSync(account).catch(() => {}); /* (457) */
+      title: `${PuzzleDaily.GAMES[game]} ${PuzzleDaily.LEVELS[level]} 오늘의 문제`, week: climbWeekOf(nowMs()) }); if (out.applied && !fast) await soloFairNote(account, game, level, score); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */
     islandProgress(`minigame:${game}`, account, 1); // A2b 마을 주민 부탁: a right answer of the day counts
     return sendJson(res, 200, { ok: true, already: !out.applied, fast, best: out.best, newBest: Boolean(out.applied && out.newBest), weekRank: await soloWeekRank(account, game, level) });
   }
@@ -8838,7 +8845,7 @@ async function requestHandler(req, res) {
     const score = G.higher ? out.score : elapsed; // spider: the replay's own score; the others: the server's clock
     if (!Number.isSafeInteger(score) || score < 0) return sendError(res, 400, 'BAD_SCORE', '잘못된 기록입니다.');
     const fast = elapsed < Cards.MIN_MS;
-    const kept = await pointStore.soloClear({ userId: account, gameId: body.id, game: run.game, level: run.level, ms: score, higher: G.higher, points: 0, title: `${G.name} ${G.levels[run.level]}`, week: climbWeekOf(nowMs()) }); soloStarsSync(account).catch(() => {}); /* (457) */
+    const kept = await pointStore.soloClear({ userId: account, gameId: body.id, game: run.game, level: run.level, ms: score, higher: G.higher, points: 0, title: `${G.name} ${G.levels[run.level]}`, week: climbWeekOf(nowMs()) }); if (kept.applied && !fast) await soloFairNote(account, run.game, run.level, score, G.higher); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */
     const contest = run.contest && !fast ? await contestNote(account, session, run.contest, run.game, score) : null; // (A4: a deal opened at the tent)
     return sendJson(res, 200, { ok: true, fast, score, best: kept.best, newBest: kept.newBest, contest, weekRank: await soloWeekRank(account, run.game, run.level) });
   }
