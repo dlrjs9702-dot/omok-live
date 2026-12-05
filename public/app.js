@@ -2165,7 +2165,7 @@
     const box = byId('issueMineList'); box.replaceChildren();
     try {
       const mine = (await api('/api/issues')).issues; if (!mine.length) { box.textContent = '아직 없어요.'; return; }
-      for (const i of mine) { const row = document.createElement('p'); row.setAttribute('role', 'listitem'); row.textContent = `[${ISSUE_STATE[i.status]}] ${i.text.split('\n')[0].slice(0, 60)} · ${new Date(i.at).toLocaleString('ko-KR')}`; box.append(row); }
+      for (const i of mine) { const row = document.createElement('p'); row.setAttribute('role', 'listitem'); row.textContent = `[${ISSUE_STATE[i.status]}] ${i.text.split('\n')[0].slice(0, 60)} · ${new Date(i.at).toLocaleString('ko-KR')}`; if (i.reply) { const r = document.createElement('span'); r.className = 'issueReply'; r.textContent = ` 답: ${i.reply}`; row.append(r); } box.append(row); } /* (1.10.462 결정 171: the administrator's one line) */
     } catch (error) { box.textContent = error.message; }
   }
   function issueContext() {
@@ -2209,12 +2209,15 @@
   adminPanel.querySelector('.adminTab[data-tab="status"]').append(issueCard); /* (293: in the 현황 tab) */
   let issues = [];
   const issueBy = (i) => i.by?.label || '관리자';
+  /* (1.10.462 결정 169: 「관리자 · 내 계정」 = the administrator and 관리자 취급 accounts (지시), 「이용자 전체」 = the others (제보)) */
+  const issueOwner = (i) => i.by?.owner === true || (i.by?.id || 'admin') === 'admin';
+  const issueWhoOk = (i, v) => !v || (v === '@owner' ? issueOwner(i) : v === '@user' ? !issueOwner(i) : issueBy(i) === v);
   const issueWhere = (i) => [i.ctx?.screen === 'room' ? `게임방 ${i.ctx.room?.game || ''}` : i.ctx?.screen === 'island' ? `섬 (${i.ctx.island?.x}, ${i.ctx.island?.z})${i.ctx.island?.space && i.ctx.island.space !== 'island' ? ` · ${i.ctx.island.space}` : ''}` : i.ctx?.screen || '', ...(i.ctx?.windows || [])].filter(Boolean).join(' · ');
   async function loadIssues() {
     try { issues = (await api('/api/admin/issues')).issues; } catch (error) { byId('issueList').textContent = error.message; return; }
     const want = byId('issueFilter').value; const list = byId('issueList'); list.replaceChildren();
-    const who = byId('issueWho'); const pick = who.value; const names = [...new Set(issues.map(issueBy))]; who.replaceChildren(new Option('쓴 사람 전체', ''), ...names.map((n) => new Option(n, n))); who.value = names.includes(pick) ? pick : '';
-    const shown = issues.filter((i) => (!want || i.status === want) && (!who.value || issueBy(i) === who.value)); if (!shown.length) list.textContent = '기록이 없어요.';
+    const who = byId('issueWho'); const pick = who.value; const names = [...new Set(issues.map(issueBy))]; who.replaceChildren(new Option('쓴 사람 전체', ''), new Option('관리자 · 내 계정', '@owner'), new Option('이용자 전체', '@user'), ...names.map((n) => new Option(n, n))); who.value = names.includes(pick) || pick === '@owner' || pick === '@user' ? pick : '';
+    const shown = issues.filter((i) => (!want || i.status === want) && issueWhoOk(i, who.value)); if (!shown.length) list.textContent = '기록이 없어요.';
     for (const i of shown) {
       const row = document.createElement('details'); row.className = 'issueItem'; row.setAttribute('role', 'listitem');
       const head = document.createElement('summary'); head.textContent = `[${ISSUE_KIND[i.kind]}] ${i.text.split('\n')[0].slice(0, 80)} · ${issueBy(i)} · ${issueWhere(i)} · ${new Date(i.at).toLocaleString('ko-KR')} · v${i.version}`;
@@ -2225,7 +2228,10 @@
       status.addEventListener('change', async () => { try { await api('/api/admin/issues', { method: 'POST', body: JSON.stringify({ action: 'status', id: i.id, status: status.value }) }); loadIssues(); } catch (error) { showToast(error.message); } });
       const del = document.createElement('button'); del.type = 'button'; del.className = 'ghost tiny'; del.textContent = '지우기';
       del.addEventListener('click', async () => { if (!window.confirm('이 기록을 지울까요?')) return; try { await api('/api/admin/issues', { method: 'POST', body: JSON.stringify({ action: 'delete', id: i.id }) }); loadIssues(); } catch (error) { showToast(error.message); } });
-      body.append(text, status, del, info);
+      const reply = document.createElement('input'); reply.type = 'text'; reply.maxLength = 100; reply.placeholder = '답 한 줄'; reply.setAttribute('aria-label', '답'); reply.value = i.reply || '';
+      const send = document.createElement('button'); send.type = 'button'; send.className = 'ghost tiny'; send.textContent = '답 저장';
+      send.addEventListener('click', async () => { try { await api('/api/admin/issues', { method: 'POST', body: JSON.stringify({ action: 'reply', id: i.id, text: reply.value }) }); showToast('답을 저장했어요.'); loadIssues(); } catch (error) { showToast(error.message); } });
+      body.append(text, status, del, reply, send, info);
       row.addEventListener('toggle', async () => { if (!row.open || !i.hasShot || body.querySelector('img')) return; const one = await api(`/api/admin/issues/${i.id}/shot`).catch(() => null); if (one?.shot) { const img = document.createElement('img'); img.className = 'issueShot'; img.alt = '기록한 화면'; img.src = one.shot; body.prepend(img); } });
       row.append(head, body); list.append(row);
     }
@@ -2234,7 +2240,7 @@
   byId('issueFilter').addEventListener('change', loadIssues); byId('issueWho').addEventListener('change', loadIssues);
   byId('issueNewBtn').addEventListener('click', () => { plazaDialog.open && plazaDialog.close(); openIssue(); });
   byId('issueCopyBtn').addEventListener('click', async () => {
-    const open = issues.filter((i) => i.status === 'open');
+    const open = issues.filter((i) => i.status === 'open' && issueWhoOk(i, byId('issueWho').value)); /* (1.10.462: as the 쓴 사람 picker is set) */
     const md = open.map((i) => `- [${ISSUE_KIND[i.kind]}] ${i.text.replace(/\n/g, ' ')} — ${issueWhere(i)}, ${new Date(i.at).toLocaleString('ko-KR')}, v${i.version}${i.ctx?.fps != null ? `, ${i.ctx.fps}fps` : ''}${i.hasShot ? ', 사진 있음(행을 펼치면 보여요)' : ''}${i.ctx?.errors?.length ? `, 오류: ${i.ctx.errors.map((e) => e.text).join(' / ')}` : ''}`).join('\n');
     try { await navigator.clipboard.writeText(md || '(열린 기록 없음)'); showToast(`열린 기록 ${open.length}개를 복사했어요.`); } catch { showToast('복사하지 못했어요.'); }
   });
@@ -7951,7 +7957,7 @@
       if (adminEntryKeys) acts.append(act('재발급', () => reissueKey(k.id, k.label), 'ghost'));
     }
     const bottom = aaEl('div', 'accountDanger'); bottom.append(k.revokedAt ? act('권한 복구', () => restoreKey(k.id, k.label)) : act('권한 취소', () => revokeKey(k.id, k.label), 'danger')); if (k.revokedAt) bottom.append(act('영구 삭제', () => deleteKey(k.id, k.label), 'danger'));
-    box.replaceChildren(head, basic, island, group('분류', toggles, memo), group('권한', sw('메신저', 'messenger'), sw('문제 기록', 'issues')), group('할 일', acts), bottom);
+    box.replaceChildren(head, basic, island, group('분류', toggles, memo), group('권한', sw('메신저', 'messenger'), sw('문제 기록', 'issues'), sw('관리자 취급', 'issueOwner')), group('할 일', acts), bottom);
   }
   async function resetPassword(k) { // v1.10.63 비밀번호 분실: a temporary password, shown once to tell the player
     if (!window.confirm(`${k.label}(${k.loginId})의 비밀번호를 임시 비밀번호로 바꿀까요?`)) return;

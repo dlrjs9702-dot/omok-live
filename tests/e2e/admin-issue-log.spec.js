@@ -49,6 +49,8 @@ test('문제 기록: 관리자 메뉴에서 적으면 화면 정보·사진과 �
   await expect(row.locator('img.issueShot')).toBeVisible();
   await row.locator('select').selectOption('doing');
   await expect.poll(async () => (await get(request, '/api/admin/issues', admin)).data.issues.find((i) => i.id === mine.id)?.status).toBe('doing');
+  await row.locator('summary').click(); await row.getByLabel('답', { exact: true }).fill('고치는 중이에요'); await row.getByRole('button', { name: '답 저장' }).click(); // (1.10.462 결정 171: one line back)
+  await expect.poll(async () => (await get(request, '/api/admin/issues', admin)).data.issues.find((i) => i.id === mine.id)?.reply).toBe('고치는 중이에요');
   await page.locator('#issueFilter').selectOption('doing');
   page.once('dialog', (d) => d.accept());
   await page.locator('.issueItem', { hasText: '광장 벤치가 공중에 떠 있음' }).locator('summary').click();
