@@ -8,7 +8,7 @@ test.skip(({ isMobile }) => isMobile, 'PC 전용 검증');
 // (CI 2차 단축: the second half on its own -- the whole was over three minutes on the CI runner) the server keeps the
 // pet: a page coming onto the island has it with me from the start, others see it, and put away it is gone everywhere
 test('반려동물: 서버가 기억해 섬에 들어오면 처음부터 같이 있고, 집에 두면 모든 화면에서 사라짐', async ({ browser, request }) => {
-  test.setTimeout(180000);
+  test.setTimeout(270000); /* (466: + the two pages settling, up to 90 s) */
   const a = await shopper(browser, request, '고양이주인', 0, 'female');
   const b = await shopper(browser, request, '이웃', 0, 'male');
   expect((await post(request, '/api/test/island/give', a.token, { itemId: 'pet_kitten', qty: 1 })).status).toBe(200);
@@ -17,6 +17,9 @@ test('반려동물: 서버가 기억해 섬에 들어오면 처음부터 같이 
     await w.page.evaluate(() => localStorage.removeItem('gc.testClassic')); await w.page.reload();
     await expect.poll(() => w.page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
   }
+  // (466 CI: right after running a page still loads and compiles the island -- its thread held 30 s on a CI runner, one look at
+  // the pets answered after the 30 s; both pages settled first (their files in, the first compile done), then the pets looked at)
+  for (const w of [a, b]) await expect.poll(() => w.page.evaluate(() => window.PlazaReady?.()?.ready ?? false), { timeout: 90000 }).toBe(true);
   await expect.poll(() => a.page.evaluate(() => window.PlazaDebug().pets().find((p) => p.key === 'me')?.kind), { timeout: 30000 }).toBe('kitten');
   const aId = await a.page.evaluate(() => window.PlazaDebug().myId);
   await expect.poll(() => b.page.evaluate((id) => window.PlazaDebug().pets().find((p) => p.key === id)?.name, aId), { timeout: 30000 }).toBe('나비');
