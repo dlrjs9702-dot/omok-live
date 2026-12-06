@@ -41,10 +41,10 @@
   const ENTRY_OVERHEAD = 8 * 1024;
   const RESERVE_MIN = 16 * 1024 * 1024;
   const STORAGE_FAILED = '게임 리소스를 저장할 수 없습니다';
-  // 1.10.467 로딩 화면 c (결정 181): a file whose download hangs (U2 CI: the pack stuck at 98%) -- its own time limit (20 s + 50 KB/s
-  // of its size), then again, twice; still hanging: left out (the worker fetches it from the server when the game asks for it)
+  // 1.10.467 로딩 화면 c (결정 181): a file whose download hangs (U2 CI: the pack stuck at 98%) -- 20 s with no byte of it (a slow
+  // file still coming is not hanging: each chunk restarts the 20 s), then again, twice; still hanging: left out (the worker fetches it from the server when the game asks for it)
   // and the game goes in with one line. More than SKIP_MAX left out is a broken network: the retry screen as before.
-  const FILE_TIMEOUT = (() => { try { return Number(localStorage.getItem('gc.testFileTimeout')) || 20000; } catch { return 20000; } })(); /* (tests: a short one) */ const FILE_BYTES_PER_MS = 50; const FILE_RETRIES = 2; const SKIP_MAX = 3;
+  const FILE_TIMEOUT = (() => { try { return Number(localStorage.getItem('gc.testFileTimeout')) || 20000; } catch { return 20000; } })(); /* (tests: a short one) */ const FILE_RETRIES = 2; const SKIP_MAX = 3;
   const stalls = []; const skipped = new Set(); // (each try that failed: url, try, ms, why -- for the console and the report)
   const progressNow = { done: 0, total: 0, files: 0, finished: false, start: 0, end: 0 }; // (the loading cover's 「받기」 stage)
   const view = document.getElementById('bootView');
@@ -113,11 +113,13 @@
   }
 
   // Network and content failures are plain errors; a refused write (quota, policy) is a storage error.
-  async function downloadOnce(cache, asset, signal) {
+  async function downloadOnce(cache, asset, signal, alive = () => {}) {
     const key = keyOf(asset);
     const response = await fetch(key, { cache: 'no-cache', credentials: 'same-origin', signal });
     if (!response.ok) throw new Error(`${asset.url} ${response.status}`);
-    const body = await response.arrayBuffer();
+    alive(); const parts = []; let length = 0; const reader = response.body.getReader(); /* (read in chunks: each one says it is still coming) */
+    for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); length += value.length; alive(); }
+    const body = new Uint8Array(length); { let at = 0; for (const p of parts) { body.set(p, at); at += p.length; } }
     const type = response.headers.get('Content-Type') || 'application/octet-stream';
     if (await sha16(body) !== asset.rev) throw new Error(`${asset.url} revision mismatch`);
     await store(cache, key, new Response(body, { headers: { 'Content-Type': type } }));
@@ -125,9 +127,9 @@
   async function download(cache, asset, signal) {
     for (let attempt = 1; ; attempt += 1) {
       const t0 = performance.now(); const own = new AbortController(); const stop = () => own.abort(signal.reason);
-      const timer = setTimeout(() => own.abort(new Error('timeout')), FILE_TIMEOUT + asset.size / FILE_BYTES_PER_MS);
+      let timer = 0; const alive = () => { clearTimeout(timer); timer = setTimeout(() => own.abort(new Error('timeout')), FILE_TIMEOUT); }; alive();
       signal?.addEventListener('abort', stop, { once: true });
-      try { await downloadOnce(cache, asset, own.signal); return; }
+      try { await downloadOnce(cache, asset, own.signal, alive); return; }
       catch (error) {
         if (signal?.aborted || error?.storage) throw error;
         const why = own.signal.aborted ? 'timeout' : String(error?.message || error).slice(0, 80);

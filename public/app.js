@@ -14983,7 +14983,7 @@
       box.replaceChildren(head, ...c.lines.map((t) => Object.assign(document.createElement('span'), { textContent: t }))); box.dataset.kind = c.kind; box.classList.remove('hidden');
     };
     const next = () => { at += 1; draw(); clearInterval(timer); timer = setInterval(next, window.LoadingCover.CARD_MS); };
-    const stop = () => { clearInterval(timer); timer = 0; if (box) { box.classList.add('hidden'); box.onclick = null; } box = null; };
+    const stop = (only = null) => { if (only && box !== only) return; clearInterval(timer); timer = 0; if (box) { box.classList.add('hidden'); box.onclick = null; } box = null; }; /* (only: that box's cards -- 467 검토: the pack done before its cards came) */
     return {
       start(el) {
         if (!el || box === el || !window.LoadingCover?.cards) return; stop(); box = el; el.onclick = next; const mine = el;
@@ -14996,7 +14996,7 @@
     // after its retries (c) -- one line, and the stalls to the server's report (which file, how long)
     const watch = setInterval(() => { const boot = byId('bootView'); if (boot && !boot.classList.contains('hidden') && byId('loadingCover')?.classList.contains('hidden')) loadingCards.start(byId('bootCards')); }, 300);
     window.GameBoot?.ready.then(() => {
-      clearInterval(watch); if (byId('bootCards') && !byId('bootCards').classList.contains('hidden')) loadingCards.stop();
+      clearInterval(watch); loadingCards.stop(byId('bootCards'));
       const left = window.GameBoot.skipped?.() || 0; if (left) showToast('일부 파일은 들어간 뒤에 받아요', 5000);
       const stalls = window.GameBoot.stalls || []; if (stalls.length) setTimeout(() => sendReport({ kind: 'error', text: `[리소스 받기] ${stalls.slice(0, 4).map((x) => `${x.url} ${x.attempt}회 ${x.why} ${x.ms}ms`).join(' · ')}${left ? ` · 빠짐 ${left}` : ''}` }), 3000);
     });
