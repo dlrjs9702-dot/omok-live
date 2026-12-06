@@ -207,7 +207,7 @@
       const end = new Promise(resolve => navigator.serviceWorker.addEventListener('message', event => {
         if (event.data?.type !== 'gc-fill') return; fillNow.left = event.data.left; if (event.data.done) resolve();
       }));
-      const pause = () => worker.postMessage({ type: 'gc-fill-pause', paused: document.hidden });
+      const pause = () => worker.postMessage({ type: 'gc-fill-pause' }); /* (the worker looks at every tab: paused while none is shown) */
       document.addEventListener('visibilitychange', pause);
       worker.postMessage({ type: 'gc-fill', keys }); pause();
       await end; document.removeEventListener('visibilitychange', pause);

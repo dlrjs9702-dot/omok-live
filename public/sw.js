@@ -25,7 +25,7 @@ self.addEventListener('message', event => {
   const d = event.data;
   if (d === 'claim') event.waitUntil(self.clients.claim());
   else if (d?.type === 'gc-fill' && Array.isArray(d.keys)) event.waitUntil(fillFiles(d.keys, event.source));
-  else if (d?.type === 'gc-fill-pause') { fillPaused = Boolean(d.paused); if (!fillPaused) for (const wake of fillWaiting.splice(0)) wake(); }
+  else if (d?.type === 'gc-fill-pause') for (const wake of fillWaiting.splice(0)) wake(); /* (a tab shown or hidden: look again) */
 });
 
 // v1.10.210 메신저 알림 (gamecenter-notes docs/messenger-app-push-20261030.md 3절): the messenger's push and its tap, here in
@@ -98,22 +98,25 @@ async function keep(key, response) {
 
 // 1.10.468 첫 입장 나중에 받기 (결정 190 A): the files left for after the first entry (game-boot.js fillAfter sends their keys) --
 // FILL_AT_ONCE at a time here, off the page's thread (the page, busy drawing, managed ~3 a second); each as a request would be:
-// from the pack, else fetched, checked against its revision, kept. Paused while the page is hidden (gc-fill-pause). The page hears
-// how many are left (every 50) and the end. A worker stopped on the way only leaves the rest to the next ask or the next visit.
+// from the pack, else fetched, checked against its revision, kept. One queue for every tab (a second tab's keys join it, none twice);
+// paused while no game window is visible (a phone's data, its battery -- a tab hiding or showing says gc-fill-pause, and it looks
+// again). The tabs hear how many are left (every 50) and the end. A worker stopped on the way leaves the rest to the next ask or visit.
 const FILL_AT_ONCE = 3;
-let fillPaused = false; const fillWaiting = [];
-async function fillFiles(keys, client) {
-  const queue = keys.filter(key => typeof key === 'string' && /^\/(?:assets|hwatu)\/[^?]+\?rev=[0-9a-f]{16}$/.test(key)); let left = queue.length;
-  const say = done => { try { client?.postMessage({ type: 'gc-fill', left, done }); } catch {} };
-  await Promise.all(Array.from({ length: Math.min(FILL_AT_ONCE, queue.length) }, async () => {
-    while (queue.length) {
-      if (fillPaused) { await new Promise(resolve => fillWaiting.push(resolve)); continue; }
-      const key = queue.shift();
+const fillQueue = []; const fillQueued = new Set(); const fillClients = new Set(); const fillWaiting = []; let fillRun = null; let fillLeft = 0;
+const anyVisible = async () => (await self.clients.matchAll({ type: 'window' })).some(c => c.visibilityState === 'visible');
+function fillSay(done) { for (const c of fillClients) try { c.postMessage({ type: 'gc-fill', left: fillLeft, done }); } catch {} }
+function fillFiles(keys, client) {
+  for (const key of keys) if (typeof key === 'string' && /^\/(?:assets|hwatu)\/[^?]+\?rev=[0-9a-f]{16}$/.test(key) && !fillQueued.has(key)) { fillQueued.add(key); fillQueue.push(key); fillLeft += 1; }
+  if (client) fillClients.add(client);
+  fillRun ||= Promise.all(Array.from({ length: FILL_AT_ONCE }, async () => {
+    while (fillQueue.length) {
+      if (!await anyVisible()) { await new Promise(resolve => fillWaiting.push(resolve)); continue; }
+      const key = fillQueue.shift();
       try { if (!await fromActivePack(key)) await keep(key, await verifiedResponse(new Request(key), new URL(key, self.location.origin).searchParams.get('rev'))); } catch {}
-      left -= 1; if (left % 50 === 0) say(false);
+      fillLeft -= 1; if (fillLeft % 50 === 0) fillSay(false);
     }
-  }));
-  say(true);
+  })).then(() => { fillRun = null; fillQueued.clear(); fillSay(true); fillClients.clear(); });
+  return fillRun;
 }
 
 self.addEventListener('fetch', event => {
