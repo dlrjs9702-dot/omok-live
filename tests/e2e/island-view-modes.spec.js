@@ -207,8 +207,9 @@ test('로딩 화면: 게임 접속 뒤 처음 섬에 들어갈 때 그림·제�
   const who = await shopper(browser, request, isMobile ? '로딩m' : '로딩', 0, 'female'); const { page } = who;
   // (368 로딩 안정화, 사용자 「로딩창 중 다 안정화 되고 넘어가게」: one ground picture held back 3 s -- out of the resource cache, so it
   // comes from the network -- and the cover stays up until it is in; the old rule lifted on 1.5 s of quiet with the ground bare)
-  let releasedAt = 0; const HOLD = '**/assets/island/ground-v2/cover-a.png*';
-  await who.context.route(HOLD, async (route) => { await new Promise((r) => setTimeout(r, 3000)); releasedAt = Date.now(); await route.continue(); });
+  // (468: held until the checks below are done, not 3 s -- entering is quicker now and a busy page answered one check 12 s late, CI #623)
+  let releasedAt = 0; let release = () => {}; const held = new Promise((r) => { release = () => { releasedAt ||= Date.now(); r(); }; }); const HOLD = '**/assets/island/ground-v2/cover-a.png*';
+  await who.context.route(HOLD, async (route) => { await held; await route.continue(); });
   await page.evaluate(async () => { for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) if (r.url.includes('/ground-v2/cover-a.png')) await c.delete(r); } localStorage.removeItem('gc.testClassic'); sessionStorage.setItem('gc.coverNext', '1'); });
   await page.reload();
   const cover = page.locator('#loadingCover');
@@ -224,7 +225,8 @@ test('로딩 화면: 게임 접속 뒤 처음 섬에 들어갈 때 그림·제�
     expect(c.x >= 0 && c.x + c.width <= vp.width + 1 && c.y + c.height <= vp.height + 1, '카드가 화면 안').toBe(true); expect(c.y, '진행 줄 아래').toBeGreaterThanOrEqual(bar.y + bar.height);
     expect(await card.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(15); }
   await expect.poll(() => page.evaluate(() => window.PlazaReady?.()?.running ?? false), { timeout: 60000 }).toBe(true);
-  if (!releasedAt) { expect(await page.evaluate(() => window.PlazaReady().ready)).toBe(false); await expect(cover).toBeVisible(); } /* (the picture still held: not ready, still covered) */
+  expect(await page.evaluate(() => window.PlazaReady().ready)).toBe(false); await expect(cover).toBeVisible(); /* (the picture still held: not ready, still covered) */
+  release();
   await expect(cover).toBeHidden({ timeout: 40000 });
   expect(releasedAt, '덮개는 붙잡힌 땅 그림이 온 뒤에야 걷힘').toBeGreaterThan(0);
   expect(await page.evaluate(() => window.PlazaReady())).toMatchObject({ running: true, textures: 0, ready: true });

@@ -9,11 +9,12 @@ const P = require('../../public/plaza/isle2-props.js');
 // caught one is in front of 마루 시장님 at the 관공서 with his 「큰일 날 뻔했어요!」 and what was lost
 test.skip(({ isMobile }) => isMobile, 'PC 전용 검증');
 test('별마루섬 호랑이: 경고, 잡히면 물건 2개를 잃고 시장님 앞으로', async ({ browser, request }) => {
-  test.setTimeout(240000);
+  test.setTimeout(360000);
   const who = await shopper(browser, request, '호랑이', 0, 'male'); const { page } = who;
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.testRealView', '1'); }); await page.reload();
   await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
+  await page.waitForFunction(() => window.GameBoot.filled().done, null, { timeout: 180000 }); /* (468 결정 190 A e: the island's other files after the entry -- 별마루섬 far from it, as when all came before) */
   for (const [itemId, qty] of [['fishing_rod', 1], ['weed', 5], ['branch', 2]]) expect((await post(request, '/api/test/island/give', who.token, { itemId, qty })).status).toBe(200);
   const s = P.SWAMPS[1]; const spot = { x: s[0] + 18, z: s[1] };
   // the tigers' clock at 9시 (both awake, whenever the test runs); 우레 10 m off, 안개 far away

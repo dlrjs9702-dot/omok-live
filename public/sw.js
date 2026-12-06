@@ -21,7 +21,12 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 // v1.10.22: a page loaded past the worker (a hard reload) is not controlled; game-boot.js asks for control this way,
 // since the game only starts in a controlled page
-self.addEventListener('message', event => { if (event.data === 'claim') event.waitUntil(self.clients.claim()); });
+self.addEventListener('message', event => {
+  const d = event.data;
+  if (d === 'claim') event.waitUntil(self.clients.claim());
+  else if (d?.type === 'gc-fill' && Array.isArray(d.keys)) event.waitUntil(fillFiles(d.keys, event.source));
+  else if (d?.type === 'gc-fill-pause') for (const wake of fillWaiting.splice(0)) wake(); /* (a tab shown or hidden: look again) */
+});
 
 // v1.10.210 메신저 알림 (gamecenter-notes docs/messenger-app-push-20261030.md 3절): the messenger's push and its tap, here in
 // the app's own worker -- an icon badge set by a worker reaches only the apps inside its scope, so the old /messenger
@@ -71,14 +76,27 @@ async function fromActivePack(key) {
 // v1.10.25 groups fetched when used (a game's cards, a skin's files): a `?rev=` file not stored yet is fetched and, once
 // its content matches the revision in its URL, delivered and kept under that key. An old page must never receive the
 // new deploy's bytes under an old revision, even if they would not be cached. HTTP errors remain HTTP errors.
+// 1.10.468 검토: the island's first-scene files come this way now (not the page's pack) -- 467's rule here too: 20 s with no byte of
+// it is a hang, tried again twice, then a network error (the scene goes on without that model; a slow file still coming is not one)
+const FILE_QUIET_MS = 20000; const FILE_TRIES = 3;
 async function verifiedResponse(request, rev) {
-  const response = await fetch(request);
-  if (!response.ok) return response;
-  if (response.type !== 'basic' || !/^[0-9a-f]{16}$/.test(rev || '')) throw new TypeError('Invalid resource revision');
-  const body = await response.clone().arrayBuffer();
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
-  if (Array.from(digest.slice(0, 8), b => b.toString(16).padStart(2, '0')).join('') !== rev) throw new TypeError('Resource revision mismatch');
-  return response;
+  for (let attempt = 1; ; attempt += 1) {
+    const own = new AbortController(); let timer = 0; const alive = () => { clearTimeout(timer); timer = setTimeout(() => own.abort(), FILE_QUIET_MS); };
+    try {
+      alive();
+      const signal = request.signal && AbortSignal.any ? AbortSignal.any([request.signal, own.signal]) : own.signal; /* (468 검토: the page giving up still stops it) */
+      const response = await fetch(new Request(request, { signal }));
+      if (!response.ok) return response;
+      if (response.type !== 'basic' || !/^[0-9a-f]{16}$/.test(rev || '')) throw new TypeError('Invalid resource revision');
+      const reader = response.clone().body.getReader(); const parts = []; let length = 0;
+      for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); length += value.length; alive(); }
+      const body = new Uint8Array(length); { let at = 0; for (const p of parts) { body.set(p, at); at += p.length; } }
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
+      if (Array.from(digest.slice(0, 8), b => b.toString(16).padStart(2, '0')).join('') !== rev) throw new TypeError('Resource revision mismatch');
+      return response;
+    } catch (error) { if (!own.signal.aborted || attempt >= FILE_TRIES) throw error; }
+    finally { clearTimeout(timer); }
+  }
 }
 
 // Nothing is kept before the page has prepared the cache. A refused write does not prevent verified delivery.
@@ -89,6 +107,28 @@ async function keep(key, response) {
     if (!cache) return;
     await cache.put(key, response);
   } catch {}
+}
+
+// 1.10.468 첫 입장 나중에 받기 (결정 190 A): the files left for after the first entry (game-boot.js fillAfter sends their keys) --
+// FILL_AT_ONCE at a time here, off the page's thread (the page, busy drawing, managed ~3 a second); each as a request would be:
+// from the pack, else fetched, checked against its revision, kept. One queue for every tab (a second tab's keys join it, none twice);
+// paused while no game window is visible (a phone's data, its battery -- a tab hiding or showing says gc-fill-pause, and it looks
+// again). The tabs hear how many are left (every 50) and the end. A worker stopped on the way leaves the rest to the next ask or visit.
+const FILL_AT_ONCE = 3;
+const fillQueue = []; const fillQueued = new Set(); const fillClients = new Set(); const fillWaiting = []; let fillRun = null; let fillLeft = 0;
+const anyVisible = async () => (await self.clients.matchAll({ type: 'window' })).some(c => c.visibilityState === 'visible');
+function fillSay(done) { for (const c of fillClients) try { c.postMessage({ type: 'gc-fill', left: fillLeft, done }); } catch {} }
+function fillFiles(keys, client) {
+  for (const key of keys) if (typeof key === 'string' && /^\/(?:assets|hwatu)\/[^?]+\?rev=[0-9a-f]{16}$/.test(key) && !fillQueued.has(key)) { fillQueued.add(key); fillQueue.push(key); fillLeft += 1; }
+  if (client) fillClients.add(client);
+  fillRun ||= Promise.all(Array.from({ length: FILL_AT_ONCE }, async () => {
+    for (let key = fillQueue.shift(); key !== undefined; key = fillQueue.shift()) { /* (taken before any wait: two lines never share the last one) */
+      while (!await anyVisible()) await new Promise(resolve => fillWaiting.push(resolve));
+      try { if (!await fromActivePack(key)) await keep(key, await verifiedResponse(new Request(key), new URL(key, self.location.origin).searchParams.get('rev'))); } catch {}
+      fillLeft -= 1; if (fillLeft % 50 === 0) fillSay(false);
+    }
+  })).then(() => { fillRun = null; fillQueued.clear(); fillSay(true); fillClients.clear(); });
+  return fillRun;
 }
 
 self.addEventListener('fetch', event => {

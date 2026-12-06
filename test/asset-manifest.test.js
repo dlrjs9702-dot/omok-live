@@ -37,12 +37,13 @@ test('리소스 매니페스트: 파일별 내용 해시, 바뀐 파일만 revis
 
 // v1.10.25 groups: logical groups in the one file cache; the island (every season and the common files of every
 // registered model) is required before the game starts, a game's files are not
+// 468 (결정 190 A): the island now after the first entry (manifest.after) -- only core before the game; transformations still only when worn
 test('리소스 매니페스트 그룹: 아일랜드 등록 모델 파일은 4계절 모두 누락 없이 필수 island 그룹, 게임 리소스는 게임 그룹', () => {
-  const { groupOf, REQUIRED_GROUPS } = require('../lib/asset-manifest');
+  const { groupOf, REQUIRED_GROUPS, AFTER_GROUPS } = require('../lib/asset-manifest');
   const { REGISTRY } = require('../public/plaza/island-assets.js');
   const manifest = buildAssetManifest(path.join(__dirname, '..', 'public'), ext => ['.svg', '.png', '.glb'].includes(ext));
   assert.deepEqual(manifest.required, REQUIRED_GROUPS);
-  assert.ok(REQUIRED_GROUPS.includes('island') && REQUIRED_GROUPS.includes('core'));
+  assert.deepEqual(REQUIRED_GROUPS, ['core']); assert.deepEqual(manifest.after, AFTER_GROUPS); assert.deepEqual(AFTER_GROUPS, ['island']);
   const byUrl = new Map(manifest.assets.map(a => [a.url, a]));
   const urls = new Set();
   for (const entry of Object.values(REGISTRY)) {
@@ -63,7 +64,7 @@ test('리소스 매니페스트 그룹: 아일랜드 등록 모델 파일은 4�
   assert.equal(new Set(completeUrls).size, 78); // v1.10.92 + 포차코
   for (const url of completeUrls) {
     assert.equal(byUrl.get(url)?.group, 'island.transformations', url);
-    assert.equal(REQUIRED_GROUPS.includes(byUrl.get(url)?.group), false, 'unused complete models are not an entry download');
+    assert.equal([...REQUIRED_GROUPS, ...AFTER_GROUPS].includes(byUrl.get(url)?.group), false, 'unused complete models are not an entry download (nor after it)');
   }
   assert.equal(groupOf('/assets/island/characters/body_core.glb'), 'island');
   assert.equal(groupOf('/assets/island/characters/wear-ip/kuromi_hat.glb'), 'island');
