@@ -155,6 +155,7 @@ function stocksMarket() {
 // v1.10.322 경제 로그 (lib/economy-log.js): the economy's sums in Render's log -- a minute after the start, then each day after
 // 00:10 Seoul (the tax and the interest done); never an account, only sums
 const EconomyLog = require('./lib/economy-log');
+const OnceOp = require('./lib/once-op'); // 1.10.470 공용 틀: the same request once · an op stopped half-way settled by its real outcome
 let economyLoggedDay = null; let economyLogReady = false;
 const bankRates = () => { const keys = ['bank:tier1', 'bank:rate1', 'bank:tier2', 'bank:rate2', 'bank:rate3']; return { ...Object.fromEntries(keys.map((k) => [k.slice(5), Economy.value(k)])), set: keys.filter((k) => Economy.isSet(k)).map((k) => k.slice(5)) }; }; // (1.10.330 사용자 75A: the tiers as used; `set` -- the administrator's saved ones, the defaults not in use)
 async function logEconomy(now = Date.now()) { const stats = { ...(await pointStore.economyStats(14, now)), rates: bankRates() }; for (const line of EconomyLog.economyLogLines(stats, now, require('./package.json').version)) console.log(line); }
@@ -3285,6 +3286,8 @@ async function noticeEvents() {
 }
 const eventTick = () => Promise.all([settleEventContests().catch((error) => console.error('매주 대회 정산 실패:', error.message)), noticeEvents().catch((error) => console.error('행사 공지 실패:', error.message)), stockNotices().catch((error) => console.error('정리 매매 알림 실패:', error.message)), economyLogTick()]);
 setInterval(eventTick, 60000).unref?.();
+{ const sweep = () => OnceOp.sweepOps(pointStore, OnceOp.settlersFor(pointStore), { log: (l) => console.log(l) }).then(() => OnceOp.pruneOps(pointStore)).catch((error) => console.error('[once-op] sweep:', error.message)); /* (470 총괄 검토 3: at the start and every 10 minutes) */
+  setTimeout(sweep, 30000).unref?.(); setInterval(sweep, OnceOp.STALE_MS).unref?.(); }
 setTimeout(() => { economyLoggedDay = EconomyLog.dueDay(Date.now(), null); clientLoggedDay = economyLoggedDay || EconomyLog.dayOf(Date.now() - 86400000); clientLogResume().catch(() => {}); economyLogReady = true; logEconomy().catch((error) => console.error('경제 로그 실패:', error.message)); }, 60000).unref?.(); // (a minute after the start; that day counted if past 00:10)
 async function contestNote(account, session, contestId, kind, value) {
   const c = await contestState();
@@ -6780,8 +6783,11 @@ async function requestHandler(req, res) {
   // 297 가방에서 옮기기 (총괄 #447): what the bag held before the box was bought -- into the box as far as it has room
   if (pathname === '/api/island/box/fill' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
-    const kind = String((await parseJson(req)).kind || ''); if (!IslandItems.BOXES.includes(kind)) return sendError(res, 400, 'BAD_BOX', '없는 통이에요.');
-    const out = await pointStore.islandBoxFill({ userId: account, kind });
+    const body = await parseJson(req); const kind = String(body.kind || ''); if (!IslandItems.BOXES.includes(kind)) return sendError(res, 400, 'BAD_BOX', '없는 통이에요.');
+    /* (470 공용 틀: a request id -- the same one again moves nothing more, its answer again; none (an old page) -- as before) */
+    let op = null; if (body.requestId !== undefined) { try { op = await OnceOp.beginOp(pointStore, { kind: 'box.fill', account, requestId: body.requestId }); } catch (error) { if (error instanceof TypeError) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); throw error; } }
+    if (op?.done) return sendJson(res, 200, { ok: true, again: true, moved: op.done.answer?.moved || 0, bag: await pointStore.islandBag(account) });
+    const out = await pointStore.islandBoxFill({ userId: account, kind }); await op?.end({ moved: out.applied ? out.moved : 0 }).catch(() => {});
     if (!out.applied) return sendError(res, 409, 'NOTHING_TO_MOVE', IslandItems.boxOf(account, kind) ? '옮길 것이 없거나 통이 가득 찼어요.' : `${BOX_NAME[kind]}을 먼저 사 주세요.`);
     return sendJson(res, 200, { ok: true, moved: out.moved, bag: out.bag });
   }
@@ -6790,7 +6796,9 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const body = await parseJson(req);
     const qty = body.qty === undefined ? 1 : Number(body.qty);
     const requestId = body.requestId === undefined ? crypto.randomUUID() : String(body.requestId || '');
-    let out; try { out = await pointStore.islandRelease({ userId: account, requestId, entryId: String(body.entryId || ''), qty, undoMs: DISCARD_UNDO_MS, now: nowMs() }); } catch { return sendError(res, 400, 'BAD_RELEASE', '놓아줄 개수를 확인해 주세요.'); }
+    const op = await OnceOp.beginOp(pointStore, { kind: 'box.release', account, requestId }).catch(() => null); /* (470: one store write -- begun and ended around it; the same id again: its own 'already') */
+    let out; try { out = await pointStore.islandRelease({ userId: account, requestId, entryId: String(body.entryId || ''), qty, undoMs: DISCARD_UNDO_MS, now: nowMs() }); } catch { await op?.end().catch(() => {}); return sendError(res, 400, 'BAD_RELEASE', '놓아줄 개수를 확인해 주세요.'); }
+    await op?.end().catch(() => {});
     if (!out.applied && !out.already) {
       const [code, say] = out.reason === 'qty' ? ['BAD_QTY', '그만큼은 없어요. 개수를 다시 골라 주세요.'] : ['NOT_IN_BOX', '가방에 없는 물고기 · 곤충이에요.'];
       return sendError(res, 409, code, say, { bag: out.bag });
@@ -8500,6 +8508,8 @@ async function requestHandler(req, res) {
       /* (465 Codex 452~460 #3: the window's thing and price, as shown -- past Seoul midnight the table's one changed: the new one told, nothing bought) */
       if (body.todayId !== t.id || Number(body.unit) !== price) return sendError(res, 409, 'TODAY_CHANGED', `오늘의 물건이 「${IslandItems.ITEMS[t.id]?.name || t.id}」 ${price.toLocaleString('ko-KR')}P로 바뀌었어요. 다시 확인해 주세요.`);
       const requestId = String(body.requestId || '');
+      const op = await OnceOp.beginOp(pointStore, { kind: 'store.today', account, requestId, data: { day, itemId: t.id, qty } }).catch(() => null); /* (470: the count held below, then the buy -- stopped between, the sweep gives the count back unless bought) */
+      try {
       /* (#10: the request's own count kept with it -- the same request again goes on to its stored buy, never refused by the limit it already counted) */
       const held = await pointStore.questApply(account, 'storetoday', (d) => { const n = d.day === day ? { ...(d.n || {}) } : {}; const reqs = d.day === day ? { ...(d.reqs || {}) } : {}; if (reqs[requestId]) return reqs[requestId].id === t.id && reqs[requestId].qty === qty ? { error: 'AGAIN', again: true } : { error: 'REUSED' }; /* (an error-shaped answer: nothing written; #620 검토: the same thing and count only) */ if ((n[t.id] || 0) + qty > max) return { error: 'MAX', left: Math.max(0, max - (n[t.id] || 0)) }; n[t.id] = (n[t.id] || 0) + qty; reqs[requestId] = { id: t.id, qty }; return { doc: { day, n, reqs } }; });
       if (held?.error === 'REUSED') return sendError(res, 409, 'REQUEST_REUSED', '이미 다른 물건에 쓴 요청이에요. 다시 시도해 주세요.');
@@ -8512,6 +8522,7 @@ async function requestHandler(req, res) {
       if (out.reason === 'full') return bagFull(res, t.id);
       if (out.applied) notifyPointsChanged([account]);
       return sendJson(res, 200, { ok: true, itemId: t.id, qty, bag: out.bag, balance: out.balance ?? null });
+      } finally { await op?.end().catch(() => {}); }
     }
     if (s.soon || !IslandItems.ITEMS[s.id]?.good) return sendError(res, 409, 'NOT_ON_SALE', '아직 팔지 않는 물건입니다.');
     const qty = Number(body.qty); if (![1, 5, 10].includes(qty)) return sendError(res, 400, 'BAD_QTY', '수량을 확인해 주세요.');
@@ -9284,13 +9295,14 @@ async function requestHandler(req, res) {
     taxiPaying.add(session.token);
     const ride = { from, to, startedAt, ...(process.env.NODE_ENV === 'test' && taxiTestRunMs ? { runMs: taxiTestRunMs } : {}) };
     const grab = IslandTaxi.takeCar(taxiFleet, from, ride, startedAt); if (!grab) { taxiPaying.delete(session.token); const away = taxiAwayMs(from, startedAt); return sendError(res, 409, 'TAXI_AWAY', `택시가 돌아오는 중이에요 · 약 ${Math.ceil(away / 1000)}초`, { awayS: Math.ceil(away / 1000) }); }
-    let took = false; /* (294: the stop's car taken before the fare -- one of two at once; 391: its front car, the one behind pulled up) */
+    let took = false; let taxiOp = null; /* (294: the stop's car taken before the fare -- one of two at once; 391: its front car, the one behind pulled up) */
     let paid = 0;
     try {
       const price = hasPass ? 0 : pay === 'pass' ? dayPass : fare;
       if (price > 0) {
         /* (1.10.403 Codex #6 · 1.10.433 Codex P1-9: fare settlement stores route + price + unused flag permanently and transitions unused -> used once in pointStore, surviving restarts) */
         const rid = typeof body.requestId === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(body.requestId) ? body.requestId : null; const fareClaim = `taxi:${account}:${rid || `${startedAt}-${crypto.randomBytes(4).toString('hex')}`}`;
+        if (rid) taxiOp = await OnceOp.beginOp(pointStore, { kind: 'taxi.ride', account, requestId: rid, data: { from, to, price, pay } }).catch(() => null); /* (470: ended once the ride is on) */
         const out = await pointStore.charge(pay === 'pass' ? { userId: account, claimId: passClaim, price, title: `섬 택시 자유이용권 · ${passDay.slice(5)}` } : { userId: account, claimId: fareClaim, price, title: `섬 택시 · ${IslandTaxi.labelOf(from)} → ${to === from ? IslandTaxi.LOOP_LABEL : IslandTaxi.labelOf(to)}`, meta: { from, to } }).catch(() => null);
         /* (1.10.443 Codex 433~440 #1: a store that failed for a moment is not a used fare -- 503 TAXI_RETRY, and the page keeps its request id for the
            same ride: the fare claimed once (charge is by that id), the ticket used once) */
@@ -9316,7 +9328,7 @@ async function requestHandler(req, res) {
       took = true;
     } finally { taxiPaying.delete(session.token); if (!took) grab.undo(); else plazaDirty = true; }
     taxiRides.set(session.token, ride); freeSeat(session.token); taxiCalls.delete(session.token); /* (392: my call answered) */
-    here.taxi = ride; here.bike = null; plazaDirty = true;
+    here.taxi = ride; here.bike = null; plazaDirty = true; await taxiOp?.end().catch(() => {});
     return sendJson(res, 200, { ok: true, taxi: ride, fare: paid, pay, pass: pay === 'pass', to, now: nowMs() });
   }
   // 1.10.392 N4-b 「택시 부르기」 (notes n4-plan §4·§5-2): by a road stop's sign -- the nearest car standing at a terminal comes empty (its seconds
