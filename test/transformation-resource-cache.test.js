@@ -15,7 +15,7 @@ function worker(body) {
   };
   const context = {
     self: { location: { origin: 'https://island.test' }, addEventListener: (name, callback) => { listeners[name] = callback; } },
-    URL, Response, crypto: webcrypto,
+    URL, Response, Request, AbortController, AbortSignal, setTimeout, clearTimeout, crypto: webcrypto, /* (1.10.468: a worker has these -- sw.js times a quiet file) */
     caches: { match: async () => new Response(JSON.stringify({ cache: 'gc-res:files' })), has: async () => true, open: async () => cache },
     fetch: async () => { downloads++; const response = new Response(body, { headers: { 'Content-Type': 'model/gltf-binary' } }); Object.defineProperty(response, 'type', { value: 'basic' }); return response; },
   };
