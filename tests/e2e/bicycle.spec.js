@@ -94,11 +94,12 @@ test('자전거: B·빠른 칸(폰)으로 타고 내리기, 다른 사람에게 
 // nothing, the other screen sees it go), out at 툇마루섬 마을 (v1.10.285; the tests' road 3 s) and back the same way. PC and phone.
 // v1.10.285: the hat away in the car, the stops and the car block, walking islanders step aside.
 test('섬 택시: 대청마당 정류장에서 타기(1,000P) → 툇마루섬 마을에서 내림 → 자유이용권(5,000P)으로 돌아오기, 다른 화면에도 택시', async ({ browser, request, isMobile }) => {
-  test.setTimeout(240000);
+  test.setTimeout(360000);
   const a = await shopper(browser, request, isMobile ? '택시타m' : '택시타', 0, 'female'); const b = await shopper(browser, request, isMobile ? '택시보m' : '택시보', 0, 'male');
   await post(request, '/api/test/contest/clock', a.token, { to: 'after' }); /* (461: at 14:00 / 21:00 the contest's 「시작!」 toast would take the arrival's place -- put back at the end) */
   await grant(request, a, 1_000_000); await buyAndEquip(request, a, ['avatar_x2_hat_coral_tiara', 'avatar_hair_16']); /* (294 문제 기록 「건」: the coral tiara on the vampire sweep) */
   for (const who of [a, b]) { await who.page.evaluate(() => { localStorage.removeItem('gc.testClassic'); }); await who.page.reload(); await expect.poll(() => who.page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true); }
+  for (const who of [a, b]) await who.page.waitForFunction(() => window.GameBoot.filled().done, null, { timeout: 180000 }); /* (468 결정 190 A e: the stops far apart -- the island's other files after the entry, as when all came before) */
   const { page } = a; const X = require('../../public/plaza/island-taxi.js');
   const shot = async (name) => { if (process.env.SHOT_DIR) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SHOT_DIR}/${isMobile ? 'phone' : 'pc'}-taxi-${name}.png` }); } };
   const press = async () => { if (isMobile) await page.locator('#islandActBtn').tap(); else { await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); } };
