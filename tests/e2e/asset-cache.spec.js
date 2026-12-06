@@ -196,6 +196,18 @@ test.describe('업데이트 실패', () => {
     expect(await packKeys(page, FILES)).toEqual(keys);
     expect(await ourCaches(page)).toEqual([FILES, 'gc-res:meta']);
     await expect(page.locator('#bootView')).toBeHidden();
+
+    // 1.10.467 로딩 화면 c (U2 CI 「98%에서 멈춤」): a file that never answers -- its time (here 1.5 s), again twice, then left out: the
+    // game goes in with one line, the stalls kept (which file, each try); the next visit fetches it
+    await agePack(page, new RegExp(`^${ROCK}$`)); await page.evaluate(() => localStorage.setItem('gc.testFileTimeout', '1500'));
+    const hang = new RegExp(`${ROCK}\\?rev=`); await context.route(hang, () => new Promise(() => {}));
+    await page.reload(); await ready(page);
+    expect(await page.evaluate(() => window.GameBoot.skipped())).toBe(1);
+    expect(await page.evaluate(() => window.GameBoot.stalls.map((x) => [x.url, x.attempt, x.why]))).toEqual([[ROCK, 1, 'timeout'], [ROCK, 2, 'timeout'], [ROCK, 3, 'timeout']]);
+    await expect(page.getByText('일부 파일은 들어간 뒤에 받아요')).toBeVisible();
+    await context.unroute(hang); await page.evaluate(() => localStorage.removeItem('gc.testFileTimeout'));
+    await page.reload(); await ready(page);
+    expect(await page.evaluate(() => window.GameBoot.skipped())).toBe(0); expect(await packKeys(page, FILES)).toEqual(keys);
   });
 });
 

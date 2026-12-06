@@ -67,11 +67,16 @@ test(`해 넘김 ${YEAR} → ${NEXT}: 출석 · 세금 · 오늘의 물건 · �
   { const tax = (await req('/api/island/tax', a)).data; assert.equal(tax.today, NEW); const days = (tax.bills || []).map((b) => b.day);
     assert.deepEqual((tax.bills || []).map((b) => [b.day, b.due]), [[EVE, `${NEXT}-01-03`], [NEW, `${NEXT}-01-04`]], `세금 하루 한 번, 낼 날은 해를 넘어 (${JSON.stringify(tax.bills)})`); }
   await clock(`${NEW}T00:10:00`); assert.equal(await midnightOpen(), false, '0시 10분에 닫힘'); assert.equal((await festival()).festival?.id, `countdown-${YEAR}`);
-  await clock(`${NEW}T01:00:00`); await look('01:00'); assert.equal((await festival()).festival, null, '1시에 행사 끝');
+  // 결정 189 A (1.10.467): the Christmas market open through the countdown (00:30), shut at its end (01:00) -- the winter decor stays
+  const market = () => req('/api/island/market/buy', a, { stall: Calendar.PLACES.market[0].id, requestId: crypto.randomUUID().replace(/-/g, '') }).then((r) => r.data.error || 'OK');
+  await clock(`${NEW}T00:30:00`); assert.notEqual(await market(), 'CLOSED', '0시 30분: 마켓 열림');
+  await clock(`${NEW}T01:00:00`); await look('01:00'); assert.equal((await festival()).festival, null, '1시에 행사 끝'); assert.equal(await market(), 'CLOSED', '1시: 마켓 닫힘');
 
   // after Christmas: the festival over (no stall), the winter decor while it is December, gone in January
   await clock(`${YEAR}-12-26T12:00:00`); assert.equal((await festival()).festival, null, '크리스마스 끝');
-  assert.equal(Terrain.isWinterFest(at(`${YEAR}-12-26T12:00:00`)), true); assert.equal(Terrain.isWinterFest(at(`${EVE}T23:59:59`)), true); assert.equal(Terrain.isWinterFest(at(`${NEW}T00:00:00`)), false, '겨울 장식은 12월까지');
+  assert.equal(Terrain.isWinterFest(at(`${YEAR}-12-26T12:00:00`)), true); assert.equal(Terrain.isWinterFest(at(`${EVE}T23:59:59`)), true); assert.equal(Terrain.isWinterFest(at(`${NEW}T00:00:00`)), true, '1/1 0시 카운트다운 중에도 겨울 장식 (결정 189 A)');
+  assert.equal(Terrain.isWinterFest(at(`${NEXT}-01-15T12:00:00`)), true, '1/15 겨울 장식 켜짐'); assert.equal(Terrain.isWinterFest(at(`${NEXT}-02-28T23:59:59`)), true, '2월 말까지');
+  assert.equal(Terrain.isWinterFest(at(`${NEXT}-03-01T00:00:00`)), false, '3/1 0시 꺼짐'); assert.equal(Terrain.isWinterFest(at(`${YEAR}-11-30T23:59:59`)), false, '12월 전에는 없음');
 
   // the first Monday: the week of the year's turn (12/28) settled once -- its trophy given, a second run gives none
   await clock(`${NEXT}-01-03T23:50:00`); await look('1/3');

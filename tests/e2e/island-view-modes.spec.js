@@ -215,11 +215,22 @@ test('로딩 화면: 게임 접속 뒤 처음 섬에 들어갈 때 그림·제�
   await expect(cover).toBeVisible({ timeout: 15000 }); await expect(cover.locator('.loadingTitle')).toHaveText('섬으로 가는 중…');
   await expect(page.locator('#loadingTip')).toContainText('💡', { timeout: 10000 });
   expect(await cover.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none'); /* (never takes a click) */
+  // 1.10.467 로딩 화면 (결정 181): the step line is a real step (n/4), one card at a time -- a tap the next --, whole on the screen above
+  // nothing it hides (the bar and the step line over it), the same on a phone
+  await expect(page.locator('#loadingStep')).toHaveText(/^[1-4]\/4 (받기|모델|땅·충돌 준비|입장)$/);
+  const card = page.locator('#loadingCards'); await expect(card).toBeVisible({ timeout: 10000 });
+  const kind = await card.getAttribute('data-kind'); await card.click(); await expect(card).not.toHaveAttribute('data-kind', kind);
+  { const vp = page.viewportSize(); const c = await card.boundingBox(); const bar = await page.locator('.loadingBar').boundingBox();
+    expect(c.x >= 0 && c.x + c.width <= vp.width + 1 && c.y + c.height <= vp.height + 1, '카드가 화면 안').toBe(true); expect(c.y, '진행 줄 아래').toBeGreaterThanOrEqual(bar.y + bar.height);
+    expect(await card.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(15); }
   await expect.poll(() => page.evaluate(() => window.PlazaReady?.()?.running ?? false), { timeout: 60000 }).toBe(true);
   if (!releasedAt) { expect(await page.evaluate(() => window.PlazaReady().ready)).toBe(false); await expect(cover).toBeVisible(); } /* (the picture still held: not ready, still covered) */
   await expect(cover).toBeHidden({ timeout: 40000 });
   expect(releasedAt, '덮개는 붙잡힌 땅 그림이 온 뒤에야 걷힘').toBeGreaterThan(0);
   expect(await page.evaluate(() => window.PlazaReady())).toMatchObject({ running: true, textures: 0, ready: true });
+  { const t = await page.evaluate(() => window.LoadingTimes); console.log(`LOADTIME ${isMobile ? 'phone' : 'pc'} ${JSON.stringify(t)}`); /* (the stage table: CI's log) */
+    const order = ['shown', '받기', '모델', '땅·충돌 준비', '입장', 'lifted'].map((k) => t[k]); expect(order.every((v, i) => Number.isFinite(v) && (!i || v >= order[i - 1])), JSON.stringify(t)).toBe(true); expect(t.timedOut).toBeUndefined(); }
+  await expect(page.locator('#loadingCards')).toBeHidden();
   await who.context.unroute(HOLD);
   // a reload (not after 「게임 접속」): only the short cover -- no tip -- and only while not ready
   await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaReady?.()?.ready ?? false), { timeout: 60000 }).toBe(true);
