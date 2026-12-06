@@ -202,14 +202,14 @@
       const have = new Set((await (await caches.open(FILES)).keys()).map(pathOf));
       const keys = manifest.assets.filter(asset => after.has(asset.group) && !have.has(keyOf(asset))).map(keyOf);
       const { quota = 0, usage = 0 } = await navigator.storage.estimate();
-      if (!keys.length || quota - usage < requiredBytes([], manifest.assets.filter(asset => keys.includes(keyOf(asset))))) return; // not now; the worker fetches them when asked
+      if (!keys.length || quota - usage < requiredBytes([], manifest.assets.filter(asset => after.has(asset.group) && !have.has(keyOf(asset))))) return; // not now; the worker fetches them when asked
       Object.assign(fillNow, { total: keys.length, left: keys.length });
       const end = new Promise(resolve => navigator.serviceWorker.addEventListener('message', event => {
         if (event.data?.type !== 'gc-fill') return; fillNow.left = event.data.left; if (event.data.done) resolve();
       }));
-      const pause = () => worker.postMessage({ type: 'gc-fill-pause' }); /* (the worker looks at every tab: paused while none is shown) */
+      const pause = () => { const w = navigator.serviceWorker.controller || worker; w.postMessage({ type: 'gc-fill-pause' }); if (!document.hidden) w.postMessage({ type: 'gc-fill', keys }); }; /* (the worker looks at every tab: paused while none is shown; shown again, the list again -- a worker stopped meanwhile (minutes in the background) starts over from what is not kept, a running one adds none twice) */
       document.addEventListener('visibilitychange', pause);
-      worker.postMessage({ type: 'gc-fill', keys }); pause();
+      pause(); /* (the list now if shown, else once shown) */
       await end; document.removeEventListener('visibilitychange', pause);
     })().catch(error => console.warn('게임 리소스 나중에 받기 실패:', error)).finally(() => { fillNow.done = true; });
     return filling;
