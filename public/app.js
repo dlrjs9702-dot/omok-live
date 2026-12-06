@@ -14977,7 +14977,7 @@
   const loadingCards = (() => {
     let box = null; let list = []; let at = 0; let timer = 0; let got = null;
     const signedIn = () => Boolean(sessionToken && !/^__/.test(sessionToken));
-    const load = () => (got ||= fetch('/api/island/loading-cards', { headers: signedIn() ? { 'X-Session-Token': sessionToken } : {}, priority: 'low' }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+    const load = () => (got ||= fetch('/api/island/loading-cards', { headers: signedIn() ? { 'X-Session-Token': sessionToken } : {}, priority: 'low' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { if (!d) got = null; return d; })); /* (467 검토: a failed one asked again next time) */
     const draw = () => {
       if (!box || !list.length) return; const c = list[at % list.length]; const head = document.createElement('b'); head.textContent = `${c.icon} ${c.title}`;
       box.replaceChildren(head, ...c.lines.map((t) => Object.assign(document.createElement('span'), { textContent: t }))); box.dataset.kind = c.kind; box.classList.remove('hidden');
