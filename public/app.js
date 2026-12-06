@@ -2826,7 +2826,7 @@
     foot.textContent = next === null ? '통이 가장 커요 ' : next ? `통 늘리기: 백화점 1층 잡화점 · 다음 ${next.slots}칸 ${Number(next.price).toLocaleString('ko-KR')}P ` : '통 늘리기: 백화점 1층 잡화점 ';
     const move = document.createElement('button'); move.type = 'button'; move.className = 'ghost tiny'; move.id = 'boxFillBtn'; move.textContent = '가방에서 옮기기';
     move.disabled = !bagNow?.items.some((e) => (kind === 'fish' ? /^fish_/ : /^insect_/).test(e.itemId)) || items.length >= cap;
-    move.addEventListener('click', async () => { move.disabled = true; try { const r = await api('/api/island/box/fill', { method: 'POST', body: JSON.stringify({ kind }) }); showToast(`${r.moved}${kind === 'fish' ? '마리' : '개'} 옮겼어요.`, 2500); drawIslandBag(r.bag); } catch (error) { showToast(error.message); move.disabled = false; } });
+    const fillId = crypto.randomUUID(); move.addEventListener('click', async () => { move.disabled = true; try { const r = await api('/api/island/box/fill', { method: 'POST', body: JSON.stringify({ kind, requestId: fillId }) }); showToast(`${r.moved}${kind === 'fish' ? '마리' : '개'} 옮겼어요.`, 2500); drawIslandBag(r.bag); } catch (error) { showToast(error.message); move.disabled = false; } });
     foot.append(move);
   }
   let boxGrowNow = null;
