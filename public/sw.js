@@ -76,14 +76,26 @@ async function fromActivePack(key) {
 // v1.10.25 groups fetched when used (a game's cards, a skin's files): a `?rev=` file not stored yet is fetched and, once
 // its content matches the revision in its URL, delivered and kept under that key. An old page must never receive the
 // new deploy's bytes under an old revision, even if they would not be cached. HTTP errors remain HTTP errors.
+// 1.10.468 검토: the island's first-scene files come this way now (not the page's pack) -- 467's rule here too: 20 s with no byte of
+// it is a hang, tried again twice, then a network error (the scene goes on without that model; a slow file still coming is not one)
+const FILE_QUIET_MS = 20000; const FILE_TRIES = 3;
 async function verifiedResponse(request, rev) {
-  const response = await fetch(request);
-  if (!response.ok) return response;
-  if (response.type !== 'basic' || !/^[0-9a-f]{16}$/.test(rev || '')) throw new TypeError('Invalid resource revision');
-  const body = await response.clone().arrayBuffer();
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
-  if (Array.from(digest.slice(0, 8), b => b.toString(16).padStart(2, '0')).join('') !== rev) throw new TypeError('Resource revision mismatch');
-  return response;
+  for (let attempt = 1; ; attempt += 1) {
+    const own = new AbortController(); let timer = 0; const alive = () => { clearTimeout(timer); timer = setTimeout(() => own.abort(), FILE_QUIET_MS); };
+    try {
+      alive();
+      const response = await fetch(new Request(request, { signal: own.signal }));
+      if (!response.ok) return response;
+      if (response.type !== 'basic' || !/^[0-9a-f]{16}$/.test(rev || '')) throw new TypeError('Invalid resource revision');
+      const reader = response.clone().body.getReader(); const parts = []; let length = 0;
+      for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); length += value.length; alive(); }
+      const body = new Uint8Array(length); { let at = 0; for (const p of parts) { body.set(p, at); at += p.length; } }
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
+      if (Array.from(digest.slice(0, 8), b => b.toString(16).padStart(2, '0')).join('') !== rev) throw new TypeError('Resource revision mismatch');
+      return response;
+    } catch (error) { if (!own.signal.aborted || attempt >= FILE_TRIES) throw error; }
+    finally { clearTimeout(timer); }
+  }
 }
 
 // Nothing is kept before the page has prepared the cache. A refused write does not prevent verified delivery.
@@ -109,9 +121,8 @@ function fillFiles(keys, client) {
   for (const key of keys) if (typeof key === 'string' && /^\/(?:assets|hwatu)\/[^?]+\?rev=[0-9a-f]{16}$/.test(key) && !fillQueued.has(key)) { fillQueued.add(key); fillQueue.push(key); fillLeft += 1; }
   if (client) fillClients.add(client);
   fillRun ||= Promise.all(Array.from({ length: FILL_AT_ONCE }, async () => {
-    while (fillQueue.length) {
-      if (!await anyVisible()) { await new Promise(resolve => fillWaiting.push(resolve)); continue; }
-      const key = fillQueue.shift();
+    for (let key = fillQueue.shift(); key !== undefined; key = fillQueue.shift()) { /* (taken before any wait: two lines never share the last one) */
+      while (!await anyVisible()) await new Promise(resolve => fillWaiting.push(resolve));
       try { if (!await fromActivePack(key)) await keep(key, await verifiedResponse(new Request(key), new URL(key, self.location.origin).searchParams.get('rev'))); } catch {}
       fillLeft -= 1; if (fillLeft % 50 === 0) fillSay(false);
     }
