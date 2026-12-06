@@ -15,6 +15,7 @@ const T = require('../public/plaza/island-terrain.js');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const PASSWORD = 'plaza-spot-test';
 
+Object.assign(process.env, require('../test-support/fake-clock').pinClock()); // (466 결정 186: this file and its servers on one fixed day -- its own boot takes process.env)
 async function boot(t, dir) {
   const port = await new Promise((resolve, reject) => {
     const s = net.createServer();

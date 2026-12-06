@@ -11,6 +11,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { boot } = require('../test-support/test-server');
+const { pinClock } = require('../test-support/fake-clock'); const CLOCK = pinClock(); // (466 결정 186: this file and its servers on one fixed day -- not the day it is run)
 const Farm = require('../public/plaza/island-farm');
 const Y = require('../public/plaza/island-yard');
 const H = require('../public/plaza/island-home');
@@ -51,7 +52,7 @@ test('마당 농사 규칙: 단계 4개(시간의 1/3마다), 퇴비 뒤 두 배
 
 test('마당 농사·집 손보기 서버: 텃밭 개수(마당 단계) · 심기·퇴비·거두기 · 손보기 상자(종류별·보답 한 번·허름함) · 재료로 쓰기 · 마당 잡초 뽑기 · 주간 쪽지', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'farm-')); rmAtExit(dir);
-  const server = await boot(t, dir); const { req } = server;
+  const server = await boot(t, dir, CLOCK); const { req } = server;
   const a = await server.enter(await server.issue('농사주인')); const b = await server.enter(await server.issue('이웃손님'));
   await req('/api/test/visit', a, {}); /* (in today, as the lobby's stream notes it -- else away: 454 휴식 보호 holds the wear) */
   const key = (await req('/api/admin/keys', server.admin)).data.keys.find((k) => k.label === '농사주인');

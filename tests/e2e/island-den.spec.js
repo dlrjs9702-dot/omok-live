@@ -3,7 +3,8 @@
 // → a raid: on the island 마루 and the clerks walking and the 「잠시 자리 비움」; they come down -- the cell. A phone: the table's
 // window fits the screen.
 const { test, expect } = require('@playwright/test');
-const { shopper, post, spaceOn } = require('./skin-support');
+const { shopper, post, spaceOn, quietContest } = require('./skin-support');
+quietContest(test); // (466: no contest toast over the ones waited for)
 
 test('지하 도박장: 쪽지 → 테드에게 암호 → 지하 바에서 칩 → 주사위 → 단속(걷는 넷·팻말) → 구치소', async ({ browser, request, isMobile }) => {
   test.setTimeout(300000);

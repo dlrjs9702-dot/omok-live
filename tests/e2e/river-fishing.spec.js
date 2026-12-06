@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, post, get, expectNoScriptError, pressFishArrows, bagTabFor } = require('./skin-support');
+const { shopper, post, get, expectNoScriptError, pressFishArrows, bagTabFor, quietContest } = require('./skin-support');
+quietContest(test); // (466: no contest toast over the ones waited for)
 
 // v1.10.90 낚시 도감 21종 (IDEAS #future-fishing-dex): a stream's bank is a fishing spot too -- the float lands on the
 // stream, a river fish comes in and goes to the bag (its new model in hand, its icon in the 도감). PC and phone.

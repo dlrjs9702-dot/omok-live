@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, post, get, adminToken, intoMall, outOfMall, expectNoScriptError, spaceOn, standAt } = require('./skin-support');
+const { shopper, post, get, adminToken, intoMall, outOfMall, expectNoScriptError, spaceOn, standAt, serverClock, quietContest } = require('./skin-support');
+quietContest(test); // (466: no contest toast over the ones waited for)
 const Y = require('../../public/plaza/island-yard.js');
 
 // v1.10.225 마당 꾸미기 (gamecenter-notes docs/yard-20261102.md): the 3층's 「마당」 shelf (bought into the 가구 창고's 「마당」
@@ -120,7 +121,7 @@ test('마당 꾸미기: 3층 마당 진열대 → 내 마당(울타리 잇기·�
       const mines = new Set((await post(request, '/api/test/solo/peek', a.token, { ageMs: 1000 })).data.mines);
       let cells = first.view?.cells || null; /* (v1.10.277: a cell the flood already opened not asked again -- 256 calls were most of a minute on CI) */
       for (let i = 0; i < 256; i += 1) if (!mines.has(i) && !(cells && cells[i] >= 0)) { const r = (await post(request, '/api/solo/minesweeper/act', a.token, { id: g.id, action: 'open', x: i % 16, y: Math.floor(i / 16) })).data; cells = r.view.cells; if (r.view.status === 'won') break; } }
-    await post(request, '/api/test/solo/settle', a.token, { now: Date.now() + 7 * 86400000 });
+    await post(request, '/api/test/solo/settle', a.token, { now: (await serverClock(request)).now + 7 * 86400000 }); /* (466 결정 186 A: the server's clock, not this one) */
     const trophy = (await get(request, '/api/island/furniture/mine', a.token)).data.pieces.find((p) => p.id === 'yard_trophy_mines__gold');
     expect(trophy?.plate).toMatch(/^지뢰 탐정 · 마당주인/);
     expect((await get(request, '/api/island/mail', a.token)).data.letters.some((l) => l.from === 'gamehall' && l.text.includes('지뢰 탐정 금 트로피'))).toBe(true);

@@ -13,6 +13,7 @@ const B = require('../public/plaza/island-bets');
 const C = require('../public/plaza/island-cast');
 const R = require('../public/plaza/island-roster');
 const { boot } = require('../test-support/test-server');
+const { pinClock } = require('../test-support/fake-clock'); const CLOCK = pinClock(); // (466 결정 186: this file and its servers on one fixed day -- not the day it is run)
 const kst = (ms = Date.now()) => new Date(ms + 9 * 3600000).toISOString().slice(0, 10);
 
 test('주민 내기 규칙: 27명 모두 좋아하는 게임·실력, 그날 게임은 날짜로, 판돈 한도·하루 딴 돈 한도, 이김 2배·비김 돌려받기·짐 0', () => {
@@ -54,7 +55,7 @@ test('내기 목표: 역대 1위에서 실력별(0.9·0.75·0.55, 시간은 나�
 
 test('주민 내기 돈: 잊힌 내기 환불은 판돈만 빠졌을 때 한 번, 지급 뒤·판돈 전에는 없음, 정산 중 내기는 안 지움, 대회+내기 거절', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'resident-bets-money-')); rmAtExit(dir);
-  const server = await boot(t, dir); const { req } = server;
+  const server = await boot(t, dir, CLOCK); const { req } = server;
   const a = await server.enter(await server.issue('내기돈손님')); await req('/api/test/points-credit', a, { amount: 100000 });
   const balance = async () => (await req('/api/points', a)).data.balance; const read = async () => (await req('/api/test/bet', a, {})).data.doc;
   const forgot = async (open) => (await req('/api/test/bet', a, { open: { n: 3, stake: 1000, ...open } })).data.id;
@@ -75,7 +76,7 @@ test('주민 내기 돈: 잊힌 내기 환불은 판돈만 빠졌을 때 한 번
 
 test('주민 내기 서버: 아는 사이부터·근무 중 아님·하루 한 판, 판돈 먼저·나가면 짐, 딴 돈 한도면 재미로, 점수 내기 이기면 2배·호감도 +1', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'resident-bets-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const server = await boot(t, dir); const { req } = server;
+  const server = await boot(t, dir, CLOCK); const { req } = server;
   const a = await server.enter(await server.issue('내기손님')); await req('/api/test/points-credit', a, { amount: 100000 });
   const balance = async () => (await req('/api/points', a)).data.balance;
   const free = () => req('/api/test/island/free-residents', a, {}); // (an island event may hold an islander -- let go, as the e2e do)

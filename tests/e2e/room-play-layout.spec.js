@@ -167,6 +167,9 @@ for (const [w, h] of [[1366, 768], [393, 851]]) {
     const host = (await api(request, '/api/admin/login', null, { password: adminPassword })).data.sessionToken; const seen = {}; let bannersSeen = 0;
     // (the page opens straight into each new room: the session put in the page, as the server does -- turn-alert.spec.js)
     await page.route('**/', async (route) => { if (route.request().resourceType() !== 'document') return route.continue(); const response = await route.fetch(); await route.fulfill({ response, body: (await response.text()).replace('data-session=""', `data-session="${host}"`) }); });
+    // (466 CI: the first entry downloads the whole resource pack -- ~5,700 files, 15 s and more on a cold CI server -- done once
+    // here as every spec does (the lobby, 60 s); each room below then has its own 15 s for the room alone)
+    await page.goto('/'); await expect(page.locator('#lobbyView:not(.hidden), #plazaStage:not(.hidden)').first()).toBeVisible({ timeout: 60_000 });
     for (const [game, seats, start] of ROOM_GAMES) {
       const tokens = [host]; for (let i = 1; i < seats.length; i += 1) tokens.push(await guestToken(request, host, `U2 ${game} ${i}`)); // (one point account a seat)
       const call = async (i, route, body) => { const r = await api(request, route, tokens[i], body); expect(r.status, `${game} ${route} ${JSON.stringify(r.data)}`).toBe(200); return r; };

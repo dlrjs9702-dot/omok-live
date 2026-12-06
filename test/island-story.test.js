@@ -13,6 +13,7 @@ const S = require('../public/plaza/island-story');
 const T = require('../public/plaza/island-terrain');
 const Npcs = require('../public/plaza/island-npcs');
 const { boot } = require('../test-support/test-server');
+const { pinClock } = require('../test-support/fake-clock'); const CLOCK = pinClock(); // (466 결정 186: this file and its servers on one fixed day -- not the day it is run)
 const seoulPhase = (ms) => { const h = new Date(ms + 9 * 3600000).getUTCHours(); return h >= 6 && h < 10 ? 'morning' : h >= 10 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'evening' : 'night'; };
 Npcs.setPhaseOf(seoulPhase);
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, -0.7]];
@@ -71,7 +72,7 @@ test('이야기 10번부터 끝까지 세 장씩(제안 2·쪽지 5·끝말 1), 
 // 꽃님 2장 「한들에게 말 걸기」 -- the name of one past the first ten (WALKERS was ten: 「13에게」), the book's names likewise
 test('이야기 17명 서버: 밤 장은 밤에만 ✓, 10~26 주민 이름(말 걸기 장), 쪽지 다섯 줄', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'story17-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const server = await boot(t, dir); const { req } = server;
+  const server = await boot(t, dir, CLOCK); const { req } = server;
   const a = await server.enter(await server.issue('열일곱손님'));
   await req('/api/test/island/free-residents', a, {});
   let here = { x: 0, z: 0 }; const stateOf = async (n) => (await req('/api/plaza/state', a, { ...here, yaw: 0, moving: false })).data.residents?.[n] || null;
@@ -115,7 +116,7 @@ test('이야기 17명 서버: 밤 장은 밤에만 ✓, 10~26 주민 이름(말 
 
 test('이야기 부탁: 단계 → 제안·할게요, 한 번에 하나, 곳에 가면 ✓, 돌아가 쪽지(+호감도), 다른 주민에게 말 걸기 장, 그만둘래요, 행사 이야기', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'story-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const server = await boot(t, dir); const { req } = server;
+  const server = await boot(t, dir, CLOCK); const { req } = server;
   /* (2026-11-20: the real 수확제 began -- the looks before the 행사 part handed its start story out early. The festival's clock before it, as when
      this was written; the 행사 part sets its own) */
   await req('/api/test/festival/clock', null, { at: Date.parse('2026-11-12T12:00:00+09:00') });
@@ -200,7 +201,7 @@ test('S2 장면 규칙: 섬 일지 열림·빠진 쪽(조각 7), 마지막 장 �
 
 test('S2 서버: 섬 일지 쪽 읽기(닫힌 쪽 막힘), 등대 문 살펴보기 → 빠진 쪽 한 번(문은 잠김), 결론 듣기 → 쪽지 여섯·등불·칭호 한 번', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'story2-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const server = await boot(t, dir); const { req } = server;
+  const server = await boot(t, dir, CLOCK); const { req } = server;
   const a = await server.enter(await server.issue('등대이웃'));
   await req('/api/test/island/free-residents', a, {});
   const story = async () => (await req('/api/island/story', a)).data;

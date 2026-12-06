@@ -7,6 +7,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 const { boot } = require('../test-support/test-server');
+const { pinClock } = require('../test-support/fake-clock'); const CLOCK = pinClock(); // (466 결정 186: this file and its servers on one fixed day -- not the day it is run)
 const Q = require('../lib/island-quests');
 const PuzzleDaily = require('../lib/puzzle-daily');
 
@@ -14,7 +15,7 @@ const PuzzleDaily = require('../lib/puzzle-daily');
 // earlier today (in the game hall) counts as soon as the step is taken
 test('전기 담당 부탁: 오늘의 회로 연결 쉬움을 풀면 단계 완료, 먼저 풀어 둔 날은 받자마자 완료', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pzquest-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const server = await boot(t, dir); const { req } = server;
+  const server = await boot(t, dir, CLOCK); const { req } = server;
   const at = Q.STORIES.electrician.at;
   const date = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const sol = await PuzzleDaily.answer('circuit', 'easy', date);

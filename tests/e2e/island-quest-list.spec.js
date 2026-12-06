@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, post, uniqueIp, expectNoScriptError } = require('./skin-support');
+const { shopper, post, uniqueIp, expectNoScriptError, serverClock } = require('./skin-support');
 test.skip(({ isMobile }) => isMobile, 'PC 실행이 같은 확인을 함 (v1.10.269 시험 정리: docs/test-audit-20261107.md)');
 
 // Q2 (gamecenter-notes docs/interact-quests-20261029.md 3, 사용자 「내 할 일이 지금 3가지만 출력되고 있는데 나머지 전체를 조회할 수
@@ -15,7 +15,7 @@ test('할 일 전체 보기·카드 이름·채팅 단추 색만', async ({ brow
   for (const p of [page, b.page]) await expect.poll(() => p.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
   // four asks: the card three and the rest behind a line
   process.env.ISLAND_QUEST_WEEK ??= '0'; // (the server's week -- playwright.config pins it -- not today's: a new week left 철이 off the server's list)
-  const Q = require('../../lib/island-quests'); const n = (await post(request, '/api/test/quest/take', token, { stories: Q.visibleStories(Date.now()) })).data.track.length; expect(n).toBeGreaterThanOrEqual(4); // (this week's asks, all taken)
+  const Q = require('../../lib/island-quests'); const n = (await post(request, '/api/test/quest/take', token, { stories: Q.visibleStories((await serverClock(request)).now) /* (466: the server's clock) */ })).data.track.length; expect(n).toBeGreaterThanOrEqual(4); // (this week's asks, all taken)
   const card = page.locator('#questTracker');
   await expect.poll(async () => { await page.evaluate(() => window.PlazaWarp(window.PlazaDebug().x + 0.5, window.PlazaDebug().z)); return card.locator('.questLine').count(); }, { timeout: 30000 }).toBe(3);
   await expect(card.locator('.questMore')).toHaveText(`+${n - 3}개 더 · 전체 보기`);

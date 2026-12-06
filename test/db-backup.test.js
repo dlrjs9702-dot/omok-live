@@ -10,6 +10,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFile } = require('node:child_process');
 const { boot } = require('../test-support/test-server');
+const { pinClock } = require('../test-support/fake-clock'); const CLOCK = pinClock(); // (466 결정 186: this file and its servers on one fixed day -- not the day it is run)
 const B = require('../lib/db-backup');
 
 const pair = () => crypto.generateKeyPairSync('rsa', { modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } });
@@ -50,7 +51,7 @@ test('DB 백업 DB 경로: 모든 표를 한 스냅샷에서 커서로 500줄씩
 
 test('DB 백업 API: 관리자만(손님 403·없음 401), 데이터 폴더 표 모두, 하루 6번 · PC의 fetch.js가 받아 날짜 파일로 두고 30일 지난 것은 지움', async (t) => {
   const k = pair(); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-data-')); rmAtExit(dir);
-  const server = await boot(t, dir, { BACKUP_PUBLIC_KEY: k.publicKey }); const { req } = server;
+  const server = await boot(t, dir, { ...CLOCK, BACKUP_PUBLIC_KEY: k.publicKey }); const { req } = server;
   const guest = await server.enter(await server.issue('백업손님'));
   assert.equal((await req('/api/admin/backup', null)).status, 401); assert.equal((await req('/api/admin/backup', guest)).status, 403);
   const res = await fetch(`${server.base}/api/admin/backup`, { headers: { 'X-Session-Token': server.admin } }); assert.equal(res.status, 200);
@@ -62,7 +63,7 @@ test('DB 백업 API: 관리자만(손님 403·없음 401), 데이터 폴더 표 
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-home-')); rmAtExit(home); fs.mkdirSync(path.join(home, 'keys'));
   fs.writeFileSync(path.join(home, 'keys', 'backup-private.pem'), k.privateKey); fs.writeFileSync(path.join(home, '2020-01-01.bak'), 'old');
   fs.writeFileSync(path.join(home, 'config.local.json'), JSON.stringify({ url: server.base, adminPassword: 'look-test' }));
-  const run = () => new Promise((resolve) => execFile(process.execPath, [path.join(__dirname, '..', 'tools', 'backup', 'fetch.js')], { env: { ...process.env, BACKUP_DIR: home } }, (error, stdout, stderr) => resolve({ code: error?.code || 0, out: stdout + stderr })));
+  const run = () => new Promise((resolve) => execFile(process.execPath, [path.join(__dirname, '..', 'tools', 'backup', 'fetch.js')], { env: { ...process.env, BACKUP_DIR: home, NODE_OPTIONS: `--require ${path.join(__dirname, '..', 'test-support', 'fake-clock.js')}`, FAKE_REAL_SHIFT: String((Number(process.env.FAKE_REAL_SHIFT) || 0) + Number(CLOCK.TEST_SERVER_CLOCK_SHIFT)) } } /* (466: the PC script on the pinned day too) */, (error, stdout, stderr) => resolve({ code: error?.code || 0, out: stdout + stderr })));
   const r = await run(); assert.equal(r.code, 0, r.out);
   const day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
   assert.ok(fs.existsSync(path.join(home, `${day}.bak`))); assert.ok(!fs.existsSync(path.join(home, '2020-01-01.bak')), '30일 지난 것 지움');

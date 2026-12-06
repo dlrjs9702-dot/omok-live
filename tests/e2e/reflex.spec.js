@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { get, post, shopper, expectNoScriptError } = require('./skin-support');
+const { get, post, shopper, expectNoScriptError, serverClock } = require('./skin-support');
 
 // v1.10.68 순발력 게임 (한판마당 자료): 싱글게임 → 「순발력 게임」 → 다섯 게임 목록 → 반응속도 다섯 라운드를 실제로 하고
 // 결과·최고 기록(G-포인트: 포인트 없음), 판 중간에 그만두면 보고하지 않음, 나가면 아일랜드로. PC(마우스·Esc)와 휴대폰(터치) 모두.
@@ -135,8 +135,8 @@ test('하늘 계단: 두 버튼으로 35계단 → 헛디딤 → 결과·최고 
 // own down/up, at each cell's middle), the clear kept by the server once
 test('퍼즐: 불빛 채우기 오늘의 문제를 풀면 서버가 정답 확인·기록', async ({ browser, request }) => {
   test.setTimeout(120000);
-  const PuzzleDaily = require('../../lib/puzzle-daily'); const { kstDate } = require('../../lib/point-store');
-  const sol = await PuzzleDaily.answer('lightup', 'easy', kstDate(Date.now()));
+  const PuzzleDaily = require('../../lib/puzzle-daily');
+  const sol = await PuzzleDaily.answer('lightup', 'easy', (await serverClock(request)).day); /* (466 결정 186 A: the server's clock, not this one) */
   const a = await shopper(browser, request, '불빛손'); const { page, token } = a;
   await page.locator('[data-game-mode="single"]').click(); await page.locator('#soloPuzzleBtn').click();
   await page.locator('.reflexCard', { hasText: '불빛 채우기' }).click();
@@ -153,8 +153,7 @@ test('퍼즐: 불빛 채우기 오늘의 문제를 풀면 서버가 정답 확�
 test('퍼즐: 스도쿠 오늘의 문제를 키보드로 풀면 서버가 정답 확인·기록', async ({ browser, request }) => {
   test.setTimeout(120000);
   const PuzzleDaily = require('../../lib/puzzle-daily');
-  const { kstDate } = require('../../lib/point-store');
-  const sol = await PuzzleDaily.answer('sudoku', 'easy', kstDate(Date.now()));
+  const sol = await PuzzleDaily.answer('sudoku', 'easy', (await serverClock(request)).day); /* (466 결정 186 A: the server's clock, not this one) */
   const a = await shopper(browser, request, '스도쿠손');
   const { page, token } = a;
   await page.locator('[data-game-mode="single"]').click();

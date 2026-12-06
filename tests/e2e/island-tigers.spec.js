@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, standAt, post } = require('./skin-support');
+const { shopper, standAt, post, quietContest } = require('./skin-support');
+quietContest(test); // (466: no contest toast over the ones waited for)
 const T = require('../../public/plaza/island-terrain.js'); require('../../public/plaza/island-train.js');
 const P = require('../../public/plaza/isle2-props.js');
 

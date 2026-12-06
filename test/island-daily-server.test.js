@@ -9,6 +9,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { boot } = require('../test-support/test-server');
+const { pinClock } = require('../test-support/fake-clock'); const CLOCK = pinClock(); // (466 결정 186: this file and its servers on one fixed day -- not the day it is run)
 const N = require('../public/plaza/island-npcs');
 const Cast = require('../public/plaza/island-cast');
 const Daily = require('../lib/island-daily');
@@ -16,7 +17,7 @@ const Errands = require('../lib/island-errands');
 
 test('주민 날마다 말: 대어 소식은 그날 한 번, 그다음은 오늘 대회 말(종목 이름)', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'daily-server-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const { req, issue, enter } = await boot(t, dir);
+  const { req, issue, enter } = await boot(t, dir, CLOCK);
   const a = await enter(await issue('날마다'));
   const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
   await req('/api/test/island/free-residents', a, {});

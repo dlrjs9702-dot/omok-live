@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, get, post, expectNoScriptError, spaceOn } = require('./skin-support');
+const { shopper, get, post, expectNoScriptError, spaceOn, quietContest } = require('./skin-support');
+quietContest(test); // (466: no contest toast over the ones waited for)
 const T = require('../../public/plaza/island-terrain.js');
 const Together = require('../../lib/island-together');
 const M = require('../../public/plaza/island-museum.js');

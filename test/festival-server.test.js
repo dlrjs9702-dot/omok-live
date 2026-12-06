@@ -9,12 +9,13 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { boot } = require('../test-support/test-server');
+const { pinClock } = require('../test-support/fake-clock'); const CLOCK = pinClock(); // (466 결정 186: this file and its servers on one fixed day -- not the day it is run)
 const C = require('../public/plaza/island-calendar');
 const T = require('../public/plaza/island-terrain');
 
 test('수확제: 할 일마다 도장(하루 한도), 요리 심사, 마지막 날 저녁 잔치, 가판대 교환(가구·칭호), 기간 밖은 없음, 관리자 기간 옮기기', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'festival-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const { req, issue, enter, admin } = await boot(t, dir);
+  const { req, issue, enter, admin } = await boot(t, dir, CLOCK);
   const a = await enter(await issue('수확하는이'));
   const clock = (s) => req('/api/test/festival/clock', null, { at: Date.parse(`${s}+09:00`) });
   const stand = (p) => req('/api/plaza/state', a, { x: p.x, z: p.z, yaw: 0, moving: false });
@@ -67,7 +68,7 @@ test('수확제: 할 일마다 도장(하루 한도), 요리 심사, 마지막 �
 // C4 P3-1: two cooks at once (two tabs) -- one stamped, the other's things given back
 test('수확제 요리: 동시에 두 번 내도 재료는 한 벌만 쓰임', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'festival-cook-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const { req, issue, enter } = await boot(t, dir);
+  const { req, issue, enter } = await boot(t, dir, CLOCK);
   const a = await enter(await issue('요리두번'));
   const clock = (s) => req('/api/test/festival/clock', null, { at: Date.parse(`${s}+09:00`) });
   const stand = (p) => req('/api/plaza/state', a, { x: p.x, z: p.z, yaw: 0, moving: false });
@@ -83,7 +84,7 @@ test('수확제 요리: 동시에 두 번 내도 재료는 한 벌만 쓰임', a
 
 test.skip('(v1.10.233 매주 대회 꺼짐 -- 게임 대회로 돌아올 때 다시) 매주 대회(A안): 토 낚시 3분 판 -- 행사 주민 곁에서 시작, 판 안의 물고기만 점수, 그날 최고 기록·순위, 밤 정산(트로피·칭호·포인트, 토 낚시 1등 영웅마루), 시간 밖은 닫힘', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'contest-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const { req, issue, enter } = await boot(t, dir);
+  const { req, issue, enter } = await boot(t, dir, CLOCK);
   const a = await enter(await issue('낚시상')); const b = await enter(await issue('둘째'));
   let now = Date.parse('2026-11-07T12:00:00+09:00'); const clock = (ms) => { now = ms; return req('/api/test/festival/clock', null, { at: ms }); };
   await clock(now);
@@ -126,7 +127,7 @@ test.skip('(v1.10.233 매주 대회 꺼짐 -- 게임 대회로 돌아올 때 다
 // the plaza's tree only on the last evening; the stall's title
 test('크리스마스: 선물 배달(받는 이웃 곁에서만), 눈사람(서버 시계 크기·눈밭 안·꾸밈), 그날 눈사람 목록, 성탄 저녁 모임, 칭호', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'festival-xmas-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const { req, issue, enter } = await boot(t, dir);
+  const { req, issue, enter } = await boot(t, dir, CLOCK);
   const a = await enter(await issue('산타돕기')); const b = await enter(await issue('구경꾼'));
   const N = require('../public/plaza/island-npcs');
   const clock = (s) => req('/api/test/festival/clock', null, { at: Date.parse(`${s}+09:00`) });
