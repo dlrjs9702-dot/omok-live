@@ -1,0 +1,41 @@
+'use strict';
+// 1.10.471 Rapier 1단계 a: a circle's model stands for it -- a small one as a hull, a big one as its triangles (a wall's door gap walked
+// through), the circle's column gone; what is above the body's band (a roof, a canopy) or off (blocksNow) lets me by.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path'); const fs = require('node:fs'); const os = require('node:os');
+const { pathToFileURL } = require('node:url');
+
+const load = async () => { const tmp = path.join(os.tmpdir(), `rapier-walk-471-${process.pid}.mjs`); fs.copyFileSync(path.join(__dirname, '..', 'public', 'plaza', 'rapier-walk.js'), tmp); try { return await import(pathToFileURL(tmp).href); } finally { fs.rmSync(tmp, { force: true }); } };
+// a box's 12 triangles, as world x, y, z triples
+const boxTris = (x0, x1, y0, y1, z0, z1) => {
+  const v = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
+  return [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 3, 2, 6, 3, 6, 7, 0, 3, 7, 0, 7, 4, 1, 5, 6, 1, 6, 2].flatMap((i) => v[i]);
+};
+
+test('471 Rapier: models for their circles', async () => {
+  const { createRapierWalk } = await load();
+  const trunk = { x: 0, z: 5, r: 1.5 }; const house = { x: 20, z: 0, r: 3 }; const high = { x: -10, z: 0, r: 1 }; const shut = { x: 0, z: -10, r: 1, off: true };
+  const w = await createRapierWalk({ load: () => import('@dimforge/rapier3d-compat'), radius: 0.45, solids: [trunk, house, high, shut], blocks: (o) => !o.off });
+  assert.equal(w.columns(), 4);
+  // a thin trunk (0.4 m) for a big circle (1.5): stopped at the trunk, not the circle
+  const tm = w.addModel(new Float32Array(boxTris(-0.2, 0.2, 0, 3, 4.8, 5.2)), [trunk]); assert.equal(tm.kind, 'hull'); assert.equal(w.columns(), 3);
+  const [, z1] = w.move(0, 0, 0, 5); assert.ok(z1 > 4.8 - 0.5 - 0.05 && z1 < 4.8 - 0.4, `at the trunk: ${z1}`);
+  // a house front 8 m wide with a 1.2 m door gap in the middle: the gap walked through, the wall not
+  const wall = [...boxTris(16, 19.4, 0, 3, -0.1, 0.1), ...boxTris(20.6, 24, 0, 3, -0.1, 0.1)];
+  assert.equal(w.addModel(new Float32Array(wall), [house]).kind, 'mesh');
+  const [, zd] = w.move(20, -2, 20, 2); assert.ok(zd > 1.9, `through the door: ${zd}`);
+  const [, zw] = w.move(17.5, -2, 17.5, 2); assert.ok(zw < -0.5, `the wall stops me: ${zw}`);
+  // a roof 2.5 m up (above the band): walked under; the same roof with my feet 1.5 m higher (a slope) blocks
+  w.addModel(new Float32Array(boxTris(-11, -9, 2.5, 3, -1, 1)), [high]);
+  const [x2] = w.move(-14, 0, -6, 0); assert.ok(x2 < -6.5 + 0.6 && x2 > -6.6, `under the roof: ${x2}`);
+  const [x3] = w.move(-14, 0, -6, 0, 1.5); assert.ok(x3 < -11, `the roof at chest height stops me: ${x3}`);
+  // an off circle's model lets me by
+  w.addModel(new Float32Array(boxTris(-0.5, 0.5, 0, 2, -10.5, -9.5)), [shut]);
+  const [, z4] = w.move(0, -6, 0, -14); assert.ok(z4 < -13.9, `off: through ${z4}`);
+  assert.equal(w.addModel(new Float32Array(0), [trunk]), null, 'nothing in the band: nothing made');
+  // the trunk's model gone (hidden, swapped): its circle's column back
+  w.removeModel(tm); assert.equal(w.columns(), 1, "all four modelled, then the trunk's back");
+  const [, z5] = w.move(0, 0, 0, 5); assert.ok(z5 < 5 - 1.5 - 0.4, `the circle again: ${z5}`);
+  w.free();
+});
