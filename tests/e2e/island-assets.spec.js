@@ -657,7 +657,9 @@ test('운영 등록부: 사계절 나무·관목이 모두 쓰이고, 정자는 
   expect(bridges.length).toBe(await page.evaluate(() => { const B = window.IslandTerrain.bridges; return (typeof B === 'function' ? B() : B).filter((b) => !b.model).length; })); // (지금 섬 4; 달마루섬 2 -- 윤슬다리 is its own model)
   for (const b of bridges) expect(b.url).toBe(`/assets/island/yard-v2/${b.look}/bridge_arch.glb`); /* (111 assets: the arch bridge, its zone's season) */
   expect(d.assets.attaches.filter((x) => x.ids.includes('prop.fence')).length).toBeGreaterThanOrEqual(18); // two runs per cottage
-  // Required island files of every season are ready before entry; complete transformations are fetched when worn.
+  // Island files of every season are kept once the first entry's fill is done (468: after the entry, GameBoot.fill -- waited
+  // for to the end, not loosened); complete transformations are fetched when worn.
+  await page.waitForFunction(() => window.GameBoot.filled().done, null, { timeout: 180_000 });
   const cached = await page.evaluate(async () => {
     const pointer = await caches.match('/active', { cacheName: 'gc-res:meta' }); const { cache } = await pointer.json();
     return (await (await caches.open(cache)).keys()).map((r) => new URL(r.url).pathname).filter((p) => p.startsWith('/assets/island/'));
@@ -665,7 +667,7 @@ test('운영 등록부: 사계절 나무·관목이 모두 쓰이고, 정자는 
   // All four seasons/colours remain available offline, including files not used by today's placement.
   for (const season of ['spring', 'summer', 'autumn', 'winter']) for (const f of FLOWER) expect(cached).toContain(`/assets/island/nature109/${season}/${f}.glb`); /* (G2: assets 109's flowers) */
   const manifest = await page.evaluate(() => window.GameBoot.manifest);
-  const requiredGroups = new Set(manifest.required || ['core']);
+  const requiredGroups = new Set([...(manifest.required || ['core']), ...(manifest.after || [])]); /* (468: before the entry or right after it) */
   const islandAssets = manifest.assets.filter(asset => asset.url.startsWith('/assets/island/'));
   const requiredIsland = islandAssets.filter(asset => requiredGroups.has(asset.group || 'core')).map(asset => asset.url);
   expect(requiredIsland.length).toBeGreaterThan(0);

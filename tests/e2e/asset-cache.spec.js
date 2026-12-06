@@ -17,10 +17,11 @@ const pending = page => page.evaluate(() => Promise.race([window.GameBoot.ready.
 // pack files this page load fetched from the network (Service Worker hits and local copies are not page fetches)
 const downloads = page => page.evaluate(() => performance.getEntriesByType('resource')
   .filter(e => e.initiatorType === 'fetch' && /[?&]rev=/.test(e.name)).map(e => new URL(e.name).pathname));
-// v1.10.25: the files prepared before the game starts -- the required groups (core and the whole island)
+// v1.10.25: the files prepared before the game starts -- the required groups (468: core only; the island after the first entry)
 const manifestKeys = page => page.evaluate(() => { const m = window.GameBoot.manifest; return m.assets.filter(a => m.required.includes(a.group)).map(a => `${a.url}?rev=${a.rev}`).sort(); });
 const groupKeys = (page, group) => page.evaluate(g => window.GameBoot.manifest.assets.filter(a => a.group === g).map(a => `${a.url}?rev=${a.rev}`).sort(), group);
 const ROCK = '/assets/island/nature109/summer/rock_boulder.glb'; /* (G2: a rock still on the island -- assets 109) */
+const CORE = '/assets/items/berry.svg'; /* (468: a file prepared before the game starts -- the island's come after the first entry) */
 const FILES = 'gc-res:files';
 const ourCaches = page => page.evaluate(async () => (await caches.keys()).filter(n => n.startsWith('gc-res:')).sort());
 const active = page => page.evaluate(async () => { const r = await caches.match('/active', { cacheName: 'gc-res:meta' }); return r ? r.json() : null; });
@@ -58,7 +59,7 @@ test('정상 활성화: 첫 접속에 모두 받아 팩을 활성화하고, 다�
   await page.goto('/');
   await ready(page);
   const keys = await manifestKeys(page);
-  expect(keys.length).toBeGreaterThanOrEqual(32); // v1.10.25: the required groups (the island files)
+  expect(keys.length).toBeGreaterThanOrEqual(32); // v1.10.25: the required groups (468: core)
   expect((await downloads(page)).length).toBe(keys.length);
   const pointer = await active(page);
   expect(pointer).toEqual({ version: await page.evaluate(() => window.GameBoot.manifest.version), cache: FILES });
@@ -85,11 +86,11 @@ test('업데이트: 바뀐 파일만 같은 캐시에 받고(복사 없음), 완
   await page.goto('/');
   await ready(page);
   const keys = await manifestKeys(page);
-  await agePack(page, /^\/assets\/island\/nature109\/summer\/rock_boulder\.glb$/);
+  await agePack(page, new RegExp(`^${CORE}$`));
 
   await page.reload();
   await ready(page);
-  expect(await downloads(page)).toEqual([ROCK]); // the rest stay where they are
+  expect(await downloads(page)).toEqual([CORE]); // the rest stay where they are
   expect(await active(page)).toEqual({ version: await page.evaluate(() => window.GameBoot.manifest.version), cache: FILES });
   expect(await ourCaches(page)).toEqual([FILES, 'gc-res:meta']);
   expect(await packKeys(page, FILES)).toEqual(keys); // the dropped file is gone
@@ -97,12 +98,16 @@ test('업데이트: 바뀐 파일만 같은 캐시에 받고(복사 없음), 완
 
 // v1.10.25 manifest groups: the island (all four seasons) is required; a game's files are not downloaded before the
 // game starts but in its room (GameBoot.prefetch) or by the worker the first time one is asked for, into the same cache
-test('필수 그룹(core·아일랜드 4계절)만 입장 전에 받고, 게임 리소스는 쓸 때 같은 캐시에 받아 둔다', async ({ page }) => {
+// 468 (결정 190 A): only core before the game starts; the island (all four seasons) after the first entry (manifest.after, GameBoot.fill)
+test('필수 그룹(core)만 입장 전에 받고, 섬(4계절)은 입장 뒤에, 게임 리소스는 쓸 때 같은 캐시에 받아 둔다', async ({ page }) => {
   await page.goto('/');
   await ready(page);
   const required = await manifestKeys(page);
-  expect(await page.evaluate(() => window.GameBoot.manifest.required)).toEqual(['core', 'island']);
-  for (const season of ['spring', 'summer', 'autumn', 'winter']) for (const pack of ['seasonal-v2', 'nature109']) expect(required.some(key => key.includes(`/${pack}/${season}/`)), `${pack} ${season}`).toBe(true); /* (G2: the nature in assets 109's four seasons; seasonal-v2's common rocks gone) */
+  expect(await page.evaluate(() => window.GameBoot.manifest.required)).toEqual(['core']);
+  expect(await page.evaluate(() => window.GameBoot.manifest.after)).toEqual(['island']);
+  const island = await groupKeys(page, 'island');
+  for (const season of ['spring', 'summer', 'autumn', 'winter']) for (const pack of ['seasonal-v2', 'nature109']) expect(island.some(key => key.includes(`/${pack}/${season}/`)), `${pack} ${season}`).toBe(true);
+  expect(required.some(key => key.startsWith('/assets/island/')), 'no island file before the game').toBe(false); /* (G2: the nature in assets 109's four seasons; seasonal-v2's common rocks gone) */
   expect(await downloads(page)).toHaveLength(required.length);
   expect(await packKeys(page, FILES)).toEqual(required);
   const cards = await groupKeys(page, 'game.gostop');
@@ -172,18 +177,18 @@ test('캐시를 지우면 다음 접속에 자동으로 다시 받는다', async
 
 test.describe('업데이트 실패', () => {
   test('받다가 끊기면 이전 버전 파일과 포인터를 그대로 두고, 게임은 시작하지 않으며 다시 시도로 마저 받는다', async ({ page, context }) => {
-    test.setTimeout(180_000); // the whole island prepared twice over on a slow runner
+    test.setTimeout(180_000); // (468: core twice over; was the whole island)
     let failing = false;
     // on the context: the downloads go through the worker once it controls the page
-    await context.route(/\/assets\/island\/seasonal-v2\/winter\/[^?]+\?rev=/, route => (failing ? route.abort('internetdisconnected') : route.continue()));
+    await context.route(/\/assets\/dex\/[^?]+\?rev=/, route => (failing ? route.abort('internetdisconnected') : route.continue()));
     await page.goto('/');
     await ready(page);
     const keys = await manifestKeys(page);
-    const old = await agePack(page, /^\/assets\/island\/seasonal-v2\/(autumn|winter)\//);
+    const old = await agePack(page, /^\/assets\/(dex|items)\//);
 
     failing = true;
     await page.reload();
-    await expect(page.locator('#bootTitle')).toHaveText('게임 리소스 준비 실패', { timeout: 90_000 }); // the winter files come late among the island's ~240 (v1.10.29): a slow runner needs well over 5 s to reach them
+    await expect(page.locator('#bootTitle')).toHaveText('게임 리소스 준비 실패', { timeout: 90_000 }); // (468: the dex pictures among the core files that come before the game -- the island now after it)
     await expect(page.locator('#bootRetry')).toBeVisible();
     expect(await pending(page)).toBe(true);
     expect(await active(page)).toEqual({ version: 'older', cache: FILES }); // not pointed at the new version
@@ -199,11 +204,11 @@ test.describe('업데이트 실패', () => {
 
     // 1.10.467 로딩 화면 c (U2 CI 「98%에서 멈춤」): a file that never answers -- its time (here 1.5 s), again twice, then left out: the
     // game goes in with one line, the stalls kept (which file, each try); the next visit fetches it
-    await agePack(page, new RegExp(`^${ROCK}$`)); await page.evaluate(() => localStorage.setItem('gc.testFileTimeout', '1500'));
-    const hang = new RegExp(`${ROCK}\\?rev=`); await context.route(hang, () => new Promise(() => {}));
+    await agePack(page, new RegExp(`^${CORE}$`)); await page.evaluate(() => localStorage.setItem('gc.testFileTimeout', '1500'));
+    const hang = new RegExp(`${CORE}\\?rev=`); await context.route(hang, () => new Promise(() => {}));
     await page.reload(); await ready(page);
     expect(await page.evaluate(() => window.GameBoot.skipped())).toBe(1);
-    expect(await page.evaluate(() => window.GameBoot.stalls.map((x) => [x.url, x.attempt, x.why]))).toEqual([[ROCK, 1, 'timeout'], [ROCK, 2, 'timeout'], [ROCK, 3, 'timeout']]);
+    expect(await page.evaluate(() => window.GameBoot.stalls.map((x) => [x.url, x.attempt, x.why]))).toEqual([[CORE, 1, 'timeout'], [CORE, 2, 'timeout'], [CORE, 3, 'timeout']]);
     await expect(page.getByText('일부 파일은 들어간 뒤에 받아요')).toBeVisible();
     await context.unroute(hang); await page.evaluate(() => localStorage.removeItem('gc.testFileTimeout'));
     await page.reload(); await ready(page);
@@ -267,9 +272,9 @@ test.describe('롤백', () => {
     await page.goto('/');
     await ready(page);
     await page.evaluate(() => navigator.serviceWorker.ready);
-    await agePack(page, /^\/assets\/island\/seasonal-v2\/winter\//);
+    await agePack(page, /^\/assets\/dex\//);
     // the worker is in control here, so the route goes on the context (it also sees the worker's requests)
-    await context.route(/\/assets\/island\/seasonal-v2\/winter\/[^?]+\?rev=/, route => route.abort('internetdisconnected'));
+    await context.route(/\/assets\/dex\/[^?]+\?rev=/, route => route.abort('internetdisconnected'));
     await page.reload();
     await expect(page.locator('#bootTitle')).toHaveText('게임 리소스 준비 실패', { timeout: 20_000 });
     await page.evaluate(() => { localStorage.setItem('keep.me', '1'); sessionStorage.setItem('keep.me', '1'); });

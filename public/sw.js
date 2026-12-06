@@ -21,7 +21,12 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 // v1.10.22: a page loaded past the worker (a hard reload) is not controlled; game-boot.js asks for control this way,
 // since the game only starts in a controlled page
-self.addEventListener('message', event => { if (event.data === 'claim') event.waitUntil(self.clients.claim()); });
+self.addEventListener('message', event => {
+  const d = event.data;
+  if (d === 'claim') event.waitUntil(self.clients.claim());
+  else if (d?.type === 'gc-fill' && Array.isArray(d.keys)) event.waitUntil(fillFiles(d.keys, event.source));
+  else if (d?.type === 'gc-fill-pause') { fillPaused = Boolean(d.paused); if (!fillPaused) for (const wake of fillWaiting.splice(0)) wake(); }
+});
 
 // v1.10.210 메신저 알림 (gamecenter-notes docs/messenger-app-push-20261030.md 3절): the messenger's push and its tap, here in
 // the app's own worker -- an icon badge set by a worker reaches only the apps inside its scope, so the old /messenger
@@ -89,6 +94,26 @@ async function keep(key, response) {
     if (!cache) return;
     await cache.put(key, response);
   } catch {}
+}
+
+// 1.10.468 첫 입장 나중에 받기 (결정 190 A): the files left for after the first entry (game-boot.js fillAfter sends their keys) --
+// FILL_AT_ONCE at a time here, off the page's thread (the page, busy drawing, managed ~3 a second); each as a request would be:
+// from the pack, else fetched, checked against its revision, kept. Paused while the page is hidden (gc-fill-pause). The page hears
+// how many are left (every 50) and the end. A worker stopped on the way only leaves the rest to the next ask or the next visit.
+const FILL_AT_ONCE = 3;
+let fillPaused = false; const fillWaiting = [];
+async function fillFiles(keys, client) {
+  const queue = keys.filter(key => typeof key === 'string' && /^\/(?:assets|hwatu)\/[^?]+\?rev=[0-9a-f]{16}$/.test(key)); let left = queue.length;
+  const say = done => { try { client?.postMessage({ type: 'gc-fill', left, done }); } catch {} };
+  await Promise.all(Array.from({ length: Math.min(FILL_AT_ONCE, queue.length) }, async () => {
+    while (queue.length) {
+      if (fillPaused) { await new Promise(resolve => fillWaiting.push(resolve)); continue; }
+      const key = queue.shift();
+      try { if (!await fromActivePack(key)) await keep(key, await verifiedResponse(new Request(key), new URL(key, self.location.origin).searchParams.get('rev'))); } catch {}
+      left -= 1; if (left % 50 === 0) say(false);
+    }
+  }));
+  say(true);
 }
 
 self.addEventListener('fetch', event => {

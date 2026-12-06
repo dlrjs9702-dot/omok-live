@@ -186,6 +186,35 @@
     return job;
   }
 
+  // 1.10.468 (결정 190 A): the groups left for after the first entry (manifest.after: the island's other files) -- once the scene is
+  // ready and 5 s on, their keys to the worker (sw.js fillFiles: a few at a time, off this busy thread, checked and kept as any
+  // request), paused while the page is hidden (a phone's data, its battery). A file the scene asks for meanwhile (walking near a
+  // place pulls it at once) is fetched by the worker then and there.
+  const fillNow = { total: 0, left: 0, done: false };
+  let filling = null;
+  function fillAfter() {
+    if (filling) return filling;
+    const after = new Set(manifest.after || []);
+    filling = (async () => {
+      await ready;
+      const worker = navigator.serviceWorker?.controller;
+      if (!manifest.enabled || !cacheSupported() || !after.size || !worker) return;
+      const have = new Set((await (await caches.open(FILES)).keys()).map(pathOf));
+      const keys = manifest.assets.filter(asset => after.has(asset.group) && !have.has(keyOf(asset))).map(keyOf);
+      const { quota = 0, usage = 0 } = await navigator.storage.estimate();
+      if (!keys.length || quota - usage < requiredBytes([], manifest.assets.filter(asset => keys.includes(keyOf(asset))))) return; // not now; the worker fetches them when asked
+      Object.assign(fillNow, { total: keys.length, left: keys.length });
+      const end = new Promise(resolve => navigator.serviceWorker.addEventListener('message', event => {
+        if (event.data?.type !== 'gc-fill') return; fillNow.left = event.data.left; if (event.data.done) resolve();
+      }));
+      const pause = () => worker.postMessage({ type: 'gc-fill-pause', paused: document.hidden });
+      document.addEventListener('visibilitychange', pause);
+      worker.postMessage({ type: 'gc-fill', keys }); pause();
+      await end; document.removeEventListener('visibilitychange', pause);
+    })().catch(error => console.warn('게임 리소스 나중에 받기 실패:', error)).finally(() => { fillNow.done = true; });
+    return filling;
+  }
+
   // One tab at a time (Web Lock): bring gc-res:files up to this manifest, then point at it, then drop unused keys.
   async function syncFiles() {
     if (!cacheSupported()) throw storageError('Service Worker / Cache Storage / storage estimate / Web Locks unavailable');
@@ -284,5 +313,6 @@
     ? prepare().then(() => { view.classList.add('hidden'); Object.assign(progressNow, { finished: true, end: Math.round(performance.now()) }); })
     : (show('Google Chrome으로 접속해 주세요 (아이폰은 Safari·Chrome)'), new Promise(() => {}));
 
-  window.GameBoot = { ready, assetUrl, manifest, prefetch, progress: () => ({ ...progressNow }), stalls, skipped: () => skipped.size };
+  ready.then(() => { const wait = setInterval(() => { if (window.PlazaReady?.()?.ready) { clearInterval(wait); setTimeout(fillAfter, 5000); } }, 1000); }); /* (468: after the first entry) */
+  window.GameBoot = { ready, assetUrl, manifest, prefetch, fill: fillAfter, filled: () => ({ ...fillNow }), progress: () => ({ ...progressNow }), stalls, skipped: () => skipped.size };
 })();
