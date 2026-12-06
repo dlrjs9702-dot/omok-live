@@ -84,7 +84,8 @@ async function verifiedResponse(request, rev) {
     const own = new AbortController(); let timer = 0; const alive = () => { clearTimeout(timer); timer = setTimeout(() => own.abort(), FILE_QUIET_MS); };
     try {
       alive();
-      const response = await fetch(new Request(request, { signal: own.signal }));
+      const signal = request.signal && AbortSignal.any ? AbortSignal.any([request.signal, own.signal]) : own.signal; /* (468 검토: the page giving up still stops it) */
+      const response = await fetch(new Request(request, { signal }));
       if (!response.ok) return response;
       if (response.type !== 'basic' || !/^[0-9a-f]{16}$/.test(rev || '')) throw new TypeError('Invalid resource revision');
       const reader = response.clone().body.getReader(); const parts = []; let length = 0;
