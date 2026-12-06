@@ -6787,7 +6787,7 @@ async function requestHandler(req, res) {
     /* (470 공용 틀: a request id -- the same one again moves nothing more, its answer again; none (an old page) -- as before) */
     let op = null; if (body.requestId !== undefined) { try { op = await OnceOp.beginOp(pointStore, { kind: 'box.fill', account, requestId: body.requestId }); } catch (error) { if (error instanceof TypeError) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); throw error; } }
     if (op?.done) return sendJson(res, 200, { ok: true, again: true, moved: op.done.answer?.moved || 0, bag: await pointStore.islandBag(account) });
-    const out = await pointStore.islandBoxFill({ userId: account, kind }); await op?.end({ moved: out.applied ? out.moved : 0 }).catch(() => {});
+    const out = await pointStore.islandBoxFill({ userId: account, kind }); if (out.applied) await op?.end({ moved: out.moved }).catch(() => {}); /* (#625: refused -- not ended: the same id tries again) */
     if (!out.applied) return sendError(res, 409, 'NOTHING_TO_MOVE', IslandItems.boxOf(account, kind) ? '옮길 것이 없거나 통이 가득 찼어요.' : `${BOX_NAME[kind]}을 먼저 사 주세요.`);
     return sendJson(res, 200, { ok: true, moved: out.moved, bag: out.bag });
   }
@@ -8508,13 +8508,13 @@ async function requestHandler(req, res) {
       /* (465 Codex 452~460 #3: the window's thing and price, as shown -- past Seoul midnight the table's one changed: the new one told, nothing bought) */
       if (body.todayId !== t.id || Number(body.unit) !== price) return sendError(res, 409, 'TODAY_CHANGED', `오늘의 물건이 「${IslandItems.ITEMS[t.id]?.name || t.id}」 ${price.toLocaleString('ko-KR')}P로 바뀌었어요. 다시 확인해 주세요.`);
       const requestId = String(body.requestId || '');
-      const op = await OnceOp.beginOp(pointStore, { kind: 'store.today', account, requestId, data: { day, itemId: t.id, qty } }).catch(() => null); /* (470: the count held below, then the buy -- stopped between, the sweep gives the count back unless bought) */
+      let op = await OnceOp.beginOp(pointStore, { kind: 'store.today', account, requestId, data: { day, itemId: t.id, qty } }).catch(() => null); /* (470: the count held below, then the buy -- stopped between, the sweep gives the count back unless bought) */
       try {
       /* (#10: the request's own count kept with it -- the same request again goes on to its stored buy, never refused by the limit it already counted) */
       const held = await pointStore.questApply(account, 'storetoday', (d) => { const n = d.day === day ? { ...(d.n || {}) } : {}; const reqs = d.day === day ? { ...(d.reqs || {}) } : {}; if (reqs[requestId]) return reqs[requestId].id === t.id && reqs[requestId].qty === qty ? { error: 'AGAIN', again: true } : { error: 'REUSED' }; /* (an error-shaped answer: nothing written; #620 검토: the same thing and count only) */ if ((n[t.id] || 0) + qty > max) return { error: 'MAX', left: Math.max(0, max - (n[t.id] || 0)) }; n[t.id] = (n[t.id] || 0) + qty; reqs[requestId] = { id: t.id, qty }; return { doc: { day, n, reqs } }; });
       if (held?.error === 'REUSED') return sendError(res, 409, 'REQUEST_REUSED', '이미 다른 물건에 쓴 요청이에요. 다시 시도해 주세요.');
       if (held?.error === 'MAX') return sendError(res, 409, 'TODAY_MAX', held.left ? `오늘은 ${held.left}개까지 더 살 수 있어요.` : '오늘 살 수 있는 만큼 다 샀어요. 내일 다시 와 주세요.');
-      const giveBack = () => (held?.again ? Promise.resolve() : pointStore.questApply(account, 'storetoday', (d) => { if (d.day !== day || d.reqs?.[requestId]?.id !== t.id || d.reqs[requestId].qty !== qty) return null; const reqs = { ...d.reqs }; delete reqs[requestId]; return { doc: { day, n: { ...(d.n || {}), [t.id]: Math.max(0, (d.n?.[t.id] || 0) - qty) }, reqs } }; }).catch(() => {}));
+      const giveBack = () => (held?.again ? Promise.resolve() : pointStore.questApply(account, 'storetoday', (d) => { if (d.day !== day || d.reqs?.[requestId]?.id !== t.id || d.reqs[requestId].qty !== qty) return null; const reqs = { ...d.reqs }; delete reqs[requestId]; return { doc: { day, n: { ...(d.n || {}), [t.id]: Math.max(0, (d.n?.[t.id] || 0) - qty) }, reqs } }; }).catch(() => { op = null; })); /* (#625 검토: not given back -- the op left open for the sweep) */
       let out; try { out = await pointStore.islandBuy({ userId: account, requestId, itemId: t.id, qty, unit: price, now: nowMs(), ...(t.kind === 'mat' ? { shopOre: true, today: true } : {}) }); } catch { await giveBack(); return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); }
       if (!out.applied && !out.settlementId) await giveBack(); /* (a stored buy -- its count stays) */
       if (out.reason === 'mismatch') return sendError(res, 409, 'REQUEST_REUSED', '이미 다른 물건에 쓴 요청이에요. 다시 시도해 주세요.');
@@ -8522,7 +8522,7 @@ async function requestHandler(req, res) {
       if (out.reason === 'full') return bagFull(res, t.id);
       if (out.applied) notifyPointsChanged([account]);
       return sendJson(res, 200, { ok: true, itemId: t.id, qty, bag: out.bag, balance: out.balance ?? null });
-      } finally { await op?.end().catch(() => {}); }
+      } catch (error) { op = null; throw error; } finally { await op?.end().catch(() => {}); } /* (#625: a throw -- left open; ended only on a kept outcome) */
     }
     if (s.soon || !IslandItems.ITEMS[s.id]?.good) return sendError(res, 409, 'NOT_ON_SALE', '아직 팔지 않는 물건입니다.');
     const qty = Number(body.qty); if (![1, 5, 10].includes(qty)) return sendError(res, 400, 'BAD_QTY', '수량을 확인해 주세요.');
