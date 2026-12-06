@@ -162,13 +162,16 @@ function economyLogTick(now = Date.now()) { if (!economyLogReady) return; client
 // 1.10.324 스스로 알려 주는 섬 (lib/client-report.js): the screens' errors and frame rates, summed; once a day after 00:10 Seoul the
 // day's `[client]` line (then started again) -- never an account, only kinds and counts
 const ClientReport = require('./lib/client-report'); const clientReports = ClientReport.createReports(); let clientLoggedDay = null;
+// 1.10.469 이용 수 세기 (결정 194 A, lib/usage-count.js): the day's people and times by feature, printed with the [client] line, then started again
+const UsageCount = require('./lib/usage-count'); const usage = UsageCount.createUsage();
+const usageOf = (session) => (session ? pointAccountForSession(session) : null);
 let clientSaved = -1; let clientSavedAt = 0; /* (1.10.352: the reports' count last kept, and when) */
 /* (1.10.352: a deploy's stop keeps what is not kept yet -- inside shutdown() below, which tells the open streams first; 1.10.353:
    its own SIGTERM listener exited before them) */
 const clientReportFlush = () => (!economyLogReady || clientReports.count() === clientSaved ? Promise.resolve() : Promise.resolve(pointStore.setWorldValue('clientReport', { day: clientLoggedDay, state: clientReports.state() })).catch(() => {}));
 function clientLogTick(now = Date.now()) {
   const due = EconomyLog.dueDay(now, clientLoggedDay);
-  if (due) { if (clientLoggedDay) { console.log(clientReports.line(clientLoggedDay, require('./package.json').version)); clientReports.reset(); } clientLoggedDay = due; clientSaved = -1; }
+  if (due) { if (clientLoggedDay) { console.log(clientReports.line(clientLoggedDay, require('./package.json').version)); clientReports.reset(); console.log(usage.line(clientLoggedDay, require('./package.json').version)); usage.reset(); } clientLoggedDay = due; clientSaved = -1; }
   if (clientReports.count() !== clientSaved && (clientSaved < 0 || now - clientSavedAt >= 600000)) { clientSaved = clientReports.count(); clientSavedAt = now; pointStore.setWorldValue('clientReport', { day: clientLoggedDay, state: clientReports.state() }).catch(() => {}); } /* (1.10.352: kept over a restart -- every 10 minutes at most) */
 }
 // (1.10.352) at start: the same day's samples taken up again; a day a restart skipped printed now
@@ -3890,7 +3893,9 @@ function settleRoomBet(room) {
   const w = room.game?.winner; const seat = Object.keys(room.players).find((s) => room.players[s] && room.players[s] !== room.ai.token); const label = seat ? room.participants[room.players[seat]]?.label || '' : '';
   settleBet(b, !w ? 'draw' : w === room.ai.seat ? 'lose' : 'win', label).catch((error) => console.error('주민 내기 대국 정산 실패:', error.message));
 }
+const usageGames = new WeakMap(); /* (1.10.469: room -> the game last counted -- recordFinishedMatch runs again on a retry) */
 async function recordFinishedMatch(room) {
+  if (usageGames.get(room) !== room.game) { usageGames.set(room, room.game); const id = `game.${room.gameType || "room"}${room.ai || room.bots ? ".ai" : ""}`; for (const seat of recordSeats(room)) usage.hit(id, pointAccountForParticipant(holderOf(room, seat))); }
   if (room.ai) { aiWinProgress(room); settleRoomBet(room); return false; } // v1.10.72: an AI game is practice -- no record, missions, achievements or ranking
   if (isGostop(room)) await settleGostopBonuses(room);
   if (room.bots && (room.game.humanStart || 0) < 2) return false; /* (윷놀이 C: one person with AIs -- practice, like 「AI와 하기」) */
@@ -4605,6 +4610,7 @@ async function handleRoomAction(req, res, action, session) {
       if (verdict.legal) {
         for (const person of Object.values(room.participants)) if (!findSeat(room, person.sessionToken)) person.choice = 'spectator';
         appendSystemMessage(room, `잿빛 원정 시작 · ${room.game.seatOrder.length}명`);
+        for (const seat of room.game.seatOrder) usage.hit('game.rpg.enter', pointAccountForParticipant(holderOf(room, seat))); /* (1.10.469: 잿빛 원정 입장) */
       }
     } else if (action === 'rpg-pick') verdict = engine.chooseLevelUp(room.game, playerSeat, Number(body.index));
     else if (action === 'rpg-stat') verdict = engine.allocateStat(room.game, playerSeat, String(body.stat || ''));
@@ -5348,6 +5354,8 @@ async function handleRoomAction(req, res, action, session) {
 async function requestHandler(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = decodeURIComponent(url.pathname);
+  { const feature = UsageCount.routeFeature(req.method, pathname); /* (1.10.469: a counted route, once it answered well -- the person: the session's account, else (a login) the address, held only to count once) */
+    if (feature) res.on('finish', () => { if (res.statusCode < 400) usage.hit(feature, usageOf(getSession(req, { touch: false })) || clientIp(req)); }); }
   // World actions keep their existing classic/room entry paths; while on the island, the server checks the door too.
   const placeActions = { '/api/points/attendance': 'attendance', '/api/donation': 'donate', '/api/nickname': 'naming', '/api/climb/start': 'climb', '/api/avatar/surgery': 'faces', '/api/avatar/dye': 'dye' };
   if (req.method === 'POST' && (placeActions[pathname] || pathname === '/api/skins/buy' || pathname === '/api/skins/gift' || (req.headers['x-island-facility'] && ['/api/skins/equip', '/api/skins/title'].includes(pathname)))) {
@@ -5667,6 +5675,7 @@ async function requestHandler(req, res) {
       if (text.length > MESSENGER_TEXT_MAX) return sendError(res, 400, 'CHAT_TOO_LONG', `메시지는 ${MESSENGER_TEXT_MAX}자까지 보낼 수 있습니다.`);
       if (ids.length && !(await messengerStore.photosFree(room.id, key.id, ids))) return sendError(res, 409, 'PHOTO_NOT_READY', '사진을 다시 올려 주세요.');
       const sent = await messengerStore.post(room.id, key.id, text, false, sticker?.id || null);
+      usage.hit(sticker ? 'messenger.sticker' : ids.length ? 'messenger.photo' : 'messenger.chat', key.id); /* (1.10.469) */
       if (sent && ids.length) await messengerStore.attachPhotos(room.id, key.id, sent.seq, ids);
       const shown = sent && ids.length ? (await messengerStore.messages(room.id, sent.seq - 1, 1)).find((x) => x.seq === sent.seq) || sent : sent;
       // (v1.10.233 보내기 빠르게, 5절 덤: the answer first -- my read and the others' news after it)
@@ -6604,6 +6613,7 @@ async function requestHandler(req, res) {
     const poseAt = poseTime(body.t, plazaPresence.get(session.token)?.poseAt, receivedAt);
     const pet = await petFor(account, session.token);
     const bike = BIKE_COLORS.includes(body.bike) && !storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && (await bikeColors(account)).includes(body.bike) ? body.bike : null; // (자전거: theirs, out on the island)
+    if (bike && !plazaPresence.get(session.token)?.bike) usage.hit('ride.bike', account); /* (1.10.469: getting on) */
     if (left()) return sendError(res, 409, 'PLAZA_LEFT', '광장을 떠났습니다.'); // (Codex 검토 #4, after the last await)
     const held = heldNewer(); // (after the last await: where I am stays, answered as it is)
     if (held) spot = { x: held.x, z: held.z };
@@ -7281,7 +7291,9 @@ async function requestHandler(req, res) {
   if (pathname === '/api/client/report' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return;
     if (!checkRateLimit(`client-report:${session.token}`, 20, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
-    const body = await parseJson(req); const kept = clientReports.add({ kind: body.kind, text: body.text, fps: body.fps, tier: body.tier, scale: body.scale, long: body.long /* (1.10.440 ④ P2) */, device: body.device });
+    const body = await parseJson(req);
+    if (body.kind === 'usage') { const ok = UsageCount.CLIENT_FEATURES.has(body.feature); if (ok) usage.hit(body.feature, usageOf(session)); return sendJson(res, 200, { ok: true, kept: ok }); } /* (1.10.469: what only the page knows -- the light theme on) */
+    const kept = clientReports.add({ kind: body.kind, text: body.text, fps: body.fps, tier: body.tier, scale: body.scale, long: body.long /* (1.10.440 ④ P2) */, device: body.device });
     return sendJson(res, 200, { ok: true, kept });
   }
   /* (1.10.441 ④ C1, notes engine-borrow §2-3: what the server keeps the islanders, events and gathering off -- the screen must block each too
@@ -8906,7 +8918,7 @@ async function requestHandler(req, res) {
         const durationMs = Number(body.durationMs);
         if (durationMs > nowMs() - run.at + 60 * 1000) throw new RangeError('longer than the run really was');
         const out = await pointStore.herosurvRun({ userId: account, board: run.board, name: me.displayName, score: Number(body.score), durationMs, meta: body.meta });
-        herosurvRuns.delete(m[1]);
+        herosurvRuns.delete(m[1]); usage.hit('game.herosurv', account); /* (1.10.469: a run played to its end) */
         return sendJson(res, 200, { runId: m[1], score: Number(body.score), accepted: true, personalBest: out.personalBest, trust: 'client_reported' });
       } catch (error) {
         if (!(error instanceof TypeError || error instanceof RangeError)) { run.saving = false; throw error; }
