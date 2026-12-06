@@ -16,6 +16,7 @@
       if (!radio.checked) return;
       themeChoice = radio.value; applyTheme();
       try { localStorage.setItem('gc.theme', themeChoice); } catch {}
+      usageTheme(); /* (1.10.469) */
     });
   }
 
@@ -46,6 +47,9 @@
     try { const token = sessionToken; if (!token) return; const device = document.body.classList.contains('touchIsland') || matchMedia('(pointer: coarse)').matches ? 'phone' : 'pc';
       fetch('/api/client/report', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Session-Token': token }, body: JSON.stringify({ ...body, device }), keepalive: true }).catch(() => {}); } catch { /* (before the session is known) */ }
   }
+  // 1.10.469 이용 수 세기 (결정 194 A): the light theme on -- once a day from this browser, a while after the page opens or when chosen
+  const usageTheme = () => { try { const day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); if (document.documentElement.dataset.theme !== 'light' || !sessionToken || localStorage.getItem('gc.usageTheme') === day) return; localStorage.setItem('gc.usageTheme', day); sendReport({ kind: 'usage', feature: 'theme.light' }); } catch { /* none */ } };
+  setTimeout(usageTheme, 20000);
   const reportError = (text) => { const t = String(text).slice(0, 300); if (reportedErrors.has(t) || reportedErrors.size >= 10) return; reportedErrors.add(t); sendReport({ kind: 'error', text: t }); };
   window.addEventListener('error', (event) => { const t = `${event.message || event.error} @ ${String(event.filename || '').split('/').pop()}:${event.lineno}:${event.colno} ${firstFrame(event.error)}`; keepError(t); reportError(t); });
   window.addEventListener('unhandledrejection', (event) => { const t = `${event.reason?.message || event.reason} ${firstFrame(event.reason)}`; keepError(t); if (!event.reason?.status) reportError(t); }); /* (an API's refusal -- a status -- is no screen error) */
