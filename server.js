@@ -3895,7 +3895,7 @@ function settleRoomBet(room) {
 }
 const usageGames = new WeakMap(); /* (1.10.469: room -> the game last counted -- recordFinishedMatch runs again on a retry) */
 async function recordFinishedMatch(room) {
-  if (usageGames.get(room) !== room.game) { usageGames.set(room, room.game); const id = `game.${room.gameType || "room"}${room.ai || room.bots ? ".ai" : ""}`; for (const seat of recordSeats(room)) usage.hit(id, pointAccountForParticipant(holderOf(room, seat))); }
+  if (usageGames.get(room) !== room.game) { usageGames.set(room, room.game); const id = `game.${room.gameType || "room"}${room.ai || (room.bots && (room.game.humanStart || 0) < 2) ? ".ai" : ""}`; for (const seat of recordSeats(room)) usage.hit(id, pointAccountForParticipant(holderOf(room, seat))); }
   if (room.ai) { aiWinProgress(room); settleRoomBet(room); return false; } // v1.10.72: an AI game is practice -- no record, missions, achievements or ranking
   if (isGostop(room)) await settleGostopBonuses(room);
   if (room.bots && (room.game.humanStart || 0) < 2) return false; /* (윷놀이 C: one person with AIs -- practice, like 「AI와 하기」) */
