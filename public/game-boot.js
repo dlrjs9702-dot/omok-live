@@ -41,6 +41,12 @@
   const ENTRY_OVERHEAD = 8 * 1024;
   const RESERVE_MIN = 16 * 1024 * 1024;
   const STORAGE_FAILED = '게임 리소스를 저장할 수 없습니다';
+  // 1.10.467 로딩 화면 c (결정 181): a file whose download hangs (U2 CI: the pack stuck at 98%) -- its own time limit (20 s + 50 KB/s
+  // of its size), then again, twice; still hanging: left out (the worker fetches it from the server when the game asks for it)
+  // and the game goes in with one line. More than SKIP_MAX left out is a broken network: the retry screen as before.
+  const FILE_TIMEOUT = (() => { try { return Number(localStorage.getItem('gc.testFileTimeout')) || 20000; } catch { return 20000; } })(); /* (tests: a short one) */ const FILE_BYTES_PER_MS = 50; const FILE_RETRIES = 2; const SKIP_MAX = 3;
+  const stalls = []; const skipped = new Set(); // (each try that failed: url, try, ms, why -- for the console and the report)
+  const progressNow = { done: 0, total: 0, files: 0, finished: false, start: 0, end: 0 }; // (the loading cover's 「받기」 stage)
   const view = document.getElementById('bootView');
   const title = document.getElementById('bootTitle');
   const percent = document.getElementById('bootPercent');
@@ -107,7 +113,7 @@
   }
 
   // Network and content failures are plain errors; a refused write (quota, policy) is a storage error.
-  async function download(cache, asset, signal) {
+  async function downloadOnce(cache, asset, signal) {
     const key = keyOf(asset);
     const response = await fetch(key, { cache: 'no-cache', credentials: 'same-origin', signal });
     if (!response.ok) throw new Error(`${asset.url} ${response.status}`);
@@ -115,6 +121,20 @@
     const type = response.headers.get('Content-Type') || 'application/octet-stream';
     if (await sha16(body) !== asset.rev) throw new Error(`${asset.url} revision mismatch`);
     await store(cache, key, new Response(body, { headers: { 'Content-Type': type } }));
+  }
+  async function download(cache, asset, signal) {
+    for (let attempt = 1; ; attempt += 1) {
+      const t0 = performance.now(); const own = new AbortController(); const stop = () => own.abort(signal.reason);
+      const timer = setTimeout(() => own.abort(new Error('timeout')), FILE_TIMEOUT + asset.size / FILE_BYTES_PER_MS);
+      signal?.addEventListener('abort', stop, { once: true });
+      try { await downloadOnce(cache, asset, own.signal); return; }
+      catch (error) {
+        if (signal?.aborted || error?.storage) throw error;
+        const why = own.signal.aborted ? 'timeout' : String(error?.message || error).slice(0, 80);
+        stalls.push({ url: asset.url, attempt, ms: Math.round(performance.now() - t0), why }); console.warn('게임 리소스 받기 실패:', asset.url, attempt, why);
+        if (attempt > FILE_RETRIES) { if (why !== 'timeout') throw error; skipped.add(keyOf(asset)); if (skipped.size > SKIP_MAX) throw error; return; } /* (only a hang is left out; a refused or cut connection fails as before) */
+      } finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); }
+    }
   }
   async function store(cache, key, response) {
     try { await cache.put(key, response); } catch (error) { throw storageError(`write ${key}: ${error?.message || error}`); }
@@ -190,6 +210,7 @@
       if (move.length || fetchList.length) {
         await preflight(move, fetchList);
         const total = [...move, ...fetchList].reduce((sum, asset) => sum + asset.size, 0);
+        Object.assign(progressNow, { done: 0, total, files: move.length + fetchList.length, start: Math.round(performance.now()) });
         let done = 0; let over = false; // over: a download still in flight after a failure must not cover the retry screen
         const progress = () => { if (!over) show('게임 리소스 준비 중', { progress: total ? done / total : 1 }); };
         const timer = setTimeout(progress, 250); // a small update finishes before anything is shown
@@ -198,11 +219,11 @@
             const hit = await sources.get(keyOf(asset)).match(keyOf(asset));
             if (hit) { await store(files, keyOf(asset), hit); done += asset.size; } else if (required.includes(asset)) fetchList.push(asset);
           }
-          await downloadAll(files, fetchList, size => { done += size; if (!view.classList.contains('hidden')) progress(); });
+          await downloadAll(files, fetchList, size => { done += size; progressNow.done = done; if (!view.classList.contains('hidden')) progress(); });
         } finally { clearTimeout(timer); over = true; }
       }
       const got = new Set((await files.keys()).map(pathOf));
-      if (!wanted.every(key => got.has(key))) throw new Error('files incomplete');
+      if (!wanted.every(key => got.has(key) || skipped.has(key))) throw new Error('files incomplete');
       if (pointer?.version !== manifest.version || pointer?.cache !== FILES) {
         await store(await caches.open(META), '/active', new Response(JSON.stringify({ version: manifest.version, cache: FILES })));
       }
@@ -252,14 +273,14 @@
         console.warn('게임 리소스 준비 실패:', error);
         show(error?.storage ? STORAGE_FAILED : '게임 리소스 준비 실패', { canRetry: true });
         await new Promise(resolve => retry.addEventListener('click', resolve, { once: true }));
-        show('게임 리소스 준비 중', { progress: 0 });
+        show('게임 리소스 준비 중', { progress: 0 }); skipped.clear();
       }
     }
   }
 
   const ready = browserAllowed()
-    ? prepare().then(() => view.classList.add('hidden'))
+    ? prepare().then(() => { view.classList.add('hidden'); Object.assign(progressNow, { finished: true, end: Math.round(performance.now()) }); })
     : (show('Google Chrome으로 접속해 주세요 (아이폰은 Safari·Chrome)'), new Promise(() => {}));
 
-  window.GameBoot = { ready, assetUrl, manifest, prefetch };
+  window.GameBoot = { ready, assetUrl, manifest, prefetch, progress: () => ({ ...progressNow }), stalls, skipped: () => skipped.size };
 })();

@@ -4137,3 +4137,9 @@ body.touchIsland .homeDecorBand{top:auto;right:8px;left:8px;bottom:8px;width:aut
 body.plazaMode .dressBar :is(.dressWear,.dressGift,.dressClose)::before{filter:brightness(.34) sepia(.5)}
 /* 1.10.452 집 꾸미기 ②: a shape's button picked as the tabs are */
 .homeDecorSwatches .decorShape[aria-pressed="true"]{background:var(--isle-select);border-color:var(--isle-ink)}
+/* 1.10.467 로딩 화면 d (결정 181): one card while loading -- the cover's and the resource pack's; a tap for the next. Dark glass over the picture, white 15/700 (16/800 its head), a fixed height so nothing below moves; PC and phone the same */
+.loadingCards{pointer-events:auto;cursor:pointer;display:grid;align-content:start;gap:4px;width:min(560px,90vw);min-height:104px;margin:4px 0 0;padding:12px 16px;border:1px solid #ffffff33;border-radius:16px;background:#0b1220c7;color:#fff;font:inherit;font-size:15px;font-weight:700;line-height:1.45;text-align:left;word-break:keep-all;overflow-wrap:anywhere}
+.loadingCards b{font-size:16px;font-weight:800}
+.loadingCards span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.loadingCards.hidden{display:none}
+.loadingCover.short .loadingCards{display:none}

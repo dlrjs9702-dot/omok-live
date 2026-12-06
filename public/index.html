@@ -23,7 +23,7 @@
   <div id="loadingCover" class="loadingCover hidden" role="status" aria-live="polite"><!-- 366 로딩 화면: the first island entry after 「게임 접속」 -->
     <picture><source media="(max-aspect-ratio: 1/1)" type="image/webp" srcset="/loading/loading-1080x1920.webp" /><source media="(max-aspect-ratio: 1/1)" srcset="/loading/loading-1080x1920.png" /><source type="image/webp" srcset="/loading/loading-1920x1080.webp" /><img src="/loading/loading-1920x1080.png" alt="" /></picture>
     <h2 class="loadingTitle">섬으로 가는 중…</h2>
-    <div class="loadingFoot"><div class="loadingBar"><i id="loadingBarFill"></i></div><p id="loadingStep" class="loadingStep">연결</p><p id="loadingTip" class="loadingTip"></p></div>
+    <div class="loadingFoot"><div class="loadingBar"><i id="loadingBarFill"></i></div><p id="loadingStep" class="loadingStep">연결</p><p id="loadingTip" class="loadingTip"></p><button id="loadingCards" type="button" class="loadingCards hidden" aria-label="다음 카드"></button></div>
   </div>
   <main class="shell">
     <section id="gateView" class="gate card">
@@ -1521,6 +1521,7 @@
     <span id="bootPercent" class="bootPercent">0%</span>
     <div id="bootBar" class="bootBar"><span id="bootBarFill"></span></div>
     <button id="bootRetry" class="secondary hidden" type="button">다시 시도</button>
+    <button id="bootCards" type="button" class="loadingCards hidden" aria-label="다음 카드"></button>
   </section>
   <script id="assetManifest" type="application/json">__ASSET_MANIFEST__</script>
   <script src="/browser-gate.js"></script>

@@ -11,16 +11,25 @@ const Tips = require('../lib/loading-tips');
 const rmAtExit = require('../test-support/rm-at-exit');
 const { boot } = require('../test-support/test-server');
 
-test('걷히는 때(368): 장면이 「준비됨」(땅 그림·모델 다 옴, 셰이더 컴파일) 뒤 10장면 연속 50 ms 안 -- 아니면 20초, 파일이 멈춘 것만으로는 안 걷힘', () => {
-  const smooth = Array(10).fill(16); const rough = [...Array(9).fill(16), 80];
-  assert.deepEqual([L.state({ entered: true, elapsed: 100 }).step, L.state({ entered: true, elapsed: 100 }).lift], [1, false]);
-  assert.equal(L.state({ entered: true, running: true, ready: false, waiting: 0, frames: smooth, elapsed: 9000 }).lift, false, '조용해도 준비 안 됨(늦은 땅 그림·컴파일)이면 안 걷힘');
-  assert.equal(L.state({ entered: true, running: true, ready: false, waiting: 3, frames: smooth, elapsed: 3000 }).lift, false, '그림이 아직 옴');
-  assert.equal(L.state({ entered: true, running: true, ready: true, frames: rough, elapsed: 3000 }).lift, false, '느린 장면이 하나');
-  assert.equal(L.state({ entered: true, running: true, ready: true, frames: smooth.slice(0, 9), elapsed: 3000 }).lift, false, '10장면이 안 됨');
-  const ready = L.state({ entered: true, running: true, ready: true, frames: smooth, elapsed: 3000 }); assert.deepEqual([ready.step, ready.lift, ready.progress, ready.label], [4, true, 1, '준비 완료']);
-  const cap = L.state({ entered: true, running: false, elapsed: 20000 }); assert.deepEqual([cap.lift, cap.timedOut], [true, true], '20초면 그냥 열어요');
-  const a = L.state({ entered: true, running: true, ready: false, waiting: 8, mostWaiting: 10, elapsed: 2000 }).progress; const b = L.state({ entered: true, running: true, ready: false, waiting: 2, mostWaiting: 10, elapsed: 2000 }).progress; assert.ok(b > a && b < 0.75, '막대는 남은 것이 줄수록 앞으로');
+test('첫 입장 단계(467): 받기 → 모델 → 땅·충돌 준비 → 입장, 단계마다 실제 개수로 나아가고 넷 다 끝나야 걷힘 -- 90초는 안전망만', () => {
+  const smooth = Array(10).fill(16); const rough = Array(10).fill(80); const base = { entered: true, boot: { done: 0, total: 100, finished: false }, elapsed: 1000 };
+  const st = (o) => L.state({ ...base, ...o });
+  assert.deepEqual([st({}).step, st({}).label, st({}).progress], [0, '받기', 0]);
+  assert.equal(st({ boot: { done: 50, total: 100, finished: false } }).progress, 0.125, '받기 절반 = 전체의 1/8 (바이트 그대로)');
+  assert.deepEqual([st({ boot: { done: 100, total: 100, finished: true } }).step, st({ boot: { done: 100, total: 100, finished: true } }).progress], [1, 0.25], '받기 끝, 장면은 아직: 모델');
+  const fin = { boot: { done: 100, total: 100, finished: true }, running: true };
+  assert.deepEqual([st({ ...fin, files: 10, mostFiles: 10 }).step, st({ ...fin, files: 10, mostFiles: 10 }).label], [1, '모델']);
+  assert.equal(st({ ...fin, files: 5, mostFiles: 10 }).progress, (1 + 0.5) / 4, '모델 절반');
+  const ground = { ...fin, files: 0, textures: 4, mostTextures: 8 }; assert.deepEqual([st(ground).step, st(ground).label, st(ground).progress], [2, '땅·충돌 준비', (2 + 0.5) / 4]);
+  assert.equal(st({ ...fin, files: 0, textures: 0, compiled: false }).step, 2, '셰이더 첫 굽기 전');
+  assert.equal(st({ ...fin, files: 0, textures: 0, compiled: true, physics: true }).step, 2, 'Rapier가 켜져 준비 중이면 땅·충돌 준비에 머묾');
+  const ready = { ...fin, files: 0, textures: 0, compiled: true };
+  assert.deepEqual([st({ ...ready, frames: rough, readyMs: 1000 }).step, st({ ...ready, frames: rough, readyMs: 1000 }).lift], [3, false], '입장: 느린 장면');
+  assert.deepEqual([st({ ...ready, frames: smooth }).step, st({ ...ready, frames: smooth }).lift, st({ ...ready, frames: smooth }).progress], [4, true, 1]);
+  assert.equal(st({ ...ready, frames: rough, readyMs: L.SETTLE_MS }).lift, true, '준비 뒤 3초면 장면이 느려도 들어감 (소프트웨어 그리기)');
+  assert.equal(st({ ...fin, files: 3, frames: smooth, elapsed: 20000 }).lift, false, '20초(368)에 그냥 걷히지 않음: 준비 전에는 안 들어감');
+  const cap = st({ ...fin, files: 3, elapsed: L.CAP_MS }); assert.deepEqual([cap.lift, cap.timedOut], [true, true], '90초: 안전망 (보고됨)');
+  assert.equal(L.state({ entered: true, running: true, files: 0, textures: 0, compiled: true, frames: smooth, elapsed: 500 }).step, 4, 'GameBoot 없이(꺼진 캐시)도');
   // the short one (a place change that is not ready): five frames under 100 ms, 8 s at most
   const slowPhone = Array(5).fill(48); assert.equal(L.state({ entered: true, running: true, ready: true, frames: slowPhone, elapsed: 600, short: true }).lift, true, '짧은 덮개: 느린 폰 20 fps도 걷힘');
   assert.equal(L.state({ entered: true, running: true, ready: true, frames: [...Array(4).fill(30), 250], elapsed: 600, short: true }).lift, false, '짧은 덮개: 컴파일 걸림 하나면 기다림');
@@ -28,6 +37,28 @@ test('걷히는 때(368): 장면이 「준비됨」(땅 그림·모델 다 옴, 
   assert.equal(L.state({ entered: true, running: true, ready: true, readyMs: 1600, frames: Array(10).fill(370), elapsed: 2500 }).lift, false, '첫 입장 덮개는 그대로 부드러운 장면을 기다림');
   assert.equal(L.state({ entered: true, running: true, ready: false, frames: slowPhone, elapsed: 7999, short: true }).lift, false); assert.deepEqual(L.state({ entered: true, running: true, ready: false, elapsed: 8000, short: true }).timedOut, true, '짧은 덮개는 8초면 열어요');
   assert.equal(L.pickTip(['a', 'b'], 'a', () => 0.9), 'b', '같은 팁 두 번 연속 없음'); assert.equal(L.pickTip(['a'], 'a'), 'a');
+});
+
+test('기다리는 카드(467 d): 오늘의 섬 · 할 일 · 주민 · 도감 · 명예 · 조작법 · 그새 바뀐 것, 로그인 전에는 할 일 · 명예 빠짐, 말할 것 없는 카드는 없음', () => {
+  const d = { today: { festival: null, next: { name: '연말 카운트다운' }, weather: 'rain', contest: { name: '반응속도', start: Date.parse('2026-12-06T14:00:00+09:00'), phase: 'soon' } },
+    resident: { name: '누리', line: '안녕!' }, dex: { name: '멸치', line: '떼 물고기', where: '바다' }, notices: [{ title: '고친 것들' }, { title: '집 공사' }], me: { errands: ['a', 'b', 'c', 'd'], streak: 3, titles: ['낚시왕'] } };
+  const all = L.cards(d, { personal: true, controls: 'WASD 걷기' });
+  assert.deepEqual(all.map((c) => c.kind), ['today', 'todo', 'resident', 'dex', 'honor', 'controls', 'news']);
+  assert.deepEqual(all[0].lines, ['다음 행사: 연말 카운트다운', '날씨: 비', '대회: 14:00 반응속도']);
+  assert.equal(all[1].lines.length, 3, '할 일 3개'); assert.deepEqual(all[4].lines, ['연속 출석 3일', '칭호: 낚시왕']);
+  assert.deepEqual(L.cards(d, { personal: false, controls: 'x' }).map((c) => c.kind), ['today', 'resident', 'dex', 'controls', 'news'], '로그인 전: 개인 카드 없음');
+  assert.deepEqual(L.cards(null, { controls: '막대 걷기' }).map((c) => c.kind), ['controls'], '데이터가 없어도 조작법은');
+  assert.deepEqual(L.cards({ me: { errands: [], streak: 0, titles: [] } }, { personal: true }).map((c) => c.kind), [], '빈 할 일 · 명예는 안 보임');
+});
+
+test('카드 API(467): 로그인 없이는 공개 카드만, 로그인하면 내 할 일 · 연속 출석 · 칭호, 아무것도 쓰지 않음', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'loading-cards-')); rmAtExit(dir);
+  const server = await boot(t, dir); const { req } = server; const guest = await server.enter(await server.issue('카드'));
+  const pub = await req('/api/island/loading-cards'); assert.equal(pub.status, 200, JSON.stringify(pub.data));
+  assert.ok(['clear', 'rain', 'rainbow'].includes(pub.data.today.weather)); assert.ok(pub.data.resident.name && pub.data.resident.line); assert.ok(pub.data.dex.name && pub.data.dex.line);
+  assert.equal(pub.data.notices.length, 2); assert.ok(!/^\[업데이트\]|^v1\./.test(pub.data.notices[0].title), pub.data.notices[0].title); assert.equal(pub.data.me, undefined, '개인 정보 없음');
+  const mine = (await req('/api/island/loading-cards', guest)).data; assert.deepEqual(Object.keys(mine.me).sort(), ['errands', 'streak', 'titles']); assert.ok(Array.isArray(mine.me.errands));
+  assert.equal((await req('/api/points/attendance/month', guest)).data.days?.length ?? 0, 0, '카드가 출석을 찍지 않음');
 });
 
 test('로딩 팁: 기능이 있는 것만, 끈 것 빼고, 내 팁(60자) 추가·고치기·끄기·지우기, 기본 팁은 켜고 끄기만', () => {

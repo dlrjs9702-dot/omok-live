@@ -405,7 +405,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     // (every few seconds) the decorations, then the light of this time of day
     phase = previewTime || (halloweenOverride != null ? (halloweenOverride ? 'night' : 'day') : timeMode === 'auto' ? phaseAt(now) : timeMode); /* (1.10.332: a preview's own time of day, this screen only) */
     if (decorOn !== halloweenOn) { decorOn = halloweenOn; halloween.visible = halloweenOn; decor.setOn(halloweenOn); }
-    const winterOn = !halloweenOn && (Boolean(xmasPreview) || decorMode === 'winter' || (decorMode === 'auto' && globalThis.IslandTerrain.isWinterFest(now))); setWinter(winterOn); /* (1.10.332: a preview's decor, this screen only) */
+    const winterOn = !halloweenOn && (Boolean(xmasPreview) || decorMode === 'winter' || (decorMode === 'auto' && globalThis.IslandTerrain.isWinterFest(now))); setWinter(winterOn);
+    setMarket(winterOn && (Boolean(xmasPreview) || decorMode === 'winter' || globalThis.IslandTerrain.isXmasMarket(now))); /* (결정 189 A: the market shut at 1/1 01:00, the decor on to March) */ /* (1.10.332: a preview's decor, this screen only) */
     fountain.visible = !halloweenOn && !winterOn; // (the pumpkin or the tree stands on the fountain's spot)
     const dark = phase === 'night'; const lit = dark || phase === 'evening'; const wet = weatherKind === 'rain' && !indoors; const key = `${phase}:${halloweenOn}:${wet}`;
     if (lightKey === key) return; lightKey = key; night = dark;
@@ -499,7 +500,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       winterFx = { group, overlays, tree };
     }
     if (winterFx) { winterFx.group.visible = on; for (const o of winterFx.overlays) o.visible = on; }
-    setMarket(on); for (const g of [...houseDress]) dressHouse(g); /* (1.10.331 M2: the houses' dressing) */
+    for (const g of [...houseDress]) dressHouse(g); /* (1.10.331 M2: the houses' dressing) */
   }
   // 1.10.338 대청마당 눈 덮개 (사용자 131A): on the 화이트 크리스마스 days (24·25, or the preview) a thin snow over the paving -- one sheet,
   // its cover a picture made here: thinner on the walk round the fountain and the four ways in (trodden), none over the fountain's
@@ -6932,7 +6933,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const compiled = !textures && !files && compiledEpoch >= 0;
     /* (groundReady: the ground's pictures in and the first compile done -- what the short cover waits for; a model streaming in near me
        comes in as before 368, under no cover: CI #519) */
-    return { running, textures, files, compiled, ready: running && compiled, groundReady: running && !textures /* (369 검토 #5: not the compile's -- where the first never ran, every place change brought the cover back for 8 s) */, place: placeGen };
+    const physicsWait = physicsInfo.want && !physicsInfo.on && !physicsInfo.failed; /* (1.10.467 로딩 화면 b: Rapier, once on, getting its world ready -- the cover's 「땅·충돌 준비」 waits for it) */
+    return { running, textures, files, compiled, physics: physicsWait, ready: running && compiled && !physicsWait, groundReady: running && !textures /* (369 검토 #5: not the compile's -- where the first never ran, every place change brought the cover back for 8 s) */, place: placeGen };
   }
   function placeMoved(force = false) {
     const { x, z } = me.root.position; const jump = !Number.isFinite(placeWas.x) || Math.hypot(x - placeWas.x, z - placeWas.z) > 30; placeWas.x = x; placeWas.z = z;

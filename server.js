@@ -7268,7 +7268,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const now = nowMs();
     const body = await parseJson(req); const requestId = String(body.requestId || ''); if (!/^[A-Za-z0-9_-]{8,64}$/.test(requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
     const stall = IslandCalendar.PLACES.market.find((m) => m.id === String(body.stall || '')); if (!stall) return sendError(res, 404, 'NO_STALL', '그런 가판대는 없어요.');
-    const decor = (await pointStore.worldValue('decor'))?.mode || 'auto'; if (!(decor === 'winter' || (decor === 'auto' && IslandTerrain.isWinterFest(now)))) return sendError(res, 409, 'CLOSED', '크리스마스 마켓은 겨울 장식이 있을 때 열려요.');
+    const decor = (await pointStore.worldValue('decor'))?.mode || 'auto'; if (!(decor === 'winter' || (decor === 'auto' && IslandTerrain.isXmasMarket(now)))) return sendError(res, 409, 'CLOSED', '크리스마스 마켓은 겨울 장식이 있을 때 열려요.');
     const at = plazaPresence.get(session.token); const buy = { x: stall.x - Math.sin(stall.yaw) * 1.13, z: stall.z - Math.cos(stall.yaw) * 1.13 };
     if (!at || (at.space && at.space !== 'island') || Math.hypot(at.x - buy.x, at.z - buy.z) > IslandCalendar.PLACES.MARKET_REACH) return sendError(res, 409, 'TOO_FAR', '가판대 앞에서 다시 시도해 주세요.');
     const out = await pointStore.charge({ userId: account, claimId: `market:${crypto.createHash('sha1').update(account).digest('hex').slice(0, 16)}:${requestId}`, price: stall.price, title: `크리스마스 마켓 ${stall.name}` }).catch(() => null);
@@ -10696,6 +10696,28 @@ async function requestHandler(req, res) {
     if (!checkRateLimit(`loading-tips:${clientIp(req)}`, 30, 60 * 1000)) return sendError(res, 429, 'RATE_LIMIT', '잠시 후 다시 시도해 주세요.');
     loadingTipsShown ||= LoadingTips.shown(await pointStore.worldValue('loadingTips'));
     return sendJson(res, 200, { ok: true, tips: loadingTipsShown });
+  }
+  /* 1.10.467 로딩 화면 d (결정 181): the cards while the island loads -- today's island (festival · weather · contest), a resident's
+     line, a dex page, what changed (the last release notes); with a session also my errands taken (3) and honour (attendance streak,
+     the weekly titles I hold). Light on purpose: memory and one or two reads, nothing written; no session -> the public cards only */
+  if (pathname === '/api/island/loading-cards' && req.method === 'GET') {
+    if (!checkRateLimit(`loading-cards:${clientIp(req)}`, 30, 60 * 1000)) return sendError(res, 429, 'RATE_LIMIT', '잠시 후 다시 시도해 주세요.');
+    const session = getSession(req, { touch: false }); const now = nowMs(); const override = await calendarOverride();
+    const fest = IslandCalendar.festivalAt(festivalNow(), override); const next = fest ? null : IslandCalendar.nextFestival(festivalNow(), override);
+    const weather = IslandWeather.weatherAt(now, (await pointStore.worldValue('weather'))?.mode || 'auto').kind; const c = await contestState().catch(() => null);
+    const n = Math.floor(Math.random() * IslandCast.RESIDENTS.length);
+    const kinds = IslandFishing.DEX.filter((x) => (x.kind === 'fish' || x.kind === 'insect') && DexNotes.DEX_NOTES[x.id]?.line); const dex = kinds[Math.floor(Math.random() * kinds.length)];
+    const out = { ok: true,
+      today: { festival: fest ? { name: fest.name } : null, next: next ? { name: next.name, start: next.start } : null, weather, contest: c ? { name: c.name, start: c.start, phase: c.phase } : null },
+      resident: { name: IslandCast.RESIDENTS[n].name, line: IslandCast.walkerLine(n, Math.random, islandPhase('auto', now), 1, String(session?.label || '')) },
+      dex: dex ? { name: dex.name, line: DexNotes.DEX_NOTES[dex.id].line, where: DexNotes.whereText(DexNotes.whereOf(dex.id)) || '' } : null,
+      notices: releaseAnnouncements.slice(-2).reverse().map((r) => ({ title: String(r.title || '').replace(/^\[업데이트\]\s*(?:v[\d.]+\s*)?/, '') })) };
+    if (session) {
+      const account = pointAccountForSession(session);
+      out.me = { errands: (await errandView(account)).track.slice(0, 3).map((t) => t.title), streak: (await attendanceTerms(account, now)).streak,
+        titles: Object.keys(WEEKLY_TITLES).filter((id) => holdsWeekly(id, account, now)).map((id) => WEEKLY_TITLES[id].name) };
+    }
+    return sendJson(res, 200, out);
   }
   if (pathname === '/api/admin/loading-tips' && (req.method === 'GET' || req.method === 'POST')) {
     if (!requireAdmin(req, res)) return;

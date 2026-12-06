@@ -1906,6 +1906,7 @@
   // only, was 3 days) a one-line band of the main keys in the note line (✕ closes it for good; not in tests unless asked: gc.testHint)
   const CONTROLS_PC = [['W A S D · 방향키', '걷기'], ['Shift 누르고 있기', '뛰기'], ['SPACE', '눈앞의 것 하기 (말 걸기·줍기·들어가기)'], ['마우스 끌기', '시점 돌리기'], ['Q · E', '가까이·멀리'], ['V', '1인칭·3인칭'], ['I', '가방'], ['T 누르고 있기', '감정 표현'], ['B', '자전거'], ['Enter', '채팅'], ['Esc', '메뉴']];
   const CONTROLS_PHONE = [['왼쪽 아래 막대', '걷기'], ['「뛰기」 누르고 있기', '뛰기'], ['「걷기」', '느리게·보통'], ['「상호작용」', '눈앞의 것 하기 (말 걸기·줍기·들어가기)'], ['화면 끌기', '시점 돌리기'], ['두 손가락 벌리기·모으기', '가까이·멀리'], ['「시점」', '1인칭·3인칭'], ['「가방」', '가방'], ['😊', '감정 표현'], ['「채팅」', '채팅'], ['☰', '메뉴']];
+  const CONTROLS_LINE = touchIsland ? '막대 걷기 · 「뛰기」 누르고 뛰기 · 「상호작용」 눈앞의 것 하기' : 'WASD 걷기 · Shift 뛰기 · SPACE 눈앞의 것 하기 · I 가방 · Enter 채팅 · Esc 메뉴'; /* (the hint band's line and, 1.10.467, the loading card's) */
   function openControls() {
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const col = (title, rows) => { const box = el('section', 'controlsCol'); const dl = el('dl'); for (const [k, v] of rows) dl.append(el('dt', null, k), el('dd', null, v)); box.append(el('h3', null, title), dl); return box; };
@@ -1919,7 +1920,7 @@
     let test = null; let since = 0; try { if (localStorage.getItem('gc.hintClosed')) return; test = localStorage.getItem('gc.testHint'); if (navigator.webdriver && !test) return; since = Number(localStorage.getItem('gc.hintSince')) || 0; if (!since) { since = Date.now(); localStorage.setItem('gc.hintSince', String(since)); sessionStorage.setItem('gc.hintVisit', String(since)); } if (sessionStorage.getItem('gc.hintVisit') !== String(since)) return; } catch { return; }
     if (byId('controlsHint')) return;
     const bar = document.createElement('div'); bar.id = 'controlsHint'; bar.className = 'controlsHint isle-tape';
-    const words = document.createElement('span'); words.textContent = touchIsland ? '막대 걷기 · 「뛰기」 누르고 뛰기 · 「상호작용」 눈앞의 것 하기' : 'WASD 걷기 · Shift 뛰기 · SPACE 눈앞의 것 하기 · I 가방 · Enter 채팅 · Esc 메뉴';
+    const words = document.createElement('span'); words.textContent = CONTROLS_LINE;
     const more = document.createElement('button'); more.type = 'button'; more.className = 'ghost tiny'; more.textContent = '조작법'; more.addEventListener('click', openControls);
     const x = document.createElement('button'); x.type = 'button'; x.className = 'ghost tiny'; x.textContent = '✕'; x.setAttribute('aria-label', '조작 안내 띠 닫기');
     x.addEventListener('click', () => { try { localStorage.setItem('gc.hintClosed', '1'); } catch {} bar.remove(); plazaStage.focus({ preventScroll: true }); });
@@ -14970,6 +14971,36 @@
   }
   byId('accountPlayBtn').addEventListener('click', () => { try { sessionStorage.setItem('gc.coverNext', '1'); } catch { /* (no storage: no cover) */ } }); /* (366: the next page -- the island's first entry -- shows the loading cover) */
   byId('accountPlayBtn').addEventListener('click', enterWithAccount);
+  // 1.10.467 로딩 화면 d (결정 181): one card at a time while loading -- the cover's (the first entry) or the resource pack's (before
+  // signing in: the public cards only) --, the next every CARD_MS or on a tap; the cards' data one small request, low priority (the
+  // game's files first), no pictures but the emoji
+  const loadingCards = (() => {
+    let box = null; let list = []; let at = 0; let timer = 0; let got = null;
+    const signedIn = () => Boolean(sessionToken && !/^__/.test(sessionToken));
+    const load = () => (got ||= fetch('/api/island/loading-cards', { headers: signedIn() ? { 'X-Session-Token': sessionToken } : {}, priority: 'low' }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+    const draw = () => {
+      if (!box || !list.length) return; const c = list[at % list.length]; const head = document.createElement('b'); head.textContent = `${c.icon} ${c.title}`;
+      box.replaceChildren(head, ...c.lines.map((t) => Object.assign(document.createElement('span'), { textContent: t }))); box.dataset.kind = c.kind; box.classList.remove('hidden');
+    };
+    const next = () => { at += 1; draw(); clearInterval(timer); timer = setInterval(next, window.LoadingCover.CARD_MS); };
+    const stop = () => { clearInterval(timer); timer = 0; if (box) { box.classList.add('hidden'); box.onclick = null; } box = null; };
+    return {
+      start(el) {
+        if (!el || box === el || !window.LoadingCover?.cards) return; stop(); box = el; el.onclick = next; const mine = el;
+        load().then((d) => { if (box !== mine) return; list = window.LoadingCover.cards(d, { personal: signedIn(), controls: CONTROLS_LINE }); at = Math.floor(Math.random() * Math.max(1, list.length)); draw(); timer = setInterval(next, window.LoadingCover.CARD_MS); });
+      },
+      stop,
+    };
+  })();
+  { // the resource pack's screen (game-boot.js): its cards while it shows and the island's cover does not; once ready, a file left out
+    // after its retries (c) -- one line, and the stalls to the server's report (which file, how long)
+    const watch = setInterval(() => { const boot = byId('bootView'); if (boot && !boot.classList.contains('hidden') && byId('loadingCover')?.classList.contains('hidden')) loadingCards.start(byId('bootCards')); }, 300);
+    window.GameBoot?.ready.then(() => {
+      clearInterval(watch); if (byId('bootCards') && !byId('bootCards').classList.contains('hidden')) loadingCards.stop();
+      const left = window.GameBoot.skipped?.() || 0; if (left) showToast('일부 파일은 들어간 뒤에 받아요', 5000);
+      const stalls = window.GameBoot.stalls || []; if (stalls.length) setTimeout(() => sendReport({ kind: 'error', text: `[리소스 받기] ${stalls.slice(0, 4).map((x) => `${x.url} ${x.attempt}회 ${x.why} ${x.ms}ms`).join(' · ')}${left ? ` · 빠짐 ${left}` : ''}` }), 3000);
+    });
+  }
   { // 366 로딩 화면 (notes docs/install-button-20261118.md): the island picture, 「섬으로 가는 중…」, a bar by steps and one tip, over the
     // page until the island is ready and ten frames run smooth (LoadingCover.state) -- or 20 s.
     // 368 로딩 안정화 (사용자 「이런것도 로딩창 중 다 안정화 되고 넘어가게 할 순 없어?」): `ready` is the scene's own word (PlazaReady: every
@@ -14982,17 +15013,23 @@
     const inGame = () => Boolean(document.body.dataset.session && !/^__/.test(document.body.dataset.session)) && !classic();
     const show = (short) => {
       if (active || !cover || !L) return; active = true;
-      const t0 = performance.now(); const frames = []; let prev = performance.now(); let most = 0; let readySince = 0; const need = short ? L.SHORT.FRAMES : L.FRAMES;
+      const t0 = performance.now(); const frames = []; let prev = performance.now(); let most = 0; let mostFiles = 0; let mostTextures = 0; let readySince = 0; let stepWas = -1; const need = short ? L.SHORT.FRAMES : L.FRAMES;
+      if (!short) { window.LoadingTimes = { shown: Math.round(t0) }; loadingCards.start(byId('loadingCards')); }
       cover.classList.toggle('short', short); cover.classList.remove('hidden', 'lifting'); cover.querySelector('.loadingTitle').textContent = short ? '불러오는 중…' : '섬으로 가는 중…';
       if (!short) api('/api/island/loading-tips').then((d) => { let last = null; try { last = sessionStorage.getItem('gc.lastTip'); } catch {} const tip = L.pickTip(d.tips || [], last); byId('loadingTip').textContent = tip ? `💡 ${tip}` : ''; try { sessionStorage.setItem('gc.lastTip', tip); } catch {} }).catch(() => {});
       const tick = (now) => {
         frames.push(now - prev); prev = now; if (frames.length > need) frames.shift();
         const r = window.PlazaReady?.(); const ok = short ? Boolean(r?.groundReady) : Boolean(r?.ready); /* (CI #519: the short one waits for the ground only) */
         const waiting = r ? r.textures + (short ? 0 : r.files) : 0; most = Math.max(most, waiting); readySince = ok ? readySince || now : 0;
-        const s = L.state({ entered: true, running: Boolean(r?.running), ready: ok, readyMs: readySince ? now - readySince : 0, waiting, mostWaiting: most, frames, elapsed: now - t0, short });
-        byId('loadingBarFill').style.width = `${Math.round(s.progress * 100)}%`; byId('loadingStep').textContent = s.lift ? '준비 완료' : `${s.label} 중…`;
+        mostFiles = Math.max(mostFiles, r?.files || 0); mostTextures = Math.max(mostTextures, r?.textures || 0);
+        /* (1.10.467 로딩 화면: the first entry by its real steps -- 받기 (the pack's bytes) · 모델 · 땅·충돌 준비 · 입장 --, each step's own count) */
+        const s = short ? L.state({ entered: true, running: Boolean(r?.running), ready: ok, readyMs: readySince ? now - readySince : 0, waiting, mostWaiting: most, frames, elapsed: now - t0, short })
+          : L.state({ entered: true, boot: window.GameBoot?.progress?.() || { finished: true }, running: Boolean(r?.running), files: r?.files, mostFiles, textures: r?.textures, mostTextures, compiled: Boolean(r?.compiled), physics: Boolean(r?.physics), readyMs: readySince ? now - readySince : 0, frames, elapsed: now - t0 });
+        byId('loadingBarFill').style.width = `${Math.round(s.progress * 100)}%`; byId('loadingStep').textContent = short ? '' : s.lift ? '입장' : `${s.step + 1}/4 ${s.label}`;
         cover.dataset.step = String(s.step); /* (tests: where it is) */
-        if (s.lift) { cover.classList.add('lifting'); setTimeout(() => { cover.classList.add('hidden'); cover.classList.remove('lifting', 'short'); active = false; }, short ? 350 : 700); return; }
+        if (!short && s.step !== stepWas) { for (let k = Math.max(0, stepWas); k < s.step; k += 1) window.LoadingTimes[L.STEPS[k]] = Math.round(now); stepWas = s.step; }
+        if (s.lift) {
+          if (!short) { loadingCards.stop(); window.LoadingTimes.lifted = Math.round(now); if (s.timedOut) { window.LoadingTimes.timedOut = s.step; sendReport({ kind: 'error', text: `[로딩 ${L.CAP_MS / 1000}초] ${L.STEPS[s.step]}에서 멈춤` }); } } cover.classList.add('lifting'); setTimeout(() => { cover.classList.add('hidden'); cover.classList.remove('lifting', 'short'); active = false; }, short ? 350 : 700); return; }
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
