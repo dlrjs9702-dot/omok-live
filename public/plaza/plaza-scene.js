@@ -1570,7 +1570,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const wakeGeo = new THREE.PlaneGeometry(0.7, 14).rotateX(-Math.PI / 2).translate(0, 0, -7); /* (its bright end at z 0, fading back along -z) */
   const boatObjs = BT && globalThis.IslandTerrain.DOCK2 ? BT.createFleet({ now: 0 }).boats.map((b, k) => {
-    const g = new THREE.Group(); g.visible = false; scene.add(g); const v = new THREE.Group(); g.add(v);
+    const g = new THREE.Group(); g.visible = false; g.userData.noPhysics = true; /* (474: a boat, docked or sailing, is no wall -- docked it stood still, became a shape, and held me off its seat) */ scene.add(g); const v = new THREE.Group(); g.add(v);
     mesh(new THREE.BoxGeometry(3, 1.1, 8), mat(0xf1e6cf), 0, 0.15, 0, v); mesh(new THREE.BoxGeometry(3, 0.12, 4.2), mat(0x5f7f4a), 0, 2.55, 0.4, v); /* (the stand-in: hull and roof) */
     assets.attach('dalmaru.ferry', g, v);
     for (const s of [-1, 1]) { const n = plaque('자연 구역 탐방선', s * 1.52, 2.36, 0.75, s * Math.PI / 2, 0.17); g.add(n); } /* (assets 134 nameFACE: the cream boards each side under the roof's rim) */
@@ -1613,6 +1613,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       const q = BT.worldOf(o.pose, [sp[0], BT.NODES.deck, PET_DECK[p.boat.seat]]); p.c.root.position.set(q.x, q.y, q.z); p.c.root.rotation.y = o.pose.yaw + Math.PI + (p.c.yawOffset || 0); }
   }
   function setMyBoat(bs) {
+    if (bs && Number.isInteger(bs.n) && bs.n < (boatsState?.boats?.find((b) => b.id === bs.id)?.n ?? -1)) bs = null; /* (474: an answer sent before the boat let me off -- its trip over: not back aboard) */
     const next = bs && Number.isInteger(bs.seat) ? { id: bs.id, seat: bs.seat, n: boatsState?.boats?.find((b) => b.id === bs.id)?.n ?? 0 } : null; if (Boolean(next) === Boolean(myBoat) && (!next || (next.id === myBoat.id && next.seat === myBoat.seat))) return;
     if (next && !myBoat) { keys.clear(); if (sitting) standUp?.(); trainChangedAt = Date.now(); if (!startWalkOn(me, next)) seatOnBoat(me, true); } /* (435 9fc80a32: walked on) */
     if (!next && myBoat) { walkOns.delete(me); assets.hat?.(me, false); /* (435 95bff217: the hat back once off) */ me.anim?.release?.(); /* (1.10.404 문제 기록 a720f494·78b5ccc5: let go, not held at idle -- off the boat one walked in the standing pose) */ me.tailTucked = false; me.tuckTail?.(false); trainChangedAt = Date.now(); }

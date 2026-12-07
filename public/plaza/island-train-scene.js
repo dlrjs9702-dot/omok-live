@@ -121,7 +121,7 @@ export function trainScene({ scene, assets, solids, vcMat, signboard }) {
     return v;
   }
   const trains = R.TRAINS.map((t) => {
-    const h = new THREE.Group(); group.add(h); if (R.LINES[t.line].side > 0) h.scale.x = -1;
+    const h = new THREE.Group(); h.userData.noPhysics = true; /* (474: a train moves -- no shape, as the boats) */ group.add(h); if (R.LINES[t.line].side > 0) h.scale.x = -1;
     const rec = { id: t.id, h, mixer: null, open: null, close: null, opened: false, wheels: [] };
     assets.attach('train.car', h, carVisual(), (entry) => { // the model: its door clips and its wheels
       for (const a of rec.actions || []) a.mixer.stopAllAction(); rec.actions = []; rec.mixer = null; rec.opened = false; rec.wheels = [];
