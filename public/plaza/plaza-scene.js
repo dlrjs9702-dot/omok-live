@@ -4228,7 +4228,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function setShield({ abilities, track } = {}) {
     if (Array.isArray(abilities)) shield.abilities = abilities;
     if (Array.isArray(track)) { const t = track.find((q) => q.trial); shield.trial = t ? t.trial : null; }
-    if (shield.marks) { scene.remove(shield.marks); shield.marks = null; }
+    const key = shield.trial ? JSON.stringify(shield.trial.hit) : ''; if (key === shield.key) return; shield.key = key; /* (481 review.mjs: only when the targets or hits change -- not every place reply) */
+    if (shield.marks) { scene.remove(shield.marks); disposeOwn(shield.marks); shield.marks = null; }
     if (!shield.trial) return;
     const g = new THREE.Group(); for (const t of shield.trial.targets) { const y = heightAt(t.x, t.z); const done = shield.trial.hit.includes(t.id);
       mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.2, 8), mat(0x6b4b2a), 0, 0.6, 0, g).position.set(t.x, y + 0.6, t.z);
@@ -7345,11 +7346,12 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const lookDir = fpNow() ? { x: -Math.sin(camYaw), z: -Math.cos(camYaw) } : null; // (V1: the first -- someone to talk to is the one I look at)
     const talkish = (id, door) => /^(resident|player):/.test(id) || id.startsWith('ev:quest_npc:') || Boolean(door?.name?.startsWith('말 걸기')); // (an islander, a lost thing's owner, the tourist)
     for (const id in eventDoors) { const door = eventDoors[id]; // v1.10.11: an event right by me comes first (1.10.352 ⑨: no array)
-      if (id === 'tool:stow') continue;
+      if (id === 'tool:stow' || id === 'shield:throw') continue; /* (481 review.mjs: the throw only when nothing else is in reach -- below) */
       if (lookDir && talkish(id, door)) { const dx = door.x - me.root.position.x; const dz = door.z - me.root.position.z; if ((dx * lookDir.x + dz * lookDir.z) / (Math.hypot(dx, dz) || 1) < FP_CONE) continue; } // (206 총괄 검토: the stow note stands where I am -- picked as the nearest, it flickered off every other frame)
       const d = Math.hypot(door.x - me.root.position.x, door.z - me.root.position.z);
       if (d < (door.resource ? WEED_REACH : EVENT_REACH) && d < bestD + 1) { best = id; bestD = d - 1; }
     }
+    if (!best && eventDoors['shield:throw']) best = 'shield:throw';
     if (atDoor && best !== atDoor && (talkish(best, eventDoors[best]) || eventDoors[best]?.resource)) best = atDoor; // (in a doorway the door; someone there -- #355 CI: a lost thing's owner held in the 관공서 doorway, 「말 걸기」 -- or a thing lying there is had a step off it)
     // (묶음 3: a weed beside someone to talk to -- the one I face is talked to first; the weed is pulled facing it)
     const facing = (x, z) => { const m = me.root.position; const d = Math.hypot(x - m.x, z - m.z) || 1; return ((x - m.x) * Math.sin(me.root.rotation.y) + (z - m.z) * Math.cos(me.root.rotation.y)) / d > 0.5; };

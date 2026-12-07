@@ -39,6 +39,7 @@ test('철이 2단계: 초승역 이름판 앞에서 「다음 열차 세기」�
   await page.evaluate(() => window.PlazaDebug().shieldNight(true));
   const trial = await page.evaluate(() => window.PlazaDebug().shieldInfo().trial);
   await hintAt(trial.spot.x + 3, trial.spot.z - 3, '방패 던지기');
+  await hintAt(entry[0], entry[1], '승강기'); /* (review.mjs #635: the throw only when nothing else is in reach -- the lift's door still its own) */
   const aims = await page.evaluate((T) => { const d = window.PlazaDebug(); const out = {};
     for (const t of T.targets) for (let ring = 4; ring <= 16 && !out[t.id]; ring += 4) for (let a = 0; a < 16 && !out[t.id]; a += 1) { const x = T.spot.x + Math.sin(a * Math.PI / 8) * ring; const z = T.spot.z + Math.cos(a * Math.PI / 8) * ring;
       for (let k = 0; k < 72; k += 1) { const p = d.throwPath('shield', k * Math.PI / 36, x, z); if (p.path.length > 2 && window.ThrowHit.hits(p.path.slice(1), [t], 'shield').length && !window.ThrowHit.hits(p.path.slice(0, 2), [t], 'shield').length) { out[t.id] = { x, z, path: p.path }; break; } } }
