@@ -6501,19 +6501,21 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     for (const lot of HOME.LOTS) { const c = Math.cos(lot.yaw); const s = Math.sin(lot.yaw); for (const [lx, lz, hx, hz] of HOUSE_BOXES) out.push({ x: lot.x + lx * c + lz * s, z: lot.z - lx * s + lz * c, hx, hz, yaw: lot.yaw, off: () => !homesShown.get(lot.id)?.owned || Math.min(3, homesShown.get(lot.id).stage) !== 3 }); }
     { const R = globalThis.IslandTerrain.TOWNHALL_ROOM; out.push({ x: R.x, z: R.z + globalThis.IslandTerrain.deskLine() - 0.45 - 0.05, hx: R.w / 2, hz: 0.05, yaw: 0 }); } /* (473 결정 204 C: a see-through wall before the 관공서's desks -- the clerks' side not walked into; 0.45 my body) */
     return out; };
+  let physicsStarting = null;
   async function physicsSet(on) {
     physicsInfo.want = Boolean(on);
     if (!on) { physics?.free(); physics = null; physicsSeen.clear(); physicsWalk = null; physicsInfo.on = false; return { ...physicsInfo }; }
+    if (physicsStarting) return physicsStarting; /* (474: asked again while its first passes run -- the answer when they end, not 'off' now) */
     if (physics) return { ...physicsInfo };
     physicsLoading ||= createRapierWalk({ load: () => import(RAPIER_URL), radius: PLAYER_R, solids: solids.filter((o) => !o.shaped), shapes: physicsShapes(), blocks: (o) => blocksNow(o), ground: (x, z) => heightAt(x, z) /* (472: the ground from the same function the island is drawn from) */ });
     const w = await physicsLoading; physicsLoading = null;
     if (!w) { physicsInfo.failed = true; physicsInfo.want = false; return { ...physicsInfo }; }
     if (!physicsInfo.want || physics) { if (w !== physics) w.free(); return { ...physicsInfo }; }
     for (const [tag, list] of taggedLists) w.setTagged(tag, list);
-    physics = w; const ts = performance.now(); const p0 = physicsInfo.passes || 0; /* (474: two whole passes in 8 ms slices -- at once they held the page 2 s; the cover waits, on only after) */
+    physics = w; let done; physicsStarting = new Promise((r) => { done = r; }); const ts = performance.now(); const p0 = physicsInfo.passes || 0; /* (474: two whole passes in 8 ms slices -- at once they held the page 2 s; the cover waits, on only after) */
     while ((physicsInfo.passes || 0) < p0 + 2 && physics === w) { physicsScan(8); await new Promise((r) => setTimeout(r, 0)); }
-    if (physics !== w) return { ...physicsInfo };
-    Object.assign(physicsInfo, { on: true, failed: false, loadMs: w.loadMs, readyMs: w.readyMs, shapeMs: Math.round(performance.now() - ts), onAt: Math.round(performance.now()) }); /* (474: the loading cover's 「땅·충돌 준비」 ends after this -- onAt) */ /* (two whole passes: the second shapes what the first found still) */ return { ...physicsInfo };
+    physicsStarting = null; if (physics !== w) { done({ ...physicsInfo }); return { ...physicsInfo }; }
+    Object.assign(physicsInfo, { on: true, failed: false, loadMs: w.loadMs, readyMs: w.readyMs, shapeMs: Math.round(performance.now() - ts), onAt: Math.round(performance.now()) }); /* (474: the loading cover's 「땅·충돌 준비」 ends after this -- onAt) */ /* (two whole passes: the second shapes what the first found still) */ done({ ...physicsInfo }); return { ...physicsInfo };
   }
   /* 1.10.471 Rapier 1단계 a (결정 182 A): what is drawn stands for its circles -- every 3 s while on, each still mesh in the scene (twice found at
      the same place: not a walker, a car, a held thing; no skinned body, nothing on a bone) not yet looked at, and each of a batch's

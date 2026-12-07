@@ -130,7 +130,7 @@ test('시점: 밖 3인칭 기본 → 1인칭, 실내 1인칭 기본, 밖·안 �
   await enter('townhall', 'townhall');
   await expect.poll(async () => (await view())).toMatchObject({ side: 'in', mode: 'first', body: false });
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().roomLids().townhall)).toBe(true); await shot('townhall-first');
-  await toggle(); await expect.poll(async () => (await view()).mode).toBe('third'); expect(await page.evaluate(() => window.PlazaDebug().roomLids().townhall)).toBe(false); await shot('townhall-third');
+  await toggle(); await expect.poll(async () => (await view()).mode).toBe('third'); await expect.poll(() => page.evaluate(() => window.PlazaDebug().roomLids().townhall)).toBe(false); /* (474: the lid goes with the next frame) */ await shot('townhall-third');
   await toggle(); await expect.poll(async () => (await view()).mode).toBe('first'); // (indoors back to the first for the rooms below)
   { // (총괄 #424 검토) the 민원 창구 in the first: sat at its window, its paper open; closed -- stood up, the first again
     await page.evaluate(() => { const c = window.IslandTerrain.plazaProps().seats.find((x) => x.id === 'c-civil'); const d = window.PlazaDebug(); d.teleport(c.x, c.z + 1.1); d.setCamYaw?.(0); });
