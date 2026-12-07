@@ -112,7 +112,9 @@ test('A-6 주민끼리 수다·섬 소문·상황 대사', () => {
   assert.match(Cast.rumor({ weather: 'rain' }, () => 0.9), /비가/);
   assert.match(Cast.rumor({ weather: 'clear', hint: { n: 3, where: '섬 북쪽 언덕', errand: true } }, () => 0.9), /^두리는 요즘 섬 북쪽 언덕 근처/);
   assert.match(Cast.rumor({ contest: { phase: 'live', name: '낚시 대회' } }, () => 0), /낚시 대회/);
-  for (const k of Object.keys(Cast.MOODS)) { assert.equal(Cast.MOODS[k].length, 28, k); assert.ok(Cast.MOODS[k].every(Boolean), `${k}: 28명 모두 (477)`); }
+  for (const k of Object.keys(Cast.MOODS)) { assert.equal(Cast.MOODS[k].length, 28, k); if (k !== 'halloween') assert.ok(Cast.MOODS[k].every(Boolean), `${k}: 28명 모두 (477)`); }
+  /* (477) 콩이: 트릭 오어 트릿 only with the halloween mood */
+  { const plain = Array.from({ length: 20 }, (_, i) => Cast.walkerLine(14, () => i / 20, 'day', 1, '도토리', [])); assert.ok(plain.every((l) => !/트릭 오어 트릿|할로윈/.test(l)), plain.join()); assert.match(Cast.walkerLine(14, () => 0.5, 'day', 1, '', ['halloween']), /트릭 오어 트릿/); }
   assert.equal(Cast.walkerLine(0, () => 0, 'day', 1, '', ['rain']), Cast.withTail(Cast.MOODS.rain[0], 0));
   // (1.10.331 M3) the 크리스마스 festival: each walker's own 「메리 크리스마스」, first among the moods
   for (const [n, l] of Cast.MOODS.xmas.entries()) { assert.match(l, /^메리 크리스마스/, `${n}`); assert.equal(Cast.walkerLine(n, () => 0.5, 'day', 1, '', ['winter', 'xmas']), Cast.withTail(l, n)); }

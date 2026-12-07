@@ -10236,7 +10236,7 @@ async function requestHandler(req, res) {
     const winter = decor === 'winter' || (decor === 'auto' && IslandTerrain.isWinterFest(now)); const halloween = decor === 'halloween' || (decor === 'auto' && IslandTerrain.isHalloween(now));
     const starSoon = Boolean(star) && star.at - starNow(now) < 6 * 3600000;
     const fest = IslandCalendar.festivalAt(festivalNow(), calendarV)?.id || ''; const xmas = fest.startsWith('christmas'); const newyear = fest.startsWith('countdown'); /* (477: 연말 카운트다운's greeting) */ /* (1.10.331 M3: the festival's 「메리 크리스마스」) */
-    const moods = [weather === 'rain' && 'rain', weather === 'rainbow' && 'rainbow', phase === 'night' && starSoon && 'stars', ['live', 'soon'].includes(contest.phase) && 'contest', winter && 'winter', xmas && 'xmas', newyear && 'newyear'].filter(Boolean);
+    const moods = [weather === 'rain' && 'rain', weather === 'rainbow' && 'rainbow', phase === 'night' && starSoon && 'stars', ['live', 'soon'].includes(contest.phase) && 'contest', winter && 'winter', xmas && 'xmas', newyear && 'newyear', halloween && 'halloween'].filter(Boolean);
     const affinityView = (points) => ({ points, level: IslandCast.levelOf(points), name: IslandCast.LEVELS[IslandCast.levelOf(points)].name });
     // (대화창 새 단장: the choices are only what can be done today -- the day's story and gift not yet, an errand to do with them)
     // (v1.10.266 대화 나무) their topics open to me today: done today or not, how many left today (3), the hint told or not

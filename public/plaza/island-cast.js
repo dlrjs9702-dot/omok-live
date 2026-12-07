@@ -357,13 +357,14 @@
     },
     { name: '콩이', role: '호박 요정', about: '가을 수확 때 가장 작은 호박 속에서 깨어났다. 사탕을 좋아하고 겁이 많다.', story: 'kid', reg: 'yo', tail: '데구르', // 14
       lines: [
-        ['트릭 오어 트릿! 누구세요?', '내 분장 무섭죠? 아니에요, 나 진짜 호박이에요!'],
-        ['트릭 오어 트릿! 사탕 있어요?', '내 분장 무섭죠? 무섭다고 해 주세요!'],
+        /* (477 결정 224: the 할로윈 words only in October's -- the halloween mood (SEASON) -- the rest of the year these) */
+        ['안녕하세요! 저는 콩이예요. 호박 요정이에요!', '처음 보는 얼굴이에요! 무섭지 않죠?'],
+        ['사탕 하나 줄까요? 딸기 맛이에요!', '오늘은 호박 덩굴 그네 타고 놀았어요!'],
         ['{me}님은 사탕 친구예요!', '{me}님한테만 제일 큰 사탕 줄게요.'],
-        ['내년 할로윈에도 {me}님이랑 다닐 거예요!', '{me}님은 제 최고의 할로윈 짝꿍이에요!']],
+        ['{me}님이랑 다니면 하나도 안 무서워요!', '{me}님은 제 최고의 짝꿍이에요!']],
       morning: '아침이에요! 호박 덩굴에 이슬이 맺혔어요!', night: '밤엔 호박 등불이 제일 예뻐요. 같이 볼래요?',
       own: {
-        greet1: ['{me}님! 트릭 오어 트릿! 사탕 있어요?'],
+        greet1: ['{me}님! 오늘도 같이 놀아요!'],
         greet2: ['{me}님! 나 오늘 푸른숲골에서 반딧불 봤어요!'],
         greet3: ['{me}님이다! 나 놀라게 하러 왔죠? 내가 먼저 놀라게 할 거예요!'],
         giftLove: ['와, {name}! 사탕만큼 좋아요! 진짜 고마워요, {me}님!'],
@@ -379,8 +380,8 @@
       },
       moods: { rain: '비 오는 날엔 호박 덩굴 밑이 제일 아늑해요. 거기서 사탕 세요!', rainbow: '무지개! 저기 끝에 호박이 있을지도 몰라요!', stars: '별똥별이다! 나 소원 세 개 다 말했어요. 사탕, 사탕, 사탕!', contest: '대회 있어요? 이기면 사탕 주나요? 나도 나가고 싶어요!', winter: '겨울엔 졸려서… 그래도 축제는 구경할래요. 사탕 눈사람 만들고 싶어요!' },
       chat: ['{you}! 사탕 한 개만 나눠 줄래요?', '와, 진짜요? 그럼 나도 하나 줄게요!', '나 가람이랑 탐험 가야 해요. 안녕!'],
-      flavor: { ask: '트릭 오어 트릿! 부탁 하나만요!', thanks: '사탕 한 개 더 얹어 줄게요!', gift: '사탕 주머니 옆에 넣을게요!', level: '호박 등불 켜 줄게요!', letter: '호박 덩굴 밑에서 쓰는 편지예요!' },
-      duty: ['트릭 오어 트릿! 오늘은 호박 등불 들고 마을 한 바퀴 돌아요!', '밭 쪽 길로도 꼭 돌아가요. 거기 작은 호박이 기다려요.'],
+      flavor: { ask: '저기요! 부탁 하나만요!', thanks: '사탕 한 개 더 얹어 줄게요!', gift: '사탕 주머니 옆에 넣을게요!', level: '호박 등불 켜 줄게요!', letter: '호박 덩굴 밑에서 쓰는 편지예요!' },
+      duty: ['오늘은 호박 등불 들고 마을 한 바퀴 돌아요!', '밭 쪽 길로도 꼭 돌아가요. 거기 작은 호박이 기다려요.'],
     },
     { name: '고은', role: '화가', about: '색마다 이름을 지어 부르는, 이끼 낀 늙은 나무늘보 화가. 대청마당에서 풍경 그리기 자리를 연다.', story: 'painter', reg: 'goeun', tail: '물빛', // 15
       lines: [
@@ -676,6 +677,7 @@
   // 477 결정 224: the 크리스마스 greeting of the 18 at their posts, and every resident's one for the 연말 카운트다운 (newyear) -- short, in
   // each one's own voice; MOODS now for all 28 (10~27's rain · rainbow · stars · contest · winter were written and never read)
   const SEASON = Object.freeze({
+    halloween: { 14: '트릭 오어 트릿! 사탕 있어요? 내 분장 무섭죠? 아니에요, 나 진짜 호박이에요!' }, /* (477: 콩이's, while the island wears 할로윈) */
     xmas: { 10: '메리 크리스마스. 화단에 작은 방울을 달아 두었단다.', 11: '메리 크리스마스! 오늘은 물고기들한테도 한 마리씩 덜 잡을게요.', 12: '메리 크리스마스! 트리 앞에서 한 장 찍어 드릴까요?',
       13: '메리 크리스마스! 밭에서 캔 고구마 구워 놨어요.', 14: '메리 크리스마스! 호박이어도 산타 모자 써도 되죠?', 15: '메리 크리스마스. 오늘은 빨강이 스무 가지로 보여요.',
       16: '메리 크리스마스! 오늘 기차 종은 캐럴로 울려요!', 17: '메리 크리스마스. 오늘은 캐럴만 연주해요.', 18: '메리 크리스마스! 오늘 밤 가로등은 별 모양이에요.',
@@ -693,7 +695,7 @@
       '새해 복 많이 받아요! 올해 첫 민원은 덕담이면 좋겠어요.', '새해 복 많이 받아요. 올해 세금도 딱 맞게요.', '새해 복 많이 받아요! 올해는 저금 더 많이 해요.',
       '새해 복 많이 받아요. 새해엔 새 이름도 잘 어울릴 거예요.'],
   });
-  const MOODS = Object.freeze(Object.fromEntries(['rain', 'rainbow', 'stars', 'contest', 'winter', 'xmas' /* (1.10.331 M3: the 크리스마스 festival's greeting) */, 'newyear'].map((k) => [k, RESIDENTS.map((c, n) => c.moods?.[k] || SEASON[k]?.[n])])));
+  const MOODS = Object.freeze(Object.fromEntries(['rain', 'rainbow', 'stars', 'contest', 'winter', 'xmas' /* (1.10.331 M3: the 크리스마스 festival's greeting) */, 'newyear', 'halloween'].map((k) => [k, RESIDENTS.map((c, n) => c.moods?.[k] || SEASON[k]?.[n])])));
   // A-6 주민끼리 수다: two walkers standing together trade lines (their chat)
   const CHATS = WALKERS.map((c) => c.chat);
   // the line of a chat between walkers a and b in time slot `slot` (the server clock's, so every screen shows the same):
@@ -1132,7 +1134,7 @@ REG.hasyo = {
   function walkerLine(n, random = Math.random, phase = 'day', level = 1, me = '', moods = []) {
     const c = RESIDENTS[n]; if (!c) return null; // (v1.10.216: any of the 27)
     const mood = moods.filter((k) => MOODS[k]?.[n]);
-    for (const k of ['xmas', 'newyear']) if (mood.includes(k) && random() < 0.6) return withTail(fill(MOODS[k][n], me), n); /* (1.10.331 M3: in the festival, 「메리 크리스마스」 most talks) */
+    for (const k of ['xmas', 'newyear', 'halloween']) if (mood.includes(k) && random() < 0.6) return withTail(fill(MOODS[k][n], me), n); /* (1.10.331 M3: in the festival, 「메리 크리스마스」 most talks) */
     if (mood.length && random() < 0.4) return withTail(fill(MOODS[pick(mood, random)][n], me), n);
     if ((phase === 'morning' || phase === 'night') && c[phase] && random() < 0.3) return withTail(c[phase], n);
     return withTail(fill(pick(c.lines[Math.max(0, Math.min(3, level))], random), me), n);
