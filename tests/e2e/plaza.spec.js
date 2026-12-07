@@ -1236,7 +1236,7 @@ test('주민 대화: 아래 말풍선, Space로 다음 줄, 숫자로 답, 카�
   expect(Math.hypot(during.x - before.x, during.y - before.y, during.z - before.z)).toBeGreaterThan(2);
   await page.keyboard.press('1'); // the first answer: 찾아볼게요
   await expect(dialog).toBeHidden();
-  expect(await page.evaluate(() => window.PlazaDebug().talkView)).toBeNull();
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().talkView)).toBeNull(); // (474: cleared by the dialog's close event, a task after it hides)
   await page.waitForTimeout(1200);
   const after = await page.evaluate(() => window.PlazaDebug().camera);
   expect(Math.hypot(after.x - before.x, after.y - before.y, after.z - before.z)).toBeLessThan(1.5);
