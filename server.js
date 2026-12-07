@@ -8008,7 +8008,7 @@ async function requestHandler(req, res) {
         if (!IslandHome.tankRoom(IslandHome.shapeOf(tank.id), fishes, itemId)) return sendError(res, 409, 'TANK_FULL', T.insects ? '곤충 상자에는 한 마리만 넣어요.' : IslandHome.FISH_ROOM[itemId] || fishes.some((f) => IslandHome.FISH_ROOM[f.itemId]) ? '참치는 자리를 많이 차지해서 더 못 넣어요.' : '수조가 가득 찼어요.'); // (v1.10.227: a tuna six places)
         if (total >= homeStage(h).fish) return sendError(res, 409, 'TOO_MANY', `물고기는 집 전체에 ${homeStage(h).fish}마리까지예요.`);
         /* (475 Codex 461-470 a-1: an earlier put still waiting for room in the bag -- kept, not overwritten by this one, or its fish is lost) */
-        const waiting = (await pointStore.questDoc(account, 'hometank'))?.doc?.pending; if (waiting?.id && waiting.id !== body.requestId) return sendError(res, 409, 'BAG_FULL', '앞에 넣던 물고기를 돌려받을 가방 자리가 없어요. 가방을 한 칸 비워 주세요.');
+        const waiting = (await pointStore.questDoc(account, 'hometank'))?.doc?.pending; if (waiting?.id && waiting.id !== body.requestId) return bagFull(res, waiting.itemId);
         await pointStore.questApply(account, 'hometank', (d) => ({ doc: { ...d, pending: { id: body.requestId, tank: tank.uid, itemId } } })); /* (461 P1-5) */
         const out = await pointStore.islandUse({ userId: account, requestId: `hometank-${body.requestId}`, itemId, keep: true });
         if (!out.applied && !out.already) { await tankPendingClear(account, body.requestId); return sendError(res, 409, 'NOT_IN_BAG', '가방에 없는 물고기예요.'); }
