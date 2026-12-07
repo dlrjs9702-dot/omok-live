@@ -149,7 +149,7 @@ test('시점: 밖 3인칭 기본 → 1인칭, 실내 1인칭 기본, 밖·안 �
     for (const sp of ['jail', 'museum']) { // (V2: the 구치소 and the 박물관 the same -- the first with its ceiling, the third without)
       await enter(sp, sp);
       await expect.poll(async () => (await view()).mode).toBe('first'); await expect.poll(() => page.evaluate((k) => window.PlazaDebug().roomLids()[k], sp)).toBe(true); await shot(`${sp}-first`);
-      await toggle(); await expect.poll(async () => (await view()).mode).toBe('third'); expect(await page.evaluate((k) => window.PlazaDebug().roomLids()[k], sp)).toBe(false); await shot(`${sp}-third`);
+      await toggle(); await expect.poll(async () => (await view()).mode).toBe('third'); await expect.poll(() => page.evaluate((k) => window.PlazaDebug().roomLids()[k], sp)).toBe(false); /* (474: the lid goes with the next frame) */ await shot(`${sp}-third`);
       await toggle(); await expect.poll(async () => (await view()).mode).toBe('first');
       if (sp === 'museum' && process.env.SHOT_DIR) { // (총괄 #424 검토, a photo) the aquarium's big tank in the first, close by its glass: its fish seen through it
         const room = () => page.evaluate(() => window.PlazaDebug().museum()?.room);
@@ -188,7 +188,7 @@ test('시점: 밖 3인칭 기본 → 1인칭, 실내 1인칭 기본, 밖·안 �
     await page.locator('#homeEditBtn').click(); await expect(page.locator('#homeEdit')).toBeVisible(); await expect.poll(async () => (await view()).mode).toBe('third');
     await page.evaluate(() => document.getElementById('plazaDialog').close()); await expect.poll(async () => (await view()).mode).toBe('first');
     await toggle(); await expect.poll(async () => (await view()).mode).toBe('third');
-    expect(await page.evaluate(() => window.PlazaDebug().lid()?.visible)).toBe(false); // (the third as before)
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().lid()?.visible)).toBe(false); // (the third as before)
     await shot('home-third');
     await enter('home:exit', 'island');
     expect(await view()).toMatchObject({ side: 'out', mode: 'first' });

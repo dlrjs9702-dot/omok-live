@@ -107,3 +107,12 @@ test('474 Rapier: a circle inside a hollow model (no piece over its middle) keep
   let x = -3; for (let k = 0; k < 30; k += 1) [x] = w.move(x, 0, x + 0.12, 0); assert.ok(x < -1.1 - 0.4 + 0.02, `stopped at the circle, not let in: ${x}`);
   w.free();
 });
+
+test('474 Rapier (#629 검토): one model for two circles covers both middles -- neither gets its column back', async () => {
+  const { createRapierWalk } = await load();
+  const a = { x: 0, z: 0, r: 1 }; const b = { x: 1.5, z: 0, r: 1 };
+  const w = await createRapierWalk({ load: () => import('@dimforge/rapier3d-compat'), radius: 0.45, solids: [a, b] });
+  w.addModel(new Float32Array(boxTris(-0.3, 1.8, 0, 2, -0.3, 0.3)), [a, b]); /* (a thin bar through both middles: the circles' sides open) */
+  let x = -3; for (let k = 0; k < 60; k += 1) [x] = w.move(x, -1, x + 0.12, -1); assert.ok(x > 2.9, `walked past along the open side: ${x}`);
+  w.free();
+});

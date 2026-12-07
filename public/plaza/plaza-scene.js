@@ -6501,21 +6501,28 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     for (const lot of HOME.LOTS) { const c = Math.cos(lot.yaw); const s = Math.sin(lot.yaw); for (const [lx, lz, hx, hz] of HOUSE_BOXES) out.push({ x: lot.x + lx * c + lz * s, z: lot.z - lx * s + lz * c, hx, hz, yaw: lot.yaw, off: () => !homesShown.get(lot.id)?.owned || Math.min(3, homesShown.get(lot.id).stage) !== 3 }); }
     { const R = globalThis.IslandTerrain.TOWNHALL_ROOM; out.push({ x: R.x, z: R.z + globalThis.IslandTerrain.deskLine() - 0.45 - 0.05, hx: R.w / 2, hz: 0.05, yaw: 0 }); } /* (473 결정 204 C: a see-through wall before the 관공서's desks -- the clerks' side not walked into; 0.45 my body) */
     return out; };
+  /* (474, #629 검토: one start at a time, loading and its passes -- asked again meanwhile, its answer; off drops it, and a start left behind never clears a newer one) */
   let physicsStarting = null;
-  async function physicsSet(on) {
+  function physicsSet(on) {
     physicsInfo.want = Boolean(on);
+    if (!on) physicsStarting = null;
+    if (on && physicsStarting) return physicsStarting;
+    const p = physicsStart(on); if (!on || physics) return p;
+    physicsStarting = p; const clear = () => { if (physicsStarting === p) physicsStarting = null; }; p.then(clear, clear); return p;
+  }
+  async function physicsStart(on) {
     if (!on) { physics?.free(); physics = null; physicsSeen.clear(); physicsWalk = null; physicsInfo.on = false; return { ...physicsInfo }; }
-    if (physicsStarting) return physicsStarting; /* (474: asked again while its first passes run -- the answer when they end, not 'off' now) */
     if (physics) return { ...physicsInfo };
     physicsLoading ||= createRapierWalk({ load: () => import(RAPIER_URL), radius: PLAYER_R, solids: solids.filter((o) => !o.shaped), shapes: physicsShapes(), blocks: (o) => blocksNow(o), ground: (x, z) => heightAt(x, z) /* (472: the ground from the same function the island is drawn from) */ });
     const w = await physicsLoading; physicsLoading = null;
     if (!w) { physicsInfo.failed = true; physicsInfo.want = false; return { ...physicsInfo }; }
-    if (!physicsInfo.want || physics) { if (w !== physics) w.free(); return { ...physicsInfo }; }
+    if (w === physics) { while (physics === w && !physicsInfo.on) await new Promise((q) => setTimeout(q, 0)); return { ...physicsInfo }; } /* (off and on again while it loaded: the first start took it -- its end) */
+    if (!physicsInfo.want || physics) { w.free(); return { ...physicsInfo }; }
     for (const [tag, list] of taggedLists) w.setTagged(tag, list);
-    physics = w; let done; physicsStarting = new Promise((r) => { done = r; }); const ts = performance.now(); const p0 = physicsInfo.passes || 0; /* (474: two whole passes in 8 ms slices -- at once they held the page 2 s; the cover waits, on only after) */
-    while ((physicsInfo.passes || 0) < p0 + 2 && physics === w) { physicsScan(8); await new Promise((r) => setTimeout(r, 0)); }
-    physicsStarting = null; if (physics !== w) { done({ ...physicsInfo }); return { ...physicsInfo }; }
-    Object.assign(physicsInfo, { on: true, failed: false, loadMs: w.loadMs, readyMs: w.readyMs, shapeMs: Math.round(performance.now() - ts), onAt: Math.round(performance.now()) }); /* (474: the loading cover's 「땅·충돌 준비」 ends after this -- onAt) */ /* (two whole passes: the second shapes what the first found still) */ done({ ...physicsInfo }); return { ...physicsInfo };
+    physics = w; const ts = performance.now(); const p0 = physicsInfo.passes || 0; /* (474: two whole passes in 8 ms slices -- at once they held the page 2 s; the cover waits, on only after) */
+    while ((physicsInfo.passes || 0) < p0 + 2 && physics === w) { if (running) physicsScan(8); await new Promise((r) => setTimeout(r, running ? 0 : 200)); } /* (474 결정 214 A ②: gone to a game room -- 오목, 윷 -- the start waits; nothing shaped there) */
+    if (physics !== w) return { ...physicsInfo };
+    Object.assign(physicsInfo, { on: true, failed: false, loadMs: w.loadMs, readyMs: w.readyMs, shapeMs: Math.round(performance.now() - ts), onAt: Math.round(performance.now()) }); /* (474: the loading cover's 「땅·충돌 준비」 ends after this -- onAt) */ /* (two whole passes: the second shapes what the first found still) */ return { ...physicsInfo };
   }
   /* 1.10.471 Rapier 1단계 a (결정 182 A): what is drawn stands for its circles -- every 3 s while on, each still mesh in the scene (twice found at
      the same place: not a walker, a car, a held thing; no skinned body, nothing on a bone) not yet looked at, and each of a batch's
@@ -6534,7 +6541,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   const groundSpan = (o) => { if (o.room) return [o.floor, o.floor]; const h = [heightAt(o.x, o.z), heightAt(o.x + o.r, o.z), heightAt(o.x - o.r, o.z), heightAt(o.x, o.z + o.r), heightAt(o.x, o.z - o.r)]; return [Math.min(...h), Math.max(...h)]; };
   const OCT = Array.from({ length: 8 }, (_, e) => [Math.cos(e * Math.PI / 4), Math.sin(e * Math.PI / 4)]);
   const PHYS_SKIP = (o) => !(o.r > 0) || o.on || o.taxi || o.festival || o.shaped;
-  function physicsShapeOne(geo, mw, into) {
+  /* (474 결정 214 A: a generator -- it stops every few hundred triangles and after each shape made, and the scan picks it up in its next slice: one big mesh came in whole, 71 ms on the phone) */
+  function* physicsShapeOne(geo, mw, into) {
     if (!geo.boundingBox) geo.computeBoundingBox(); shapeBox.copy(geo.boundingBox).applyMatrix4(mw);
     if (shapeBox.max.x - shapeBox.min.x > 60 || shapeBox.max.z - shapeBox.min.z > 60) return into; /* (the ground, the sea) */
     const owners = [];
@@ -6548,6 +6556,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     /* (the circles by 2 m cell: a triangle asks only the few round it, not all of a big cell's hundreds) */
     const cells = new Map(); owners.forEach((o, oi) => { for (let cx = Math.floor((o.x - o.r) / 2); cx <= Math.floor((o.x + o.r) / 2); cx += 1) for (let cz = Math.floor((o.z - o.r) / 2); cz <= Math.floor((o.z + o.r) / 2); cz += 1) { const key = cx * 100003 + cz; let l = cells.get(key); if (!l) cells.set(key, (l = [])); l.push(oi); } }); const asked = new Set(); const t = [0, 0, 0, 0, 0, 0, 0, 0, 0]; /* (each circle its own shape: one hull round two circles would fill the way between) */
     for (let k = 0; k + 2 < n; k += 3) {
+      if (k && k % 768 === 0) yield;
       for (let j = 0; j < 3; j += 1) { shapeV.fromBufferAttribute(pos, idx ? idx.getX(k + j) : k + j).applyMatrix4(mw); t[j * 3] = shapeV.x; t[j * 3 + 1] = shapeV.y; t[j * 3 + 2] = shapeV.z; }
       if (!t.every(Number.isFinite)) continue; /* (an instance never placed) */
       const tx0 = Math.min(t[0], t[3], t[6]); const tx1 = Math.max(t[0], t[3], t[6]); const tz0 = Math.min(t[2], t[5], t[8]); const tz1 = Math.max(t[2], t[5], t[8]); const ty0 = Math.min(t[1], t[4], t[7]); const ty1 = Math.max(t[1], t[4], t[7]);
@@ -6566,7 +6575,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         const out = outs[oi]; for (let k2 = 1; k2 + 1 < q.length; k2 += 1) out.push(...q[0], ...q[k2], ...q[k2 + 1]);
       }
     }
-    owners.forEach((o, oi) => { const m = physics.addModel(new Float32Array(outs[oi]), [o]); if (m) into.push(m); });
+    for (let oi = 0; oi < owners.length; oi += 1) { if (!outs[oi].length) continue; const m = physics.addModel(new Float32Array(outs[oi]), [owners[oi]]); if (m) into.push(m); yield; }
     return into;
   }
   /* (a pass over the scene in slices -- 3 ms every 0.2 s, picked up where it stopped: a whole walk at once was 13 ms; Rapier's start and
@@ -6580,11 +6589,13 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     physicsLive.add(o); const e = o.matrixWorld.elements; const key = `${e[0]},${e[2]},${e[5]},${e[12]},${e[13]},${e[14]}` + (o.isInstancedMesh ? `|${o.count}` : '') /* (not the batch's version: it ticks as the batch is redrawn) */;
     const st = physicsSeen.get(o);
     if (!st || st.key !== key) { if (st?.made) for (const m of st.made) physics.removeModel(m); const moves = st ? (st.moves || 0) + 1 : 0; if (moves >= 3) { physicsSeen.delete(o); physicsRest.set(o, performance.now() + 10000); } else physicsSeen.set(o, { key, made: null, moves }); return; } /* (new or moved: still there next pass? Moved three times -- a bobbing decoration, a batch redrawn as it goes: left to its circles) */
-    if (st.made && !(st.next < o.count)) return true;
+    if (st.made && !st.gen && !(st.next < o.count)) return true;
     st.moves = 0; /* (473: still -- its moves start again) */
     st.made ||= [];
-    if (o.isInstancedMesh) { for (let i = st.next || 0; i < o.count; i += 1) { if (performance.now() > until) { st.next = i; return false; } o.getMatrixAt(i, shapeM); physicsShapeOne(o.geometry, shapeM.premultiply(o.matrixWorld), st.made); } st.next = o.count; } /* (a batch of thousands: in slices too) */
-    else physicsShapeOne(o.geometry, o.matrixWorld, st.made);
+    const run = () => { while (!st.gen.next().done) if (performance.now() > until) return false; st.gen = null; return true; }; /* (474: one mesh over several slices -- its own matrix, the shared one moves on) */
+    if (st.gen && !run()) return false;
+    if (o.isInstancedMesh) { for (let i = st.next || 0; i < o.count; i += 1) { if (performance.now() > until) { st.next = i; return false; } o.getMatrixAt(i, shapeM); st.next = i + 1; st.gen = physicsShapeOne(o.geometry, shapeM.clone().premultiply(o.matrixWorld), st.made); if (!run()) return false; } st.next = o.count; } /* (a batch of thousands: in slices too) */
+    else if (!st.started) { st.started = true; st.gen = physicsShapeOne(o.geometry, o.matrixWorld.clone(), st.made); if (!run()) return false; }
     return true;
   }
   function physicsScan(budget = Infinity) {

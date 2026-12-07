@@ -31,8 +31,8 @@ export async function createRapierWalk({ load, radius, solids = [], shapes = [],
     const columns = new Map(); /* (471: circle -> its column, taken away once its model stands for it) */
     const cylOwned = (o) => { const c = cyl(o); columns.set(o, c); return c; };
     /* (474: a circle in a hollow model -- the hall's rooms inside its walls, with no LOD inside to fill them: no piece of its own over its middle -> its column stays, as before Rapier) */
-    const fresh = new Set(); const middle = new Map();
-    const settle = () => { for (const o of fresh) { if (!modelled.has(o) || columns.has(o)) continue; let p = middle.get(o.r); if (!p) { p = new RAPIER.Cylinder(TALL, Math.max(0.05, o.r * 0.3)); middle.set(o.r, p); } let mine = false; world.intersectionsWithShape({ x: o.x, y: 0, z: o.z }, ROT, p, (c) => { if (owner.get(c.handle) === o) { mine = true; return false; } return true; }); if (!mine) { cylOwned(o); dirty = true; } } fresh.clear(); };
+    const fresh = new Set(); const middle = new Map(); const ownersOf = new Map(); /* (#629 검토: a model for two circles is either's) */
+    const settle = () => { for (const o of fresh) { if (!modelled.has(o) || columns.has(o)) continue; let p = middle.get(o.r); if (!p) { p = new RAPIER.Cylinder(TALL, Math.max(0.05, o.r * 0.3)); middle.set(o.r, p); } let mine = false; world.intersectionsWithShape({ x: o.x, y: 0, z: o.z }, ROT, p, (c) => { if (owner.get(c.handle) === o || ownersOf.get(c.handle)?.includes(o)) { mine = true; return false; } return true; }); if (!mine) { cylOwned(o); dirty = true; } } fresh.clear(); };
     /* (472) the ground's tiles: rows along z, columns along x, about the tile's middle (rapier heightfield) */
     const tiles = new Map(); let tileAt = '';
     const groundAt = (x, z) => {
@@ -83,14 +83,14 @@ export async function createRapierWalk({ load, radius, solids = [], shapes = [],
         let x0 = Infinity; let x1 = -Infinity; let z0 = Infinity; let z1 = -Infinity; for (let k = 0; k < points.length; k += 3) { x0 = Math.min(x0, points[k]); x1 = Math.max(x1, points[k]); z0 = Math.min(z0, points[k + 2]); z1 = Math.max(z1, points[k + 2]); }
         const hull = Math.max(x1 - x0, z1 - z0) <= HULL_MAX; const n = points.length / 3;
         const desc = hull ? RAPIER.ColliderDesc.convexHull(points) : RAPIER.ColliderDesc.trimesh(points, Uint32Array.from({ length: n }, (_, k) => k));
-        if (!desc) return null; let made; try { made = add(desc, owners[0]); } catch { return null; } /* (a shape Rapier refuses -- flat, degenerate: the circle keeps its column) */
+        if (!desc) return null; let made; try { made = add(desc, owners[0]); } catch { return null; } if (owners.length > 1) ownersOf.set(made.handle, owners); /* (a shape Rapier refuses -- flat, degenerate: the circle keeps its column) */
         for (const o of owners) { const c = columns.get(o); if (c) { columns.delete(o); owner.delete(c.handle); world.removeCollider(c, false); } modelled.set(o, (modelled.get(o) || 0) + 1); fresh.add(o); }
         dirty = true; return { kind: hull ? 'hull' : 'mesh', collider: made, owners };
       },
       /* (a model gone -- hidden, moved, swapped: its collider away; a circle with no model left gets its column back) */
       removeModel(m) {
         if (m.gone) return; m.gone = true; /* (once: a second removal re-added the column twice) */
-        owner.delete(m.collider.handle); world.removeCollider(m.collider, false);
+        owner.delete(m.collider.handle); ownersOf.delete(m.collider.handle); world.removeCollider(m.collider, false);
         for (const o of m.owners) { const n = (modelled.get(o) || 1) - 1; if (n > 0) modelled.set(o, n); else { modelled.delete(o); if (solidSet.has(o) && !columns.has(o)) cylOwned(o); } }
         dirty = true;
       },

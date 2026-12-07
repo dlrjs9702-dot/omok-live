@@ -2017,7 +2017,7 @@
   // (theme, fullscreen), 관리자 창 for an admin, 접속 종료. The ☰ button opens it where there is no Esc (a phone).
   // Esc does this only with nothing else to close or cancel: an open window, typing, the photo mode, a gathering.
   const gameMenuDialog = byId('gameMenuDialog');
-  function unfocused(d) { const a = document.activeElement; return !a || a === document.body || a === plazaStage || d.contains(a); }
+  function unfocused(d) { const a = document.activeElement; return !(a && !d.contains(a) && a.matches?.('input, textarea, select, [contenteditable="true"]')); } /* (#629 검토: close() hands focus back to the button that opened it first -- only a field typed in keeps it) */
   const openGameMenu = () => {
     if (gameMenuDialog.open) return;
     byId('menuLeaveRoomBtn').classList.toggle('hidden', roomView.classList.contains('hidden')); // 게임방 only
@@ -15566,7 +15566,7 @@
   attendanceBtn.addEventListener('click', claimAttendance);
   for (const dialog of document.querySelectorAll('dialog')) dialog.addEventListener('close', () => {
     const a = document.activeElement; /* (474: the close event comes a task later -- focus someone took since, the chat an Enter opened, stays theirs) */
-    if (document.body.classList.contains('plazaMode') && !document.querySelector('dialog[open]') && (!a || a === document.body || a === plazaStage || dialog.contains(a))) plazaStage.focus({ preventScroll: true });
+    if (document.body.classList.contains('plazaMode') && !document.querySelector('dialog[open]') && !(a && !dialog.contains(a) && a.matches?.('input, textarea, select, [contenteditable="true"]'))) plazaStage.focus({ preventScroll: true });
   });
   pointHistoryBtn.addEventListener('click', () => setPointHistoryOpen(!pointHistoryOpen));
   pointHistoryClose.addEventListener('click', () => { setPointHistoryOpen(false); pointHistoryBtn.focus(); });

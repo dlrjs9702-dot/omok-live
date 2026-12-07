@@ -70,6 +70,9 @@ test('Esc 메뉴: 섬에서 Esc로 열고 닫기, 입력 중에는 열리지 않
     await expect(page.locator('#islandChatInput')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
+    // (#629 검토: opened and shut by clicks -- close() hands focus to the ☰ first; the island takes it back, so I and Enter still work)
+    await page.locator('#gameMenuBtn').click(); await expect(menu).toBeVisible(); await page.locator('#gameMenuCloseBtn').click(); await expect(menu).toBeHidden();
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('plazaStage');
     await page.locator('#gameMenuBtn').click();
     await expect(menu).toBeVisible();
     await page.locator('input[name="gcTheme"][value="light"]').check();
