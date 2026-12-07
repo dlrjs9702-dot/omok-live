@@ -4706,6 +4706,7 @@
     clearTimeout(storeDayTimer); const kst = Date.now() + 9 * 3600000; const next = 86400000 - (kst % 86400000) + 2000;
     storeDayTimer = setTimeout(() => { if (plaza.controller?.space?.() === 'store') loadStoreGoods().catch(() => {}); }, next);
   }
+  let goodRequest = null; /* (475 Codex 461-470 b-1: an answer lost -- the same order again keeps its id, so the server gives the first one's result; a new one after a success or a refusal) */
   function openGood(id) {
     const g = storeGoods.find((x) => x.id === id); if (!g || !g.price) { showToast('곧 판매할 물건이에요.'); return; }
     const pic = g.itemId || id; /* (456: the day's -- its item's picture) */ const img = GOOD_ICONS.has(pic) ? Object.assign(document.createElement('img'), { src: `/assets/items/goods/${pic}.png`, alt: '', className: 'goodIcon' }) : Object.assign(document.createElement('span'), { textContent: g.icon || '🚲', className: `goodIcon${id.endsWith('_sturdy') ? ' sturdy' : ''}` }); /* (v1.10.221: a tool its own mark) */ // (자전거: no picture of its own -- its mark)
@@ -4715,9 +4716,9 @@
     const once = ['tool', 'bike'].includes(g.use); // (5회차 10-①: a tool is bought once -- one, and 「가지고 있어요」 while one is in the bag; v1.10.221 a rod or a net: three of a kind)
     for (const qty of once ? [1] : [1, 5, 10].filter((q) => !g.today || q <= g.left)) { const b = document.createElement('button'); b.type = 'button'; b.className = qty === 1 ? 'primary' : 'secondary'; b.textContent = `${qty}개 · ${Number(g.price * qty).toLocaleString('ko-KR')}P`; b.dataset.qty = qty;
       b.addEventListener('click', async () => {
-        if (goodBusy) return; goodBusy = true;
-        try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/store/buy', { method: 'POST', body: JSON.stringify({ itemId: id, qty, requestId: crypto.randomUUID(), ...(g.today ? { todayId: g.itemId, unit: g.price } : {}) }) }); /* (465 #3: what I saw) */ showToast(`🛍️ ${g.name} ${qty}개를 가방에 넣었어요.`); loadPoints(); if (id.startsWith('bike_')) refreshBikes(); if (id.startsWith('fishing_rod')) guideDone('rod'); /* (458) */ if (g.today) { await loadStoreGoods().catch(() => {}); openGood(id); } }
-        catch (error) { showToast(error.message, 4000); if (error.data?.error === 'TODAY_CHANGED') loadStoreGoods().then(() => openGood(id)).catch(() => {}); } finally { goodBusy = false; }
+        if (goodBusy) return; goodBusy = true; const key = `${id}:${qty}:${g.itemId || ''}`; if (goodRequest?.key !== key) goodRequest = { key, id: crypto.randomUUID() };
+        try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/store/buy', { method: 'POST', body: JSON.stringify({ itemId: id, qty, requestId: goodRequest.id, ...(g.today ? { todayId: g.itemId, unit: g.price } : {}) }) }); /* (465 #3: what I saw) */ goodRequest = null; showToast(`🛍️ ${g.name} ${qty}개를 가방에 넣었어요.`); loadPoints(); if (id.startsWith('bike_')) refreshBikes(); if (id.startsWith('fishing_rod')) guideDone('rod'); /* (458) */ if (g.today) { await loadStoreGoods().catch(() => {}); openGood(id); } }
+        catch (error) { if (error.status >= 400 && error.status < 500) goodRequest = null; showToast(error.message, 4000); if (error.data?.error === 'TODAY_CHANGED') loadStoreGoods().then(() => openGood(id)).catch(() => {}); } finally { goodBusy = false; }
       }); row.append(b); }
     goodCard.replaceChildren(img, name, what, row);
     /* (379 곡괭이 하나만 사지는 버그: a tool by its kind -- the 곡괭이 too -- up to three, as the server's TOOL_MAX; counted as toolCount, by qty) */
