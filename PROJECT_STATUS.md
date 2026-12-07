@@ -13,6 +13,14 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.476 되살리기 도구 고침 (결정 222 · 223 리허설)
+
+- `tools/backup/restore.js`: 대상 DB의 칸 타입을 먼저 읽고(`information_schema.columns`), `lib/db-backup.js`의 `restorePlan`으로 넣을 것을 정함.
+  - json · jsonb 칸은 값이 글자여도 늘 `JSON.stringify`(글자 값을 그대로 넣어 island_world에서 'invalid input syntax for type json'이 났음).
+  - 백업에는 있는데 대상 DB에 없는 표: 줄이 0개면 건너뜀(운영 DB에 남은 빈 tax_auto), 줄이 있으면 표 이름 · 줄 수를 말하고 멈춤.
+  - (네온 두 번째 읽기) bytea 칸(메신저 사진 · 프로필)은 백업에 { type: 'Buffer', data }로 남음 → 바이트로 되돌림. NOT NULL json 칸(island_world.value)의 JSON null은 SQL NULL이 아니라 JSON null로.
+- 시험: `test/db-backup.test.js` 476 — 빈 표 건너뜀 · 줄 있는 표 멈춤 · json 칸 글자 값 · text 칸 그대로.
+
 ## v1.10.475 곤충 시험 고리 · Codex 461~470 고침
 
 - 곤충 시험: `PlazaDebug().holdInsects(true)` — 화면 곤충의 시계를 멈춤(서버 고리 `/api/test/insects/hold`와 짝). CI의 느린 화면에서 겨눈 뒤 휘두르기 전에 곤충이 부채꼴 밖으로 돌아 나가던 흔들림(473 · 474 CI). 서버는 곤충 자리(b.x, b.z)로 판정해서 화면만 멈춰도 됨.
@@ -43,13 +51,3 @@
   - 창이 닫힌 뒤의 포커스: close 이벤트가 한 박자 늦게 와서, 그 사이 Enter로 연 채팅의 포커스를 빼앗아 닫았음 → 아무도 포커스를 안 가졌을 때만 섬으로. 사진 모드를 나갈 때 셔터 버튼이 숨으면 섬으로 포커스(I 가방이 안 열렸음).
 - 시험: CI는 PC · 폰 모두 Rapier 켠 채로(skin-support `PHYSICS`, 기본 rapier). island-view-modes LOADTIME이 켜짐과 「땅 · 충돌 준비」 ≥ onAt 확인. 유닛 rapier-walk-464(구석 멈춤, 속 빈 모델 기둥). 광장 충돌 시험은 걸음을 각 화면 프레임마다 잼(Rapier로 읽기가 느려져 100 ms 간격이 0.3 s가 됨).
 - 폰(S21+) 낮음 · 높음 6곳: fps 57.8~59.8로 원 방식과 같음. JS 힙 원 276 MB → Rapier 343 MB(+67 MB; 473 측정 +161 MB는 모양을 한 번에 다 만든 값).
-
-## v1.10.473 Rapier 1단계 ③ 실내 (결정 203 B · 204 C, 스위치 꺼짐)
-
-- 실내도 바깥과 같은 방식(`plaza-scene.js` PHYS_ROOMS): 방마다 사각형(벽 1 m 밖까지)이 그 안 메시를 원처럼 가짐 — 방 바닥 위 몸 띠(0.3~1.7 m)로 자르고 사각형으로 자름. 관공서 · 백화점 4층 · 감옥 · 박물관 3방 · 거래소 · 도박장 · 집(필지마다 1 · 2층, 큰 집 크기).
-- 방 안 걷기: `physics.move(…, 방 바닥 y, flat)` — 땅 칸 없이 그 높이. 켜면 방 상자(clamp) 안 씀; 끄면 예전 그대로.
-- 규칙은 그대로: 감옥 수감자는 칸 안, 방문객은 칸 밖. 관공서 창구 뒤(직원 자리)는 Rapier 투명 벽 하나(deskLine, island-terrain 내보냄).
-- 서버(결정 204 C): 방 안 위치는 벽(0.3 m 안)까지만 — 바깥처럼 가구는 안 봄(server.js roomWalls · museumWalls · homeWalls · jailWalls · townhallWalls). 관공서 창구 줄 · 감옥 칸은 규칙이라 남김.
-- 고친 것: 사람 · 펫(makeCharacter · petHolder 뿌리, userData.noPhysics)은 모양 스캔에서 뺌 — 멈춰 선 구운 몸이 충돌체가 되어 내가 내 안에 갇혔음. 놓인 자리가 모델 안이면 그 모델에서만 걸어 나갈 수 있음(다른 벽은 그대로 막음). 세 번 움직인 메시는 10초 쉬고 다시 봄(집 가구 옮긴 뒤 다시 충돌).
-- 시험: 유닛 rapier-walk-464(놓인 모델에서 나오기, 뒤 벽은 막힘), room-walls-473(서버: 가구 옆 그대로, 벽 · 창구 뒤 막힘), island-jail. 로컬 Rapier 켜고: 방 9곳 16방향 걷기 방 밖 0, my-home 8개, 방 관련 e2e.
-- 폰 측정은 1단계 표에(총괄에게 보고).

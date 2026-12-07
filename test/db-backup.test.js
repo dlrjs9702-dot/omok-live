@@ -85,3 +85,18 @@ test('되살리기 순서 (1.10.353 Codex #7): 외래 키가 가리키는 표 �
   assert.deepEqual([...order].sort(), ['a', 'b', 'bank_deposits', 'point_accounts', 'point_ledger', 'tree'], '모두 한 번씩');
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'tools', 'backup', 'restore.js'), 'utf8'), /TRUNCATE \$\{tables\.map\(q\)\.join\(', '\)\}/, '한 번에 비움');
 });
+test('476 되살리기 계획: 대상에 없는 빈 표는 건너뛰고 줄 있는 표는 멈춤, json 칸은 늘 JSON 글자로', () => {
+  const cols = [{ table_name: 'island_world', column_name: 'key', data_type: 'text' }, { table_name: 'island_world', column_name: 'value', data_type: 'jsonb' }];
+  const plan = B.restorePlan({ island_world: [{ key: 'a', value: 'hello' }], tax_auto: [] }, cols);
+  assert.deepEqual([plan.tables, plan.skip], [['island_world'], ['tax_auto']]);
+  assert.equal(plan.value('island_world', 'value', 'hello'), '"hello"', 'JSON 글자 값도 JSON으로');
+  assert.equal(plan.value('island_world', 'value', { n: 1 }), '{"n":1}');
+  assert.equal(plan.value('island_world', 'value', null), null);
+  assert.equal(plan.value('island_world', 'key', 'a'), 'a', 'text 칸은 그대로');
+  assert.throws(() => B.restorePlan({ tax_auto: [{ id: 1 }] }, cols), /tax_auto/, '줄이 있으면 멈춤');
+  /* (네온 #631) a NOT NULL jsonb's JSON null, and a bytea that came out as { type: 'Buffer', data } */
+  const more = [{ table_name: 'w', column_name: 'v', data_type: 'jsonb', is_nullable: 'NO' }, { table_name: 'w', column_name: 'o', data_type: 'jsonb', is_nullable: 'YES' }, { table_name: 'p', column_name: 'bytes', data_type: 'bytea', is_nullable: 'YES' }];
+  const p2 = B.restorePlan({ w: [], p: [] }, more);
+  assert.equal(p2.value('w', 'v', null), 'null'); assert.equal(p2.value('w', 'o', null), null);
+  const raw = Buffer.from([1, 2, 250]); assert.deepEqual(p2.value('p', 'bytes', JSON.parse(JSON.stringify(raw))), raw);
+});
