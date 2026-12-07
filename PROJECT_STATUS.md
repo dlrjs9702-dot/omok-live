@@ -13,6 +13,16 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.473 Rapier 1단계 ③ 실내 (결정 203 B · 204 C, 스위치 꺼짐)
+
+- 실내도 바깥과 같은 방식(`plaza-scene.js` PHYS_ROOMS): 방마다 사각형(벽 1 m 밖까지)이 그 안 메시를 원처럼 가짐 — 방 바닥 위 몸 띠(0.3~1.7 m)로 자르고 사각형으로 자름. 관공서 · 백화점 4층 · 감옥 · 박물관 3방 · 거래소 · 도박장 · 집(필지마다 1 · 2층, 큰 집 크기).
+- 방 안 걷기: `physics.move(…, 방 바닥 y, flat)` — 땅 칸 없이 그 높이. 켜면 방 상자(clamp) 안 씀; 끄면 예전 그대로.
+- 규칙은 그대로: 감옥 수감자는 칸 안, 방문객은 칸 밖. 관공서 창구 뒤(직원 자리)는 Rapier 투명 벽 하나(deskLine, island-terrain 내보냄).
+- 서버(결정 204 C): 방 안 위치는 벽(0.3 m 안)까지만 — 바깥처럼 가구는 안 봄(server.js roomWalls · museumWalls · homeWalls · jailWalls · townhallWalls). 관공서 창구 줄 · 감옥 칸은 규칙이라 남김.
+- 고친 것: 사람 · 펫(makeCharacter · petHolder 뿌리, userData.noPhysics)은 모양 스캔에서 뺌 — 멈춰 선 구운 몸이 충돌체가 되어 내가 내 안에 갇혔음. 놓인 자리가 모델 안이면 그 모델에서만 걸어 나갈 수 있음(다른 벽은 그대로 막음). 세 번 움직인 메시는 10초 쉬고 다시 봄(집 가구 옮긴 뒤 다시 충돌).
+- 시험: 유닛 rapier-walk-464(놓인 모델에서 나오기, 뒤 벽은 막힘), room-walls-473(서버: 가구 옆 그대로, 벽 · 창구 뒤 막힘), island-jail. 로컬 Rapier 켜고: 방 9곳 16방향 걷기 방 밖 0, my-home 8개, 방 관련 e2e.
+- 폰 측정은 1단계 표에(총괄에게 보고).
+
 ## v1.10.472 Rapier 1단계 ② 땅 (결정 182 A, 스위치 꺼짐)
 
 - 땅도 Rapier(`rapier-walk.js` groundAt): 섬을 그리는 같은 높이 함수(heightAt)로 32 m 칸 높이 지도(1 m 간격)를 만들어, 내 둘레 3 × 3칸만 두고 움직이며 새로 만듦(5 × 5 넘으면 지움). 줄 = z, 칸 = x(실험으로 확인).
@@ -29,11 +39,3 @@
 - 훑기: 0.2초마다 3 ms씩 나눠서(한 번에 다 하면 13 ms), 큰 묶음(나무 수천 그루)도 나눠서, 삼각형마다 근처 원만(2 m 칸). 켤 때는 한 번에 두 바퀴.
 - 지도 점검(mapCheck): Rapier 켜짐이면 Rapier가 길을 판단(문 · 쪽문은 예전처럼 열린 것으로).
 - 시험: 유닛 rapier-shapes-471(껍질 · 문 틈 · 지붕 높이 · 꺼진 원 · 모델 빠지면 기둥 복귀), dalmaru-walk에 Rapier 켬 단계(모든 문 · 명소 닿음, 박물관 16방향 안 뚫림), e2e 전체를 `PHYSICS=rapier`로 켤 수 있게(skin-support).
-
-## v1.10.470 포인트 · 물건 공용 틀 1단계 (결정 193 A)
-
-- Codex 검토 P1 74건을 유형별로 셈: 서버 꺼짐 중간 22 · 같은 요청 두 번 15 · 검증 빠짐 8 · 두 탭 5 · 차익 3 · 기타 21. 가장 많은 두 가지를 `lib/once-op.js` 하나로.
-- 틀: 저장소의 한 번만 쓰이는 기록(settlement)만 씀(새 표 없음). 키 `op_start:` / `op:<종류>:<계정>:<요청 id>`(계정을 키에 — 남의 id로 내 답을 못 봄). 같은 id가 다시 오면 그때 답(`runOnce`) 또는 각자 있던 처리(`beginOp`). 시작만 있고 끝이 없는 10분 넘은 것은 켤 때와 10분마다 종류별 정리(`settlersFor`) — 실제 결과를 먼저 보고 안 된 것만 되돌림. 끝난 기록은 7일 뒤 지움. 저장소 두 곳에 `pendingOps` · `pruneOps`, Postgres는 부분 색인 `point_settlements_op_idx`.
-- 붙인 곳(동작 그대로): 잡화점 오늘의 물건(횟수 잡고 → 사기 사이에 꺼지면, 산 기록이 없을 때만 횟수 돌려줌), 택시 타기(요금 · 표 · 재개는 원래 기록 그대로, 끝 기록만), 수조 넣기(요청 id 새로 — 없으면 예전대로) · 놓아주기.
-- AGENTS.md: 포인트 · 가방 API가 바뀐 PR은 review.mjs + 두 탭 · 서버 꺼짐 · 같은 요청 3줄 뒤 ready.
-- 시험: once-op 유닛(JSON · Postgres 둘 다 — 같은 id 두 번 · 다른 계정 같은 id · 끝 기록 직전 꺼짐(산 것 유지 / 안 산 것 돌려줌) · 7일 지움 · 색인 사용).
