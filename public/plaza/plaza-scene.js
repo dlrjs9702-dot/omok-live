@@ -6504,7 +6504,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     physicsInfo.want = Boolean(on);
     if (!on) { physics?.free(); physics = null; physicsSeen.clear(); physicsWalk = null; physicsInfo.on = false; return { ...physicsInfo }; }
     if (physics) return { ...physicsInfo };
-    physicsLoading ||= createRapierWalk({ load: () => import(RAPIER_URL), radius: PLAYER_R, solids: solids.filter((o) => !o.shaped), shapes: physicsShapes(), blocks: (o) => blocksNow(o) });
+    physicsLoading ||= createRapierWalk({ load: () => import(RAPIER_URL), radius: PLAYER_R, solids: solids.filter((o) => !o.shaped), shapes: physicsShapes(), blocks: (o) => blocksNow(o), ground: (x, z) => heightAt(x, z) /* (472: the ground from the same function the island is drawn from) */ });
     const w = await physicsLoading; physicsLoading = null;
     if (!w) { physicsInfo.failed = true; physicsInfo.want = false; return { ...physicsInfo }; }
     if (!physicsInfo.want || physics) { if (w !== physics) w.free(); return { ...physicsInfo }; }

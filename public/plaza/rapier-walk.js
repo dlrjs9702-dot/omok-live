@@ -12,10 +12,14 @@ const TALL = 500; /* (half-height: a column through any ground -- all on y = 0) 
    ground under them) as a convex hull (small things: a tree's trunk, a rock, a bench) or a triangle mesh (a house, a fence row: thin and
    hollow -- a door's gap walked through), and the circle's column taken away. The body a capsule from 0.3 to 1.7 m over my feet. */
 export const BAND = [0.3, 1.7];
+/* 1.10.472 Rapier 1단계 b: the ground -- tiles of the height function (TILE m, 1 m apart: what is drawn is made from the same function),
+   the 3 x 3 round me, built as I go; the body's foot BODY0 over my feet (the height function and a tile's straight lines between its
+   points differ a little on stairs), climbing up to SLOPE, stepping up STEP; my height itself stays the height function's */
+const TILE = 32; const BODY0 = 0.25; const SLOPE = (60 * Math.PI) / 180; const STEP = 0.4;
 const HULL_MAX = 2.5; /* (m across: up to this a hull; bigger, the triangles themselves) */
 const yawQ = (yaw) => ({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) });
 
-export async function createRapierWalk({ load, radius, solids = [], shapes = [], blocks = () => true, now = () => performance.now() }) {
+export async function createRapierWalk({ load, radius, solids = [], shapes = [], blocks = () => true, now = () => performance.now(), ground = null }) {
   try {
     const t0 = now(); const mod = await load(); const RAPIER = mod?.default?.World ? mod.default : mod; if (!RAPIER?.World) return null; await RAPIER.init?.();
     const t1 = now(); const world = new RAPIER.World({ x: 0, y: 0, z: 0 }); const owner = new Map(); const tagged = new Map();
@@ -24,18 +28,32 @@ export async function createRapierWalk({ load, radius, solids = [], shapes = [],
     const box = (o) => add(RAPIER.ColliderDesc.cuboid(o.hx, TALL, o.hz).setTranslation(o.x, 0, o.z).setRotation(yawQ(o.yaw || 0)), o);
     const columns = new Map(); /* (471: circle -> its column, taken away once its model stands for it) */
     const cylOwned = (o) => { const c = cyl(o); columns.set(o, c); return c; };
+    /* (472) the ground's tiles: rows along z, columns along x, about the tile's middle (rapier heightfield) */
+    const tiles = new Map(); let tileAt = '';
+    const groundAt = (x, z) => {
+      const tx = Math.floor(x / TILE); const tz = Math.floor(z / TILE); const key = `${tx},${tz}`; if (key === tileAt) return; tileAt = key;
+      for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) {
+        const k = `${tx + dx},${tz + dz}`; if (tiles.has(k)) continue;
+        const x0 = (tx + dx) * TILE; const z0 = (tz + dz) * TILE; const n = TILE; const h = new Float32Array((n + 1) * (n + 1));
+        for (let c = 0; c <= n; c += 1) for (let rw = 0; rw <= n; rw += 1) h[rw + c * (n + 1)] = ground(x0 + c, z0 + rw);
+        tiles.set(k, world.createCollider(RAPIER.ColliderDesc.heightfield(n, n, h, { x: TILE, y: 1, z: TILE }).setTranslation(x0 + TILE / 2, 0, z0 + TILE / 2)));
+      }
+      for (const [k, c] of tiles) { const [a, b] = k.split(',').map(Number); if (Math.abs(a - tx) > 2 || Math.abs(b - tz) > 2) { world.removeCollider(c, false); tiles.delete(k); } } /* (5 x 5 kept at most) */
+      dirty = true;
+    };
     const modelled = new Map(); const solidSet = new Set(solids);
     for (const o of solids) cylOwned(o); for (const o of shapes) box(o);
-    const HALF = (BAND[1] - BAND[0]) / 2 - radius; const MID = (BAND[0] + BAND[1]) / 2; /* (471: the capsule's middle MID over the feet) */
+    const HALF = (BAND[1] - BODY0) / 2 - radius; const MID = (BODY0 + BAND[1]) / 2; /* (471: the capsule's middle MID over the feet; 472: its foot BODY0 up) */
     const me = world.createCollider(RAPIER.ColliderDesc.capsule(HALF, radius)); /* (no body: placed by hand each step) */
-    const kcc = world.createCharacterController(0.02); kcc.setSlideEnabled(true); kcc.disableAutostep(); kcc.disableSnapToGround(); kcc.setApplyImpulsesToDynamicBodies(false);
+    const kcc = world.createCharacterController(0.02); kcc.setSlideEnabled(true); if (ground) { kcc.enableAutostep(STEP, 0.2, false); kcc.setMaxSlopeClimbAngle(SLOPE); kcc.setMinSlopeSlideAngle(SLOPE + 0.2); } else kcc.disableAutostep(); kcc.disableSnapToGround(); kcc.setApplyImpulsesToDynamicBodies(false);
     const probe = new RAPIER.Capsule(HALF, Math.max(0.05, radius - 0.03)); const ROT = { x: 0, y: 0, z: 0, w: 1 }; const spot = { x: 0, y: 0, z: 0 };
-    const probes = new Map(); let feet = 0; const clear = (x, z) => { spot.x = x; spot.y = feet + MID; spot.z = z; return !world.intersectionWithShape(spot, ROT, probe, undefined, undefined, me, undefined, pred); };
-    let dirty = true; const pred = (c) => { const o = owner.get(c.handle); return !o || blocks(o); }; const at = { x: 0, y: 0, z: 0 }; const step = { x: 0, y: 0, z: 0 };
+    const probes = new Map(); let feet = 0; const clear = (x, z) => { spot.x = x; spot.y = (ground ? ground(x, z) : feet) + MID; spot.z = z; /* (472: at that spot's own ground -- up a slope) */ return !world.intersectionWithShape(spot, ROT, probe, undefined, undefined, me, undefined, pred); };
+    let dirty = true; const pred = (c) => { const o = owner.get(c.handle); return !o || blocks(o); }; /* (#627 검토: the ground's tiles never stop the wall check -- rapier's shape overlap does not report a heightfield, tried: a 55° slope climbed, unit test) */ const at = { x: 0, y: 0, z: 0 }; const step = { x: 0, y: 0, z: 0 };
     const ready = Math.round((now() - t1) * 10) / 10; const loadMs = Math.round((t1 - t0) * 10) / 10;
     return {
       loadMs, readyMs: ready,
       move(px, pz, nx, nz, y = 0) {
+        if (ground) groundAt(px, pz);
         if (dirty) { world.step(); dirty = false; } /* (the broad phase sees colliders added or moved since) */
         feet = y; at.x = px; at.y = y + MID; at.z = pz; me.setTranslation(at); step.x = nx - px; step.z = nz - pz;
         kcc.computeColliderMovement(me, step, undefined, undefined, pred); const m = kcc.computedMovement();
@@ -65,6 +83,7 @@ export async function createRapierWalk({ load, radius, solids = [], shapes = [],
       /* (471: a spot standable for a body of radius r -- mapCheck's walk with Rapier on) */
       clearAt(x, z, y = 0, r = 0.3, ignore = null) { if (dirty) { world.step(); dirty = false; } let p = probes.get(r); if (!p) { p = new RAPIER.Capsule(Math.max(0.05, (BAND[1] - BAND[0]) / 2 - r), r); probes.set(r, p); } spot.x = x; spot.y = y + MID; spot.z = z; return !world.intersectionWithShape(spot, ROT, p, undefined, undefined, me, undefined, ignore ? (c) => pred(c) && !ignore(owner.get(c.handle) || {}) : pred); },
       whoAt(x, z, y = 0, r = 0.3) { if (!this.clearAt(x, z, y, r)) { let hit = null; world.intersectionsWithShape(spot, ROT, probes.get(r), (c) => { hit = { ...(owner.get(c.handle) || {}), shape: c.shape.type }; return false; }, undefined, undefined, me, undefined, pred); return hit; } return null; },
+      tiles: () => tiles.size,
       count: () => owner.size,
       columns: () => columns.size,
       free() { kcc.free?.(); world.free(); },
