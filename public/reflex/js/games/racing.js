@@ -341,7 +341,7 @@ export default {
      now the time since the last frame (a pause or a hidden tab: the engine's own step) is run in steps of 1/30 s at most) */
   update(dt) {
     const now = performance.now(); const gap = s.lastNow == null ? dt : (now - s.lastNow) / 1000; s.lastNow = now;
-    let left = gap > 0 && gap <= 0.25 ? gap : dt;
+    let left = gap > 0 && gap <= 1 ? gap : dt; /* (475 Codex 461-470 b-8: a slow phone's 0.3 s frames are real time too -- only a pause or a hidden tab, seconds long, the engine's step) */
     while (left > 1e-6) { const d = Math.min(left, 1 / 30); this.step(d); left -= d; }
   },
   step(dt) {

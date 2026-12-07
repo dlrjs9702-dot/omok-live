@@ -25,7 +25,7 @@ self.addEventListener('message', event => {
   const d = event.data;
   if (d === 'claim') event.waitUntil(self.clients.claim());
   else if (d?.type === 'gc-fill' && Array.isArray(d.keys)) event.waitUntil(fillFiles(d.keys, event.source));
-  else if (d?.type === 'gc-fill-pause') for (const wake of fillWaiting.splice(0)) wake(); /* (a tab shown or hidden: look again) */
+  else if (d?.type === 'gc-fill-pause') { fillSeen += 1; for (const wake of fillWaiting.splice(0)) wake(); } /* (a tab shown or hidden: look again) */
 });
 
 // v1.10.210 메신저 알림 (gamecenter-notes docs/messenger-app-push-20261030.md 3절): the messenger's push and its tap, here in
@@ -84,7 +84,9 @@ async function verifiedResponse(request, rev) {
     const own = new AbortController(); let timer = 0; const alive = () => { clearTimeout(timer); timer = setTimeout(() => own.abort(), FILE_QUIET_MS); };
     try {
       alive();
-      const signal = request.signal && AbortSignal.any ? AbortSignal.any([request.signal, own.signal]) : own.signal; /* (468 검토: the page giving up still stops it) */
+      /* (468 검토: the page giving up still stops it; 475 Codex 461-470 b-11: a browser with no AbortSignal.any too) */
+      if (request.signal && !AbortSignal.any) request.signal.addEventListener('abort', () => own.abort(), { once: true });
+      const signal = request.signal && AbortSignal.any ? AbortSignal.any([request.signal, own.signal]) : own.signal;
       const response = await fetch(new Request(request, { signal }));
       if (!response.ok) return response;
       if (response.type !== 'basic' || !/^[0-9a-f]{16}$/.test(rev || '')) throw new TypeError('Invalid resource revision');
@@ -94,7 +96,7 @@ async function verifiedResponse(request, rev) {
       const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
       if (Array.from(digest.slice(0, 8), b => b.toString(16).padStart(2, '0')).join('') !== rev) throw new TypeError('Resource revision mismatch');
       return response;
-    } catch (error) { if (!own.signal.aborted || attempt >= FILE_TRIES) throw error; }
+    } catch (error) { if (!own.signal.aborted || request.signal?.aborted || attempt >= FILE_TRIES) throw error; } /* (the page gave up: no try again) */
     finally { clearTimeout(timer); }
   }
 }
@@ -116,6 +118,7 @@ async function keep(key, response) {
 // again). The tabs hear how many are left (every 50) and the end. A worker stopped on the way leaves the rest to the next ask or visit.
 const FILL_AT_ONCE = 3;
 const fillQueue = []; const fillQueued = new Set(); const fillClients = new Set(); const fillWaiting = []; let fillRun = null; let fillLeft = 0;
+let fillSeen = 0; /* (475 Codex 461-470 b-7: tabs shown or hidden so far -- one that came while the look was on its way is not slept through) */
 const anyVisible = async () => (await self.clients.matchAll({ type: 'window' })).some(c => c.visibilityState === 'visible');
 function fillSay(done) { for (const c of fillClients) try { c.postMessage({ type: 'gc-fill', left: fillLeft, done }); } catch {} }
 function fillFiles(keys, client) {
@@ -123,7 +126,7 @@ function fillFiles(keys, client) {
   if (client) fillClients.add(client);
   fillRun ||= Promise.all(Array.from({ length: FILL_AT_ONCE }, async () => {
     for (let key = fillQueue.shift(); key !== undefined; key = fillQueue.shift()) { /* (taken before any wait: two lines never share the last one) */
-      while (!await anyVisible()) await new Promise(resolve => fillWaiting.push(resolve));
+      for (;;) { const seen = fillSeen; if (await anyVisible()) break; if (seen === fillSeen) await new Promise(resolve => fillWaiting.push(resolve)); }
       try { if (!await fromActivePack(key)) await keep(key, await verifiedResponse(new Request(key), new URL(key, self.location.origin).searchParams.get('rev'))); } catch {}
       fillLeft -= 1; if (fillLeft % 50 === 0) fillSay(false);
     }

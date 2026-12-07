@@ -15030,6 +15030,7 @@
         const r = window.PlazaReady?.(); const ok = short ? Boolean(r?.groundReady) : Boolean(r?.ready); /* (CI #519: the short one waits for the ground only) */
         const waiting = r ? r.textures + (short ? 0 : r.files) : 0; most = Math.max(most, waiting); readySince = ok ? readySince || now : 0;
         mostFiles = Math.max(mostFiles, r?.files || 0); mostTextures = Math.max(mostTextures, r?.textures || 0);
+        if (!short && !(ok && !r?.files && !r?.textures)) frames.length = 0; /* (475 Codex 461-470 b-9: the smooth frames counted from when all is in -- not fast ones from before the last model came) */
         /* (1.10.467 로딩 화면: the first entry by its real steps -- 받기 (the pack's bytes) · 모델 · 땅·충돌 준비 · 입장 --, each step's own count) */
         const s = short ? L.state({ entered: true, running: Boolean(r?.running), ready: ok, readyMs: readySince ? now - readySince : 0, waiting, mostWaiting: most, frames, elapsed: now - t0, short })
           : L.state({ entered: true, boot: window.GameBoot?.progress?.() || { finished: true }, running: Boolean(r?.running), files: r?.files, mostFiles, textures: r?.textures, mostTextures, compiled: Boolean(r?.compiled), physics: Boolean(r?.physics), readyMs: readySince ? now - readySince : 0, frames, elapsed: now - t0 });

@@ -313,6 +313,6 @@
     ? prepare().then(() => { view.classList.add('hidden'); Object.assign(progressNow, { finished: true, end: Math.round(performance.now()) }); })
     : (show('Google Chrome으로 접속해 주세요 (아이폰은 Safari·Chrome)'), new Promise(() => {}));
 
-  ready.then(() => { const wait = setInterval(() => { if (window.PlazaReady?.()?.ready) { clearInterval(wait); setTimeout(fillAfter, 5000); } }, 1000); }); /* (468: after the first entry) */
+  ready.then(() => { const wait = setInterval(() => { const cover = document.getElementById('loadingCover'); if (window.PlazaReady?.()?.ready && (window.LoadingTimes?.lifted || !cover || cover.classList.contains('hidden'))) { clearInterval(wait); /* (475 Codex 461-470 b-5: once the entry's cover is off -- not while its last models still come) */ setTimeout(fillAfter, 5000); } }, 1000); }); /* (468: after the first entry) */
   window.GameBoot = { ready, assetUrl, manifest, prefetch, fill: fillAfter, filled: () => ({ ...fillNow }), progress: () => ({ ...progressNow }), stalls, skipped: () => skipped.size };
 })();
