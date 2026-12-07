@@ -76,3 +76,12 @@ test('472 Rapier: the ground from the height function -- a slope walked up, a cl
   assert.ok(x < 10.2, `the cliff stops me: ${x}`);
   w.free();
 });
+
+test('472 Rapier: a 55° slope (under the 60° limit) is climbed, not stopped by the wall check', async () => {
+  const { createRapierWalk } = await load();
+  const ground = (x, z) => Math.max(0, Math.min(z, 8) - 3) * Math.tan((55 * Math.PI) / 180);
+  const w = await createRapierWalk({ load: () => import('@dimforge/rapier3d-compat'), radius: 0.45, ground });
+  let x = 0; let z = 0; for (let k = 0; k < 120; k += 1) [x, z] = w.move(x, z, x, z + 0.1, ground(x, z));
+  assert.ok(z > 4, `up the 55° slope: ${z}`); assert.ok(w.clearAt(0, 5, ground(0, 5), 0.45), 'the wall check sees no wall on the slope');
+  w.free();
+});

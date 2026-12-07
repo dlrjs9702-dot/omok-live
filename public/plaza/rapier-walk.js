@@ -48,7 +48,7 @@ export async function createRapierWalk({ load, radius, solids = [], shapes = [],
     const kcc = world.createCharacterController(0.02); kcc.setSlideEnabled(true); if (ground) { kcc.enableAutostep(STEP, 0.2, false); kcc.setMaxSlopeClimbAngle(SLOPE); kcc.setMinSlopeSlideAngle(SLOPE + 0.2); } else kcc.disableAutostep(); kcc.disableSnapToGround(); kcc.setApplyImpulsesToDynamicBodies(false);
     const probe = new RAPIER.Capsule(HALF, Math.max(0.05, radius - 0.03)); const ROT = { x: 0, y: 0, z: 0, w: 1 }; const spot = { x: 0, y: 0, z: 0 };
     const probes = new Map(); let feet = 0; const clear = (x, z) => { spot.x = x; spot.y = (ground ? ground(x, z) : feet) + MID; spot.z = z; /* (472: at that spot's own ground -- up a slope) */ return !world.intersectionWithShape(spot, ROT, probe, undefined, undefined, me, undefined, pred); };
-    let dirty = true; const pred = (c) => { const o = owner.get(c.handle); return !o || blocks(o); }; const at = { x: 0, y: 0, z: 0 }; const step = { x: 0, y: 0, z: 0 };
+    let dirty = true; const pred = (c) => { const o = owner.get(c.handle); return !o || blocks(o); }; /* (#627 검토: the ground's tiles never stop the wall check -- rapier's shape overlap does not report a heightfield, tried: a 55° slope climbed, unit test) */ const at = { x: 0, y: 0, z: 0 }; const step = { x: 0, y: 0, z: 0 };
     const ready = Math.round((now() - t1) * 10) / 10; const loadMs = Math.round((t1 - t0) * 10) / 10;
     return {
       loadMs, readyMs: ready,
