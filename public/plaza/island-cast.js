@@ -673,7 +673,27 @@
     ['{me}님 자리는 늘 비워 두죠. 농담입니다. 오지 마세요.', '{me}님은 제 단골입니다. 자랑은 아니에요.']]);
   // A-6 (사용자 2026-10-18): each walker's word for the island's day, by index -- rain, a rainbow, a star night, the
   // weekend contest, the winter festival
-  const MOODS = Object.freeze(Object.fromEntries(['rain', 'rainbow', 'stars', 'contest', 'winter', 'xmas' /* (1.10.331 M3: the 크리스마스 festival's greeting) */].map((k) => [k, WALKERS.map((c) => c.moods[k])])));
+  // 477 결정 224: the 크리스마스 greeting of the 18 at their posts, and every resident's one for the 연말 카운트다운 (newyear) -- short, in
+  // each one's own voice; MOODS now for all 28 (10~27's rain · rainbow · stars · contest · winter were written and never read)
+  const SEASON = Object.freeze({
+    xmas: { 10: '메리 크리스마스. 화단에 작은 방울을 달아 두었단다.', 11: '메리 크리스마스! 오늘은 물고기들한테도 한 마리씩 덜 잡을게요.', 12: '메리 크리스마스! 트리 앞에서 한 장 찍어 드릴까요?',
+      13: '메리 크리스마스! 밭에서 캔 고구마 구워 놨어요.', 14: '메리 크리스마스! 호박이어도 산타 모자 써도 되죠?', 15: '메리 크리스마스. 오늘은 빨강이 스무 가지로 보여요.',
+      16: '메리 크리스마스! 오늘 기차 종은 캐럴로 울려요!', 17: '메리 크리스마스. 오늘은 캐럴만 연주해요.', 18: '메리 크리스마스! 오늘 밤 가로등은 별 모양이에요.',
+      19: '메리 크리스마스! 눈사람은 제가 제일 크게 쌓아요!', 20: '메리 크리스마스. 오늘 일은 기록에 예쁘게 적어 둘게요.', 21: '메리 크리스마스요. 바둑알도 오늘은 하얀 게 더 예쁘오.',
+      22: '메리 크리스마스입니다. 오늘은 구치소에도 귤을 돌렸습니다.', 23: '메리 크리스마스입니다. 섬 모두에게 시장으로서 인사드립니다.', 24: '메리 크리스마스! 오늘 민원은 선물 이야기만 받을래요.',
+      25: '메리 크리스마스. 오늘은 세금 이야기 안 할게요. 딱.', 26: '메리 크리스마스! 오늘은 저금통에도 리본을 달았어요.', 27: '메리 크리스마스. 새 이름처럼 새 마음으로 지내요.' },
+    newyear: ['새해 복 많이 받아요! 올해도 꽃 많이 피울게요.', '새해 복 많이 받게나. 올해도 바다가 너그럽길 바라네.', '새해 복 많이 받아요… 올해 첫 문장은 뭐라고 쓸까요…',
+      '새해 복 많이 받아요! 올해 첫 꿀은 나눠 먹어요.', '새해 복 많이 받으렴, 얘야. 올해도 건강하거라.', '새해 복 많이 받게나. 올해 첫 사건은 떡국 실종 사건일세.',
+      '새해 복 많이 받아요! 떡국 떡도 직접 뽑아 봤어요.', '새해 복 많이 받아요! 연하장 배달은 저한테 맡겨요.', '새해 복 많이 받아요! 새해 첫 해돋이도 같이 봐요.',
+      '새해 복 많이 받아! 올해는 더 멀리 탐험할 거야!', '새해 복 많이 받으렴. 올봄 화단은 더 풍성할 거란다.', '새해 복 많이 받아요! 올해 첫 물고기는 누가 잡을까요?',
+      '새해 복 많이 받아요! 올해 첫 사진은 {me}님으로 할래요.', '새해 복 많이 받아요! 올해도 밭이 잘 자라길 바라요.', '새해 복 많이 받아요! 올해는 겁 덜 낼 거예요!',
+      '새해 복 많이 받아요. 올해 첫 색은 해돋이 주황이에요.', '새해 복 많이 받아요! 올해 첫 기차도 정시에 떠나요!', '새해 복 많이 받아요. 새해 첫 곡을 들려줄게요.',
+      '새해 복 많이 받아요! 올해 첫 불은 제가 켤게요.', '새해 복 많이 받아요! 올해도 튼튼하게 지어 볼게요!', '새해 복 많이 받아요. 올해 기록장 첫 장을 폈어요.',
+      '새해 복 많이 받으시오. 올해 첫 수는 천원에 두겠소.', '새해 복 많이 받으십시오. 올해는 구치소가 한가하길 바랍니다.', '새해 복 많이 받으십시오. 올해도 섬을 잘 돌보겠습니다.',
+      '새해 복 많이 받아요! 올해 첫 민원은 덕담이면 좋겠어요.', '새해 복 많이 받아요. 올해 세금도 딱 맞게요.', '새해 복 많이 받아요! 올해는 저금 더 많이 해요.',
+      '새해 복 많이 받아요. 새해엔 새 이름도 잘 어울릴 거예요.'],
+  });
+  const MOODS = Object.freeze(Object.fromEntries(['rain', 'rainbow', 'stars', 'contest', 'winter', 'xmas' /* (1.10.331 M3: the 크리스마스 festival's greeting) */, 'newyear'].map((k) => [k, RESIDENTS.map((c, n) => c.moods?.[k] || SEASON[k]?.[n])])));
   // A-6 주민끼리 수다: two walkers standing together trade lines (their chat)
   const CHATS = WALKERS.map((c) => c.chat);
   // the line of a chat between walkers a and b in time slot `slot` (the server clock's, so every screen shows the same):
@@ -1112,8 +1132,8 @@ REG.hasyo = {
   function walkerLine(n, random = Math.random, phase = 'day', level = 1, me = '', moods = []) {
     const c = RESIDENTS[n]; if (!c) return null; // (v1.10.216: any of the 27)
     const mood = moods.filter((k) => MOODS[k]?.[n]);
-    if (mood.includes('xmas') && random() < 0.6) return withTail(MOODS.xmas[n], n); /* (1.10.331 M3: in the festival, 「메리 크리스마스」 most talks) */
-    if (mood.length && random() < 0.4) return withTail(MOODS[pick(mood, random)][n], n);
+    for (const k of ['xmas', 'newyear']) if (mood.includes(k) && random() < 0.6) return withTail(fill(MOODS[k][n], me), n); /* (1.10.331 M3: in the festival, 「메리 크리스마스」 most talks) */
+    if (mood.length && random() < 0.4) return withTail(fill(MOODS[pick(mood, random)][n], me), n);
     if ((phase === 'morning' || phase === 'night') && c[phase] && random() < 0.3) return withTail(c[phase], n);
     return withTail(fill(pick(c.lines[Math.max(0, Math.min(3, level))], random), me), n);
   }
