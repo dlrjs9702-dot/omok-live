@@ -3196,6 +3196,11 @@ const CONTEST_TIPS = Object.freeze({
   numbers: ['다음 숫자를 미리 눈으로 찾아 두고 눌러요.', '손가락은 화면 가운데에 두면 빨라요.'],
   spider: ['같은 무늬끼리 먼저 이어 줘요.', '빈 줄이 생기면 큰 숫자 줄을 옮겨 둬요.'],
   reaction: ['색이 바뀌기 전에 누르면 처음부터예요. 참아요.', '눈은 깜빡이지 말고 손끝에 힘을 살짝 실어요.'],
+  /* (479: the popular four) */
+  apple10: ['작은 숫자 사과는 큰 숫자 옆에 두고 묶어요.', '한쪽 끝부터 훑으면 빠뜨리는 칸이 줄어요.'],
+  bullets: ['화면 가운데에 있으면 피할 길이 넓어요.', '총알보다 빈 틈을 봐요. 틈으로 미끄러지듯이요.'],
+  watermelon: ['큰 과일은 한쪽 구석에 모아 둬요.', '같은 과일끼리 닿게 떨어뜨리면 금방 커져요.'],
+  racing: ['굽은 길 앞에서는 미리 속도를 줄여요.', '곧은 길에서 힘껏, 바깥에서 안쪽으로 돌아요.'],
 });
 const areaNear = (x, z, max = 60) => { let best = null; let bd = max; for (const [key, a] of Object.entries(IslandTerrain.AREAS)) { const d = Math.hypot(a.x - x, a.z - z); if (d < bd && !(a.r && d > a.r) /* (368: a name with its own reach) */) { bd = d; best = { key, label: a.label, x: a.x, z: a.z }; } } return best; };
 const daySeed = (s) => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
