@@ -18,6 +18,7 @@
 - `tools/backup/restore.js`: 대상 DB의 칸 타입을 먼저 읽고(`information_schema.columns`), `lib/db-backup.js`의 `restorePlan`으로 넣을 것을 정함.
   - json · jsonb 칸은 값이 글자여도 늘 `JSON.stringify`(글자 값을 그대로 넣어 island_world에서 'invalid input syntax for type json'이 났음).
   - 백업에는 있는데 대상 DB에 없는 표: 줄이 0개면 건너뜀(운영 DB에 남은 빈 tax_auto), 줄이 있으면 표 이름 · 줄 수를 말하고 멈춤.
+  - (네온 두 번째 읽기) bytea 칸(메신저 사진 · 프로필)은 백업에 { type: 'Buffer', data }로 남음 → 바이트로 되돌림. NOT NULL json 칸(island_world.value)의 JSON null은 SQL NULL이 아니라 JSON null로.
 - 시험: `test/db-backup.test.js` 476 — 빈 표 건너뜀 · 줄 있는 표 멈춤 · json 칸 글자 값 · text 칸 그대로.
 
 ## v1.10.475 곤충 시험 고리 · Codex 461~470 고침

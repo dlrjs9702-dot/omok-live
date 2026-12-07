@@ -18,7 +18,7 @@ async function main() {
     // (1.10.353 Codex 341-350 #7: all emptied in one TRUNCATE -- tables that point at each other together -- then filled parents
     // first, by the target's own foreign keys)
     const q = (t) => `"${t.replace(/"/g, '""')}"`;
-    const plan = B.restorePlan(p.tables, (await client.query(`SELECT table_name, column_name, data_type FROM information_schema.columns WHERE table_schema = 'public'`)).rows);
+    const plan = B.restorePlan(p.tables, (await client.query(`SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema = 'public'`)).rows);
     const { tables } = plan; for (const t of plan.skip) console.log(`${t}: 대상에 없는 빈 표 -- 건너뜀`);
     const deps = (await client.query(`SELECT tc.table_name AS child, ccu.table_name AS parent FROM information_schema.table_constraints tc
       JOIN information_schema.constraint_column_usage ccu ON tc.constraint_name = ccu.constraint_name AND tc.table_schema = ccu.table_schema
