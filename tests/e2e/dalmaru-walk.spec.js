@@ -39,6 +39,9 @@ test('달마루섬 2단계: 보이는 것 = 막는 것, 뜨거나 묻힌 것 없
     for (let k = 0; k < 16; k += 1) { const t = (k / 16) * Math.PI * 2; d.teleport(M.x + Math.cos(t) * 9, M.z + Math.sin(t) * 9); const e = d.walkToward(M.x, M.z, 120, 0.12); const dx = e.x - M.x; const dz = e.z - M.z; out.push(+Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - 4.5), Math.max(0, Math.abs(dx * s + dz * c) - 3.6)).toFixed(2)); }
     return out; });
   expect(Math.min(...into), JSON.stringify(into)).toBeGreaterThan(0.4);
+  /* (1.10.481 던지고 맞히기: a shield thrown at the 박물관 from 12 m -- Rapier's ray turns it off the wall, well short of the middle) */
+  const thrown = await page.evaluate(() => { const d = window.PlazaDebug(); const M = window.IslandTerrain.MUSEUM; const x = M.x + 12; const z = M.z; d.teleport(x, z); const p = d.throwPath('shield', Math.atan2(M.x - x, M.z - z), x, z); return { rapier: p.rapier, bounces: p.bounces, first: Math.hypot(p.path[1].x - M.x, p.path[1].z - M.z) }; });
+  expect(thrown.rapier).toBe(true); expect(thrown.bounces, JSON.stringify(thrown)).toBeGreaterThanOrEqual(1); expect(thrown.first, JSON.stringify(thrown)).toBeGreaterThan(2);
   /* (472: the ground in Rapier too -- the long stairs walked up to the top, step by step as the keys make them) */
   const up = await page.evaluate(() => { const d = window.PlazaDebug(); const st = window.IslandTerrain.STAIRS; const at = (k) => [st.x + st.ux * k + st.nx * 1.7, st.z + st.uz * k + st.nz * 1.7]; d.teleport(...at(-2)); const e = d.walkToward(...at(34), 500, 0.12); const top = at(34); return +Math.hypot(e.x - top[0], e.z - top[1]).toFixed(2); });
   expect(up).toBeLessThan(0.5);

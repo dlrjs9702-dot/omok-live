@@ -97,6 +97,8 @@ export async function createRapierWalk({ load, radius, solids = [], shapes = [],
       /* (471: a spot standable for a body of radius r -- mapCheck's walk with Rapier on) */
       clearAt(x, z, y = 0, r = 0.3, ignore = null) { if (dirty) { world.step(); dirty = false; } let p = probes.get(r); if (!p) { p = new RAPIER.Capsule(Math.max(0.05, (BAND[1] - BAND[0]) / 2 - r), r); probes.set(r, p); } spot.x = x; spot.y = y + MID; spot.z = z; return !world.intersectionWithShape(spot, ROT, p, undefined, undefined, me, undefined, ignore ? (c) => pred(c) && !ignore(owner.get(c.handle) || {}) : pred); },
       whoAt(x, z, y = 0, r = 0.3) { if (!this.clearAt(x, z, y, r)) { let hit = null; world.intersectionsWithShape(spot, ROT, probes.get(r), (c) => { hit = { ...(owner.get(c.handle) || {}), shape: c.shape.type }; return false; }, undefined, undefined, me, undefined, pred); return hit; } return null; },
+      /* (481 던지고 맞히기: a level ray at height y from (x, z) toward (dx, dz) -- the nearest wall, its side's way; a ground tile = stop) */
+      castWall(x, y, z, dx, dz, max) { if (dirty) { world.step(); dirty = false; } const h = world.castRayAndGetNormal(new RAPIER.Ray({ x, y, z }, { x: dx, y: 0, z: dz }), max, true, undefined, undefined, me, undefined, pred); if (!h) return null; const o = owner.get(h.collider.handle); return { d: h.timeOfImpact, nx: h.normal.x, nz: h.normal.z, stop: !o || Math.abs(h.normal.y) > 0.7, o: o || null }; },
       tiles: () => tiles.size,
       count: () => owner.size,
       columns: () => columns.size,
