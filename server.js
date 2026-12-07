@@ -3344,7 +3344,7 @@ async function settleContest(c) {
     const out = await pointStore.claimEvent({ eventId: `${c.id}_prize`, userId: r.account, amount, title: `${c.name} ${i < 3 ? `${i + 1}위` : '참가'}` });
     if (out.applied) paid.push(r.account);
   }
-  let solo = 0; if (rows.length === 1) { const out = await pointStore.claimEvent({ eventId: `${c.id}_prize`, userId: rows[0].account, amount: IslandContest.REWARDS.join, title: `${c.name} 격려금` }); if (out.applied) { paid.push(rows[0].account); solo = IslandContest.REWARDS.join; } } /* (review.mjs P3: said only when paid) */ /* (479 결정 228 B: alone -- a small 격려금, no places) */
+  let solo = 0; if (rows.length === 1) { const out = await pointStore.claimEvent({ eventId: `${c.id}_prize`, userId: rows[0].account, amount: IslandContest.REWARDS.join, title: `${c.name} 격려금` }); if (out.applied) paid.push(rows[0].account); if (out.applied || out.amount > 0) solo = IslandContest.REWARDS.join; } /* (review.mjs P3: said only when paid -- 네온 #634: paid before too, a settling again) */ /* (479 결정 228 B: alone -- a small 격려금, no places) */
   if (paid.length) notifyPointsChanged(paid);
   const winner = rewarded && rows[0] ? (() => { const al = avatarLookOf(equippedSkinCache.get(rows[0].account) || {}); return { name: rows[0].name, look: al.look, title: al.title, score: rows[0].score }; })() : null;
   const result = { id: c.id, kind: c.kind, name: c.name, unit: c.unit, top: rows.slice(0, 3).map((r, i) => ({ rank: i + 1, name: r.name, score: r.score })), entrants: rows.length, rewarded, ...(solo ? { solo } : {}), winner };
