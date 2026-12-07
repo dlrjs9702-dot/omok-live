@@ -64,3 +64,15 @@ test('471 Rapier: models for their circles', async () => {
   const [, z5] = w.move(0, 0, 0, 5); assert.ok(z5 < 5 - 1.5 - 0.4, `the circle again: ${z5}`);
   w.free();
 });
+
+test('472 Rapier: the ground from the height function -- a slope walked up, a cliff not', async () => {
+  const { createRapierWalk } = await load();
+  /* (flat to z 5, then 25° up to z 15; at x > 10 a cliff: 3 m up within 0.5 m) */
+  const ground = (x, z) => (x > 10.5 ? 3 : x > 10 ? (x - 10) * 6 : 0) + Math.max(0, Math.min(z, 15) - 5) * Math.tan((25 * Math.PI) / 180);
+  const w = await createRapierWalk({ load: () => import('@dimforge/rapier3d-compat'), radius: 0.45, ground });
+  let x = 0; let z = 0; for (let k = 0; k < 120; k += 1) [x, z] = w.move(x, z, x, z + 0.12, ground(x, z));
+  assert.ok(z > 14, `up the slope: ${z}`); assert.ok(w.tiles() >= 9, `tiles: ${w.tiles()}`);
+  x = 6; z = 2; for (let k = 0; k < 60; k += 1) [x, z] = w.move(x, z, x + 0.12, z, ground(x, z));
+  assert.ok(x < 10.2, `the cliff stops me: ${x}`);
+  w.free();
+});
