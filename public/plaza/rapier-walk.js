@@ -63,7 +63,7 @@ export async function createRapierWalk({ load, radius, solids = [], shapes = [],
         /* (the controller, starting in contact, now and then lets a whole step through a wall -- 0.12 m in a row of steps: the end
            checked with a capsule 3 cm thinner; in something -> only its x part, only its z part, or stay) */
         /* (473: put down in something -- a room's door spot in a model: what I was put in lets me out, anything else stops me as ever; once out, no more) */
-        if (Math.abs(px - lastX) > 1e-6 || Math.abs(pz - lastZ) > 1e-6) { placedIn.clear(); if (!clear(px, pz)) inside(px, pz, placedIn); }
+        if (!(Math.abs(px - lastX) <= 1e-6 && Math.abs(pz - lastZ) <= 1e-6)) { /* (#628 검토: the first step too -- lastX NaN) */ placedIn.clear(); if (!clear(px, pz)) inside(px, pz, placedIn); }
         if (placedIn.size) { if (!clear(px, pz)) { const now = new Set(); inside(nx, nz, now); if ([...now].every((h) => placedIn.has(h))) return keep(nx, nz); return keep(px, pz); } placedIn.clear(); }
         if (!clear(px, pz)) return keep(px + m.x, pz + m.z); /* (in something otherwise -- the controller's) */ if (clear(px + m.x, pz + m.z)) return keep(px + m.x, pz + m.z); if (clear(px + m.x, pz)) return keep(px + m.x, pz); if (clear(px, pz + m.z)) return keep(px, pz + m.z); return keep(px, pz);
       },
