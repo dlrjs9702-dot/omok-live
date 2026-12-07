@@ -57,8 +57,9 @@ export async function createRapierWalk({ load, radius, solids = [], shapes = [],
       },
       /* (a model gone -- hidden, moved, swapped: its collider away; a circle with no model left gets its column back) */
       removeModel(m) {
+        if (m.gone) return; m.gone = true; /* (once: a second removal re-added the column twice) */
         owner.delete(m.collider.handle); world.removeCollider(m.collider, false);
-        for (const o of m.owners) { const n = (modelled.get(o) || 1) - 1; if (n > 0) modelled.set(o, n); else { modelled.delete(o); if (solidSet.has(o)) cylOwned(o); } }
+        for (const o of m.owners) { const n = (modelled.get(o) || 1) - 1; if (n > 0) modelled.set(o, n); else { modelled.delete(o); if (solidSet.has(o) && !columns.has(o)) cylOwned(o); } }
         dirty = true;
       },
       /* (471: a spot standable for a body of radius r -- mapCheck's walk with Rapier on) */

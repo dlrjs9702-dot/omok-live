@@ -6516,7 +6516,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
      instances: the blocking circles whose middle it covers and whose body band (BAND over the ground) it reaches -- its triangles in that
      band go to Rapier (rapier-walk addModel) and those circles' columns away. A circle no model covers keeps its column (a fence of rings,
      a moving car's, a festival's); one a model covers keeps its own blocksNow. */
-  const physicsSeen = new Map(); /* (mesh -> { key, made: its models | null }; the bones' and skinned ones: false) */ const shapeBox = new THREE.Box3(); const shapeM = new THREE.Matrix4(); const shapeV = new THREE.Vector3();
+  const physicsSeen = new Map(); const physicsSkip = new WeakSet(); /* (mesh -> { key, made: its models | null }; the bones', the moving: in physicsSkip -- gone with them, #626) */ const shapeBox = new THREE.Box3(); const shapeM = new THREE.Matrix4(); const shapeV = new THREE.Vector3();
+  /* (#626 검토: the band from the lowest to the highest ground under the circle -- on a slope my feet below its middle's ground still meet it) */
+  const groundSpan = (o) => { const h = [heightAt(o.x, o.z), heightAt(o.x + o.r, o.z), heightAt(o.x - o.r, o.z), heightAt(o.x, o.z + o.r), heightAt(o.x, o.z - o.r)]; return [Math.min(...h), Math.max(...h)]; };
   const OCT = Array.from({ length: 8 }, (_, e) => [Math.cos(e * Math.PI / 4), Math.sin(e * Math.PI / 4)]);
   const PHYS_SKIP = (o) => !(o.r > 0) || o.on || o.taxi || o.festival || o.shaped;
   function physicsShapeOne(geo, mw, into) {
@@ -6524,11 +6526,11 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (shapeBox.max.x - shapeBox.min.x > 60 || shapeBox.max.z - shapeBox.min.z > 60) return into; /* (the ground, the sea) */
     const owners = [];
     for (let gx = Math.floor(shapeBox.min.x / GRID); gx <= Math.floor(shapeBox.max.x / GRID); gx += 1) for (let gz = Math.floor(shapeBox.min.z / GRID); gz <= Math.floor(shapeBox.max.z / GRID); gz += 1) for (const o of grid.get(`${gx},${gz}`) || []) {
-      if (PHYS_SKIP(o) || owners.includes(o) || o.x < shapeBox.min.x - 0.1 || o.x > shapeBox.max.x + 0.1 || o.z < shapeBox.min.z - 0.1 || o.z > shapeBox.max.z + 0.1) continue;
-      const g = heightAt(o.x, o.z); if (shapeBox.max.y > g + BAND[0] && shapeBox.min.y < g + BAND[1]) owners.push(o);
+      if (PHYS_SKIP(o) || owners.includes(o) || o.x < shapeBox.min.x - o.r || o.x > shapeBox.max.x + o.r || o.z < shapeBox.min.z - o.r || o.z > shapeBox.max.z + o.r) continue; /* (#626 검토: any mesh over the circle -- a shop's walls each their own mesh -- not only the one over its middle) */
+      const g = groundSpan(o); if (shapeBox.max.y > g[0] + BAND[0] && shapeBox.min.y < g[1] + BAND[1]) owners.push(o);
     }
     if (!owners.length) return into;
-    const pos = geo.attributes.position; const idx = geo.index; const n = idx ? idx.count : pos.count; const outs = owners.map(() => []); const grounds = owners.map((o) => heightAt(o.x, o.z));
+    const pos = geo.attributes.position; const idx = geo.index; const n = idx ? idx.count : pos.count; const outs = owners.map(() => []); const grounds = owners.map(groundSpan);
     /* (the circles by 2 m cell: a triangle asks only the few round it, not all of a big cell's hundreds) */
     const cells = new Map(); owners.forEach((o, oi) => { for (let cx = Math.floor((o.x - o.r) / 2); cx <= Math.floor((o.x + o.r) / 2); cx += 1) for (let cz = Math.floor((o.z - o.r) / 2); cz <= Math.floor((o.z + o.r) / 2); cz += 1) { const key = cx * 100003 + cz; let l = cells.get(key); if (!l) cells.set(key, (l = [])); l.push(oi); } }); const asked = new Set(); const t = [0, 0, 0, 0, 0, 0, 0, 0, 0]; /* (each circle its own shape: one hull round two circles would fill the way between) */
     for (let k = 0; k + 2 < n; k += 3) {
@@ -6538,7 +6540,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       asked.clear(); for (let cx = Math.floor(tx0 / 2); cx <= Math.floor(tx1 / 2); cx += 1) for (let cz = Math.floor(tz0 / 2); cz <= Math.floor(tz1 / 2); cz += 1) for (const oi of cells.get(cx * 100003 + cz) || []) asked.add(oi);
       for (const oi of asked) {
         const o = owners[oi]; if (tx1 < o.x - o.r || tx0 > o.x + o.r || tz1 < o.z - o.r || tz0 > o.z + o.r) continue; /* (not near this circle) */
-        const lo = grounds[oi] + BAND[0]; const hi = grounds[oi] + BAND[1]; if (ty1 <= lo || ty0 >= hi) continue; /* (the band over this circle's ground) */
+        const lo = grounds[oi][0] + BAND[0]; const hi = grounds[oi][1] + BAND[1]; if (ty1 <= lo || ty0 >= hi) continue; /* (the band over this circle's ground) */
         /* (only the part in the band -- a canopy dipping to 1.6 m is not its whole width at my chest: cut at both planes; and only inside
            the circle -- an octagon round it: what the circles left open (under a tent, a path past a rock drawn wider than its circle)
            stays open; the model only makes a circle smaller -- thin, hollow -- never bigger. Then fanned) */
@@ -6556,11 +6558,11 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
      the tests' 'scan' do it whole) */
   let physicsWalk = null; let physicsLive = new Set();
   function physicsVisit(o, until = Infinity) {
-    if (!o.isMesh || o.isSkinnedMesh || o.isBatchedMesh || physicsSeen.get(o) === false || (o.material?.transparent && o.material.depthWrite === false)) return;
-    for (let a = o.parent; a; a = a.parent) if (a.isBone || a.isSkinnedMesh) { physicsSeen.set(o, false); return; }
-    physicsLive.add(o); const e = o.matrixWorld.elements; const key = `${e[0]},${e[2]},${e[5]},${e[12]},${e[13]},${e[14]}` + (o.isInstancedMesh ? `|${o.count}|${o.instanceMatrix.version}` : '');
+    if (!o.isMesh || o.isSkinnedMesh || o.isBatchedMesh || physicsSkip.has(o) || (o.material?.transparent && o.material.depthWrite === false)) return;
+    for (let a = o.parent; a; a = a.parent) if (a.isBone || a.isSkinnedMesh) { physicsSkip.add(o); return; }
+    physicsLive.add(o); const e = o.matrixWorld.elements; const key = `${e[0]},${e[2]},${e[5]},${e[12]},${e[13]},${e[14]}` + (o.isInstancedMesh ? `|${o.count}` : '') /* (not the batch's version: it ticks as the batch is redrawn) */;
     const st = physicsSeen.get(o);
-    if (!st || st.key !== key) { if (st?.made) for (const m of st.made) physics.removeModel(m); const moves = st ? (st.moves || 0) + 1 : 0; physicsSeen.set(o, moves >= 3 ? false : { key, made: null, moves }); return; } /* (new or moved: still there next pass? Moved three times -- a bobbing decoration, a batch redrawn as it goes: left to its circles) */
+    if (!st || st.key !== key) { if (st?.made) for (const m of st.made) physics.removeModel(m); const moves = st ? (st.moves || 0) + 1 : 0; if (moves >= 3) { physicsSeen.delete(o); physicsSkip.add(o); } else physicsSeen.set(o, { key, made: null, moves }); return; } /* (new or moved: still there next pass? Moved three times -- a bobbing decoration, a batch redrawn as it goes: left to its circles) */
     if (st.made && !(st.next < o.count)) return true;
     st.made ||= [];
     if (o.isInstancedMesh) { for (let i = st.next || 0; i < o.count; i += 1) { if (performance.now() > until) { st.next = i; return false; } o.getMatrixAt(i, shapeM); physicsShapeOne(o.geometry, shapeM.premultiply(o.matrixWorld), st.made); } st.next = o.count; } /* (a batch of thousands: in slices too) */
@@ -6569,7 +6571,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   }
   function physicsScan(budget = Infinity) {
     if (!physics) return; const t0 = performance.now();
-    if (!physicsWalk) { physicsWalk = [scene]; physicsLive = new Set(); }
+    if (!physicsWalk) { physicsWalk = [scene]; physicsLive = new Set(); if (budget === Infinity) scene.updateMatrixWorld(); /* (a whole pass before the first frame: its places as they will be) */ }
     const until = t0 + budget;
     while (physicsWalk.length && performance.now() < until) { const o = physicsWalk.pop(); if (physicsVisit(o, until) === false) { physicsWalk.push(o); break; } for (const c of o.children) physicsWalk.push(c); }
     if (budget !== Infinity) physicsInfo.scanMs = Math.max(physicsInfo.scanMs || 0, Math.round((performance.now() - t0) * 10) / 10);
