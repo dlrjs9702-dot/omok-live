@@ -81,11 +81,11 @@ async function fromActivePack(key) {
 const FILE_QUIET_MS = 20000; const FILE_TRIES = 3;
 async function verifiedResponse(request, rev) {
   for (let attempt = 1; ; attempt += 1) {
-    const own = new AbortController(); let timer = 0; const alive = () => { clearTimeout(timer); timer = setTimeout(() => own.abort(), FILE_QUIET_MS); };
+    const own = new AbortController(); let timer = 0; let unhook = null; const alive = () => { clearTimeout(timer); timer = setTimeout(() => own.abort(), FILE_QUIET_MS); };
     try {
       alive();
       /* (468 검토: the page giving up still stops it; 475 Codex 461-470 b-11: a browser with no AbortSignal.any too) */
-      if (request.signal && !AbortSignal.any) request.signal.addEventListener('abort', () => own.abort(), { once: true });
+      if (request.signal && !AbortSignal.any) { if (request.signal.aborted) own.abort(); else { const stop = () => own.abort(); request.signal.addEventListener('abort', stop, { once: true }); unhook = () => request.signal.removeEventListener('abort', stop); } } /* (네온: already given up -- stopped at once; the listener off after each try) */
       const signal = request.signal && AbortSignal.any ? AbortSignal.any([request.signal, own.signal]) : own.signal;
       const response = await fetch(new Request(request, { signal }));
       if (!response.ok) return response;
@@ -97,7 +97,7 @@ async function verifiedResponse(request, rev) {
       if (Array.from(digest.slice(0, 8), b => b.toString(16).padStart(2, '0')).join('') !== rev) throw new TypeError('Resource revision mismatch');
       return response;
     } catch (error) { if (!own.signal.aborted || request.signal?.aborted || attempt >= FILE_TRIES) throw error; } /* (the page gave up: no try again) */
-    finally { clearTimeout(timer); }
+    finally { clearTimeout(timer); unhook?.(); }
   }
 }
 
