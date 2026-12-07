@@ -45,10 +45,10 @@
   const reportedErrors = new Set();
   function sendReport(body) {
     try { const token = sessionToken; if (!token) return; const device = document.body.classList.contains('touchIsland') || matchMedia('(pointer: coarse)').matches ? 'phone' : 'pc';
-      fetch('/api/client/report', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Session-Token': token }, body: JSON.stringify({ ...body, device }), keepalive: true }).catch(() => {}); } catch { /* (before the session is known) */ }
+      return fetch('/api/client/report', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Session-Token': token }, body: JSON.stringify({ ...body, device }), keepalive: true }).catch(() => null); } catch { /* (before the session is known) */ } return null;
   }
   // 1.10.469 이용 수 세기 (결정 194 A): the light theme on -- once a day from this browser, a while after the page opens or when chosen
-  const usageTheme = () => { try { const day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); if (document.documentElement.dataset.theme !== 'light' || !sessionToken || localStorage.getItem('gc.usageTheme') === day) return; localStorage.setItem('gc.usageTheme', day); sendReport({ kind: 'usage', feature: 'theme.light' }); } catch { /* none */ } };
+  const usageTheme = () => { try { const day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); if (document.documentElement.dataset.theme !== 'light' || !sessionToken || localStorage.getItem('gc.usageTheme') === day) return; sendReport({ kind: 'usage', feature: 'theme.light' })?.then((r) => { if (r?.ok) localStorage.setItem('gc.usageTheme', day); }); /* (475 Codex 461-470 b-12: the day kept once the server has it -- a send lost tries again) */ } catch { /* none */ } };
   setTimeout(usageTheme, 20000);
   const reportError = (text) => { const t = String(text).slice(0, 300); if (reportedErrors.has(t) || reportedErrors.size >= 10) return; reportedErrors.add(t); sendReport({ kind: 'error', text: t }); };
   window.addEventListener('error', (event) => { const t = `${event.message || event.error} @ ${String(event.filename || '').split('/').pop()}:${event.lineno}:${event.colno} ${firstFrame(event.error)}`; keepError(t); reportError(t); });
@@ -2110,7 +2110,7 @@
     /* (1.10.442 ④ L1: what an administrator moved or took away on the island, put over the rules' own before the island is made -- the server's same) */
     /* (443 A1: an administrator's page what is saved -- before the next start shows it to everyone) */
     /* (461 Codex P2-15: a failed read is not an empty layout -- tried three times (1 s, 2 s apart) before the island opens as the rules made it) */
-    const layoutOnce = () => (sessionRole === 'admin' ? api('/api/admin/layout').then((d) => ({ edits: d.saved || null, pending: Boolean(d.saved && d.saved.rev !== d.applied?.rev) })) : fetch('/api/island/layout-edits').then((r) => { if (!r.ok) throw new Error(`layout ${r.status}`); return r.json(); }));
+    const layoutOnce = () => (sessionRole === 'admin' ? api('/api/admin/layout').then((d) => ({ edits: d.saved || null, pending: Boolean(d.saved && d.saved.rev !== d.applied?.rev) })) : fetch('/api/island/layout-edits', { signal: AbortSignal.timeout?.(10000) }).then((r) => /* (475 Codex 461-470 b-2: an answer that never ends -- 10 s a try, body too, then the next try) */ { if (!r.ok) throw new Error(`layout ${r.status}`); return r.json(); }));
     const layoutToday = layoutOnce().catch(() => new Promise((ok) => { setTimeout(ok, 1000); }).then(layoutOnce)).catch(() => new Promise((ok) => { setTimeout(ok, 2000); }).then(layoutOnce)).catch(() => null);
     plaza.loading = Promise.all([sceneModule, spotToday, skinsToday, layoutToday]).then(([mod, savedSpot, skins, layout]) => {
       const startAt = savedSpot;
@@ -14984,7 +14984,8 @@
   const loadingCards = (() => {
     let box = null; let list = []; let at = 0; let timer = 0; let got = null;
     const signedIn = () => Boolean(sessionToken && !/^__/.test(sessionToken));
-    const load = () => (got ||= fetch('/api/island/loading-cards', { headers: signedIn() ? { 'X-Session-Token': sessionToken } : {}, priority: 'low' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { if (!d) got = null; return d; })); /* (467 검토: a failed one asked again next time) */
+    let gotFor = null; /* (475 Codex 461-470 b-3: the cards by the session they were asked for -- logged in or another account, asked again) */
+    const load = () => { if (gotFor !== sessionToken) { got = null; gotFor = sessionToken; } return (got ||= fetch('/api/island/loading-cards', { headers: signedIn() ? { 'X-Session-Token': sessionToken } : {}, priority: 'low' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { if (!d) got = null; return d; })); }; /* (467 검토: a failed one asked again next time) */
     const draw = () => {
       if (!box || !list.length) return; const c = list[at % list.length]; const head = document.createElement('b'); head.textContent = `${c.icon} ${c.title}`;
       box.replaceChildren(head, ...c.lines.map((t) => Object.assign(document.createElement('span'), { textContent: t }))); box.dataset.kind = c.kind; box.classList.remove('hidden');

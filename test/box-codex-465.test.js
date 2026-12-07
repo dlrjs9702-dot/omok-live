@@ -34,6 +34,17 @@ test('465 재료 상자: 물고기 길이 그대로 · 배수 바뀌어도 시�
   assert.equal((await cancel()).status, 200);
   assert.deepEqual((await bag()).filter((e) => e.itemId === 'fish_red_seabream').flatMap((e) => I.sizesOf(e)), [88], '길이 그대로');
 
+  // 475 Codex 461-470 a-17: three squid in, two free fish tabs -- two back, one stays in the box with its own length
+  { for (const s of [21, 22, 23]) await give('fish_squid', 1, { size: s }); await atBox();
+    { const r = await box('add:canopy_tent'); assert.equal(r.status, 200, JSON.stringify(r.data)); }
+    let n = 0; for (; n < 60; n += 1) { const r = await give('fish_goby', 1, { size: 5 }); if (r.status !== 200 || r.data.reason === 'full') break; }
+    const drop = async (k) => { for (let i = 0; i < k; i += 1) { const e = (await bag()).find((x) => x.itemId === 'fish_goby'); if (!e) return; assert.equal((await req('/api/island/bag/discard', a, { requestId: crypto.randomUUID(), entryId: e.entryId, qty: 1 })).status, 200); } };
+    await drop(2);
+    const r = await cancel(); assert.equal(r.status, 200, JSON.stringify(r.data)); assert.deepEqual([r.data.back.fish_squid, r.data.left.fish_squid], [2, 1], JSON.stringify(r.data));
+    assert.deepEqual((await bag()).filter((e) => e.itemId === 'fish_squid').flatMap((e) => I.sizesOf(e)).sort(), [21, 22]);
+    await drop(1); const r2 = await cancel(); assert.equal(r2.status, 200, JSON.stringify(r2.data)); assert.deepEqual((await bag()).filter((e) => e.itemId === 'fish_squid').flatMap((e) => I.sizesOf(e)).sort(), [21, 22, 23], '남은 한 마리도 제 길이');
+    await drop(99); for (const e of (await bag()).filter((x) => x.itemId === 'fish_squid')) await req('/api/island/bag/discard', a, { requestId: crypto.randomUUID(), entryId: e.entryId, qty: e.qty || 1 }); }
+
   // #12: half of the glass door's need in at 배수 2, the 배수 down to 1 -- the box still asks what it asked; filled, it completes
   assert.equal((await req('/api/admin/economy', server.admin, { changes: { 'home:ext:scale': 2 } })).status, 200);
   const need2 = H.EXT.recipe('door:glass', 2); for (const [id, q] of need2) await give(id, q / 2);

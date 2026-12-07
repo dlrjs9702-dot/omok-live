@@ -5370,7 +5370,7 @@ async function requestHandler(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = decodeURIComponent(url.pathname);
   { const feature = UsageCount.routeFeature(req.method, pathname); /* (1.10.469: a counted route, once it answered well -- the person: the session's account, else (a login) the address, held only to count once) */
-    if (feature) res.on('finish', () => { if (res.statusCode < 400) usage.hit(feature, usageOf(getSession(req, { touch: false })) || clientIp(req)); }); }
+    if (feature) res.on('finish', () => { if (res.statusCode < 400) usage.hit(feature, res.usageWho || usageOf(getSession(req, { touch: false })) || clientIp(req)); }); }
   // World actions keep their existing classic/room entry paths; while on the island, the server checks the door too.
   const placeActions = { '/api/points/attendance': 'attendance', '/api/donation': 'donate', '/api/nickname': 'naming', '/api/climb/start': 'climb', '/api/avatar/surgery': 'faces', '/api/avatar/dye': 'dye' };
   if (req.method === 'POST' && (placeActions[pathname] || pathname === '/api/skins/buy' || pathname === '/api/skins/gift' || (req.headers['x-island-facility'] && ['/api/skins/equip', '/api/skins/title'].includes(pathname)))) {
@@ -5443,6 +5443,7 @@ async function requestHandler(req, res) {
     // (v1.10.268 자동 로그인: from the island's first screen, keepGame -- a device token for the game, and the messenger's when permitted)
     const device = body.keepGame === true ? await issueDevice(key.id, body.device, body.deviceKind, account.messenger ? ['messenger', 'game'] : ['game'])
       : body.keep === true && account.messenger ? await issueDevice(key.id, body.device, body.deviceKind) : null;
+    res.usageWho = key.id; /* (475 Codex 461-470 a-18: the one who logged in, not the address -- two on one school network are two) */
     return sendJson(res, 200, { ok: true, accountToken: issueTicket(accountTokens, key.id, ACCOUNT_TTL_MS), account, ...(device ? { deviceToken: device } : {}) });
   }
   // v1.10.268 자동 로그인: a device kept logged in for the game -- a new account token (내 계정; the island by its 「게임 접속」)
@@ -5453,7 +5454,7 @@ async function requestHandler(req, res) {
     if (!scopesOf(d).includes('game')) return sendError(res, 403, 'DEVICE_SCOPE', '이 기기는 자동 로그인으로 켜지 않았어요. 로그인해 주세요.');
     const key = await accessStore.get(d.keyId);
     if (!key || key.revokedAt || key.pendingAt || !key.loginId) return sendError(res, 401, 'DEVICE_GONE', '다시 로그인해 주세요.');
-    return sendJson(res, 200, { ok: true, accountToken: issueTicket(accountTokens, key.id, ACCOUNT_TTL_MS), account: await accountOut(key) });
+    res.usageWho = key.id; return sendJson(res, 200, { ok: true, accountToken: issueTicket(accountTokens, key.id, ACCOUNT_TTL_MS), account: await accountOut(key) });
   }
   if (pathname === '/api/account/setup' && req.method === 'POST') { // an entry-file account's first id and password
     if (!checkRateLimit(`account-setup:${clientIp(req)}`, 10, 15 * 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.');
@@ -5855,7 +5856,7 @@ async function requestHandler(req, res) {
         '이 입장 파일은 현재 다른 기기나 브라우저에서 사용 중입니다. 기존 사용자가 나간 뒤 다시 시도해 주세요. 비정상 종료된 경우에는 최대 약 90초 뒤 자동으로 다시 사용할 수 있습니다.'
       );
     }
-    const session = createSession({ role: 'guest', label: key.label, guestKeyId: key.id });
+    const session = createSession({ role: 'guest', label: key.label, guestKeyId: key.id }); res.usageWho = key.id;
     const identity = sessionIdentity(session);
     // A host owns the room by guest-key identity, not by the old browser session token. This
     // also covers the selecting/finished states where a host may not have chosen a seat yet.
@@ -7923,11 +7924,12 @@ async function requestHandler(req, res) {
         let next = bag.map((e) => ({ ...e })); const back = {}; const left = {}; const leftBought = {}; const leftSizes = {};
         for (const [id, n] of Object.entries(d.box.given || {})) {
           if (!(n > 0)) continue; const b = Math.min(n, Math.max(0, Number(d.box.bought?.[id]) || 0)); const sz = d.box.sizes?.[id] || {};
-          let gave = 0; let gaveBought = 0; let gavePlain = 0;
-          if (b > 0) { const put = IslandItems.addToBag(next, id, b, undefined, { bought: true, ...(sz.b ? { sizes: [...sz.b] } : {}) }, cap); if (put) { next = put; gave += b; gaveBought = b; } }
-          if (n - b > 0) { const put = IslandItems.addToBag(next, id, n - b, undefined, sz.p ? { sizes: [...sz.p] } : null, cap); if (put) { next = put; gave += n - b; gavePlain = n - b; } }
+          /* (475 Codex 461-470 a-17: as many as fit -- three fish and two free tabs: two back, one left in the box with its own length) */
+          // ponytail: tries q, q-1, ... 1 -- a box's counts are small; a fit count from the bag if they grow
+          const fit = (q, bought, sizes) => { for (let k = q; k > 0; k -= 1) { const meta = { ...(bought ? { bought: true } : {}), ...(sizes ? { sizes: sizes.slice(0, k) } : {}) }; const put = IslandItems.addToBag(next, id, k, undefined, Object.keys(meta).length ? meta : null, cap); if (put) { next = put; return k; } } return 0; };
+          const gaveBought = b > 0 ? fit(b, true, sz.b) : 0; const gavePlain = n - b > 0 ? fit(n - b, false, sz.p) : 0; const gave = gaveBought + gavePlain;
           if (gave) back[id] = gave;
-          if (gave < n) { left[id] = n - gave; if (b - gaveBought > 0) leftBought[id] = b - gaveBought; const ls = { ...(!gaveBought && sz.b ? { b: sz.b } : {}), ...(!gavePlain && sz.p ? { p: sz.p } : {}) }; if (ls.b || ls.p) leftSizes[id] = ls; }
+          if (gave < n) { left[id] = n - gave; if (b - gaveBought > 0) leftBought[id] = b - gaveBought; const ls = { ...(b - gaveBought > 0 && sz.b ? { b: sz.b.slice(gaveBought) } : {}), ...(n - b - gavePlain > 0 && sz.p ? { p: sz.p.slice(gavePlain) } : {}) }; if (ls.b || ls.p) leftSizes[id] = ls; }
         }
         if (!Object.keys(back).length) return { error: 'FULL', itemId: Object.keys(left)[0] };
         return { doc: { ...d, box: Object.keys(left).length ? { target: d.box.target, given: left, ...(d.box.need ? { need: d.box.need } : {}), ...(Object.keys(leftBought).length ? { bought: leftBought } : {}), ...(Object.keys(leftSizes).length ? { sizes: leftSizes } : {}) } : null, done }, bagNext: next, back, left };
@@ -8268,7 +8270,7 @@ async function requestHandler(req, res) {
          or the bag); the page's word alone was taken before) */
       const today = kstDate(nowMs()); const dex = body.done === 'fish' ? await pointStore.dexOf(account).catch(() => ({})) : null;
       const shown = body.done !== 'attend' || (await pointStore.attendanceDays(account, today.slice(0, 7)).catch(() => [])).includes(Number(today.slice(8)));
-      const out = !shown ? null : await pointStore.questApply(account, 'guide', (d, bag) => { if (body.done === 'rod' && !IslandItems.toolCount(bag || [], 'fishing_rod')) return null; if (body.done === 'fish' && !Object.keys(dex || {}).some((id) => IslandItems.fishOf(id)) && !(bag || []).some((e) => IslandItems.fishOf(e.itemId))) return null;
+      const out = !shown ? null : await pointStore.questApply(account, 'guide', (d, bag) => { if (body.done === 'rod' && !IslandItems.toolCount(bag || [], 'fishing_rod')) return null; if (body.done === 'fish' && !Object.keys(dex || {}).some((id) => IslandItems.fishOf(id))) return null; /* (475 Codex 461-470 a-16: caught -- the 도감, written only by a catch; a fish given or bought in the bag is not one) */
         const next = Together.guideAfter(d, body.done); if (!next) return null; return next.done && !d.paid ? { doc: { ...next, paid: true }, reward: Together.GUIDE_GIFT, payKey: `guide:${account}` } : { doc: next }; });
       if (out?.doc) doc = out.doc; if (out?.reward) { gift = out.reward; notifyPointsChanged([account]); }
     }

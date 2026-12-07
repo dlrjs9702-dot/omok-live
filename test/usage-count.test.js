@@ -27,4 +27,6 @@ test('이용 수: 세는 경로와 화면이 알리는 기능', () => {
 test('이용 수: server.js가 세는 곳에 붙어 있다 (판 게임 · 메신저 · 자전거 · 잿빛 원정 · 영웅전 · 하루 한 번 줄)', () => {
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
   for (const needle of ["usage.hit(sticker ? 'messenger.sticker' : ids.length ? 'messenger.photo' : 'messenger.chat'", "usage.hit('ride.bike'", "usage.hit('game.rpg.enter'", "usage.hit('game.herosurv'", 'const id = `game.${room.gameType', 'console.log(usage.line(clientLoggedDay', 'UsageCount.routeFeature(req.method, pathname)']) assert.ok(src.includes(needle), needle);
+  /* (475 Codex 461-470 a-18: a login counted by the account that logged in -- id, device and file -- not the address) */
+  assert.ok(src.includes('usage.hit(feature, res.usageWho || usageOf')); assert.equal(src.split('res.usageWho = key.id').length - 1, 3);
 });
