@@ -70,6 +70,9 @@ test('Esc 메뉴: 섬에서 Esc로 열고 닫기, 입력 중에는 열리지 않
     await expect(page.locator('#islandChatInput')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
+    // (#629 검토: opened and shut by clicks -- close() hands focus to the ☰ first; the island takes it back, so I and Enter still work)
+    await page.locator('#gameMenuBtn').click(); await expect(menu).toBeVisible(); await page.locator('#gameMenuCloseBtn').click(); await expect(menu).toBeHidden();
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('plazaStage');
     await page.locator('#gameMenuBtn').click();
     await expect(menu).toBeVisible();
     await page.locator('input[name="gcTheme"][value="light"]').check();
@@ -531,6 +534,9 @@ test('광장 충돌: 정면 막힘·대각선 미끄러짐·동시 접근·입�
   // 3) both at once, toward each other: no passing through, no jumps
   await tp(a, 0, 8.4); await tp(b, 0, 10.8);
   await settleR(a, bId, 0, 10.8); await settleR(b, aId, 0, 8.4);
+  /* (474: per frame in each page, not between reads -- with Rapier on a read takes longer and a 100 ms sample spanned 0.3 s of walking: 1.42 m flagged as a jump) */
+  const frameSteps = (who) => who.page.evaluate(() => new Promise((res) => { let last = null; let big = 0; const t0 = performance.now(); const f = () => { const d = window.PlazaDebug(); if (last) big = Math.max(big, Math.hypot(d.x - last[0], d.z - last[1])); last = [d.x, d.z]; if (performance.now() - t0 < 1500) requestAnimationFrame(f); else res(big); }; requestAnimationFrame(f); }));
+  const stepsA = frameSteps(a); const stepsB = frameSteps(b);
   await a.page.keyboard.down('KeyS'); await b.page.keyboard.down('KeyW');
   // what each player sees: my character against the other one as drawn on my screen
   const onScreen = async (who, id) => { const [m, o] = [await me(who), await seen(who, id)]; return o ? Math.hypot(m.x - o.x, m.z - o.z) : 99; };
@@ -538,11 +544,10 @@ test('광장 충돌: 정면 막힘·대각선 미끄러짐·동시 접근·입�
   for (let i = 0; i < 15; i += 1) {
     await a.page.waitForTimeout(100);
     const [na, nb] = [await meR(a), await meR(b)];
-    biggestStep = Math.max(biggestStep, Math.hypot(na.x - prevA.x, na.z - prevA.z), Math.hypot(nb.x - prevB.x, nb.z - prevB.z));
     nearestSeen = Math.min(nearestSeen, await onScreen(a, bId), await onScreen(b, aId));
     prevA = na; prevB = nb;
   }
-  await a.page.keyboard.up('KeyS'); await b.page.keyboard.up('KeyW');
+  await a.page.keyboard.up('KeyS'); await b.page.keyboard.up('KeyW'); biggestStep = Math.max(await stepsA, await stepsB);
   expect(prevA.z).toBeLessThan(prevB.z); // nobody passed through
   expect(nearestSeen).toBeGreaterThan(0.45); // never drawn inside each other (a glide may briefly close the gap while the server settles)
   expect(biggestStep).toBeLessThan(1.2); // no teleporting back and forth
@@ -1231,7 +1236,7 @@ test('주민 대화: 아래 말풍선, Space로 다음 줄, 숫자로 답, 카�
   expect(Math.hypot(during.x - before.x, during.y - before.y, during.z - before.z)).toBeGreaterThan(2);
   await page.keyboard.press('1'); // the first answer: 찾아볼게요
   await expect(dialog).toBeHidden();
-  expect(await page.evaluate(() => window.PlazaDebug().talkView)).toBeNull();
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().talkView)).toBeNull(); // (474: cleared by the dialog's close event, a task after it hides)
   await page.waitForTimeout(1200);
   const after = await page.evaluate(() => window.PlazaDebug().camera);
   expect(Math.hypot(after.x - before.x, after.y - before.y, after.z - before.z)).toBeLessThan(1.5);

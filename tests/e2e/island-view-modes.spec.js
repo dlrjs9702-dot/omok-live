@@ -130,7 +130,7 @@ test('시점: 밖 3인칭 기본 → 1인칭, 실내 1인칭 기본, 밖·안 �
   await enter('townhall', 'townhall');
   await expect.poll(async () => (await view())).toMatchObject({ side: 'in', mode: 'first', body: false });
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().roomLids().townhall)).toBe(true); await shot('townhall-first');
-  await toggle(); await expect.poll(async () => (await view()).mode).toBe('third'); expect(await page.evaluate(() => window.PlazaDebug().roomLids().townhall)).toBe(false); await shot('townhall-third');
+  await toggle(); await expect.poll(async () => (await view()).mode).toBe('third'); await expect.poll(() => page.evaluate(() => window.PlazaDebug().roomLids().townhall)).toBe(false); /* (474: the lid goes with the next frame) */ await shot('townhall-third');
   await toggle(); await expect.poll(async () => (await view()).mode).toBe('first'); // (indoors back to the first for the rooms below)
   { // (총괄 #424 검토) the 민원 창구 in the first: sat at its window, its paper open; closed -- stood up, the first again
     await page.evaluate(() => { const c = window.IslandTerrain.plazaProps().seats.find((x) => x.id === 'c-civil'); const d = window.PlazaDebug(); d.teleport(c.x, c.z + 1.1); d.setCamYaw?.(0); });
@@ -149,7 +149,7 @@ test('시점: 밖 3인칭 기본 → 1인칭, 실내 1인칭 기본, 밖·안 �
     for (const sp of ['jail', 'museum']) { // (V2: the 구치소 and the 박물관 the same -- the first with its ceiling, the third without)
       await enter(sp, sp);
       await expect.poll(async () => (await view()).mode).toBe('first'); await expect.poll(() => page.evaluate((k) => window.PlazaDebug().roomLids()[k], sp)).toBe(true); await shot(`${sp}-first`);
-      await toggle(); await expect.poll(async () => (await view()).mode).toBe('third'); expect(await page.evaluate((k) => window.PlazaDebug().roomLids()[k], sp)).toBe(false); await shot(`${sp}-third`);
+      await toggle(); await expect.poll(async () => (await view()).mode).toBe('third'); await expect.poll(() => page.evaluate((k) => window.PlazaDebug().roomLids()[k], sp)).toBe(false); /* (474: the lid goes with the next frame) */ await shot(`${sp}-third`);
       await toggle(); await expect.poll(async () => (await view()).mode).toBe('first');
       if (sp === 'museum' && process.env.SHOT_DIR) { // (총괄 #424 검토, a photo) the aquarium's big tank in the first, close by its glass: its fish seen through it
         const room = () => page.evaluate(() => window.PlazaDebug().museum()?.room);
@@ -188,7 +188,7 @@ test('시점: 밖 3인칭 기본 → 1인칭, 실내 1인칭 기본, 밖·안 �
     await page.locator('#homeEditBtn').click(); await expect(page.locator('#homeEdit')).toBeVisible(); await expect.poll(async () => (await view()).mode).toBe('third');
     await page.evaluate(() => document.getElementById('plazaDialog').close()); await expect.poll(async () => (await view()).mode).toBe('first');
     await toggle(); await expect.poll(async () => (await view()).mode).toBe('third');
-    expect(await page.evaluate(() => window.PlazaDebug().lid()?.visible)).toBe(false); // (the third as before)
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().lid()?.visible)).toBe(false); // (the third as before)
     await shot('home-third');
     await enter('home:exit', 'island');
     expect(await view()).toMatchObject({ side: 'out', mode: 'first' });
@@ -230,7 +230,9 @@ test('로딩 화면: 게임 접속 뒤 처음 섬에 들어갈 때 그림·제�
   await expect(cover).toBeHidden({ timeout: 40000 });
   expect(releasedAt, '덮개는 붙잡힌 땅 그림이 온 뒤에야 걷힘').toBeGreaterThan(0);
   expect(await page.evaluate(() => window.PlazaReady())).toMatchObject({ running: true, textures: 0, ready: true });
-  { const t = await page.evaluate(() => window.LoadingTimes); console.log(`LOADTIME ${isMobile ? 'phone' : 'pc'} ${JSON.stringify(t)}`); /* (the stage table: CI's log) */
+  { const t = await page.evaluate(() => window.LoadingTimes); const ph = await page.evaluate(() => window.PlazaDebug().physics()); console.log(`LOADTIME ${isMobile ? 'phone' : 'pc'} ${JSON.stringify(t)} rapier ${JSON.stringify({ on: ph.on, loadMs: ph.loadMs, readyMs: ph.readyMs, shapeMs: ph.shapeMs, onAt: ph.onAt })}`); /* (the stage table: CI's log) */
+    /* (474 결정 206: Rapier on -- the cover's 「땅·충돌 준비」 ended only once its world stood) */
+    if (process.env.PHYSICS !== 'circles') { expect(ph.on).toBe(true); if (t['땅·충돌 준비']) expect(t['땅·충돌 준비']).toBeGreaterThanOrEqual(ph.onAt - 50) /* (the step's end is the frame's own time, taken as it began -- Rapier's end, in a timer of that same frame, may come a few ms after it: one frame of slack) */; }
     const order = ['shown', '받기', '모델', '땅·충돌 준비', '입장', 'lifted'].map((k) => t[k]); expect(order.every((v, i) => Number.isFinite(v) && (!i || v >= order[i - 1])), JSON.stringify(t)).toBe(true); expect(t.timedOut).toBeUndefined(); }
   await expect(page.locator('#loadingCards')).toBeHidden();
   await who.context.unroute(HOLD);

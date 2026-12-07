@@ -2017,6 +2017,7 @@
   // (theme, fullscreen), 관리자 창 for an admin, 접속 종료. The ☰ button opens it where there is no Esc (a phone).
   // Esc does this only with nothing else to close or cancel: an open window, typing, the photo mode, a gathering.
   const gameMenuDialog = byId('gameMenuDialog');
+  function unfocused(d) { const a = document.activeElement; return !(a && !d.contains(a) && a.matches?.('input, textarea, select, [contenteditable="true"]')); } /* (#629 검토: close() hands focus back to the button that opened it first -- only a field typed in keeps it) */
   const openGameMenu = () => {
     if (gameMenuDialog.open) return;
     byId('menuLeaveRoomBtn').classList.toggle('hidden', roomView.classList.contains('hidden')); // 게임방 only
@@ -2027,7 +2028,8 @@
   byId('gameMenuBtn').addEventListener('click', openGameMenu);
   byId('gameMenuCloseBtn').addEventListener('click', () => gameMenuDialog.close());
   for (const btn of [myInfoBtn, adminWindowBtn, logoutBtn, byId('issueLogBtn')]) btn.addEventListener('click', () => gameMenuDialog.close(), true); // the next window replaces the menu
-  gameMenuDialog.addEventListener('close', () => { if (document.body.classList.contains('plazaMode') && !document.querySelector('dialog[open]')) plazaStage.focus({ preventScroll: true }); });
+  gameMenuDialog.addEventListener('close', () => { if (document.body.classList.contains('plazaMode') && !document.querySelector('dialog[open]') && unfocused(gameMenuDialog)) plazaStage.focus({ preventScroll: true }); });
+  /* (474: the close event comes a task later -- an Enter in between opened the chat, then this took its focus and the empty chat shut: only focus nobody took) */
   // v1.10.63 게임방: the same menu, with 게임 선택으로 돌아가기 on top (the room's own buttons stay in its top bar)
   const menuLeaveRoomBtn = byId('menuLeaveRoomBtn');
   menuLeaveRoomBtn.addEventListener('click', () => { gameMenuDialog.close(); leaveRoomBtn.click(); });
@@ -3320,7 +3322,7 @@
   byId('homeApplyBtn').addEventListener('click', () => openHomeApply()); // 묶음 4 내 집 신청
   byId('yardGrowBtn').addEventListener('click', () => openYardGrow()); // v1.10.225 마당 넓히기
   byId('storehouseBtn').addEventListener('click', () => openStorehouseBuild()); // 1.10.386 마당 창고
-  for (const d of [islandBagDialog, islandPlaceDialog]) d.addEventListener('close', () => { if (document.body.classList.contains('plazaMode')) plazaStage.focus({ preventScroll: true }); });
+  for (const d of [islandBagDialog, islandPlaceDialog]) d.addEventListener('close', () => { if (document.body.classList.contains('plazaMode') && unfocused(d)) plazaStage.focus({ preventScroll: true }); });
   window.addEventListener('keydown', (event) => { // I opens the bag on the island
     if (event.code !== 'KeyI' || event.isComposing || event.repeat || !document.body.classList.contains('plazaMode') || document.querySelector('dialog[open]')) return;
     if (event.target !== document.body && event.target !== plazaStage) return;
@@ -5471,7 +5473,7 @@
     photoCount.classList.add('hidden');
   }
   function enterPhoto() {
-    if (!plaza.controller?.setPhotoMode?.(true, () => { cancelPhotoShot(); document.body.classList.remove('photoMode'); photoBar.classList.add('hidden'); })) return;
+    if (!plaza.controller?.setPhotoMode?.(true, () => { cancelPhotoShot(); document.body.classList.remove('photoMode'); photoBar.classList.add('hidden'); if (photoBar.contains(document.activeElement)) plazaStage.focus({ preventScroll: true }); /* (474: the shutter hidden under the focus -- the next key, I for the bag, went to it till the next frame) */ })) return;
     document.body.classList.add('photoMode'); photoBar.classList.remove('hidden'); plazaStage.focus({ preventScroll: true });
   }
   const leavePhoto = () => plaza.controller?.setPhotoMode?.(false);
@@ -15563,7 +15565,8 @@
   window.PandemicUI.init(roomAction);
   attendanceBtn.addEventListener('click', claimAttendance);
   for (const dialog of document.querySelectorAll('dialog')) dialog.addEventListener('close', () => {
-    if (document.body.classList.contains('plazaMode') && !document.querySelector('dialog[open]')) plazaStage.focus({ preventScroll: true });
+    const a = document.activeElement; /* (474: the close event comes a task later -- focus someone took since, the chat an Enter opened, stays theirs) */
+    if (document.body.classList.contains('plazaMode') && !document.querySelector('dialog[open]') && !(a && !dialog.contains(a) && a.matches?.('input, textarea, select, [contenteditable="true"]'))) plazaStage.focus({ preventScroll: true });
   });
   pointHistoryBtn.addEventListener('click', () => setPointHistoryOpen(!pointHistoryOpen));
   pointHistoryClose.addEventListener('click', () => { setPointHistoryOpen(false); pointHistoryBtn.focus(); });

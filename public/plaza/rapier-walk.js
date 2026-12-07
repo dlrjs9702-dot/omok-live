@@ -5,7 +5,9 @@
 // what is in the way now (off(), gate, hw) is asked per collider through `blocks`, as the circles' blocksNow.
 // Loaded late (the WASM is ~3 MB inlined), never when off; any failure -> null, and the caller keeps the circles.
 export const RAPIER_URL = '/vendor/rapier/rapier.mjs';
-export const wantRapier = (search) => { try { return new URLSearchParams(search || '').get('physics') === 'rapier'; } catch { return false; } };
+/* 1.10.474 결정 206: on for everyone -- ?physics=circles (or RAPIER_ON false here and a release) turns it back to the circles */
+export const RAPIER_ON = true;
+export const wantRapier = (search) => { let q = null; try { q = new URLSearchParams(search || '').get('physics'); } catch { /* none */ } return q === 'circles' ? false : q === 'rapier' ? true : RAPIER_ON; };
 
 const TALL = 500; /* (half-height: a column through any ground -- all on y = 0) */
 /* 1.10.471 Rapier 1단계 a (결정 182 A): a circle's model, once drawn, stands for it -- its triangles in the body's band (BAND above the
@@ -28,6 +30,9 @@ export async function createRapierWalk({ load, radius, solids = [], shapes = [],
     const box = (o) => add(RAPIER.ColliderDesc.cuboid(o.hx, TALL, o.hz).setTranslation(o.x, 0, o.z).setRotation(yawQ(o.yaw || 0)), o);
     const columns = new Map(); /* (471: circle -> its column, taken away once its model stands for it) */
     const cylOwned = (o) => { const c = cyl(o); columns.set(o, c); return c; };
+    /* (474: a circle in a hollow model -- the hall's rooms inside its walls, with no LOD inside to fill them: no piece of its own over its middle -> its column stays, as before Rapier) */
+    const fresh = new Set(); const middle = new Map(); const ownersOf = new Map(); /* (#629 검토: a model for two circles is either's) */
+    const settle = () => { for (const o of fresh) { if (!modelled.has(o) || columns.has(o)) continue; let p = middle.get(o.r); if (!p) { p = new RAPIER.Cylinder(TALL, Math.max(0.05, o.r * 0.3)); middle.set(o.r, p); } let mine = false; world.intersectionsWithShape({ x: o.x, y: 0, z: o.z }, ROT, p, (c) => { if (owner.get(c.handle) === o || ownersOf.get(c.handle)?.includes(o)) { mine = true; return false; } return true; }); if (!mine) { cylOwned(o); dirty = true; } } fresh.clear(); };
     /* (472) the ground's tiles: rows along z, columns along x, about the tile's middle (rapier heightfield) */
     const tiles = new Map(); let tileAt = '';
     const groundAt = (x, z) => {
@@ -57,17 +62,20 @@ export async function createRapierWalk({ load, radius, solids = [], shapes = [],
       /* (473: flat -- a room's floor, y itself: no ground tiles there) */
       move(px, pz, nx, nz, y = 0, flat = false) {
         flatNow = flat; if (ground && !flat) groundAt(px, pz);
-        if (dirty) { world.step(); dirty = false; } /* (the broad phase sees colliders added or moved since) */
+        if (dirty) { world.step(); dirty = false; } /* (the broad phase sees colliders added or moved since) */ if (fresh.size) { settle(); if (dirty) { world.step(); dirty = false; } }
         feet = y; at.x = px; at.y = y + MID; at.z = pz; me.setTranslation(at); step.x = nx - px; step.z = nz - pz;
         kcc.computeColliderMovement(me, step, undefined, undefined, pred); const m = kcc.computedMovement();
         /* (the controller, starting in contact, now and then lets a whole step through a wall -- 0.12 m in a row of steps: the end
            checked with a capsule 3 cm thinner; in something -> only its x part, only its z part, or stay) */
         /* (473: put down in something -- a room's door spot in a model: what I was put in lets me out, anything else stops me as ever; once out, no more) */
-        if (!(Math.abs(px - lastX) <= 1e-6 && Math.abs(pz - lastZ) <= 1e-6)) { /* (#628 검토: the first step too -- lastX NaN) */ placedIn.clear(); if (!clear(px, pz)) inside(px, pz, placedIn); }
+        if (!(Math.hypot(px - lastX, pz - lastZ) <= 1)) { /* (#628 검토: the first step too -- lastX NaN) (474: only a jump is a placing -- a nudge by someone's circle while pressed on a wall made the wall 'mine' and let me through it) */ placedIn.clear(); if (!clear(px, pz)) inside(px, pz, placedIn); }
         if (placedIn.size) { if (!clear(px, pz)) { const now = new Set(); inside(nx, nz, now); if ([...now].every((h) => placedIn.has(h))) return keep(nx, nz); return keep(px, pz); } placedIn.clear(); }
-        if (!clear(px, pz)) return keep(px + m.x, pz + m.z); /* (in something otherwise -- the controller's) */ if (clear(px + m.x, pz + m.z)) return keep(px + m.x, pz + m.z); if (clear(px + m.x, pz)) return keep(px + m.x, pz); if (clear(px, pz + m.z)) return keep(px, pz + m.z); return keep(px, pz);
+        if (!clear(px, pz)) return keep(px + m.x, pz + m.z); /* (in something otherwise -- the controller's) */ /* (474: pressed into a corner of shapes the controller gave a few cm this way, then that, every step -- never still: under a fifth of the step asked is a stop) */
+        { const ask = step.x * step.x + step.z * step.z; const rise = ground && !flatNow ? ground(nx, nz) - ground(px, pz) : 0; const climbing = rise > 0.002 && rise < Math.sqrt(ask) * Math.tan(SLOPE); if (ask > 1e-4 && !climbing && (m.x * step.x + m.z * step.z) < 0.2 * ask) return keep(px, pz); } /* (not up a slope it may climb -- slow there, not stopped; a cliff's foot is a stop) */
+        if (clear(px + m.x, pz + m.z)) return keep(px + m.x, pz + m.z); if (clear(px + m.x, pz)) return keep(px + m.x, pz); if (clear(px, pz + m.z)) return keep(px, pz + m.z); return keep(px, pz);
       },
-      setTagged(tag, list) { for (const c of tagged.get(tag) || []) { owner.delete(c.handle); world.removeCollider(c, false); } tagged.set(tag, list.map(cyl)); dirty = true; },
+      /* (474: a tagged list's circles as the rest -- a column unless a model stands for it, and back when its model goes: before, a tagged circle's model gone left nothing) */
+      setTagged(tag, list) { for (const o of tagged.get(tag) || []) { solidSet.delete(o); const c = columns.get(o); if (c) { columns.delete(o); owner.delete(c.handle); world.removeCollider(c, false); } } tagged.set(tag, list); for (const o of list) { solidSet.add(o); if (!modelled.has(o) && !columns.has(o)) cylOwned(o); } dirty = true; },
       /* (471) a model for its circles: points -- world x, y, z triples, three to a triangle; owners -- the circles it stands for (the first one's
          blocksNow asked). Small -> a hull, big -> the triangles. Returns the collider kind made, or null (nothing in the band) */
       addModel(points, owners) {
@@ -75,14 +83,14 @@ export async function createRapierWalk({ load, radius, solids = [], shapes = [],
         let x0 = Infinity; let x1 = -Infinity; let z0 = Infinity; let z1 = -Infinity; for (let k = 0; k < points.length; k += 3) { x0 = Math.min(x0, points[k]); x1 = Math.max(x1, points[k]); z0 = Math.min(z0, points[k + 2]); z1 = Math.max(z1, points[k + 2]); }
         const hull = Math.max(x1 - x0, z1 - z0) <= HULL_MAX; const n = points.length / 3;
         const desc = hull ? RAPIER.ColliderDesc.convexHull(points) : RAPIER.ColliderDesc.trimesh(points, Uint32Array.from({ length: n }, (_, k) => k));
-        if (!desc) return null; let made; try { made = add(desc, owners[0]); } catch { return null; } /* (a shape Rapier refuses -- flat, degenerate: the circle keeps its column) */
-        for (const o of owners) { const c = columns.get(o); if (c) { columns.delete(o); owner.delete(c.handle); world.removeCollider(c, false); } modelled.set(o, (modelled.get(o) || 0) + 1); }
+        if (!desc) return null; let made; try { made = add(desc, owners[0]); } catch { return null; } if (owners.length > 1) ownersOf.set(made.handle, owners); /* (a shape Rapier refuses -- flat, degenerate: the circle keeps its column) */
+        for (const o of owners) { const c = columns.get(o); if (c) { columns.delete(o); owner.delete(c.handle); world.removeCollider(c, false); } modelled.set(o, (modelled.get(o) || 0) + 1); fresh.add(o); }
         dirty = true; return { kind: hull ? 'hull' : 'mesh', collider: made, owners };
       },
       /* (a model gone -- hidden, moved, swapped: its collider away; a circle with no model left gets its column back) */
       removeModel(m) {
         if (m.gone) return; m.gone = true; /* (once: a second removal re-added the column twice) */
-        owner.delete(m.collider.handle); world.removeCollider(m.collider, false);
+        owner.delete(m.collider.handle); ownersOf.delete(m.collider.handle); world.removeCollider(m.collider, false);
         for (const o of m.owners) { const n = (modelled.get(o) || 1) - 1; if (n > 0) modelled.set(o, n); else { modelled.delete(o); if (solidSet.has(o) && !columns.has(o)) cylOwned(o); } }
         dirty = true;
       },

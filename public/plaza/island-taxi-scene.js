@@ -25,7 +25,7 @@ export function taxiScene({ scene, assets, mark = null, tag = null }) { /* (294 
   }
   const groundY = (x, z) => T.heightAt(x, z);
   function car() {
-    const h = new THREE.Group(); group.add(h); const rec = { h, doors: [], wheels: [], lights: [] };
+    const h = new THREE.Group(); h.userData.noPhysics = true; /* (474: a car moves -- no shape) */ group.add(h); const rec = { h, doors: [], wheels: [], lights: [] };
     const fallback = carStandIn(); h.add(fallback); /* (v1.10.285: in the scene -- attach only hides it once the model is in; it never showed) */
     assets.attach('taxi.car', h, fallback, (entry) => {
       rec.doors = []; rec.wheels = []; rec.lights = []; if (!entry) return;
