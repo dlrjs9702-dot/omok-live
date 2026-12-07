@@ -830,7 +830,7 @@ test('게임 아일랜드 카메라: WASD·마우스가 같은 시점을 돌리�
   // all round the island at the lowest tilt: above gentle ground (문제 기록 7: a cliff or the ridge behind is seen through, the
   // camera not lifted over it); nothing turns see-through out here any more (문제 기록 2회차 1)
   await page.evaluate((m) => window.PlazaDebug().setCamPitch(-m), sky); // looking up at the sky: the camera at its lowest
-  const spots = await page.evaluate(() => { const d = window.PlazaDebug(); return Object.values(d.doors).map((o) => [o.x, o.z]); });
+  const spots = await page.evaluate(() => { const d = window.PlazaDebug(); return Object.entries(d.doors).filter(([k]) => k !== 'den:note').map(([, o]) => [o.x, o.z]); }); /* (478 CI: the day's 쪽지 -- a bench that moves each day, no door) */
   for (const [x, z] of spots) {
     for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
       await page.evaluate(([x, z, yaw]) => { const d = window.PlazaDebug(); d.setCamYaw(yaw); d.teleport(x, z); }, [x, z, yaw]);
@@ -1747,7 +1747,7 @@ test('앉기·인사·게임 초대: 벤치에 앉고 다른 화면에도 보이
   // whether this passed hung on whether the page had reported its place yet; the page puts it back with its next one)
   // (CI 3차: off the island and bought -- again if the page's next place came in between, 409 TOO_FAR, seen locally)
   await expect.poll(async () => { expect((await post(request, '/api/plaza/leave', a.token, {})).status).toBe(200); return (await post(request, '/api/skins/buy', a.token, { skinId: 'avatar_hat_1' })).status; }, { timeout: 15000 }).toBe(200);
-  const seat = await a.page.evaluate(() => { const d = window.PlazaDebug(); const taken = d.takenSeats(); return d.seats.find((s) => !s.room && !taken[s.id]); }); // a free plaza bench (another test's sitter may still hold one; the 민원실's seats are far off the island)
+  const seat = await a.page.evaluate(() => { const d = window.PlazaDebug(); const taken = d.takenSeats(); const n = d.doors['den:note']; const free = (s) => !(n && Math.hypot(s.x - n.x, s.z - n.z) < 3); /* (478 CI: the day's 접힌 쪽지 on a bench -- its SPACE before the seat's) */ return d.seats.find((s) => !s.room && !taken[s.id] && free(s)); }); // a free plaza bench (another test's sitter may still hold one; the 민원실's seats are far off the island)
   await a.page.evaluate(([x, z, yaw]) => window.PlazaWarp(x + Math.sin(yaw) * 1.2, z + Math.cos(yaw) * 1.2), [seat.x, seat.z, seat.yaw]);
   await expect(a.page.locator('#plazaHint')).toHaveText('SPACE · 앉기', { timeout: 10000 });
   await expect.poll(async () => { // (CI 2차: SPACE when the bench is what it reaches and no motion holds -- again until seated)

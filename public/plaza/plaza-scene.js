@@ -534,7 +534,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // (PLACES.board: not up then) -- then lit with a flash, twinkling at night; tests and photos set it (treeLightSet)
   let treeLight = null; let treeLightSet = null; let treeGlow = null; let lightBoard = null; let treeFlash = 0;
   function stepTreeLights() {
-    const Cal = globalThis.IslandCalendar; const fest = Cal?.FESTIVALS?.find((f) => f.lighting) || null;
+    const Cal = globalThis.IslandCalendar; const today = Cal?.dayOf?.(festNow()) || ''; const year = String(Number(today.slice(0, 4)) - (['01', '02'].includes(today.slice(5, 7)) ? 1 : 0)); const fest = Cal?.FESTIVALS?.find((f) => f.lighting && f.start.startsWith(year)) || null; /* (478: this winter's -- 1~2월 the December before's, 네온 #633) */
     const L = treeLightSet ? { state: treeLightSet, left: treeLightSet === 'count' ? 15 * 60000 : 0 } : Cal?.lightingOf?.(fest, festNow()) || null;
     if (treeLight?.state && treeLight.state !== 'lit' && L?.state === 'lit') treeFlash = 2.5; /* (the moment: a flash, then the twinkle) */
     treeLight = winterOn ? L : null; treeGlow = null; /* (found again: the High model in after the Low) */
@@ -552,7 +552,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // hand -- while it passes over me; a preview (sleighSet) for the 관리실's and the tests' look
   let sleigh = null; let sleighSet = null; const SLEIGH_R = 105; const SLEIGH_Y = 40; /* (over the coast's inside, clear of the highest ground's 23.5 m) */
   function stepSleigh(dt) {
-    const fest = globalThis.IslandCalendar?.FESTIVALS?.find((f) => f.sleigh) || null;
+    const year = globalThis.IslandCalendar?.dayOf?.(festNow()).slice(0, 4); const fest = globalThis.IslandCalendar?.FESTIVALS?.find((f) => f.sleigh && f.start.startsWith(year)) || globalThis.IslandCalendar?.FESTIVALS?.find((f) => f.sleigh) || null; /* (478: this year's; the preview's any) */
     const S = sleighSet ? { k: (performance.now() / fest?.sleigh.lapMs || 0) % 1 } : globalThis.IslandCalendar?.sleighOf?.(fest, festNow()) || null;
     const on = Boolean(S) && mySpace === 'island' && !indoors;
     if (!on) { if (sleigh) sleigh.root.visible = false; return; }

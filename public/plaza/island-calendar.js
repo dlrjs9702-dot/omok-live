@@ -37,7 +37,7 @@
     xmas_gingerbread_shelf: { name: '진저브레드 선반', kind: 'furniture', good: 'xmas_gingerbread_shelf__plain' },
     xmas_rug_snowflake: { name: '크리스마스 러그', kind: 'furniture', good: 'xmas_rug_snowflake__plain' },
   });
-  const FESTIVALS = Object.freeze([
+  const FESTIVAL_2026 = [
     Object.freeze({
       id: 'harvest-2026', name: '수확제', start: '2026-11-20', end: '2026-11-26', // (소설 무렵, 7일 -- 사용자 2026-10-25)
       host: '수확제 주민', say: '풍년이에요! 밭에서 거두고, 요리 대회에 나오고, 마지막 날 저녁 잔치에 모여요.',
@@ -85,7 +85,12 @@
       tasks: Object.freeze({ midnight: { name: '0시 대청마당', stamps: 1, perDay: 1, midnight: true, title: 'title_event_newyear' } }),
       shop: Object.freeze([]),
     }),
-  ]);
+  ];
+  // 478 2027 달력 (결정 224 · 226): the same three a year on -- every date of theirs (days, white days, the lighting, the sleigh)
+  // one year later, their own ids (stamps are a festival's own)
+  const yearOn = (v) => (typeof v === 'string' ? v.replace(/\b20\d\d\b/g, (y) => String(Number(y) + 1)) : Array.isArray(v) ? Object.freeze(v.map(yearOn))
+    : v && typeof v === 'object' ? Object.freeze(Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'name' || k === 'say' || k === 'host' ? x : yearOn(x)]))) : v);
+  const FESTIVALS = Object.freeze([...FESTIVAL_2026, ...FESTIVAL_2026.map(yearOn)]);
   // titles the events give (worn like the others; owned once given)
   const TITLES = Object.freeze({
     title_event_harvest: { name: '풍년' },

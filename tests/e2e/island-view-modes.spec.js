@@ -71,7 +71,7 @@ test('시점: 밖 3인칭 기본 → 1인칭, 실내 1인칭 기본, 밖·안 �
   // of the seat's way; stood up, the first still
   {
     const standEye = (await view()).eye;
-    const seat = await page.evaluate(() => { const d = window.PlazaDebug(); const taken = d.takenSeats(); return d.seats.find((s) => !taken[s.id] && !s.anyDir && !s.counter && !String(s.id).includes(':') && !String(s.id).startsWith('pm-')); });
+    const seat = await page.evaluate(() => { const d = window.PlazaDebug(); const taken = d.takenSeats(); const n = d.doors['den:note']; const free = (s) => !(n && Math.hypot(s.x - n.x, s.z - n.z) < 3); /* (478 CI: the day's 접힌 쪽지 on a bench -- its SPACE before the seat's) */ return d.seats.find((s) => !taken[s.id] && !s.anyDir && !s.counter && !String(s.id).includes(':') && !String(s.id).startsWith('pm-') && free(s)); });
     await page.evaluate(([x, z, yaw]) => window.PlazaWarp(x + Math.sin(yaw) * 1.2, z + Math.cos(yaw) * 1.2), [seat.x, seat.z, seat.yaw]);
     await expect(page.locator('#plazaHint')).toContainText('앉기', { timeout: 10000 });
     if (isMobile) await page.locator('#plazaHint').click(); else { await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); }
