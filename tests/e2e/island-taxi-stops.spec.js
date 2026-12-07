@@ -13,7 +13,9 @@ test('택시 정류장: 표지 → 택시 부르기 → 빈 차가 와서 섬 �
   await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
   const X = require('../../public/plaza/island-taxi.js'); const board = X.boardOf('dock');
   await expect.poll(() => page.evaluate(() => (window.PlazaDebug().taxiRoadSigns?.() || []).length), { timeout: 20000 }).toBe(Object.keys(X.ROADSTOPS).length * 2); /* (1.10.410 결정 65-3 A: a sign each side) */
-  await expect.poll(async () => { await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [board.x, board.z]); await page.waitForTimeout(400); return page.locator('#plazaHint').textContent(); }, { timeout: 30000 }).toContain('배 타는 곳');
+  /* (478 CI, 05:52 Seoul: an islander by the board -- its 「말 걸기」 first: the board's side farthest from them) */
+  const byBoard = ([x, z]) => { const W = window.PlazaDebug().wanderers || []; let best = [x, z]; let far = -1; for (let i = 0; i < 8; i += 1) { const p = [x + Math.sin(i * Math.PI / 4) * 0.9, z + Math.cos(i * Math.PI / 4) * 0.9]; const m = Math.min(99, ...W.map((w) => Math.hypot(w.x - p[0], w.z - p[1]))); if (m > far) { far = m; best = p; } } return window.PlazaWarp(best[0], best[1]); };
+  await expect.poll(async () => { await page.evaluate(byBoard, [board.x, board.z]); await page.waitForTimeout(400); return page.locator('#plazaHint').textContent(); }, { timeout: 30000 }).toContain('배 타는 곳');
   await page.locator('#plazaStage').focus(); await page.keyboard.press('Space');
   const dialog = page.locator('#plazaDialog'); await expect(dialog.locator('#taxiCallBtn')).toBeVisible({ timeout: 15000 });
   await dialog.locator('#taxiCallBtn').click(); await expect(dialog.locator('.taxiStatus')).toContainText('택시 오는 중', { timeout: 10000 });
