@@ -254,7 +254,7 @@ test('게임 아일랜드: 게임관 전용 화면 → 카드 → 상세 시트 
   expect((await state(page)).running).toBe(false); // the island sleeps behind it
   await expect(page.locator('#plazaDialog')).toBeHidden();
   const cards = hall.locator('.gameCard');
-  await expect(cards).toHaveCount(await page.evaluate(() => window.GamehallCatalog.GAMES.length));
+  await expect(cards).toHaveCount(await page.evaluate(() => window.GamehallCatalog.GAMES.filter((g) => !g.soon).length));
   await expect(hall.locator('.gamehallToday')).toContainText('오늘의 게임');
   await expect(hall.locator('[data-sum="week"]')).toHaveText('0판');
   await expect(hall.locator('.gameChoice, [data-game-mode]')).toHaveCount(0); // no 멀티/싱글 tabs, no old buttons

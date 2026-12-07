@@ -44,7 +44,7 @@
   /** the week's name on a plate: its Monday's month and which week of it (2026-11-09 -> 2026년 11월 2주) */
   const weekLabel = (week) => { const [y, m, d] = String(week).split('-').map(Number); return `${y}년 ${m}월 ${Math.floor((d - 1) / 7) + 1}주`; };
   const LEVEL_NAMES = { easy: '쉬움', normal: '보통', hard: '어려움', hell: '헬', beginner: '초급', intermediate: '중급', expert: '고급' };
-  const CARD_LEVELS = { klondike: { easy: '1장 넘기기', hard: '3장 넘기기' }, freecell: { easy: '빈칸 4개', hard: '빈칸 3개' }, spider: { easy: '1벌', normal: '2벌', hard: '4벌' } };
+  const CARD_LEVELS = { klondike: { easy: '1장 넘기기', hard: '3장 넘기기' }, freecell: { easy: '빈칸 4개', hard: '빈칸 3개' }, spider: { easy: '1무늬', normal: '2무늬', hard: '4무늬' } };
   const levelName = (game, level) => CARD_LEVELS[game]?.[level] || LEVEL_NAMES[level] || level;
 
   /** a record as people read it (util.js fmtScore's units; points with thousands) */

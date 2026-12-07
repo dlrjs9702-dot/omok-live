@@ -2569,13 +2569,13 @@
       b.addEventListener('click', () => { hallCat = id; try { localStorage.setItem('gc.hallCat', id); } catch {} renderGamehall(); hallChips.querySelector(`[data-cat="${id}"]`)?.focus(); });
       hallChips.append(b);
     };
-    for (const [id, name] of HALL.CATEGORIES) chip(id, name, HALL.GAMES.filter((g) => HALL.inCategory(g, id) && (id === 'all' || !g.soon)).length);
+    for (const [id, name] of HALL.CATEGORIES) chip(id, name, HALL.GAMES.filter((g) => HALL.inCategory(g, id) && !g.soon).length); /* (477 결정 224: 준비 중 games not shown) */
     chip('rooms', '공개방', (lobbyState.rooms || []).length);
     { const b = hallEl('button', 'gamehallChip'); b.type = 'button'; b.dataset.cat = 'skins'; b.append('스킨'); b.addEventListener('click', () => openSkinShop('game')); hallChips.append(b); } // (v1.10.211 백화점 개편 A안: the game skin shop here, no keeper)
     hallGrid.classList.toggle('hidden', hallCat === 'rooms'); hallRooms.classList.toggle('hidden', hallCat !== 'rooms');
     if (hallCat === 'rooms') { hallBorrow(publicRoomsCardEl, hallRooms); hallBorrow(joinRoomForm, hallRooms); return; }
     hallGrid.replaceChildren();
-    const list = HALL.GAMES.filter((g) => HALL.inCategory(g, hallCat) && (hallCat === 'all' || !g.soon));
+    const list = HALL.GAMES.filter((g) => HALL.inCategory(g, hallCat) && !g.soon);
     for (const g of [...list.filter((x) => !x.soon), ...list.filter((x) => x.soon)]) { // 준비 중 at the end
       const card = hallEl('button', 'gameCard'); card.type = 'button'; card.dataset.game = g.id; paintColors(card, g);
       card.classList.toggle('soon', Boolean(g.soon));

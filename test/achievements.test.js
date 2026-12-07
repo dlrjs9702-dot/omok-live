@@ -11,7 +11,7 @@ test('업적 정의: id 형식·유일성·보상 범위(1,000~10,000P)·모든 
   assert.ok(DEFS.every(def => /^[a-z0-9_]{3,60}$/.test(def.id)), 'point-store가 받아들이는 id 형식');
   assert.ok(DEFS.every(def => def.reward >= 1_000 && def.reward <= 10_000 && Number.isInteger(def.target) && def.target > 0));
   // 잿빛 원정(협동, 승패 전적 없음)을 뺀 모든 게임이 업적 대상이다. 새 게임이 생기면 이 테스트가 알려 준다.
-  const playable = listGames().map(game => game.id).filter(id => id !== 'rpg').sort();
+  const playable = listGames().map(game => game.id).filter(id => id !== 'rpg' && id !== 'cityking').sort(); // (477: 랜드킹 준비 중 -- hidden)
   assert.deepEqual(GAMES.map(([id]) => id).sort(), playable);
   assert.equal(DEFS.length, GAMES.length * 4 + 2);
 });

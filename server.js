@@ -4733,9 +4733,9 @@ async function handleRoomAction(req, res, action, session) {
         appendSystemMessage(room, `${room.game.mode === 'matgo' ? '맞고' : '고스톱'} 시작 · 점당 ${room.game.pointsPerScore}P${room.game.nagariStreak ? ` · 나가리 ×${2 ** room.game.nagariStreak}` : ''}`);
       }
     } else {
-      if (!playerSeat) return sendError(res, 403, 'SPECTATOR', '관전자는 행동할 수 없습니다.');
+      if (!playerSeat) return sendError(res, 403, 'SPECTATOR', '관전자는 행동할 수 없어요.');
       try { await settleGostopBonuses(room); }
-      catch (error) { console.error('뻑 보너스 재시도 실패:', error); return sendError(res, 503, 'BONUS_SETTLEMENT_FAILED', '포인트 처리 중입니다. 잠시 후 다시 시도해 주세요.'); }
+      catch (error) { console.error('뻑 보너스 재시도 실패:', error); return sendError(res, 503, 'BONUS_SETTLEMENT_FAILED', '포인트 처리 중이에요. 잠시 후 다시 시도해 주세요.'); }
       syncGamePause(room);
       if (room.game.paused) return sendError(res, 409, 'GAME_PAUSED', '응답이 없는 참가자가 있어 일시정지 중입니다.');
       if (action === 'gostop-play') verdict = engine.play(room.game, playerSeat, String(body.cardId || ''), { shake: body.shake === true, bomb: body.bomb === true, kong: body.kong === true });
@@ -4750,7 +4750,7 @@ async function handleRoomAction(req, res, action, session) {
     catch (error) {
       console.error('뻑 보너스 정산 실패:', error);
       touchRoom(room); broadcast(room);
-      return sendError(res, 503, 'BONUS_SETTLEMENT_FAILED', '포인트 처리 중입니다. 잠시 후 다시 시도해 주세요.');
+      return sendError(res, 503, 'BONUS_SETTLEMENT_FAILED', '포인트 처리 중이에요. 잠시 후 다시 시도해 주세요.');
     }
   }
 
@@ -4847,7 +4847,7 @@ async function handleRoomAction(req, res, action, session) {
     if (!isHalli(room)) return sendError(res, 400, 'WRONG_GAME', '할리갈리 방에서만 사용할 수 있습니다.');
     const engine = getGame('halligalli');
     const playerSeat = findSeat(room, session.token);
-    if (action !== 'start-halligalli' && action !== 'set-halligalli-time' && !playerSeat) return sendError(res, 403, 'SPECTATOR', '관전자는 행동할 수 없습니다.');
+    if (action !== 'start-halligalli' && action !== 'set-halligalli-time' && !playerSeat) return sendError(res, 403, 'SPECTATOR', '관전자는 행동할 수 없어요.');
     let verdict;
     if (action === 'start-halligalli' || action === 'set-halligalli-time') {
       if (!isRoomHost(room, session)) return sendError(res, 403, 'HOST_ONLY', '방장만 설정하거나 시작할 수 있습니다.');
@@ -4886,7 +4886,7 @@ async function handleRoomAction(req, res, action, session) {
         }
       }
     } else {
-      if (!playerSeat) return sendError(res, 403, 'SPECTATOR', '관전자는 행동할 수 없습니다.');
+      if (!playerSeat) return sendError(res, 403, 'SPECTATOR', '관전자는 행동할 수 없어요.');
       const act = body.action && typeof body.action === 'object' ? body.action : null;
       if (!act || typeof act.type !== 'string' || JSON.stringify(act).length > 2000) return sendError(res, 400, 'BAD_PANDEMIC_ACTION', engine.moveError('action'));
       if (Number.isInteger(body.expectedRevision) && body.expectedRevision !== room.game.revision) return sendError(res, 409, 'STALE_PANDEMIC_STATE', '화면이 갱신됐습니다. 다시 시도해 주세요.');
@@ -4899,7 +4899,7 @@ async function handleRoomAction(req, res, action, session) {
     if (!isDavinci(room)) return sendError(res, 400, 'WRONG_GAME', '다빈치 코드 방에서만 사용할 수 있습니다.');
     const engine = getGame('davinci');
     const playerSeat = findSeat(room, session.token);
-    if (action !== 'start-davinci' && !playerSeat) return sendError(res, 403, 'SPECTATOR', '관전자는 행동할 수 없습니다.');
+    if (action !== 'start-davinci' && !playerSeat) return sendError(res, 403, 'SPECTATOR', '관전자는 행동할 수 없어요.');
     let verdict;
     if (action === 'start-davinci') {
       if (!isRoomHost(room, session)) return sendError(res, 403, 'HOST_ONLY', '방장만 시작할 수 있습니다.');
@@ -4989,7 +4989,7 @@ async function handleRoomAction(req, res, action, session) {
   }
 
   if (action === 'set-bingo-target') {
-    if (!isBingo(room)) return sendError(res, 400, 'WRONG_GAME', '빙고 방에서만 설정할 수 있습니다.');
+    if (!isBingo(room)) return sendError(res, 400, 'WRONG_GAME', '빙고 방에서만 설정할 수 있어요.');
     if (!isRoomHost(room, session)) return sendError(res, 403, 'HOST_ONLY', '방장만 승리 조건을 변경할 수 있습니다.');
     const engine = getGame('bingo');
     const verdict = engine.setTarget(room.game, Number(body.targetLines));
@@ -4997,7 +4997,7 @@ async function handleRoomAction(req, res, action, session) {
   }
 
   if (action === 'set-bingo-grid') {
-    if (!isBingo(room)) return sendError(res, 400, 'WRONG_GAME', '빙고 방에서만 설정할 수 있습니다.');
+    if (!isBingo(room)) return sendError(res, 400, 'WRONG_GAME', '빙고 방에서만 설정할 수 있어요.');
     if (!isRoomHost(room, session)) return sendError(res, 403, 'HOST_ONLY', '방장만 판 크기를 변경할 수 있습니다.');
     const engine = getGame('bingo');
     const verdict = engine.setGridSize(room.game, Number(body.gridSize));
@@ -5005,7 +5005,7 @@ async function handleRoomAction(req, res, action, session) {
   }
 
   if (action === 'set-bingo-pool') {
-    if (!isBingo(room)) return sendError(res, 400, 'WRONG_GAME', '빙고 방에서만 설정할 수 있습니다.');
+    if (!isBingo(room)) return sendError(res, 400, 'WRONG_GAME', '빙고 방에서만 설정할 수 있어요.');
     if (!isRoomHost(room, session)) return sendError(res, 403, 'HOST_ONLY', '방장만 숫자 범위를 변경할 수 있습니다.');
     const engine = getGame('bingo');
     const verdict = engine.setPoolMax(room.game, Number(body.poolMax));
@@ -5056,7 +5056,7 @@ async function handleRoomAction(req, res, action, session) {
   }
 
   if (action === 'pictionary-stroke') {
-    if (!isPictionary(room)) return sendError(res, 400, 'WRONG_GAME', '그림 맞히기 방에서만 사용할 수 있습니다.');
+    if (!isPictionary(room)) return sendError(res, 400, 'WRONG_GAME', '그림 맞히기 방에서만 쓸 수 있어요.');
     if (!checkRateLimit(`pictionary-stroke:${session.token}`, 40, 1000)) {
       return sendError(res, 429, 'TOO_MANY_STROKES', '그리기 요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.');
     }
@@ -5068,7 +5068,7 @@ async function handleRoomAction(req, res, action, session) {
   }
 
   if (action === 'pictionary-clear') {
-    if (!isPictionary(room)) return sendError(res, 400, 'WRONG_GAME', '그림 맞히기 방에서만 사용할 수 있습니다.');
+    if (!isPictionary(room)) return sendError(res, 400, 'WRONG_GAME', '그림 맞히기 방에서만 쓸 수 있어요.');
     const seat = findSeat(room, session.token);
     if (!seat) return sendError(res, 403, 'SPECTATOR', '관전자는 그림판을 지울 수 없습니다.');
     const engine = getGame('pictionary');
@@ -5077,7 +5077,7 @@ async function handleRoomAction(req, res, action, session) {
   }
 
   if (action === 'pictionary-undo') {
-    if (!isPictionary(room)) return sendError(res, 400, 'WRONG_GAME', '그림 맞히기 방에서만 사용할 수 있습니다.');
+    if (!isPictionary(room)) return sendError(res, 400, 'WRONG_GAME', '그림 맞히기 방에서만 쓸 수 있어요.');
     const seat = findSeat(room, session.token);
     if (!seat) return sendError(res, 403, 'SPECTATOR', '관전자는 그림을 되돌릴 수 없습니다.');
     const engine = getGame('pictionary');
@@ -5086,7 +5086,7 @@ async function handleRoomAction(req, res, action, session) {
   }
 
   if (action === 'pictionary-guess') {
-    if (!isPictionary(room)) return sendError(res, 400, 'WRONG_GAME', '그림 맞히기 방에서만 사용할 수 있습니다.');
+    if (!isPictionary(room)) return sendError(res, 400, 'WRONG_GAME', '그림 맞히기 방에서만 쓸 수 있어요.');
     if (!checkRateLimit(`pictionary-guess:${session.token}`, 10, 5000)) {
       return sendError(res, 429, 'TOO_MANY_GUESSES', '정답 제출이 너무 잦습니다. 잠시 후 다시 시도해 주세요.');
     }
@@ -5392,7 +5392,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.476' });
+    return sendJson(res, 200, { ok: true, version: '1.10.477' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -5409,7 +5409,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/account/check-id' && req.method === 'POST') {
     if (!checkRateLimit(`account-check:${clientIp(req)}`, 30, 10 * 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '확인이 너무 잦습니다. 잠시 후 다시 시도해 주세요.');
     const loginId = normalizeLoginId((await parseJson(req)).loginId);
-    if (!loginIdOk(loginId)) return sendError(res, 400, 'BAD_LOGIN_ID', '아이디는 영문 소문자·숫자·밑줄(_) 4~20자입니다.');
+    if (!loginIdOk(loginId)) return sendError(res, 400, 'BAD_LOGIN_ID', '아이디는 영문 소문자·숫자·밑줄(_) 4~20자예요.');
     return sendJson(res, 200, { ok: true, loginId, available: !await accessStore.loginTaken(loginId) });
   }
   if (pathname === '/api/account/signup' && req.method === 'POST') {
@@ -5420,7 +5420,7 @@ async function requestHandler(req, res) {
     const loginId = normalizeLoginId(body.loginId);
     const nickname = String(body.nickname || '').trim().replace(/\s+/g, ' ');
     if (!realName || realName.length > 20) return sendError(res, 400, 'BAD_NAME', '이름을 1~20자로 입력해 주세요.');
-    if (!loginIdOk(loginId)) return sendError(res, 400, 'BAD_LOGIN_ID', '아이디는 영문 소문자·숫자·밑줄(_) 4~20자입니다.');
+    if (!loginIdOk(loginId)) return sendError(res, 400, 'BAD_LOGIN_ID', '아이디는 영문 소문자·숫자·밑줄(_) 4~20자예요.');
     if (!passwordOk(body.password)) return sendError(res, 400, 'BAD_PASSWORD', `비밀번호는 ${PASSWORD_MIN}~${PASSWORD_MAX}자입니다.`);
     if (!nicknameFormatOk(nickname)) return sendError(res, 400, 'BAD_NICKNAME', `닉네임은 한글·숫자 ${NICKNAME_MAX}자까지입니다.`);
     const wanted = normalizeNickname(nickname);
@@ -5448,7 +5448,7 @@ async function requestHandler(req, res) {
   }
   // v1.10.268 자동 로그인: a device kept logged in for the game -- a new account token (내 계정; the island by its 「게임 접속」)
   if (pathname === '/api/account/device-login' && req.method === 'POST') {
-    if (!checkRateLimit(`device-login:${clientIp(req)}`, 30, 15 * 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.');
+    if (!checkRateLimit(`device-login:${clientIp(req)}`, 30, 15 * 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.');
     const token = String(req.headers['x-messenger-device'] || ''); const d = token && (await devicesNow()).find((x) => x.hash === deviceHash(token));
     if (!d) return sendError(res, 401, 'DEVICE_GONE', '다시 로그인해 주세요.');
     if (!scopesOf(d).includes('game')) return sendError(res, 403, 'DEVICE_SCOPE', '이 기기는 자동 로그인으로 켜지 않았어요. 로그인해 주세요.');
@@ -5457,12 +5457,12 @@ async function requestHandler(req, res) {
     res.usageWho = key.id; return sendJson(res, 200, { ok: true, accountToken: issueTicket(accountTokens, key.id, ACCOUNT_TTL_MS), account: await accountOut(key) });
   }
   if (pathname === '/api/account/setup' && req.method === 'POST') { // an entry-file account's first id and password
-    if (!checkRateLimit(`account-setup:${clientIp(req)}`, 10, 15 * 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.');
+    if (!checkRateLimit(`account-setup:${clientIp(req)}`, 10, 15 * 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req);
     const ticket = ticketOf(setupTickets, body.ticket);
     if (!ticket) return sendError(res, 403, 'SETUP_EXPIRED', '설정 시간이 지났습니다. 입장 파일을 다시 열어 주세요.');
     const loginId = normalizeLoginId(body.loginId);
-    if (!loginIdOk(loginId)) return sendError(res, 400, 'BAD_LOGIN_ID', '아이디는 영문 소문자·숫자·밑줄(_) 4~20자입니다.');
+    if (!loginIdOk(loginId)) return sendError(res, 400, 'BAD_LOGIN_ID', '아이디는 영문 소문자·숫자·밑줄(_) 4~20자예요.');
     if (!passwordOk(body.password)) return sendError(res, 400, 'BAD_PASSWORD', `비밀번호는 ${PASSWORD_MIN}~${PASSWORD_MAX}자입니다.`);
     const row = await accessStore.setLogin(ticket.keyId, loginId, await hashPassword(body.password));
     if (row === false) return sendError(res, 409, 'LOGIN_ID_TAKEN', '이미 사용 중인 아이디입니다.');
@@ -5482,7 +5482,7 @@ async function requestHandler(req, res) {
       return sendJson(res, 200, { ok: true });
     }
     if (action === 'password' && req.method === 'POST') {
-      if (!checkRateLimit(`account-password:${key.id}`, 10, 15 * 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.');
+      if (!checkRateLimit(`account-password:${key.id}`, 10, 15 * 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.');
       const body = await parseJson(req);
       const full = await accessStore.findLogin(key.loginId);
       if (!full || !await verifyPassword(String(body.current || ''), full.passwordHash)) return sendError(res, 403, 'BAD_PASSWORD', '현재 비밀번호가 올바르지 않습니다.');
@@ -5497,7 +5497,7 @@ async function requestHandler(req, res) {
       if (!checkRateLimit(`account-file:${key.id}`, 5, 60 * 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '입장 파일 발급이 너무 잦습니다. 잠시 후 다시 시도해 주세요.');
       const token = newSecret(32);
       const row = await accessStore.rotateToken(key.id, token);
-      if (!row) return sendError(res, 404, 'KEY_NOT_FOUND', '계정을 찾을 수 없습니다.');
+      if (!row) return sendError(res, 404, 'KEY_NOT_FOUND', '계정을 찾을 수 없어요.');
       invalidateGuestSessions(key.id, '새 입장 파일이 발급되어 이 접속은 종료되었습니다.'); // as the administrator's reissue (Codex)
       return sendJson(res, 200, { ok: true, fileName: safeFilename(row.label), html: makeGuestFile({ baseUrl: publicBaseUrl(req), token, label: row.label }) });
     }
@@ -5677,7 +5677,7 @@ async function requestHandler(req, res) {
       } finally { done(); if (photoUploading.get(key.id) === turn) photoUploading.delete(key.id); }
     }
     if (m[2] === 'messages' && req.method === 'POST') {
-      if (!checkRateLimit('messenger-post:' + key.id, 6, 5 * 1000)) return sendError(res, 429, 'CHAT_RATE_LIMIT', '메시지를 너무 빠르게 보내고 있습니다. 잠시 후 다시 보내 주세요.');
+      if (!checkRateLimit('messenger-post:' + key.id, 6, 5 * 1000)) return sendError(res, 429, 'CHAT_RATE_LIMIT', '메시지를 너무 빠르게 보내고 있어요. 잠시 후 다시 보내 주세요.');
       const body = await parseJson(req);
       if (process.env.NODE_ENV === 'test') { if (messengerSlowMs) await new Promise((done) => { setTimeout(done, messengerSlowMs); }); if (messengerFailNext) { messengerFailNext = false; return sendError(res, 503, 'TEST_FAIL', '잠시 후 다시 보내 주세요.'); } }
       const ids = Array.isArray(body.photos) ? [...new Set(body.photos.map(String))] : []; // (v1.10.233: the photos this message takes)
@@ -6020,7 +6020,7 @@ async function requestHandler(req, res) {
     if (!checkRateLimit(`skinbuy:${account}`, 20, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req);
     const skin = skinById(body.skinId);
-    if (!skin) return sendError(res, 404, 'SKIN_NOT_FOUND', '판매 중인 스킨이 아닙니다.');
+    if (!skin) return sendError(res, 404, 'SKIN_NOT_FOUND', '판매 중인 스킨이 아니에요.');
     if (notThisWeek(skin, (await pointStore.skinState(account)).owned.includes(skin.id))) return sendError(res, 409, 'NOT_THIS_WEEK', '이번 주에는 팔지 않아요.'); // (v1.10.227: an owned one is a plain answer)
     const result = await pointStore.buySkin({ userId: account, skinId: skin.id, price: skin.price, title: `${skin.name} · ${skin.tierLabel}` });
     if (result.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', `포인트가 부족합니다. ${skin.price.toLocaleString('ko-KR')}P가 필요합니다.`, { balance: result.balance, price: skin.price });
@@ -6034,7 +6034,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/skins/gift/check' && req.method === 'POST') { // (the form, as a recipient is picked: 「이미 가지고 있어요」)
     const session = requireSession(req, res); if (!session) return;
     const body = await parseJson(req); const skin = skinById(body.skinId); const key = await accessStore.get(String(body.to || ''));
-    if (!skin || !key || key.revokedAt || key.pendingAt) return sendError(res, 404, 'RECIPIENT_NOT_FOUND', '받는 사람을 찾을 수 없습니다.');
+    if (!skin || !key || key.revokedAt || key.pendingAt) return sendError(res, 404, 'RECIPIENT_NOT_FOUND', '받는 사람을 찾을 수 없어요.');
     return sendJson(res, 200, { ok: true, owned: (await pointStore.skinState(`guest:${key.id}`)).owned.includes(skin.id), giftable: !(SkinCatalog.IP_SKIN_IDS.includes(skin.id) || skin.ip) });
   }
   if (pathname === '/api/skins/gift' && req.method === 'POST') {
@@ -6042,12 +6042,12 @@ async function requestHandler(req, res) {
     const account = pointAccountForSession(session);
     if (!checkRateLimit(`skingift:${account}`, 10, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req); const skin = skinById(body.skinId); const requestId = String(body.requestId || '');
-    if (!skin) return sendError(res, 404, 'SKIN_NOT_FOUND', '판매 중인 스킨이 아닙니다.');
+    if (!skin) return sendError(res, 404, 'SKIN_NOT_FOUND', '판매 중인 스킨이 아니에요.');
     if (SkinCatalog.IP_SKIN_IDS.includes(skin.id) || skin.ip) return sendError(res, 403, 'NOT_GIFTABLE', 'IP 스킨은 선물할 수 없어요.'); // (they may be taken back and refunded later)
     if (notThisWeek(skin, false)) return sendError(res, 409, 'NOT_THIS_WEEK', '이번 주에는 팔지 않아요.'); // (v1.10.227 주간 신상)
     if (!/^[A-Za-z0-9-]{8,64}$/.test(requestId)) return sendError(res, 400, 'BAD_GIFT', '다시 시도해 주세요.');
     const key = await accessStore.get(String(body.to || '')); const to = key ? `guest:${key.id}` : null;
-    if (!key || key.revokedAt || key.pendingAt || to === account) return sendError(res, 404, 'RECIPIENT_NOT_FOUND', '받는 사람을 찾을 수 없습니다.');
+    if (!key || key.revokedAt || key.pendingAt || to === account) return sendError(res, 404, 'RECIPIENT_NOT_FOUND', '받는 사람을 찾을 수 없어요.');
     // the day's count and this request taken first (two at once cannot both slip under it; the same request is paid once)
     const day = kstDate(nowMs()); const cap = Economy.value('gift:skinPerDay');
     const reserved = await pointStore.questApply(account, 'skinGifts', (d) => {
@@ -6082,7 +6082,7 @@ async function requestHandler(req, res) {
     let game; let slot; let skinId = null;
     if (body.skinId !== null && body.skinId !== undefined) {
       const skin = skinById(body.skinId);
-      if (!skin) return sendError(res, 404, 'SKIN_NOT_FOUND', '판매 중인 스킨이 아닙니다.');
+      if (!skin) return sendError(res, 404, 'SKIN_NOT_FOUND', '판매 중인 스킨이 아니에요.');
       ({ family: game, slot, id: skinId } = skin);
     } else { // taking a slot's skin off: name the game and slot
       game = String(body.game || '');
@@ -6151,7 +6151,7 @@ async function requestHandler(req, res) {
     const account = pointAccountForSession(session);
     if (!checkRateLimit(`look:${account}`, 30, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req);
-    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     let plan;
     if (pathname === '/api/avatar/surgery') {
       const design = faceDesign(body.part, body.design);
@@ -6171,8 +6171,8 @@ async function requestHandler(req, res) {
       plan = { kind: 'dye', slot: `dye_${skin.id}`, value: color ? color.id : null, price: color ? DYE_FEE : 0, title: `${skin.name} · ${color ? color.name : '기본색'}` };
     }
     const result = await pointStore.chargeLook({ userId: account, requestId: body.requestId, ...plan });
-    if (result.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '보유 포인트가 부족합니다.');
-    if (!result.applied && (result.userId !== account || result.slot !== plan.slot)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (result.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '가진 포인트가 부족해요.');
+    if (!result.applied && (result.userId !== account || result.slot !== plan.slot)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const equipped = result.equipped || (await pointStore.skinState(account)).equipped;
     equippedSkinCache.set(account, equipped);
     if (result.applied) notifyPointsChanged([account]);
@@ -6384,9 +6384,9 @@ async function requestHandler(req, res) {
 
   if (pathname === '/api/session/heartbeat' && req.method === 'POST') {
     const session = getSession(req, { touch: false });
-    if (!session) return sendError(res, 401, 'AUTH_REQUIRED', '입장 권한이 없습니다.');
+    if (!session) return sendError(res, 401, 'AUTH_REQUIRED', '입장 권한이 없어요.');
     const body = await parseJson(req).catch(() => ({}));
-    if (sessions.get(session.token) !== session) return sendError(res, 401, 'AUTH_REQUIRED', '입장 권한이 없습니다.');
+    if (sessions.get(session.token) !== session) return sendError(res, 401, 'AUTH_REQUIRED', '입장 권한이 없어요.');
     const page = String(body.page || '').slice(0, 64);
     const sequence = Number.isSafeInteger(body.sequence) && body.sequence > 0 ? body.sequence : 0;
     if ((sequence && sequence < (session.leaseSequence || 0)) || (page && page !== session.leasePage && session.leasePages?.has(page))) return sendError(res, 409, 'PAGE_REPLACED', '새 페이지에서 이어 하고 있습니다.');
@@ -6429,7 +6429,7 @@ async function requestHandler(req, res) {
     if (!session) return;
     if (getCurrentRoom(session)) return sendError(res, 409, 'IN_ROOM', '게임 방에서는 방 채팅을 이용해 주세요.');
     const key = 'lobby-chat:' + session.token.slice(0, 12);
-    if (!checkRateLimit(key, 6, 5 * 1000)) return sendError(res, 429, 'CHAT_RATE_LIMIT', '메시지를 너무 빠르게 보내고 있습니다. 잠시 후 다시 보내 주세요.');
+    if (!checkRateLimit(key, 6, 5 * 1000)) return sendError(res, 429, 'CHAT_RATE_LIMIT', '메시지를 너무 빠르게 보내고 있어요. 잠시 후 다시 보내 주세요.');
     const body = await parseJson(req);
     const text = String(body.text || '').trim();
     if (!text) return sendError(res, 400, 'EMPTY_CHAT', '메시지를 입력해 주세요.');
@@ -6445,7 +6445,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res);
     if (!session) return;
     noteVisit(pointAccountForSession(session)); // (7일 이상 안 들어오면 이자 없음)
-    if (getCurrentRoom(session)) return sendError(res, 409, 'IN_ROOM', '현재 게임 방에 참여 중입니다.');
+    if (getCurrentRoom(session)) return sendError(res, 409, 'IN_ROOM', '지금 게임 방에 참여 중이에요.');
     res.writeHead(200, securityHeaders({
       'Content-Type': 'text/event-stream; charset=utf-8',
       'Cache-Control': 'no-cache, no-transform',
@@ -6495,12 +6495,12 @@ async function requestHandler(req, res) {
   if (pathname === '/api/plaza/state' && req.method === 'POST') {
     const session = requireSession(req, res);
     if (!session) return;
-    if (getCurrentRoom(session)) return sendError(res, 409, 'IN_ROOM', '현재 게임 방에 참여 중입니다.');
+    if (getCurrentRoom(session)) return sendError(res, 409, 'IN_ROOM', '지금 게임 방에 참여 중이에요.');
     if (!checkRateLimit(`plaza:${session.token}`, 900, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const generation = session.plazaGeneration || 0;
     const body = await parseJson(req);
-    if (sessions.get(session.token) !== session) return sendError(res, 401, 'AUTH_REQUIRED', '입장 권한이 없습니다.');
-    if (getCurrentRoom(session) || generation !== (session.plazaGeneration || 0)) return sendError(res, 409, 'PLAZA_LEFT', '광장을 떠났습니다.');
+    if (sessions.get(session.token) !== session) return sendError(res, 401, 'AUTH_REQUIRED', '입장 권한이 없어요.');
+    if (getCurrentRoom(session) || generation !== (session.plazaGeneration || 0)) return sendError(res, 409, 'PLAZA_LEFT', '광장을 떠났어요.');
     // CI 3차 검토: a pose sent before the one I hold changes nothing. A start or a stop cuts off the pose on its way, but a
     // body already here goes on and, through the awaits (parseJson, homeOf, bikeColors), can land after the newer one --
     // putting back the old spot and step. By the sender's clock (t, never going back); a pose without one, as before.
@@ -6527,7 +6527,7 @@ async function requestHandler(req, res) {
     // put back for them)
     if (!plazaPresence.has(session.token) && !ride && !jailInside.has(session.token)) {
       const owes = await jailable(session, account);
-      if (left()) return sendError(res, 409, 'PLAZA_LEFT', '광장을 떠났습니다.');
+      if (left()) return sendError(res, 409, 'PLAZA_LEFT', '광장을 떠났어요.');
       if (owes) { jailPut(session.token); const acct = pointAccountForSession(sessions.get(session.token) || {}); if (acct) taxJailPenalty(acct).catch(() => {}); }
     }
     // (사용자 제보 2026-10-25, 휴대폰: the visit dropped while I stood inside -- the stream gone a while, the phone put away --
@@ -6630,7 +6630,7 @@ async function requestHandler(req, res) {
     const pet = await petFor(account, session.token);
     const bike = BIKE_COLORS.includes(body.bike) && !storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && (await bikeColors(account)).includes(body.bike) ? body.bike : null; // (자전거: theirs, out on the island)
     if (bike && !plazaPresence.get(session.token)?.bike) usage.hit('ride.bike', account); /* (1.10.469: getting on) */
-    if (left()) return sendError(res, 409, 'PLAZA_LEFT', '광장을 떠났습니다.'); // (Codex 검토 #4, after the last await)
+    if (left()) return sendError(res, 409, 'PLAZA_LEFT', '광장을 떠났어요.'); // (Codex 검토 #4, after the last await)
     const held = heldNewer(); // (after the last await: where I am stays, answered as it is)
     if (held) spot = { x: held.x, z: held.z };
     else plazaPresence.set(session.token, {
@@ -6679,7 +6679,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/climb/start' && req.method === 'POST') { // start, or resume the climb in progress
     const session = requireSession(req, res);
     if (!session) return;
-    if (getCurrentRoom(session)) return sendError(res, 409, 'IN_ROOM', '현재 게임 방에 참여 중입니다.');
+    if (getCurrentRoom(session)) return sendError(res, 409, 'IN_ROOM', '지금 게임 방에 참여 중이에요.');
     const account = pointAccountForSession(session);
     if (!checkRateLimit(`climbstart:${account}`, 30, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req);
@@ -6697,7 +6697,7 @@ async function requestHandler(req, res) {
     if (!session) return;
     const account = pointAccountForSession(session);
     const climb = climbs.get(account);
-    if (!climb || climb.token !== session.token) return sendError(res, 409, 'CLIMB_NOT_ACTIVE', '진행 중인 등반이 없습니다.');
+    if (!climb || climb.token !== session.token) return sendError(res, 409, 'CLIMB_NOT_ACTIVE', '진행 중인 등반이 없어요.');
     if (!checkRateLimit(`climbinput:${session.token}`, 2400, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req);
     const now = nowMs();
@@ -6718,7 +6718,7 @@ async function requestHandler(req, res) {
     if (!session) return;
     const account = pointAccountForSession(session);
     const climb = climbs.get(account);
-    if (!climb || climb.token !== session.token) return sendError(res, 409, 'CLIMB_NOT_ACTIVE', '진행 중인 등반이 없습니다.');
+    if (!climb || climb.token !== session.token) return sendError(res, 409, 'CLIMB_NOT_ACTIVE', '진행 중인 등반이 없어요.');
     if (!ClimbSim.isSafe(climb.state)) return sendError(res, 409, 'CLIMB_NOT_SAFE', '발판 위에 멈춰 선 뒤에 끝낼 수 있습니다.');
     const now = nowMs(); // one clock reading for this whole finish (day and week of the record)
     const altitude = ClimbSim.altitude(climb.state);
@@ -6770,8 +6770,8 @@ async function requestHandler(req, res) {
       if (want !== null && want <= now && IslandItems.BOX_GROW.includes(want)) return sendJson(res, 200, { ok: true, kind, slots: now, next: to || null, balance: null, already: true });
       if (!to) return sendError(res, 409, 'BOX_TOP', `${name}이 이미 가장 커요.`);
       if (want !== null && want !== to) return sendError(res, 409, 'STALE_BOX', `${name} 크기가 바뀌었어요. 다시 확인해 주세요.`);
-      let out; try { out = await pointStore.growBox({ userId: account, kind, to, price: Economy.value(`${BOX_KEY[kind]}:${to}`), title: `잡화점 · ${name} ${to}칸` }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); }
-      if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
+      let out; try { out = await pointStore.growBox({ userId: account, kind, to, price: Economy.value(`${BOX_KEY[kind]}:${to}`), title: `잡화점 · ${name} ${to}칸` }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
+      if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
       boxSlots.set(`${account}|${kind}`, out.slots);
       if (out.applied) notifyPointsChanged([account]);
       return sendJson(res, 200, { ok: true, kind, slots: out.slots, next: IslandItems.BOX_GROW.find((n) => n > out.slots) || null, balance: out.balance ?? null, ...(out.already ? { already: true } : {}) });
@@ -6786,9 +6786,9 @@ async function requestHandler(req, res) {
     const body = await parseJson(req); const itemId = String(body.itemId || ''); const qty = Number(body.qty);
     if (!ORE_SHOP.includes(itemId)) return sendError(res, 400, 'BAD_REQUEST', '파는 광석이 아니에요.'); if (!Number.isInteger(qty) || qty < 1 || qty > 99) return sendError(res, 400, 'BAD_QTY', '수량을 확인해 주세요.'); /* (1.10.370 개수 칸: any count 1~99, not only 1 · 5 · 10) */
     if (mallFloor(session.token) !== 1) return sendError(res, 409, 'TOO_FAR', '백화점 1층 잡화점에서 살 수 있어요.');
-    let out; try { out = await pointStore.islandBuy({ userId: account, requestId: String(body.requestId || ''), itemId, qty, unit: Economy.shopOrePrice(itemId), shopOre: true }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); }
+    let out; try { out = await pointStore.islandBuy({ userId: account, requestId: String(body.requestId || ''), itemId, qty, unit: Economy.shopOrePrice(itemId), shopOre: true }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
     if (out.reason === 'mismatch') return sendError(res, 409, 'REQUEST_REUSED', '이미 다른 물건에 쓴 요청이에요. 다시 시도해 주세요.'); /* (465 #4) */
-    if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
+    if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
     if (out.reason === 'full') return bagFull(res, itemId);
     if (out.applied) notifyPointsChanged([account]);
     return sendJson(res, 200, { ok: true, itemId, qty: Number.isSafeInteger(out.qty) ? out.qty : qty /* (374 Codex 봇 #523: an order asked again -- what was kept, not what was asked now) */, bag: out.bag, balance: out.balance ?? null });
@@ -6798,7 +6798,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
     const body = await parseJson(req); const kind = String(body.kind || ''); if (!IslandItems.BOXES.includes(kind)) return sendError(res, 400, 'BAD_BOX', '없는 통이에요.');
     /* (470 공용 틀: a request id -- the same one again moves nothing more, its answer again; none (an old page) -- as before) */
-    let op = null; if (body.requestId !== undefined) { try { op = await OnceOp.beginOp(pointStore, { kind: 'box.fill', account, requestId: body.requestId }); } catch (error) { if (error instanceof TypeError) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); throw error; } }
+    let op = null; if (body.requestId !== undefined) { try { op = await OnceOp.beginOp(pointStore, { kind: 'box.fill', account, requestId: body.requestId }); } catch (error) { if (error instanceof TypeError) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); throw error; } }
     if (op?.done) return sendJson(res, 200, { ok: true, again: true, moved: op.done.answer?.moved || 0, bag: await pointStore.islandBag(account) });
     const out = await pointStore.islandBoxFill({ userId: account, kind }); if (out.applied) await op?.end({ moved: out.moved }).catch(() => {}); /* (#625: refused -- not ended: the same id tries again) */
     if (!out.applied) return sendError(res, 409, 'NOTHING_TO_MOVE', IslandItems.boxOf(account, kind) ? '옮길 것이 없거나 통이 가득 찼어요.' : `${BOX_NAME[kind]}을 먼저 사 주세요.`);
@@ -6962,7 +6962,7 @@ async function requestHandler(req, res) {
     const entering = pathname.endsWith('/enter'); const R = IslandStore.ROOM;
     if (entering) {
       const door = IslandTerrain.facilityDoor('store');
-      if (storeInside.has(session.token) || townhallInside.has(session.token)) return sendError(res, 409, 'ALREADY_INSIDE', '이미 안에 있습니다.');
+      if (storeInside.has(session.token) || townhallInside.has(session.token)) return sendError(res, 409, 'ALREADY_INSIDE', '이미 안에 있어요.');
       if (trainRiders.has(session.token) || trainVisitors.has(session.token) || Math.hypot(at.x - door.x, at.z - door.z) > 2.6) return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.');
       freeSeat(session.token); storeInside.add(session.token);
     } else {
@@ -6982,7 +6982,7 @@ async function requestHandler(req, res) {
     const entering = pathname.endsWith('/enter'); const R = IslandJail.ROOM;
     if (entering) {
       const door = IslandTerrain.facilityDoor('jail');
-      if (jailInside.has(session.token) || storeInside.has(session.token) || townhallInside.has(session.token) || homeInside.has(session.token)) return sendError(res, 409, 'ALREADY_INSIDE', '이미 안에 있습니다.');
+      if (jailInside.has(session.token) || storeInside.has(session.token) || townhallInside.has(session.token) || homeInside.has(session.token)) return sendError(res, 409, 'ALREADY_INSIDE', '이미 안에 있어요.');
       if (trainRiders.has(session.token) || trainVisitors.has(session.token) || Math.hypot(at.x - door.x, at.z - door.z) > 2.6) return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.');
       freeSeat(session.token); jailInside.add(session.token);
     } else {
@@ -7064,8 +7064,8 @@ async function requestHandler(req, res) {
       if (await homeOf(account)) return sendError(res, 409, 'HAS_HOME', '집은 한 사람에 한 채예요.');
       const lots = await homeLots(); if (lots[lot.id]) return sendError(res, 409, 'LOT_TAKEN', '방금 다른 분이 신청한 집터예요.');
       const out = await pointStore.charge({ userId: account, claimId: `home:${lot.id}:${account}`, price: Economy.value('home:price_1'), title: '내 집(오두막)' }).catch(() => null);
-      if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
-      if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
+      if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
+      if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
       await pointStore.setWorldValue('homeLots', { ...lots, [lot.id]: account });
       const home = { lot: lot.id, stage: 1, roomV: 2, villageV: 1, roof, floor: IslandHome.FLOORS[0], wall: IslandHome.WALLS[0], visit: 'anyone', pieces: [], tanks: {}, at: nowMs() }; // (묶음 4-2: a 오두막 first)
       await saveHome(account, home); notifyPointsChanged([account]); broadcastIsland('homes', { lot: lot.id });
@@ -7084,8 +7084,8 @@ async function requestHandler(req, res) {
       if (homeStage(h).n >= IslandHome.TOP_STAGE) return sendError(res, 409, 'TOP_STAGE', '지금은 더 넓힐 수 없어요.');
       const day = kstDate(nowMs()); const to = homeStage(h).n + 1;
       const out = await pointStore.charge({ userId: account, claimId: `home:grow:${account}:${homeStage(h).n}`, price: Economy.value(`home:price_${to}`), title: `집 넓히기(${IslandHome.stageOf(to).name})` }).catch(() => null);
-      if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
-      if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
+      if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
+      if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
       const next = { ...h, upgradeDay: day, upgradeAt: nowMs() /* (1.10.463: the build clock's start) */ }; await saveHome(account, next); notifyPointsChanged([account]); broadcastIsland('homes', { lot: h.lot });
       return sendJson(res, 200, { ok: true, home: next });
     });
@@ -7219,8 +7219,8 @@ async function requestHandler(req, res) {
       const h = await homeOf(account); if (!h) return sendError(res, 404, 'NO_HOME', '집이 있어야 마당을 넓힐 수 있어요.');
       const level = await yardLevelOf(account); if (level >= IslandYard.LEVELS) return sendError(res, 409, 'TOP_LEVEL', '마당을 다 넓혔어요.');
       const out = await pointStore.charge({ userId: account, claimId: `home:yard:${account}:${level}`, price: Economy.value(`yard:price_${level + 1}`), title: `마당 넓히기 ${level}` }).catch(() => null);
-      if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
-      if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
+      if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
+      if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
       await setYardLevel(account, level + 1); notifyPointsChanged([account]); broadcastIsland('homes', { lot: h.lot });
       return sendJson(res, 200, { ok: true, yardLevel: level + 1, limit: IslandYard.limitOf(level + 1) });
     });
@@ -7260,7 +7260,7 @@ async function requestHandler(req, res) {
       const out = await pointStore.questApply(account, 'storehouse', (doc) => { const stage = storehouseStageOf(doc); if (stage >= S.STAGES) return { error: 'TOP_STAGE' }; if (to !== stage + 1) return { error: 'STALE', stage }; return { doc: { ...doc, stage: stage + 1, items: doc.items || [] }, cost: Economy.value(`storehouse:price_${stage + 1}`), payKey: `home:storehouse:${account}:${stage}`, reason: stage ? 'storehouse_grow' : 'storehouse_build', stage: stage + 1 }; }).catch(() => null);
       if (!out) return sendError(res, 503, 'RETRY', '잠시 후 다시 해 주세요.');
       if (out.error === 'TOP_STAGE') return sendError(res, 409, 'TOP_STAGE', '마당 창고를 다 넓혔어요.');
-      if (out.error === 'POINTS') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
+      if (out.error === 'POINTS') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
       if (out.error === 'STALE') return sendError(res, 409, 'STALE', `마당 창고는 이미 ${S.SLOTS[Math.max(0, out.stage - 1)] || 0}칸이에요. 창을 다시 열어 주세요.`);
       if (out.error) return sendError(res, 409, 'RETRY', '다시 시도해 주세요.');
       notifyPointsChanged([account]); /* (paid: the stage is kept -- the yard's piece follows; a failed save there is put right when it is next opened, 검토 #3) */
@@ -7271,7 +7271,7 @@ async function requestHandler(req, res) {
   // things in and out: its owner at its door (on the island, 1.6 m of the spot before it), the bag and the storehouse in one step
   if (pathname === '/api/home/storehouse/move' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
-    const body = await parseJson(req); const dir = body.dir === 'take' ? 'take' : body.dir === 'put' ? 'put' : null; if (!dir) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    const body = await parseJson(req); const dir = body.dir === 'take' ? 'take' : body.dir === 'put' ? 'put' : null; if (!dir) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const rid = typeof body.requestId === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(body.requestId) ? body.requestId : null; /* (검토 #4: a request sent again -- its answer lost -- moves nothing twice) */
     await worldEdit(async () => { await storehouseSync(account, await storehouseStage(account)); }).catch(() => {}); /* (검토 #3: no piece for a stage it is not) */
     const h = await homeOf(account); const lot = h && IslandYard.lotById(h.lot); const piece = (h?.yard || []).find(IslandYard.isStore); const door = piece && IslandYard.storeDoor(lot, piece);
@@ -7297,13 +7297,13 @@ async function requestHandler(req, res) {
   // front -- its price taken once a request -- and held SNACK_MS (everyone sees it in my hand)
   if (pathname === '/api/island/market/buy' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const now = nowMs();
-    const body = await parseJson(req); const requestId = String(body.requestId || ''); if (!/^[A-Za-z0-9_-]{8,64}$/.test(requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    const body = await parseJson(req); const requestId = String(body.requestId || ''); if (!/^[A-Za-z0-9_-]{8,64}$/.test(requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const stall = IslandCalendar.PLACES.market.find((m) => m.id === String(body.stall || '')); if (!stall) return sendError(res, 404, 'NO_STALL', '그런 가판대는 없어요.');
     const decor = (await pointStore.worldValue('decor'))?.mode || 'auto'; if (!(decor === 'winter' || (decor === 'auto' && IslandTerrain.isXmasMarket(now)))) return sendError(res, 409, 'CLOSED', '크리스마스 마켓은 겨울 장식이 있을 때 열려요.');
     const at = plazaPresence.get(session.token); const buy = { x: stall.x - Math.sin(stall.yaw) * 1.13, z: stall.z - Math.cos(stall.yaw) * 1.13 };
     if (!at || (at.space && at.space !== 'island') || Math.hypot(at.x - buy.x, at.z - buy.z) > IslandCalendar.PLACES.MARKET_REACH) return sendError(res, 409, 'TOO_FAR', '가판대 앞에서 다시 시도해 주세요.');
     const out = await pointStore.charge({ userId: account, claimId: `market:${crypto.createHash('sha1').update(account).digest('hex').slice(0, 16)}:${requestId}`, price: stall.price, title: `크리스마스 마켓 ${stall.name}` }).catch(() => null);
-    if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
+    if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
     at.snack = { id: stall.id, at: now, until: now + IslandCalendar.PLACES.SNACK_MS }; plazaDirty = true; notifyPointsChanged([account]);
     return sendJson(res, 200, { ok: true, snack: at.snack, name: stall.name, balance: out.balance ?? null });
   }
@@ -7389,7 +7389,7 @@ async function requestHandler(req, res) {
       if (back && cashed) notifyPointsChanged([account]);
       return sendJson(res, 200, { ok: true, space: 'exchange', x: spot.x, z: spot.z, cashed: back ? cashed : 0 });
     }
-    const requestId = String(body.requestId || ''); if (!/^[A-Za-z0-9_-]{8,64}$/.test(requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    const requestId = String(body.requestId || ''); if (!/^[A-Za-z0-9_-]{8,64}$/.test(requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const payKey = `den:${crypto.createHash('sha1').update(account).digest('hex').slice(0, 16)}:${requestId}`;
     if (route === 'chips') {
       if (!at || !denInside.has(session.token) || !IslandDenRoom.atBar(at.x, at.z)) return sendError(res, 409, 'TOO_FAR', '바 카운터 앞에서 바꿔 주세요.'); /* (1.10.350: the bar below, not 테드) */
@@ -7426,7 +7426,7 @@ async function requestHandler(req, res) {
       }
       return sendJson(res, 200, { ok: true, game, outcome: out.outcome, back: out.back, bet: out.bet, chips: kicked ? 0 : out.doc.chips, shown: out.doc.shown, ...(kicked ? { kicked } : {}) });
     }
-    return sendError(res, 404, 'NOT_FOUND', '찾을 수 없습니다.');
+    return sendError(res, 404, 'NOT_FOUND', '찾을 수 없어요.');
   }
   // v1.10.320 섬 증권거래소: in at its door on 대청마당 (anyone), out at the room's (public/plaza/island-exchange.js)
   if ((pathname === '/api/island/exchange/enter' || pathname === '/api/island/exchange/leave') && req.method === 'POST') {
@@ -7435,7 +7435,7 @@ async function requestHandler(req, res) {
     const entering = pathname.endsWith('/enter'); const R = IslandExchange.ROOM;
     if (entering) {
       const door = IslandTerrain.facilityDoor('stocks');
-      if (exchangeInside.has(session.token) || denInside.has(session.token) || museumInside.has(session.token) || jailInside.has(session.token) || storeInside.has(session.token) || townhallInside.has(session.token) || homeInside.has(session.token)) return sendError(res, 409, 'ALREADY_INSIDE', '이미 안에 있습니다.');
+      if (exchangeInside.has(session.token) || denInside.has(session.token) || museumInside.has(session.token) || jailInside.has(session.token) || storeInside.has(session.token) || townhallInside.has(session.token) || homeInside.has(session.token)) return sendError(res, 409, 'ALREADY_INSIDE', '이미 안에 있어요.');
       if (trainRiders.has(session.token) || trainVisitors.has(session.token) || Math.hypot(at.x - door.x, at.z - door.z) > 2.6) return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.');
       freeSeat(session.token); exchangeInside.add(session.token);
     } else {
@@ -7494,13 +7494,13 @@ async function requestHandler(req, res) {
       const pieces = owned.filter((p) => !placed.has(p.uid)).map((p) => { const g = IslandFurniture.good(p.id); return { uid: p.uid, id: p.id, name: g?.name || p.id, yard: Boolean(g?.yard), worth: fleaPieceWorth(p) }; }).filter((p) => p.worth > 0);
       return sendJson(res, 200, { ok: true, items, pieces, rules: { fee: IslandFlea.FEE, low: IslandFlea.LOW, high: IslandFlea.HIGH, days: IslandFlea.DAYS, max: IslandFlea.MINE_MAX } });
     }
-    if (req.method !== 'POST') return sendError(res, 404, 'NOT_FOUND', '찾을 수 없습니다.');
+    if (req.method !== 'POST') return sendError(res, 404, 'NOT_FOUND', '찾을 수 없어요.');
     const body = await parseJson(req); const label = String(session.label || (session.role === 'admin' ? '관리자' : '게스트')).slice(0, 24);
     const priceError = (base) => { const [lo, hi] = IslandFlea.range(base); return sendError(res, 400, 'FLEA_PRICE', `값은 ${lo.toLocaleString('ko-KR')}~${hi.toLocaleString('ko-KR')}P 사이로 정해 주세요.`); };
     if (route === '/list') {
       if (inArrears(account)) return sendError(res, 409, 'IN_ARREARS', ARREARS_WORD); /* (1.10.350 체납: no listing -- buying and taking one's takings stay) */
       const requestId = String(body.requestId || ''); const price = Number(body.price);
-      if (!/^[A-Za-z0-9_-]{8,64}$/.test(requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
       return worldEdit(async () => {
         const pend = (await pointStore.questDoc(account, 'flea')).doc.pending?.listing || null; /* (the retry below answers with it) */
         const s = (await fleaTidy(now, account)).state; /* (1.10.353 Codex #4: my unfinished putting-up first -- a new one then never writes over its pending) */
@@ -7589,7 +7589,7 @@ async function requestHandler(req, res) {
       await pointStore.setWorldValue('flea', IslandFlea.claimed(s, account)); notifyPointsChanged([account]);
       return sendJson(res, 200, { ok: true, amount: o.amount, balance });
     });
-    return sendError(res, 404, 'NOT_FOUND', '찾을 수 없습니다.');
+    return sendError(res, 404, 'NOT_FOUND', '찾을 수 없어요.');
   }
   // 1.10.323 Q1 채석장 (public/plaza/island-quarry.js): the rocks' state; `start` at a rock's mining spot with a 곡괭이 in the bag
   // (the swings' time, everyone sees the pose), `finish` after it -- one 광석 into the bag, the pickaxe one use older, the rock one
@@ -7663,7 +7663,7 @@ async function requestHandler(req, res) {
     }
     // finish
     const pull = quarryPulls.get(t);
-    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     if (pull?.result && pull.requestId === body.requestId) return sendJson(res, 200, pull.result);
     if (pull?.finishing && !pull.result) return sendError(res, 409, 'COLLECT_BUSY', '하는 중이에요.'); /* (383 Codex 371~380 #1: a second finish while the first is paying -- never a second judgement; its retry with the same requestId gets the one result) */
     if (!pull || pull.result || pull.rock !== rock.id || pull.spot !== spot || nowMs() - pull.at > 15000) return sendError(res, 409, 'COLLECT_NOT_STARTED', '다시 시도해 주세요.');
@@ -7754,7 +7754,7 @@ async function requestHandler(req, res) {
       const out = await farmApply(account, (d) => (cellOf(d)?.id === c.id ? { doc: put(d, null) } : null));
       broadcastIsland('homes', { lot: lot.id }); return sendJson(res, 200, { ok: true, crop: c.crop, qty: crop.yield, bag: given.bag || out?.bag, now });
     }
-    return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
   }
   // v1.10.318 집 손보기: at my house's 「손보기 상자」 (by the door, on the island) -- `give` hands in what the week still owes of
   // one kind (as much as the bag has); the last of it: the week done, its 보답 paid once, 허름함 gone. `craft`: weeds into
@@ -7825,7 +7825,7 @@ async function requestHandler(req, res) {
       if (!out?.doc) return sendError(res, 409, 'MISSING', `${takes.map((t) => `${IslandItems.ITEMS[t.itemId]?.name || t.itemId} ${t.qty}개`).join(', ')}가 있어야 해요.`);
       return reply(out.doc.owed[out.doc.owed.length - 1], out.bag);
     }
-    return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
   }
   // v1.10.318 내 마당 잡초: anyone standing in a house's yard may pull one of its weeds (1.4 s on the screen first) -- a 잡초 into
   // their bag, gone from that yard for everyone
@@ -7849,7 +7849,7 @@ async function requestHandler(req, res) {
   // house shows them (ext.work; one at a time -- 31-2 A). Once per requestId (the homeext doc's done ids, taken in the same step as the dye).
   if (pathname === '/api/home/exterior' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const body = await parseJson(req);
-    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const E = IslandHome.EXT; const want = {}; const wantShape = {};
     for (const z of E.ZONES) if (body[z] != null) { if (!E.has(z, body[z])) return sendError(res, 400, 'BAD_COLOR', '고를 수 없는 색이에요.'); want[z] = body[z]; }
     for (const p of E.PARTS) if (body.shape?.[p] != null) { if (!E.shapeHas(p, body.shape[p])) return sendError(res, 400, 'BAD_SHAPE', '고를 수 없는 모양이에요.'); wantShape[p] = body.shape[p]; } /* (452: a shape -- the free one or one owned) */
@@ -7905,7 +7905,7 @@ async function requestHandler(req, res) {
   // Locked at 낡음 2; once per requestId (the homeext doc's done ids, in the same step as the bag)
   if ((pathname === '/api/home/exterior/box' || pathname === '/api/home/exterior/box/cancel') && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const body = await parseJson(req);
-    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const E = IslandHome.EXT; const cancel = pathname.endsWith('/cancel'); const target = String(body.target || '');
     if (!cancel && !E.RECIPES[target]) return sendError(res, 400, 'BAD_SHAPE', '만들 모양을 골라 주세요.');
     const h = await homeOf(account); const lot = h && IslandHome.lotById(h.lot); if (!lot) return sendError(res, 404, 'NO_HOME', '아직 집이 없어요.');
@@ -7977,10 +7977,10 @@ async function requestHandler(req, res) {
       if (body.visit != null) { if (!IslandHome.VISITS.includes(body.visit)) return sendError(res, 400, 'BAD_STYLE', '방문 허용을 확인해 주세요.'); next.visit = body.visit; }
       for (const [k, list] of [['floor', IslandHome.FLOORS], ['wall', IslandHome.WALLS], ['roof', IslandHome.ROOFS]]) {
         if (body[k] == null || body[k] === h[k]) continue; if (!list.includes(body[k])) return sendError(res, 400, 'BAD_STYLE', '고른 것을 확인해 주세요.');
-        if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+        if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
         const out = await pointStore.charge({ userId: account, claimId: `home:style:${body.requestId}`, price: Economy.value('home:style'), title: '내 집 꾸미기' }).catch(() => null);
-        if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
-        if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
+        if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
+        if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
         next[k] = body[k]; notifyPointsChanged([account]);
       }
       await saveHome(account, next); if (next.roof !== h.roof || next.visit !== h.visit) broadcastIsland('homes', { lot: h.lot }); // (the door says who may come in)
@@ -7991,7 +7991,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/home/tank' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
     if (homeInside.get(session.token) !== account) return sendError(res, 409, 'NOT_INSIDE', '내 집 안에서만 할 수 있어요.');
-    const body = await parseJson(req); if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    const body = await parseJson(req); if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     return worldEdit(async () => {
       const h = await tankPendingFinish(account, await homeOf(account)); const tank = h.pieces.find((p) => p.uid === String(body.tank)); const T = tank && IslandHome.TANKS[IslandHome.shapeOf(tank.id)];
       if (!T) return sendError(res, 404, 'NO_TANK', '수조를 확인해 주세요.');
@@ -8123,8 +8123,8 @@ async function requestHandler(req, res) {
       if ((st.buys[account] || 0) >= 1) return sendError(res, 429, 'PET_DAY_LIMIT', '반려동물은 하루 한 마리만 데려갈 수 있어요.');
       if (owned.length >= 30) return sendError(res, 409, 'TOO_MANY_PETS', '반려동물이 너무 많아요.');
       const claimId = `petshop:${st.day}:${pet.slot}:${account}`;
-      let out; try { out = await pointStore.charge({ userId: account, claimId, price: petPrice(pet.kind), title: `펫샵 · ${IslandPetShop.nameOf(pet.kind, pet.coat)}` }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); }
-      if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
+      let out; try { out = await pointStore.charge({ userId: account, claimId, price: petPrice(pet.kind), title: `펫샵 · ${IslandPetShop.nameOf(pet.kind, pet.coat)}` }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
+      if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
       await pointStore.setWorldValue('petshop', { day: st.day, sold: { ...st.sold, [pet.slot]: account }, buys: { ...st.buys, [account]: (st.buys[account] || 0) + 1 } });
       const mine = { uid: crypto.randomUUID(), kind: pet.kind, coat: pet.coat, name, at: nowMs(), claim: claimId };
       if (!owned.some((p) => p.claim === claimId)) await pointStore.setWorldValue(`pets:${account}`, [...owned, mine]);
@@ -8155,7 +8155,7 @@ async function requestHandler(req, res) {
     const place = at && furnitureInside.has(session.token) ? IslandFurniture.placeAt(at.x, at.z) : null;
     if (!place || place.id !== body.slot) return sendError(res, 409, 'TOO_FAR', '가구 가까이 가서 다시 시도해 주세요.');
     const account = pointAccountForSession(session); const base = Boolean(place.good); const weekly = place.weekly !== undefined; // (v1.10.227: the week's shelf -- never sold out, counted in the day's)
-    if ((base || weekly) && (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId))) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if ((base || weekly) && (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId))) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     return worldEdit(async () => {
       const st = await furnitureDay(); const id = base ? place.good : weekly ? IslandFurniture.weeklyOf(newWeek())[place.weekly] : IslandFurniture.displayOf(st.day)[place.id]; const g = IslandFurniture.good(id);
       if (!base && !weekly && st.sold[place.id]) return sendError(res, 409, 'SOLD', '방금 팔렸어요. 내일 새 가구가 들어와요.');
@@ -8164,8 +8164,8 @@ async function requestHandler(req, res) {
       if (owned.length >= 300) return sendError(res, 409, 'STORAGE_FULL', '가구 창고가 가득 찼어요.');
       const price = Economy.value(g.yard ? `yard:${g.yardShape}` : base ? 'furniture:base' : `furniture:${g.rarity}`); // (v1.10.225: a yard piece its own price)
       const claimId = base ? `furniture:base:${body.requestId}` : weekly ? `furniture:week:${body.requestId}` : `furniture:${st.day}:${place.id}:${account}`;
-      let out; try { out = await pointStore.charge({ userId: account, claimId, price, title: `가구점 · ${g.name}` }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); }
-      if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
+      let out; try { out = await pointStore.charge({ userId: account, claimId, price, title: `가구점 · ${g.name}` }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
+      if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
       if (!base && out.applied) await pointStore.setWorldValue('furniture', { day: st.day, sold: weekly ? st.sold : { ...st.sold, [place.id]: account }, buys: { ...st.buys, [account]: (st.buys[account] || 0) + 1 } });
       const piece = { uid: crypto.randomUUID(), id, at: nowMs(), price, claim: claimId };
       if (!owned.some((p) => p.claim === claimId)) await pointStore.setWorldValue(`furniture:${account}`, [...owned, piece]); // (a paid one tried again: kept once)
@@ -8180,7 +8180,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/island/furniture/reform' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
     const body = await parseJson(req); const at = plazaPresence.get(session.token); const counter = IslandFurniture.world(IslandFurniture.CHECKOUT.lx, IslandFurniture.CHECKOUT.lz - 1);
-    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     if (!at || !furnitureInside.has(session.token) || Math.hypot(at.x - counter.x, at.z - counter.z) > 3) return sendError(res, 409, 'TOO_FAR', '3층 가구 계산대에서 해 주세요.');
     return worldEdit(async () => {
       const owned = (await pointStore.worldValue(`furniture:${account}`)) || []; const piece = owned.find((p) => p.uid === String(body.uid));
@@ -8189,8 +8189,8 @@ async function requestHandler(req, res) {
       const placeIt = async () => { const h = await homeOf(account); if (h?.pieces.some((p) => p.uid === piece.uid && p.id !== to)) { await saveHome(account, { ...h, pieces: h.pieces.map((p) => (p.uid === piece.uid ? { ...p, id: to } : p)) }); broadcastIsland('homeInside', { lot: h.lot }); } };
       if (piece.id === to && piece.reform === body.requestId) { await placeIt(); return sendJson(res, 200, { ok: true, piece, name: g.name }); } // (the same request again: done once -- Codex 6차 P3: the house saved too, if that failed the first time)
       if (!IslandFurniture.reformTo(piece.id, to)) return sendError(res, 409, 'BAD_COLOR', piece.id === to ? '지금 색이에요.' : '이 가구는 그 색으로 바꿀 수 없어요.');
-      let out; try { out = await pointStore.charge({ userId: account, claimId: `furniture:reform:${body.requestId}`, price: Economy.value('furniture:reform'), title: `가구 리폼 · ${g.name}` }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); }
-      if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
+      let out; try { out = await pointStore.charge({ userId: account, claimId: `furniture:reform:${body.requestId}`, price: Economy.value('furniture:reform'), title: `가구 리폼 · ${g.name}` }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
+      if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
       if (!out.applied && !out.reason) return sendError(res, 409, 'USED', '이미 처리된 요청이에요.'); // (총괄 226 검토: a paid request id sent again for another colour or piece -- not free)
       const next = { ...piece, id: to, reform: body.requestId };
       await pointStore.setWorldValue(`furniture:${account}`, owned.map((p) => (p.uid === piece.uid ? next : p)));
@@ -8243,7 +8243,7 @@ async function requestHandler(req, res) {
     const body = await parseJson(req); prunePlazaPresence();
     const target = [...sessions.entries()].find(([token, x]) => x.plazaId && x.plazaId === body.plazaId && token !== session.token);
     const me = plazaPresence.get(session.token); const them = target && plazaPresence.get(target[0]);
-    if (!me || !them) return sendError(res, 404, 'RECIPIENT_NOT_FOUND', '상대가 섬을 떠났습니다.');
+    if (!me || !them) return sendError(res, 404, 'RECIPIENT_NOT_FOUND', '상대가 섬을 떠났어요.');
     if ((me.space || 'island') !== (them.space || 'island') || Math.hypot(me.x - them.x, me.z - them.z) > 4) return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.');
     const to = pointAccountForSession(target[1]); const from = pointAccountForSession(session);
     if (!birthdays.today.has(to)) return sendError(res, 409, 'NOT_BIRTHDAY', '오늘이 생일인 사람에게만 축하할 수 있어요.');
@@ -8292,7 +8292,7 @@ async function requestHandler(req, res) {
     const at = plazaPresence.get(session.token); if (!at) return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.');
     const entering = pathname.endsWith('/enter'); const R = IslandMuseum.ROOM; const door = Together.museumDoor(IslandTerrain.MUSEUM);
     if (entering) {
-      if (museumInside.has(session.token) || exchangeInside.has(session.token) || jailInside.has(session.token) || storeInside.has(session.token) || townhallInside.has(session.token) || homeInside.has(session.token)) return sendError(res, 409, 'ALREADY_INSIDE', '이미 안에 있습니다.');
+      if (museumInside.has(session.token) || exchangeInside.has(session.token) || jailInside.has(session.token) || storeInside.has(session.token) || townhallInside.has(session.token) || homeInside.has(session.token)) return sendError(res, 409, 'ALREADY_INSIDE', '이미 안에 있어요.');
       if (trainRiders.has(session.token) || trainVisitors.has(session.token) || Math.hypot(at.x - door.x, at.z - door.z) > 3.5) { nearLog(session, 'museum', at, door); return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.'); }
       freeSeat(session.token); museumInside.add(session.token);
     } else {
@@ -8325,7 +8325,7 @@ async function requestHandler(req, res) {
     const out = await museumGive(pointAccountForSession(session), itemId, String(session.label || '게스트').slice(0, 24));
     if (out.r === 'shown') return sendError(res, 409, 'ALREADY_SHOWN', '이미 전시돼 있어요.');
     if (out.r === 'smaller') return sendError(res, 409, 'NOT_BIGGER', `지금 전시 중인 ${out.size} cm보다 커야 바꿔 걸 수 있어요.`);
-    if (out.r === 'missing') return sendError(res, 409, 'NOT_IN_BAG', '가방에 없습니다.');
+    if (out.r === 'missing') return sendError(res, 409, 'NOT_IN_BAG', '가방에 없어요.');
     broadcastIsland('museum', { id: itemId, by: String(session.label || '게스트').slice(0, 24), size: out.size, swapped: out.swapped });
     return sendJson(res, 200, { ok: true, size: out.size, swapped: out.swapped });
   }
@@ -8411,7 +8411,7 @@ async function requestHandler(req, res) {
     } else {
       const kind = body.uid ? String(body.uid).slice(4) : body.kind == null ? null : String(body.kind);
       if (kind && !PET_KINDS.includes(kind)) return sendError(res, 400, 'BAD_PET', '반려동물을 확인해 주세요.');
-      if (kind && !((await pointStore.islandBag(account)).items || []).some((e) => e.itemId === `pet_${kind}`)) return sendError(res, 409, 'NOT_IN_BAG', '가방에 없습니다.');
+      if (kind && !((await pointStore.islandBag(account)).items || []).some((e) => e.itemId === `pet_${kind}`)) return sendError(res, 409, 'NOT_IN_BAG', '가방에 없어요.');
       if (kind) doc = { kind, name };
     }
     await pointStore.questApply(account, 'pet', () => ({ doc }));
@@ -8459,7 +8459,7 @@ async function requestHandler(req, res) {
     if (!nearMailbox(session)) return sendError(res, 409, 'TOO_FAR', '우체통 앞에서 보낼 수 있어요.');
     const body = await parseJson(req); const text = Together.letterText(body.text); const requestId = String(body.requestId || '');
     const key = await accessStore.get(String(body.to || '')); const from = pointAccountForSession(session);
-    if (!key || key.revokedAt || key.pendingAt || `guest:${key.id}` === from) return sendError(res, 404, 'RECIPIENT_NOT_FOUND', '받는 사람을 찾을 수 없습니다.');
+    if (!key || key.revokedAt || key.pendingAt || `guest:${key.id}` === from) return sendError(res, 404, 'RECIPIENT_NOT_FOUND', '받는 사람을 찾을 수 없어요.');
     if (!text) return sendError(res, 400, 'BAD_LETTER', `편지는 1~${Together.LETTER_MAX}자로 써 주세요.`);
     if (!/^[A-Za-z0-9-]{8,64}$/.test(requestId)) return sendError(res, 400, 'BAD_LETTER', '다시 시도해 주세요.');
     const to = `guest:${key.id}`;
@@ -8472,7 +8472,7 @@ async function requestHandler(req, res) {
       let out; try { out = await pointStore.islandGift({ userId: from, to, itemId, requestId }); } catch { await giveBack(); return sendError(res, 400, 'BAD_GIFT', '선물할 수 없는 물건입니다.'); }
       if (out.reason) await giveBack();
       if (out.reason === 'no-wrap') return sendError(res, 409, 'NO_GIFT_WRAP', '소포에는 선물 포장지가 필요합니다. 잡화점에서 살 수 있어요.');
-      if (out.reason === 'missing') return sendError(res, 409, 'NOT_IN_BAG', '가방에 없습니다.');
+      if (out.reason === 'missing') return sendError(res, 409, 'NOT_IN_BAG', '가방에 없어요.');
       if (out.reason === 'full') return sendError(res, 409, 'THEIR_BAG_FULL', '상대의 가방이 가득 찼습니다.');
     }
     const now = nowMs(); const letter = { id: requestId, from: session.guestKeyId || 'admin', fromName: String(session.label || (session.role === 'admin' ? '관리자' : '게스트')).slice(0, 24), text, itemId, itemName: itemId ? (IslandItems.ITEMS[itemId]?.name || null) : null, at: now, read: false };
@@ -8494,12 +8494,12 @@ async function requestHandler(req, res) {
     const body = await parseJson(req); prunePlazaPresence();
     const target = [...sessions.entries()].find(([token, s]) => s.plazaId && s.plazaId === body.plazaId && token !== session.token);
     const me = plazaPresence.get(session.token); const them = target && plazaPresence.get(target[0]);
-    if (!me || !them) return sendError(res, 404, 'RECIPIENT_NOT_FOUND', '상대가 섬을 떠났습니다.');
+    if (!me || !them) return sendError(res, 404, 'RECIPIENT_NOT_FOUND', '상대가 섬을 떠났어요.');
     if ((me.space || 'island') !== (them.space || 'island') || Math.hypot(me.x - them.x, me.z - them.z) > 3) return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.');
     const from = pointAccountForSession(session); const to = pointAccountForSession(target[1]);
     let out; try { out = await pointStore.islandGift({ userId: from, to, itemId: String(body.itemId || ''), requestId: String(body.requestId || '') }); } catch { return sendError(res, 400, 'BAD_GIFT', '선물할 수 없는 물건입니다.'); }
     if (out.reason === 'no-wrap') return sendError(res, 409, 'NO_GIFT_WRAP', '선물 포장지가 필요합니다. 잡화점에서 살 수 있어요.');
-    if (out.reason === 'missing') return sendError(res, 409, 'NOT_IN_BAG', '가방에 없습니다.');
+    if (out.reason === 'missing') return sendError(res, 409, 'NOT_IN_BAG', '가방에 없어요.');
     if (out.reason === 'full') return sendError(res, 409, 'THEIR_BAG_FULL', '상대의 가방이 가득 찼습니다.');
     return sendJson(res, 200, { ok: true, to: them.name || '상대', bag: out.bag || null });
   }
@@ -8509,8 +8509,8 @@ async function requestHandler(req, res) {
     if (!def?.good || def.use !== 'show') return sendError(res, 400, 'NOT_USABLE', '여기서 쓸 수 없는 물건입니다.');
     if (!plazaPresence.get(session.token)) return sendError(res, 409, 'NOT_ON_ISLAND', '섬에서 쓸 수 있습니다.');
     const account = pointAccountForSession(session);
-    let out; try { out = await pointStore.islandUse({ userId: account, requestId: String(body.requestId || ''), itemId: body.itemId }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); }
-    if (out.reason === 'missing') return sendError(res, 409, 'NOT_IN_BAG', '가방에 없습니다.');
+    let out; try { out = await pointStore.islandUse({ userId: account, requestId: String(body.requestId || ''), itemId: body.itemId }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
+    if (out.reason === 'missing') return sendError(res, 409, 'NOT_IN_BAG', '가방에 없어요.');
     showUsed.set(session.token, { kind: body.itemId, until: nowMs() + 10000 }); // (the show is 6 s; a slow page posts it late -- the page ends it itself)
     return sendJson(res, 200, { ok: true, kind: body.itemId, bag: out.bag || null });
   }
@@ -8536,10 +8536,10 @@ async function requestHandler(req, res) {
       if (held?.error === 'REUSED') return sendError(res, 409, 'REQUEST_REUSED', '이미 다른 물건에 쓴 요청이에요. 다시 시도해 주세요.');
       if (held?.error === 'MAX') return sendError(res, 409, 'TODAY_MAX', held.left ? `오늘은 ${held.left}개까지 더 살 수 있어요.` : '오늘 살 수 있는 만큼 다 샀어요. 내일 다시 와 주세요.');
       const giveBack = () => (held?.again ? Promise.resolve() : pointStore.questApply(account, 'storetoday', (d) => { if (d.day !== day || d.reqs?.[requestId]?.id !== t.id || d.reqs[requestId].qty !== qty) return null; const reqs = { ...d.reqs }; delete reqs[requestId]; return { doc: { day, n: { ...(d.n || {}), [t.id]: Math.max(0, (d.n?.[t.id] || 0) - qty) }, reqs } }; }).catch(() => { op = null; })); /* (#625 검토: not given back -- the op left open for the sweep) */
-      let out; try { out = await pointStore.islandBuy({ userId: account, requestId, itemId: t.id, qty, unit: price, now: nowMs(), ...(t.kind === 'mat' ? { shopOre: true, today: true } : {}) }); } catch { await giveBack(); return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); }
+      let out; try { out = await pointStore.islandBuy({ userId: account, requestId, itemId: t.id, qty, unit: price, now: nowMs(), ...(t.kind === 'mat' ? { shopOre: true, today: true } : {}) }); } catch { await giveBack(); return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
       if (!out.applied && !out.settlementId) await giveBack(); /* (a stored buy -- its count stays) */
       if (out.reason === 'mismatch') return sendError(res, 409, 'REQUEST_REUSED', '이미 다른 물건에 쓴 요청이에요. 다시 시도해 주세요.');
-      if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
+      if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
       if (out.reason === 'full') return bagFull(res, t.id);
       if (out.applied) notifyPointsChanged([account]);
       return sendJson(res, 200, { ok: true, itemId: t.id, qty, bag: out.bag, balance: out.balance ?? null });
@@ -8555,10 +8555,10 @@ async function requestHandler(req, res) {
       // (v1.10.221 도구 닳기: a rod or a net -- up to three of a kind, counted inside the buy itself (two at once: one); a bike once)
       if (!IslandItems.TOOL_KIND[s.id] && ((await pointStore.islandBag(account, [])).items || []).some((e) => e.itemId === s.id && e.qty > 0)) return sendError(res, 409, 'ALREADY_HAVE', '이미 가지고 있어요.');
     }
-    let out; try { out = await pointStore.islandBuy({ userId: account, requestId: String(body.requestId || ''), itemId: s.id, qty, unit: Economy.value(`good:${s.id}`), now: nowMs() }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); }
+    let out; try { out = await pointStore.islandBuy({ userId: account, requestId: String(body.requestId || ''), itemId: s.id, qty, unit: Economy.value(`good:${s.id}`), now: nowMs() }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
     if (out.reason === 'mismatch') return sendError(res, 409, 'REQUEST_REUSED', '이미 다른 물건에 쓴 요청이에요. 다시 시도해 주세요.'); /* (465 #4) */
     if (out.reason === 'max') return sendError(res, 409, 'TOOL_MAX', `${{ bugnet: '잠자리채', pickaxe: '곡괭이', fishing_rod: '낚싯대' }[IslandItems.TOOL_KIND[s.id]] || '도구'}는 ${IslandItems.TOOL_MAX}개까지 가질 수 있어요.`); /* (379 「결정 6 A」: 곡괭이는 곡괭이로) */
-    if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족합니다.');
+    if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
     if (out.reason === 'full') return bagFull(res, s.id);
     if (out.applied) notifyPointsChanged([account]); bikesOf.delete(account); /* (자전거: a new one rides at once) */
     return sendJson(res, 200, { ok: true, itemId: s.id, qty, bag: out.bag, balance: out.balance ?? null });
@@ -8571,7 +8571,7 @@ async function requestHandler(req, res) {
     const entering = pathname.endsWith('/enter');
     if (entering) {
       const door = IslandTerrain.facilityDoor('townhall');
-      if (townhallInside.has(session.token) || storeInside.has(session.token)) return sendError(res, 409, 'ALREADY_INSIDE', '이미 안에 있습니다.');
+      if (townhallInside.has(session.token) || storeInside.has(session.token)) return sendError(res, 409, 'ALREADY_INSIDE', '이미 안에 있어요.');
       if (denRaid) return sendError(res, 409, 'TOWNHALL_AWAY', '관공서 · 잠시 자리 비움. 조금 뒤에 다시 와 주세요.'); /* (1.10.341 122A) */
       if (trainRiders.has(session.token) || trainVisitors.has(session.token) || !passesGate(session) || Math.hypot(at.x - door.x, at.z - door.z) > 2.4) return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.');
       freeSeat(session.token); townhallInside.add(session.token);
@@ -8613,7 +8613,7 @@ async function requestHandler(req, res) {
     const at = plazaPresence.get(session.token);
     if (!atDesk(session, at, 'tax')) return sendError(res, 409, 'TOO_FAR', '관공서 안 세금 창구에서 납부해 주세요.'); // (293 사용자 「구치소에서 세금 납부하는 거 없애고」: not from the cell -- its way out is the essay)
     const body = await parseJson(req);
-    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     // (주민세 고지서: at the window, the bills -- all, or the days asked -- and the 체납 too, whole or not at all; none asked: the
     // 체납, as much as there is)
     const bills = body.all === true || Array.isArray(body.days) || body.debt === true;
@@ -8632,7 +8632,7 @@ async function requestHandler(req, res) {
     if (!checkRateLimit(`island-sell:${session.token}`, 30, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req);
     const place = ['office', 'merchant'].includes(body.place) ? body.place : null; // (v1.10.291 사용자 「물결 말고」: no 'fisher' -- fish at the 노점)
-    if (!place || typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (!place || typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const spot = place === 'office' ? IslandTerrain.townhallWorld(0, 8.6) : place === 'merchant' ? IslandTerrain.SPOTS.trader || null : null; // (달마루섬: none -- the 백화점's 노점) v1.10.41: the town hall's door, inside its yard; (the fisher: atFisher)
     const at = plazaPresence.get(session.token) || plazaLastPos.get(session.token);
     const atCounter = place === 'office' && atDesk(session, at, 'civil'); // v1.10.84 (v1.10.86: 1.8 m, each window its own)
@@ -8679,7 +8679,7 @@ async function requestHandler(req, res) {
     const g = soloGames.get(session.token);
     if (!g || g.id !== body.id) return sendError(res, 409, 'NO_GAME', '새 게임을 시작해 주세요.');
     const x = Number(body.x); const y = Number(body.y);
-    try { g.engine.act(String(body.action), x, y); } catch { return sendError(res, 400, 'BAD_MOVE', '잘못된 요청입니다.'); }
+    try { g.engine.act(String(body.action), x, y); } catch { return sendError(res, 400, 'BAD_MOVE', '잘못된 요청이에요.'); }
     const view = g.engine.view();
     let result = null;
     if (view.status === 'won' && !g.paid) {
@@ -8765,7 +8765,7 @@ async function requestHandler(req, res) {
       const bet = body.bet ? residentBets.get(String(body.bet)) : null; // (v1.10.278 주민 내기: the bet's one round, at its level)
       if (body.bet && (!bet || bet.account !== account || bet.kind !== 'score' || bet.game !== body.game || bet.run || bet.done)) return sendError(res, 409, 'BET_GONE', '이미 끝난 내기예요.');
       const level = bet ? bet.level : entry ? entry.contest.level : Reflex.levelOf(body.game, body.level);
-      if (!level) return sendError(res, 400, 'BAD_LEVEL', '고를 수 없는 게임입니다.');
+      if (!level) return sendError(res, 400, 'BAD_LEVEL', '고를 수 없는 게임이에요.');
       for (const [id, run] of reflexRuns) if (now - run.at > Reflex.RUN_MS) reflexRuns.delete(id);
       const id = crypto.randomUUID();
       reflexRuns.set(id, { account, game: body.game, level, at: now, contest: entry?.contest.id || null, bet: bet?.id || null }); if (bet) bet.run = id;
@@ -8782,16 +8782,16 @@ async function requestHandler(req, res) {
           return sendJson(res, 200, { ok: true, verdict: 'ok', best: saved.best, newBest: Boolean(saved.newBest), contest: null, weekRank: await soloWeekRank(account, saved.game, saved.level) });
         }
       }
-      return sendError(res, 409, 'NO_GAME', '끝난 판입니다.'); // v1.10.70 also too old
+      return sendError(res, 409, 'NO_GAME', '끝난 판이에요.'); // v1.10.70 also too old
     }
     if (run.done) {
       if (score === run.done.score) return sendJson(res, 200, run.done.response);
-      return sendError(res, 409, 'NO_GAME', '끝난 판입니다.');
+      return sendError(res, 409, 'NO_GAME', '끝난 판이에요.');
     }
     if (run.saving) return sendError(res, 503, 'TRY_LATER', '기록을 저장하는 중이에요. 잠시 후 다시 시도해 주세요.');
     const endAt = run.endedAt || now; run.endedAt = endAt;
     const verdict = Reflex.judge(run.game, run.level, score, endAt - run.at);
-    if (verdict === 'score') { reflexRuns.delete(runId); return sendError(res, 400, 'BAD_SCORE', '잘못된 기록입니다.'); }
+    if (verdict === 'score') { reflexRuns.delete(runId); return sendError(res, 400, 'BAD_SCORE', '잘못된 기록이에요.'); }
     /* (1.10.433 Codex P1-2: `fast` is rejected BEFORE saving -- never enters personal best, weekly leaderboard, or trophies) */
     if (verdict === 'fast') {
       reflexRuns.delete(runId);
@@ -8843,7 +8843,7 @@ async function requestHandler(req, res) {
     if (!checkRateLimit(`puzzle:${account}`, 30, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req);
     const { game, level } = body;
-    if (!Object.hasOwn(PuzzleDaily.GAMES, game) || !Object.hasOwn(PuzzleDaily.LEVELS, level)) return sendError(res, 400, 'BAD_LEVEL', '고를 수 없는 게임입니다.');
+    if (!Object.hasOwn(PuzzleDaily.GAMES, game) || !Object.hasOwn(PuzzleDaily.LEVELS, level)) return sendError(res, 400, 'BAD_LEVEL', '고를 수 없는 게임이에요.');
     const now = nowMs();
     if (pathname === '/api/solo/puzzle/start') {
       for (const [k, at] of puzzleStarts) if (now - at > 2 * 86400e3) puzzleStarts.delete(k);
@@ -8854,7 +8854,7 @@ async function requestHandler(req, res) {
     const proof = body.proof || {}; const score = Number(body.score);
     const date = String(proof.date || '');
     if (date !== kstDate(now) && date !== kstDate(now - 86400e3)) return sendError(res, 400, 'BAD_DATE', '지난 날의 문제입니다.');
-    if (!Number.isSafeInteger(score) || score < 0 || score > 864e5) return sendError(res, 400, 'BAD_SCORE', '잘못된 기록입니다.');
+    if (!Number.isSafeInteger(score) || score < 0 || score > 864e5) return sendError(res, 400, 'BAD_SCORE', '잘못된 기록이에요.');
     const right = await PuzzleDaily.verify(game, level, proof);
     if (right === null) return sendError(res, 503, 'TRY_LATER', '잠시 후 다시 시도해 주세요.');
     if (!right) return sendError(res, 400, 'WRONG_ANSWER', '정답이 아닙니다.');
@@ -8886,7 +8886,7 @@ async function requestHandler(req, res) {
     if (pathname === '/api/solo/cards/start') {
       const G = Cards.GAMES[body.game]; const entry = body.contest && G ? await contestRunOf(session, body.game) : null; if (entry?.error) return sendError(res, ...entry.error); // (v1.10.238 대회 천막)
       const level = entry ? entry.contest.level : body.level;
-      if (!G || !Object.hasOwn(G.levels, level)) return sendError(res, 400, 'BAD_LEVEL', '고를 수 없는 게임입니다.');
+      if (!G || !Object.hasOwn(G.levels, level)) return sendError(res, 400, 'BAD_LEVEL', '고를 수 없는 게임이에요.');
       for (const [id, run] of cardRuns) if (now - run.at > Cards.RUN_MS) cardRuns.delete(id);
       const id = crypto.randomUUID(); const seed = entry ? IslandContest.seedOf(entry.contest.id) : crypto.randomBytes(4).readUInt32LE(0); // (a contest: one deal for everyone)
       cardRuns.set(id, { account, game: body.game, level, seed, at: now, contest: entry?.contest.id || null });
@@ -8894,8 +8894,8 @@ async function requestHandler(req, res) {
     }
     const run = cardRuns.get(String(body.id || ''));
     if (run && now - run.at > Cards.RUN_MS) cardRuns.delete(body.id); // too old to report, whoever else plays (Codex review)
-    if (!run || run.account !== account || now - run.at > Cards.RUN_MS) return sendError(res, 409, 'NO_GAME', '끝난 판입니다.');
-    if (typeof body.log !== 'string' || body.log.length > 46000) return sendError(res, 400, 'BAD_LOG', '잘못된 기록입니다.');
+    if (!run || run.account !== account || now - run.at > Cards.RUN_MS) return sendError(res, 409, 'NO_GAME', '끝난 판이에요.');
+    if (typeof body.log !== 'string' || body.log.length > 46000) return sendError(res, 400, 'BAD_LOG', '잘못된 기록이에요.');
     let out;
     try { out = await Cards.replay({ game: run.game, level: run.level, seed: run.seed, log: body.log }); }
     catch { return sendError(res, 503, 'TRY_LATER', '잠시 후 다시 시도해 주세요.'); } // the round stays open: the page may send it again
@@ -8903,7 +8903,7 @@ async function requestHandler(req, res) {
     if (!out.won) return sendError(res, 400, 'NOT_CLEARED', '기록을 확인하지 못했습니다.');
     const G = Cards.GAMES[run.game]; const elapsed = now - run.at;
     const score = G.higher ? out.score : elapsed; // spider: the replay's own score; the others: the server's clock
-    if (!Number.isSafeInteger(score) || score < 0) return sendError(res, 400, 'BAD_SCORE', '잘못된 기록입니다.');
+    if (!Number.isSafeInteger(score) || score < 0) return sendError(res, 400, 'BAD_SCORE', '잘못된 기록이에요.');
     const fast = elapsed < Cards.MIN_MS;
     const kept = await pointStore.soloClear({ userId: account, gameId: body.id, game: run.game, level: run.level, ms: score, higher: G.higher, points: 0, title: `${G.name} ${G.levels[run.level]}`, week: climbWeekOf(nowMs()) }); if (kept.applied && !fast) await soloFairNote(account, run.game, run.level, score, G.higher); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */
     const contest = run.contest && !fast ? await contestNote(account, session, run.contest, run.game, score) : null; // (A4: a deal opened at the tent)
@@ -8943,7 +8943,7 @@ async function requestHandler(req, res) {
     m = /^runs\/([0-9a-f-]{36})$/.exec(route);
     if (m && req.method === 'PUT') {
       const run = herosurvRuns.get(m[1]);
-      if (!run || run.account !== account || run.saving) return sendError(res, 404, 'NO_RUN', '끝난 판입니다.');
+      if (!run || run.account !== account || run.saving) return sendError(res, 404, 'NO_RUN', '끝난 판이에요.');
       run.saving = true; // one result per run: used up once saved (or refused), open again if saving failed
       try {
         const body = await parseJson(req);
@@ -8955,10 +8955,10 @@ async function requestHandler(req, res) {
       } catch (error) {
         if (!(error instanceof TypeError || error instanceof RangeError)) { run.saving = false; throw error; }
         herosurvRuns.delete(m[1]);
-        return sendError(res, 400, 'BAD_RUN', '잘못된 기록입니다.');
+        return sendError(res, 400, 'BAD_RUN', '잘못된 기록이에요.');
       }
     }
-    return sendError(res, 404, 'NOT_FOUND', '찾을 수 없습니다.');
+    return sendError(res, 404, 'NOT_FOUND', '찾을 수 없어요.');
   }
   // Test-only: where the mines are (and the game made older, as if played longer); a quest step's activity noted
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/solo/peek' && req.method === 'POST') {
@@ -8971,14 +8971,14 @@ async function requestHandler(req, res) {
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/cards/run' && req.method === 'POST') { // a deal fixed, made older
     const body = await parseJson(req); const run = cardRuns.get(String(body.id || ''));
-    if (!run) return sendError(res, 409, 'NO_GAME', '끝난 판입니다.');
+    if (!run) return sendError(res, 409, 'NO_GAME', '끝난 판이에요.');
     if (Number.isSafeInteger(body.seed)) run.seed = body.seed;
     run.at -= Number(body.ageMs) || 0;
     return sendJson(res, 200, { ok: true });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/reflex/age' && req.method === 'POST') { // a round made older
     const body = await parseJson(req); const run = reflexRuns.get(String(body.id || ''));
-    if (!run) return sendError(res, 409, 'NO_GAME', '끝난 판입니다.');
+    if (!run) return sendError(res, 409, 'NO_GAME', '끝난 판이에요.');
     run.at -= Number(body.ageMs) || 0;
     return sendJson(res, 200, { ok: true });
   }
@@ -9011,12 +9011,12 @@ async function requestHandler(req, res) {
     const body = await parseJson(req);
     if (pathname.endsWith('/cancel')) { if ((!body.weedId || weedPulls.get(session.token)?.weedId===body.weedId) && !weedPulls.get(session.token)?.result) weedPulls.delete(session.token); collectionPose(session.token); return sendJson(res, 200, { ok: true }); }
     const weedId = typeof body.weedId === 'string' && /^(w\d{1,5}|g\d{4,6}-\d{1,5})$/.test(body.weedId) ? body.weedId : null;
-    if (!weedId) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (!weedId) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const now = nowMs();
     const near = (w) => { const at = plazaPresence.get(session.token) || plazaLastPos.get(session.token); return at && Math.hypot(at.x - w.x, at.z - w.z) <= IslandWeeds.REACH; };
     if (pathname === '/api/island/weed/start') {
       const weed = IslandWeeds.find(await weedState(now), weedId);
-      if (!weed) return sendError(res, 409, 'WEED_GONE', '이미 사라졌습니다.');
+      if (!weed) return sendError(res, 409, 'WEED_GONE', '이미 사라졌어요.');
       if (!near(weed)) return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.');
       if (resourcePulls.get(session.token) && !resourcePulls.get(session.token).result) return sendError(res, 409, 'COLLECT_BUSY', '채집 중입니다.');
       const pos = plazaPresence.get(session.token) || plazaLastPos.get(session.token);
@@ -9024,7 +9024,7 @@ async function requestHandler(req, res) {
       collectionPose(session.token,weedPulls.get(session.token));
       return sendJson(res, 200, { ok: true, pullMs: IslandWeeds.PULL_MS });
     }
-    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const pull = weedPulls.get(session.token);
     if (pull?.result && pull.requestId === body.requestId) return sendJson(res, 200, pull.result); // the same finish again (a lost answer)
     if (!pull || pull.weedId !== weedId || pull.result) return sendError(res, 409, 'WEED_NOT_STARTED', '다시 시도해 주세요.');
@@ -9034,7 +9034,7 @@ async function requestHandler(req, res) {
     const account = pointAccountForSession(session);
     const outcome = await pointStore.islandPullWeed({ userId: account, requestId: body.requestId, weedId }, now);
     if (outcome.reason === 'full') { weedPulls.delete(session.token); return bagFull(res, 'weed'); }
-    if (outcome.reason === 'gone' || !weed) { weedPulls.delete(session.token); broadcastIsland('islandWeed', { gone: [weedId] }); return sendError(res, 409, 'WEED_GONE', '이미 사라졌습니다.'); }
+    if (outcome.reason === 'gone' || !weed) { weedPulls.delete(session.token); broadcastIsland('islandWeed', { gone: [weedId] }); return sendError(res, 409, 'WEED_GONE', '이미 사라졌어요.'); }
     const result = { ok: true, weedId, bag: outcome.bag, bonus: outcome.bonus || 0, balance: outcome.balance ?? null };
     weedPulls.set(session.token, { ...pull, requestId: body.requestId, result }); collectionPose(session.token);
     if (outcome.applied) {
@@ -9076,16 +9076,16 @@ async function requestHandler(req, res) {
     if (!session) return;
     const body = await parseJson(req);
     const c = fishCasts.get(session.token);
-    if (!c || c.id !== body.fishId) return sendError(res, 409, 'FISH_GONE', '놓쳤습니다.');
+    if (!c || c.id !== body.fishId) return sendError(res, 409, 'FISH_GONE', '놓쳤어요.');
     if (c.done) return sendJson(res, 200, c.done); // the same cast asked again (a lost answer)
     const verdict = IslandFishing.judge(c, nowMs());
-    if (verdict !== 'ok') { fishCasts.delete(session.token); return sendError(res, 409, verdict === 'early' ? 'FISH_EARLY' : 'FISH_LATE', verdict === 'early' ? '아직 입질이 없었어요.' : '놓쳤습니다.'); }
+    if (verdict !== 'ok') { fishCasts.delete(session.token); return sendError(res, 409, verdict === 'early' ? 'FISH_EARLY' : 'FISH_LATE', verdict === 'early' ? '아직 입질이 없었어요.' : '놓쳤어요.'); }
     // (Codex 검토 #1: the arrows pressed in order, in time; 259 the bar's hits -- and never sooner than it could be done, by the
     // presses or by this request's arrival from the bite: 서버 확인 1)
     const timed = c.mode === 'timing';
     const pressed = timed ? (nowMs() - c.biteAt < FishTug.timingFloor(c.timing) ? 'wrong' : FishTug.judgeTiming(c.timing, body.presses, c.slack || 0)) : IslandFishing.judgeArrows(c, body.presses);
-    if (pressed !== 'ok') { fishCasts.delete(session.token); return sendError(res, 409, pressed === 'late' ? 'FISH_LATE' : 'FISH_WRONG', pressed === 'late' ? '놓쳤습니다.' : timed ? '초록 칸을 다 맞히지 못해 놓쳤어요.' : '화살표를 다 누르지 못해 놓쳤어요.'); }
-    if (!fishStillThere(session, c)) { fishCasts.delete(session.token); return sendError(res, 409, 'FISH_GONE', '놓쳤습니다.'); }
+    if (pressed !== 'ok') { fishCasts.delete(session.token); return sendError(res, 409, pressed === 'late' ? 'FISH_LATE' : 'FISH_WRONG', pressed === 'late' ? '놓쳤어요.' : timed ? '초록 칸을 다 맞히지 못해 놓쳤어요.' : '화살표를 다 누르지 못해 놓쳤어요.'); }
+    if (!fishStillThere(session, c)) { fishCasts.delete(session.token); return sendError(res, 409, 'FISH_GONE', '놓쳤어요.'); }
     // v1.10.259 대어 줄다리기 (docs/fishing-minigames-20261104.md 3절): a big one is not in the bag yet -- its fights' plan to the
     // page and the 「대어다!」 on this clock; /fish/tug lands it (a test's bite may skip it: tug false)
     if (IslandFishing.SPECIES[c.species].grade === 'big' && !c.noTug) { c.tug ??= { at: nowMs(), plan: FishTug.plan(c.species) }; return sendJson(res, 200, { ok: true, tug: { plan: c.tug.plan, name: IslandFishing.SPECIES[c.species].name, limitMs: FishTug.LIMIT_MS } }); }
@@ -9094,11 +9094,11 @@ async function requestHandler(req, res) {
   if (pathname === '/api/island/fish/tug' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return;
     const body = await parseJson(req); const c = fishCasts.get(session.token);
-    if (!c || c.id !== body.fishId || !c.tug) return sendError(res, 409, 'FISH_GONE', '놓쳤습니다.');
+    if (!c || c.id !== body.fishId || !c.tug) return sendError(res, 409, 'FISH_GONE', '놓쳤어요.');
     if (c.done) return sendJson(res, 200, c.done); // (the same pull asked again)
     const r = FishTug.judge(c.tug.plan, body.holds, nowMs() - c.tug.at); // (the holds again from the start, on this clock: one claimed before it came refused)
-    if (r.end !== 'caught') { fishCasts.delete(session.token); return sendError(res, 409, r.end === 'snap' ? 'FISH_SNAP' : r.end === 'escaped' ? 'FISH_ESCAPED' : 'FISH_GONE', r.end === 'snap' ? '줄이 끊어졌어요!' : r.end === 'escaped' ? '대어가 도망갔어요.' : '놓쳤습니다.'); }
-    if (!fishStillThere(session, c)) { fishCasts.delete(session.token); return sendError(res, 409, 'FISH_GONE', '놓쳤습니다.'); }
+    if (r.end !== 'caught') { fishCasts.delete(session.token); return sendError(res, 409, r.end === 'snap' ? 'FISH_SNAP' : r.end === 'escaped' ? 'FISH_ESCAPED' : 'FISH_GONE', r.end === 'snap' ? '줄이 끊어졌어요!' : r.end === 'escaped' ? '대어가 도망갔어요.' : '놓쳤어요.'); }
+    if (!fishStillThere(session, c)) { fishCasts.delete(session.token); return sendError(res, 409, 'FISH_GONE', '놓쳤어요.'); }
     return fishLand(session, c, res);
   }
   // the catch: into the bag and the 도감 (a big one after its tug)
@@ -9243,7 +9243,7 @@ async function requestHandler(req, res) {
     if (!session) return;
     const body = await parseJson(req);
     const stop = IslandTrain.stationOf(String(body.stop || ''));
-    if (!stop) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (!stop) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     if (trainRiders.has(session.token)) return sendError(res, 409, 'ALREADY_RIDING', '이미 열차에 타고 있습니다.');
     const visitor = trainVisitors.get(session.token);
     if (!visitor || visitor.station !== stop.id) return sendError(res, 409, 'TOO_FAR', '정류장 가까이 가서 다시 시도해 주세요.');
@@ -9283,7 +9283,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res); if (!session) return;
     const account = pointAccountForSession(session); const body = req.method === 'POST' ? await parseJson(req) : {};
     const from = String((req.method === 'GET' ? new URL(req.url, 'http://x').searchParams.get('from') : body.from) || '');
-    if (!IslandTaxi.STOPS[from] && !IslandTaxi.ROADSTOPS[from]) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (!IslandTaxi.STOPS[from] && !IslandTaxi.ROADSTOPS[from]) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     /* (1.10.327 택시 요금, 사용자: everyone pays -- a ride's fare, or the day's pass (that Seoul day, any number of rides), the pass's claim the
        account and the day: bought once a day, and what says I have it. 1.10.392 N4-b 결정 40 A: the fare by the road's length -- taxi:per100 a
        100 m (the nearest), at least taxi:minFare; the pass taxi:dayPass 8,000P) */
@@ -9296,7 +9296,7 @@ async function requestHandler(req, res) {
     const to = body.to != null ? String(body.to) : IslandTaxi.STOPS[from]?.to || dests[0].id; const dest = dests.find((d) => d.id === to); const fare = dest ? dest.fare : dests[0].fare;
     const stop = IslandTaxi.STOPS[from] ? IslandTaxi.stopOf(from) : { ...IslandTaxi.curbOf(from, IslandTaxi.standingAt(taxiFleet, from)[0]?.curb ?? 1) /* (410: the curb its car stands at, either side) */, label: IslandTaxi.labelOf(from) }; const called = taxiCalls.get(session.token);
     if (req.method === 'GET') return sendJson(res, 200, { ok: true, from, to, fare, dayPass, pass: hasPass, awayS: Math.ceil(taxiAwayMs(from) / 1000), dests, cars: IslandTaxi.standingAt(taxiFleet, from).length, ...(IslandTaxi.ROADSTOPS[from] ? { called: called?.stop === from ? { place: called.queued ? taxiQueuePlace(session.token) : 0 } : null } : {}) });
-    if (!dest) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (!dest) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const pay = hasPass ? 'pass' : body.pay === 'pass' ? 'pass' : 'fare';
     /* (1.10.403 Codex 391~400 #5: 「타기」 pressed with yesterday's pass held -- the window opened before midnight -- is not buying today's: say so, the
        window shows the new day's prices; #7: the price the window showed, if it said one, is the price -- otherwise asked again) */
@@ -9357,7 +9357,7 @@ async function requestHandler(req, res) {
   // is let go (taxiTick); the car waits 15 s for its caller (IslandTaxi.WAIT)
   if (pathname === '/api/island/taxi/call' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return; const body = await parseJson(req); const stopId = String(body.stop || '');
-    if (!IslandTaxi.ROADSTOPS[stopId]) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (!IslandTaxi.ROADSTOPS[stopId]) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const here = plazaPresence.get(session.token); const sign = taxiSignNear(stopId, here);
     if (!here || (here.space || 'island') !== 'island' || Math.hypot(here.x - sign.x, here.z - sign.z) > 5 || taxiLeapt(here)) return sendError(res, 409, 'TOO_FAR', '정류장 표지 가까이 가서 다시 시도해 주세요.'); /* (403 #12: not by a leap) */
     if (taxiRides.has(session.token)) return sendError(res, 409, 'TAXI_RIDING', '이미 택시를 타고 있어요.');
@@ -9377,14 +9377,14 @@ async function requestHandler(req, res) {
   }
   if (pathname === '/api/island/boat/board' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return; const body = await parseJson(req);
-    const dock = String(body.dock || ''); if (!IslandBoat.DOCKS[dock]) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    const dock = String(body.dock || ''); if (!IslandBoat.DOCKS[dock]) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const here = plazaPresence.get(session.token);
     if (!boatAtDock(here, dock)) return sendError(res, 409, 'TOO_FAR', '선착장 가까이 가서 다시 시도해 주세요.');
     { const why = boatRefusal(session, here); /* (395 Codex 11: the queue asks the same) */
       if (why === 'bike') return sendError(res, 409, 'BOAT_BIKE', '자전거에서 내려 주세요.');
       if (why) { console.log(`[boat] busy reason=${why}`); return sendError(res, 409, 'BOAT_BUSY', BOAT_BUSY_WORDS[why] || BOAT_BUSY_WORDS.boat, { reason: why }); } }
     const now = nowMs(); const r = IslandBoat.board(boatFleet, dock, session.token, now, here); /* (435: the boat waits for my walk on) */
-    if (r.error) return sendError(res, 409, r.error === 'RIDING' ? 'BOAT_BUSY' : 'BAD_REQUEST', r.error === 'RIDING' ? BOAT_BUSY_WORDS.boat : '잘못된 요청입니다.');
+    if (r.error) return sendError(res, 409, r.error === 'RIDING' ? 'BOAT_BUSY' : 'BAD_REQUEST', r.error === 'RIDING' ? BOAT_BUSY_WORDS.boat : '잘못된 요청이에요.');
     if (r.queued) { broadcastIsland('boats', boatsView(now)); return sendJson(res, 200, { ok: true, queued: true, place: r.place, etaS: Math.ceil(r.etaMs / 1000), boats: boatsView(now) }); }
     here.boat = { id: r.boat.id, seat: r.seat }; here.bike = null; freeSeat(session.token); plazaDirty = true; console.log(`[boat] board ${dock} ${r.boat.id}#${r.seat}`);
     broadcastIsland('boats', boatsView(now));
@@ -9416,7 +9416,7 @@ async function requestHandler(req, res) {
     if (!seat && String(body.seat || '').startsWith('home:') && homeInside.has(session.token)) { const raw = await homeOf(homeInside.get(session.token)); const lot = homeLotOn(raw, floorOf(session.token)); seat = lot ? IslandHome.allSeatsOf(lot, homeAs(session.token, raw)).find((s) => s.id === body.seat) : null; } // (R8: the seats on my floor) // (묶음 4: a house's sofa, bed...)
     if (!seat && String(body.seat || '').startsWith('yard:')) { const lot = IslandHome.lotById(String(body.seat).split(':')[1]); const owner = lot && (await homeLots())[lot.id]; const h = owner && await homeOf(owner); seat = h ? (h.yard || []).flatMap((p) => IslandYard.seatsOf(lot, p)).find((x) => x.id === body.seat) || null : null; } // (v1.10.225: a yard's bench)
     if (!seat && projectsState?.open?.some((o) => o.id === 'promenade')) seat = IslandProjects.PROMENADE_SEATS.find((s) => s.id === String(body.seat || '')) || null; // (v1.10.223 물가 거리)
-    if (!seat) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (!seat) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const at = plazaPresence.get(session.token) || plazaLastPos.get(session.token);
     if (!at || Math.hypot(at.x - seat.x, at.z - seat.z) > 2.8) return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.');
     const holder = seatTaken.get(seat.id);
@@ -9437,7 +9437,7 @@ async function requestHandler(req, res) {
     const body = await parseJson(req);
     const target = [...sessions.entries()].find(([token, s]) => token !== session.token && s.plazaId === body.plazaId && !s.currentRoomId);
     const from = plazaPresence.get(session.token); const to = target && plazaPresence.get(target[0]);
-    if (!from || !to || session.currentRoomId) return sendError(res, 404, 'RECIPIENT_NOT_FOUND', '상대가 섬을 떠났습니다.');
+    if (!from || !to || session.currentRoomId) return sendError(res, 404, 'RECIPIENT_NOT_FOUND', '상대가 섬을 떠났어요.');
     if (Math.hypot(from.x - to.x, from.z - to.z) >= 2.2) return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.');
     for (const [token, intent] of islandInviteIntents) if (nowMs() - intent.at > 5 * 60 * 1000 || !sessions.has(token)) islandInviteIntents.delete(token);
     islandInviteIntents.set(session.token, { target: target[0], at: nowMs() });
@@ -9447,14 +9447,14 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res);
     if (!session) return;
     const room = getCurrentRoom(session);
-    if (!room || !isRoomHost(room, session)) return sendError(res, 403, 'HOST_ONLY', '방장만 초대할 수 있습니다.');
+    if (!room || !isRoomHost(room, session)) return sendError(res, 403, 'HOST_ONLY', '방장만 초대할 수 있어요.');
     if (!checkRateLimit('room-invite:' + session.token.slice(0, 12), 12, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_INVITES', '초대를 너무 많이 보냈습니다. 잠시 뒤 다시 시도해 주세요.');
     const body = await parseJson(req);
     const target = [...sessions.entries()].find(([token, s]) => s.plazaId && s.plazaId === body.plazaId && token !== session.token);
     const intent = islandInviteIntents.get(session.token);
     islandInviteIntents.delete(session.token);
     prunePlazaPresence();
-    if (!target || target[1].currentRoomId || !plazaPresence.has(target[0])) return sendError(res, 404, 'RECIPIENT_NOT_FOUND', '상대가 섬을 떠났습니다.');
+    if (!target || target[1].currentRoomId || !plazaPresence.has(target[0])) return sendError(res, 404, 'RECIPIENT_NOT_FOUND', '상대가 섬을 떠났어요.');
     if (!intent || intent.target !== target[0] || nowMs() - intent.at > 5 * 60 * 1000) return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.');
     pruneInvitations();
     const pending = [...invitations.values()].filter((invite) => invite.toToken === target[0]);
@@ -9488,14 +9488,14 @@ async function requestHandler(req, res) {
     if (pathname.endsWith('/cancel')) { if ((!body.id || resourcePulls.get(session.token)?.id===body.id) && !resourcePulls.get(session.token)?.result) resourcePulls.delete(session.token); collectionPose(session.token); return sendJson(res, 200, { ok: true }); }
     if (pathname.endsWith('/start') && !gatherRestored) { await restoreGather(); if (!gatherRestored) return sendError(res, 503, 'TRY_AGAIN', '잠시 후 다시 시도해 주세요.'); } /* (Codex 301~310 #2: what was growing back known first -- else it was open to pick again) */
     const id = typeof body.id === 'string' && /^[a-z0-9]{2,24}$/.test(body.id) ? body.id : null;
-    if (!id) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (!id) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const account = pointAccountForSession(session);
     const resource = islandEvents.events.get(id);
     const isResource = resource && !resource.npc;
     let pull = resourcePulls.get(session.token);
     if (pathname.endsWith('/start')) {
       if (getCurrentRoom(session) || trainRiders.has(session.token) || trainVisitors.has(session.token)) return sendError(res, 409, 'COLLECT_BUSY', '지상에서 다시 시도해 주세요.');
-      if (!isResource || resource.state !== 'open' || resource.busy) return sendError(res, 409, 'EVENT_GONE', '이미 사라졌습니다.');
+      if (!isResource || resource.state !== 'open' || resource.busy) return sendError(res, 409, 'EVENT_GONE', '이미 사라졌어요.');
       const pos = plazaPresence.get(session.token) || plazaLastPos.get(session.token);
       if (!pos || Math.hypot(pos.x-resource.x,pos.z-resource.z)> (resource.tree ? 1.7 : 2.5)) return sendError(res,409,'TOO_FAR','가까이 가서 다시 시도해 주세요.');
       if ([pull,weedPulls.get(session.token)].some(p => p && !p.result && nowMs()-p.at < 15000)) return sendError(res,409,'COLLECT_BUSY','채집 중입니다.');
@@ -9507,11 +9507,11 @@ async function requestHandler(req, res) {
       return sendJson(res,200,{ok:true,id,ms,anim,target:pull.target,pos:stand});
     }
     if (pathname.endsWith('/finish')) {
-      if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res,400,'BAD_REQUEST','잘못된 요청입니다.');
+      if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res,400,'BAD_REQUEST','잘못된 요청이에요.');
       if (pull?.result && pull.requestId === body.requestId && pull.id === id) return sendJson(res,200,pull.result);
       if (!pull || pull.result || pull.id !== id || nowMs()-pull.at > 15000) return sendError(res,409,'COLLECT_NOT_STARTED','다시 시도해 주세요.');
       if (nowMs()-pull.at < pull.ms) return sendError(res,409,'COLLECT_TOO_SOON','다시 시도해 주세요.');
-      if (!isResource || resource.state !== 'open' || resource.generation !== pull.generation) { resourcePulls.delete(session.token); return sendError(res,409,'EVENT_GONE','이미 사라졌습니다.'); }
+      if (!isResource || resource.state !== 'open' || resource.generation !== pull.generation) { resourcePulls.delete(session.token); return sendError(res,409,'EVENT_GONE','이미 사라졌어요.'); }
     } else if (isResource) return sendError(res,409,'COLLECT_NOT_STARTED','채집을 시작해 주세요.');
     if (id.startsWith('quest') && IslandQuests.isOpen(id.slice(5), nowMs())) { // v1.10.37 연계 퀘스트: talking to the islander
       const story = id.slice(5); const pos = plazaPresence.get(session.token) || plazaLastPos.get(session.token);
@@ -9550,7 +9550,7 @@ async function requestHandler(req, res) {
     if (claimed.error === 'TOO_FAR') return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.');
     const PHOTO_FAIL = { PHOTO_FAR: '사진 부탁한 주민이 사진에 들어오게 가까이(12 m 안)에서 찍어 주세요.', NOT_ASKED: '먼저 사진 부탁한 주민에게 말을 걸어 주세요.', TOO_SOON: '포즈를 잡는 중이에요. 잠깐만요!', OFF_SPOT: '주민이 있는 명소 안에서 찍어 주세요.', NOT_THERE: '아직 명소로 가는 중이에요. 도착하면 말을 걸어 주세요.' }; // (Q2 사진 부탁; v1.10.274 the islander's)
     if (PHOTO_FAIL[claimed.error]) return sendError(res, 409, claimed.error, PHOTO_FAIL[claimed.error]);
-    if (claimed.error) { resourcePulls.delete(session.token); return sendError(res, 409, 'EVENT_GONE', '이미 사라졌습니다.'); }
+    if (claimed.error) { resourcePulls.delete(session.token); return sendError(res, 409, 'EVENT_GONE', '이미 사라졌어요.'); }
     const photoN = claimed.event?.type === 'photo' && Number.isInteger(claimed.event.resident) ? claimed.event.resident : null; const me = String(session.label || '');
     if (claimed.action === 'photoAsk') { const at = plazaPresence.get(session.token) || plazaLastPos.get(session.token); return sendJson(res, 200, { ok: true, action: 'photoAsk', id, spot: claimed.spot, ...(photoN != null ? { n: photoN, name: IslandCast.RESIDENTS[photoN]?.name || '', say: IslandCast.photoLine(photoN, 'ask', me, Math.random, claimed.spot || ''), pose: IslandCast.photoPose(photoN) } : {}), events: at ? islandEvents.nearby(at.x, at.z, account) : [] }); } // (Q2: asked -- the shot is the photo mode's; v1.10.274 their words, their pose)
     if (claimed.action === 'talk') { // v1.10.34: the owner's request -- where the thing lies, for my map; nothing paid
@@ -9569,7 +9569,7 @@ async function requestHandler(req, res) {
       islandEvents.settle(claimed, false, account);
       if (outcome.reason === 'full') return bagFull(res, claimed.item);
       if (outcome.reason === 'cap') return sendError(res, 409, 'DAILY_CAP', '오늘은 더 받을 수 없습니다.');
-      return sendError(res, 409, 'EVENT_GONE', '이미 사라졌습니다.');
+      return sendError(res, 409, 'EVENT_GONE', '이미 사라졌어요.');
     }
     const done = islandEvents.settle(claimed, true, account);
     if (done?.removed) broadcastIslandRemoved([done.removed]);
@@ -9662,17 +9662,17 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res);
     if (!session) return;
     if (!session.guestKeyId) return sendError(res, 403, 'NICKNAME_GUEST_ONLY', '관리자 이름은 바꿀 수 없습니다.');
-    if (getCurrentRoom(session)) return sendError(res, 409, 'IN_ROOM', '현재 게임 방에 참여 중입니다.');
+    if (getCurrentRoom(session)) return sendError(res, 409, 'IN_ROOM', '지금 게임 방에 참여 중이에요.');
     if (!checkRateLimit(`nickname:${session.guestKeyId}`, 20, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req);
     const name = typeof body.name === 'string' ? body.name : '';
     if (!nicknameFormatOk(name)) return sendError(res, 400, 'BAD_NAME', `한글·숫자·공백으로 ${NICKNAME_MAX}자까지 입력해 주세요.`);
-    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const account = pointAccountForSession(session);
     return withNicknameLock(async () => {
       const done = await pointStore.nicknameRequest(body.requestId);
       if (done) { // the same request again (its answer was lost): already changed
-        if (done.userId !== account) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+        if (done.userId !== account) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
         await renameGuest(session.guestKeyId, done.name);
         await pointStore.completeNickname({ userId: account, requestId: body.requestId, name: done.name });
         return sendJson(res, 200, { ok: true, name: done.name, until: new Date(Date.parse(done.changedAt) + NICKNAME_COOLDOWN_MS).toISOString(), balance: done.balanceAfter });
@@ -9685,9 +9685,9 @@ async function requestHandler(req, res) {
       if (RESERVED_NICKNAMES.has(wanted) || keys.some((key) => key.id !== mine.id && normalizeNickname(key.label) === wanted)) return sendError(res, 409, 'NAME_TAKEN', '이미 쓰고 있는 이름입니다.');
       const now = nowMs();
       const result = await pointStore.chargeNickname({ userId: account, requestId: body.requestId, name }, now);
-      if (result.reason === 'request') return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+      if (result.reason === 'request') return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
       if (result.reason === 'cooldown') return sendJson(res, 409, { error: 'NICKNAME_COOLDOWN', message: '이름을 바꾼 지 24시간이 지나야 다시 바꿀 수 있습니다.', until: result.until });
-      if (result.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '보유 포인트가 부족합니다.');
+      if (result.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '가진 포인트가 부족해요.');
       try {
         if (!await renameGuest(mine.id, name)) throw new Error('입장키를 찾을 수 없습니다.');
       } catch (error) { // the name was not saved: the points and the previous wait come back
@@ -9734,9 +9734,9 @@ async function requestHandler(req, res) {
     if (!atDesk(session, plazaPresence.get(session.token) || plazaLastPos.get(session.token), 'civil')) return sendError(res, 409, 'TOO_FAR', '민원 창구 앞에서 보탤 수 있어요.');
     const body = await parseJson(req); const amount = Number(body.amount);
     if (!Number.isSafeInteger(amount) || amount < 1 || amount > DONATION_MAX) return sendError(res, 400, 'BAD_AMOUNT', '보탤 포인트를 입력해 주세요.');
-    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const name = String(session.label || '섬 사람'); const result = await pointStore.donate({ userId: account, requestId: body.requestId, amount, name }, nowMs());
-    if (result.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '보유 포인트가 부족합니다.');
+    if (result.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '가진 포인트가 부족해요.');
     notifyPointsChanged([account]);
     if (result.applied || nowMs() - Date.parse(result.at || 0) < 3600000) await projectGive(account, name, result.amount || amount, body.requestId).catch((error) => console.error('섬 가꾸기 기부 반영 실패:', error.message)); // (asked again within the hour: put in only if the first time failed)
     return sendJson(res, 200, { ok: true, amount, balance: result.balance ?? result.balanceAfter, ...IslandProjects.view(await projectsNow(), projectGoal, account) });
@@ -9770,10 +9770,10 @@ async function requestHandler(req, res) {
     const body = await parseJson(req);
     const amount = Number(body.amount);
     if (!Number.isSafeInteger(amount) || amount < 1 || amount > DONATION_MAX) return sendError(res, 400, 'BAD_AMOUNT', '기부할 포인트를 입력해 주세요.');
-    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const now = nowMs();
     const result = await pointStore.donate({ userId: account, requestId: body.requestId, amount, name: String(session.label || (session.role === 'admin' ? '관리자' : '게스트')) }, now);
-    if (result.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '보유 포인트가 부족합니다.');
+    if (result.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '가진 포인트가 부족해요.');
     notifyPointsChanged([account]);
     if (result.applied || nowMs() - Date.parse(result.at || 0) < 3600000) await projectGive(account, String(session.label || '섬 사람'), result.amount || amount, body.requestId).catch((error) => console.error('섬 가꾸기 기부 반영 실패:', error.message)); // (v1.10.222: the game name only; asked again: put in only if the first time failed)
     return sendJson(res, 200, { ok: true, total: result.total, amount: result.amount, balance: result.balance ?? result.balanceAfter });
@@ -9826,7 +9826,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res);
     if (!session) return;
     const climb = climbs.get(pointAccountForSession(session));
-    if (!climb) return sendError(res, 409, 'CLIMB_NOT_ACTIVE', '진행 중인 등반이 없습니다.');
+    if (!climb) return sendError(res, 409, 'CLIMB_NOT_ACTIVE', '진행 중인 등반이 없어요.');
     const body = await parseJson(req);
     const target = Number(body.y) || 0;
     let index = 0;
@@ -9937,7 +9937,7 @@ async function requestHandler(req, res) {
         return sendJson(res, 200, { ok: true, gift: { ...r.gift, name: IslandCast.RESIDENTS[r.gift.n].name, where: IslandNpcs.hangout(r.gift.n) }, festival: await view() });
       }
       const n = Number(body.n); const pos = plazaPresence.get(session.token); const state = islandEvents.residents()[n];
-      if (!Number.isInteger(n) || !IslandCast.RESIDENTS[n]) return sendError(res, 400, 'BAD_RESIDENT', '잘못된 요청입니다.');
+      if (!Number.isInteger(n) || !IslandCast.RESIDENTS[n]) return sendError(res, 400, 'BAD_RESIDENT', '잘못된 요청이에요.');
       // (as a talk: by them now or a few seconds back, a slow screen drawing them behind their round; held, where they stand)
       const reach = (p) => pos && (pos.space || 'island') === 'island' && Math.hypot(pos.x - p.x, pos.z - p.z) <= (state?.hold ? 6 : 4);
       if (![0, 1500, 3000, 4500].some((ms) => reach(IslandNpcs.residentAt(n, nowMs() - ms, state)))) return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.');
@@ -9950,7 +9950,7 @@ async function requestHandler(req, res) {
       if (body.step !== 'finish' && !inField) return sendError(res, 409, 'TOO_FAR', '눈밭 안에서 굴려 주세요.');
       if (body.step === 'roll') { const r = await apply((doc) => IslandFestival.rollStart(fest, doc, now, nowMs(), at)); if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.'); return sendJson(res, 200, { ok: true, festival: await view() }); }
       if (body.step === 'drop') { const r = await apply((doc) => IslandFestival.rollEnd(doc, nowMs(), at)); if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.'); return sendJson(res, 200, { ok: true, size: r.size, festival: await view() }); }
-      if (body.step !== 'finish') return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+      if (body.step !== 'finish') return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
       if (!near(S, Math.hypot(S.w, S.d) / 2 + 3)) return sendError(res, 409, 'TOO_FAR', '눈밭에서 꾸며 주세요.');
       const r = await apply((doc) => IslandFestival.finishSnowman(fest, doc, body.parts, now)); if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.');
       // (Codex 검토 5차 P3-4 ②: finished in my doc first, then put on the field -- a field save that fails leaves it to the next 「finish」)
@@ -10014,7 +10014,7 @@ async function requestHandler(req, res) {
       } else await give(g);
       return sendJson(res, 200, { ok: true, good: { id: g.id, name: g.name, kind: g.kind }, festival: IslandFestival.view(fest, (await pointStore.questDoc(account, key)).doc, now) });
     }
-    return sendError(res, 404, 'NOT_FOUND', '찾을 수 없습니다.');
+    return sendError(res, 404, 'NOT_FOUND', '찾을 수 없어요.');
   }
   // E1 매주 대회: today's contest (open now or not), my round under way, the day's top 5 and my best, the last day's result
   if (pathname === '/api/island/weekly' && req.method === 'GET') {
@@ -10142,7 +10142,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/island/visit' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
     if (!checkRateLimit(`island-visit:${session.token}`, 60, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
-    const body = await parseJson(req); const id = String(body.story || ''); if (!IslandQuests.STORIES[id]) return sendError(res, 400, 'BAD_STORY', '잘못된 요청입니다.');
+    const body = await parseJson(req); const id = String(body.story || ''); if (!IslandQuests.STORIES[id]) return sendError(res, 400, 'BAD_STORY', '잘못된 요청이에요.');
     const pos = plazaPresence.get(session.token); const at = pos && (pos.space || 'island') === 'island' ? pos : null;
     const trainIn = (stop, ms) => { const soon = Object.values(IslandTrain.nextAt(stop, ms)).filter((v) => v != null); return soon.length ? Math.ceil(Math.min(...soon) / 60) : null; };
     const out = await questApply(account, (doc, bag) => { const r = IslandQuests.visitAct(doc, id, String(body.act || ''), body, at, nowMs(), bag, { trainIn }); return r.error ? r : { ...r, reward: 0 }; }, IslandQuests.scopeOf(id));
@@ -10154,7 +10154,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/island/quest/drop' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return;
     const account = pointAccountForSession(session); const story = String((await parseJson(req)).story || '');
-    if (!IslandQuests.STORIES[story]) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.');
+    if (!IslandQuests.STORIES[story]) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const out = await questApply(account, (doc) => { const next = IslandQuests.drop(doc, story); return next ? { doc: next, reward: 0 } : null; }, IslandQuests.scopeOf(story));
     if (!out?.doc) return sendError(res, 409, 'QUEST_GONE', '그만둘 수 있는 부탁이 아니에요.');
     const quests = questEntries(account);
@@ -10194,7 +10194,7 @@ async function requestHandler(req, res) {
   // held where they are for the reaction (HitReact + Angry, 2.7 s) and their round put back by as much -- on every screen
   if (pathname === '/api/island/resident/hit' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return;
-    const n = Number((await parseJson(req)).n); if (!talkable(n)) return sendError(res, 400, 'BAD_RESIDENT', '잘못된 요청입니다.');
+    const n = Number((await parseJson(req)).n); if (!talkable(n)) return sendError(res, 400, 'BAD_RESIDENT', '잘못된 요청이에요.');
     const pos = plazaPresence.get(session.token); const state = islandEvents.residents()[n];
     if (!pos || (pos.space || 'island') !== 'island' || state?.hold || postToday(n)) return sendJson(res, 200, { ok: false }); // (held already, at a counter: nothing to put back)
     const seen = IslandNpcs.residentAt(n, nowMs(), state); if (Math.hypot(pos.x - seen.x, pos.z - seen.z) > 4) return sendJson(res, 200, { ok: false }); // (the swing's reach, a slow screen's lag)
@@ -10210,7 +10210,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/island/resident/talk' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return;
     const body = await parseJson(req); const n = Number(body.n); const topic = body.topic == null ? null : String(body.topic);
-    if (!talkable(n) || (topic !== null && !['how', 'rumor', 'errand', 'ask', 'answer', 'gift', 'accept', 'decline', 'story', 'storyYes', 'storyNo', 'final', 'talk'].includes(topic))) return sendError(res, 400, 'BAD_RESIDENT', '잘못된 요청입니다.');
+    if (!talkable(n) || (topic !== null && !['how', 'rumor', 'errand', 'ask', 'answer', 'gift', 'accept', 'decline', 'story', 'storyYes', 'storyNo', 'final', 'talk'].includes(topic))) return sendError(res, 400, 'BAD_RESIDENT', '잘못된 요청이에요.');
     const pos = plazaPresence.get(session.token); // (Codex review: on the island now -- one who left holds no one)
     const state = islandEvents.residents()[n]; const who = talkKey(session); const walking = islandEvents.residentWalkAt(n); // (v1.10.274: on the way to a photo spot -- talked to as they go, not held)
     if (state?.hold && state.hold.eventId !== who && !walking) {
@@ -10235,8 +10235,8 @@ async function requestHandler(req, res) {
     const decor = decorV?.mode || 'auto';
     const winter = decor === 'winter' || (decor === 'auto' && IslandTerrain.isWinterFest(now)); const halloween = decor === 'halloween' || (decor === 'auto' && IslandTerrain.isHalloween(now));
     const starSoon = Boolean(star) && star.at - starNow(now) < 6 * 3600000;
-    const xmas = Boolean(IslandCalendar.festivalAt(festivalNow(), calendarV)?.id?.startsWith('christmas')); /* (1.10.331 M3: the festival's 「메리 크리스마스」) */
-    const moods = [weather === 'rain' && 'rain', weather === 'rainbow' && 'rainbow', phase === 'night' && starSoon && 'stars', ['live', 'soon'].includes(contest.phase) && 'contest', winter && 'winter', xmas && 'xmas'].filter(Boolean);
+    const fest = IslandCalendar.festivalAt(festivalNow(), calendarV)?.id || ''; const xmas = fest.startsWith('christmas'); const newyear = fest.startsWith('countdown'); /* (477: 연말 카운트다운's greeting) */ /* (1.10.331 M3: the festival's 「메리 크리스마스」) */
+    const moods = [weather === 'rain' && 'rain', weather === 'rainbow' && 'rainbow', phase === 'night' && starSoon && 'stars', ['live', 'soon'].includes(contest.phase) && 'contest', winter && 'winter', xmas && 'xmas', newyear && 'newyear', halloween && 'halloween'].filter(Boolean);
     const affinityView = (points) => ({ points, level: IslandCast.levelOf(points), name: IslandCast.LEVELS[IslandCast.levelOf(points)].name });
     // (대화창 새 단장: the choices are only what can be done today -- the day's story and gift not yet, an errand to do with them)
     // (v1.10.266 대화 나무) their topics open to me today: done today or not, how many left today (3), the hint told or not
@@ -10325,7 +10325,7 @@ async function requestHandler(req, res) {
       }
       const cur = talkNow.get(key); if (!cur || cur.topic !== id || cur.day !== day) return sendError(res, 409, 'TALK_GONE', '이야기가 끊겼어요. 다시 말 걸어 주세요.');
       if (body.node != null && String(body.node) !== String(cur.node)) return sendError(res, 409, 'TALK_STALE', '이미 대답했어요.'); /* (Codex 261-270 #3: the node my reply answers -- the same reply twice moves it once) */
-      const a = IslandTalks.answer(n, id, cur.node, reply); if (!a) return sendError(res, 400, 'BAD_REPLY', '잘못된 요청입니다.');
+      const a = IslandTalks.answer(n, id, cur.node, reply); if (!a) return sendError(res, 400, 'BAD_REPLY', '잘못된 요청이에요.');
       cur.node = a.next;
       let gain = false; /* (총괄 검토: the trees' 호감도 at most affinity:talkDaily a day from each -- the day's first talk +1 apart) */
       if (a.delta) await pointStore.questApply(account, 'talkmem', (d) => { const t = today(d); const g = Number(t.gained?.[n]) || 0; if (g >= Economy.value('affinity:talkDaily')) return null; gain = true; t.gained = { ...t.gained, [n]: g + 1 }; return { doc: t }; });
@@ -10363,7 +10363,7 @@ async function requestHandler(req, res) {
       const view = (say, extra = {}) => ({ ok: true, n, name: c.name, role: c.role, say, reward: 0, errand: false, choices: true, ...extra });
       if ((await pointStore.questDoc(account, 'resmem')).doc?.asked?.[n] === day) return sendTalk(view(IslandCast.say(n, 'answerAgain'), { affinity: affinityView(before[n] || 0) }));
       if (topic === 'ask') { const q = IslandAffinity.questionOf(n, day); return sendTalk(view([q.q], { question: { answers: q.answers }, affinity: affinityView(before[n] || 0) })); }
-      const a = IslandAffinity.answer(n, day, Number(body.choice)); if (!a) return sendError(res, 400, 'BAD_CHOICE', '잘못된 요청입니다.');
+      const a = IslandAffinity.answer(n, day, Number(body.choice)); if (!a) return sendError(res, 400, 'BAD_CHOICE', '잘못된 요청이에요.');
       let fresh = false;
       await pointStore.questApply(account, 'resmem', (doc) => { if (doc?.asked?.[n] === day) return { doc }; fresh = true; return { doc: { ...IslandAffinity.remember(doc, n, 'answer', a.text, day), asked: { ...(doc?.asked || {}), [n]: day } } }; });
       // (Codex 검토 #7) the day's mark first (two answers at once: one counts); if the 호감도 then fails, the mark is taken back
@@ -10385,7 +10385,7 @@ async function requestHandler(req, res) {
       const owed = mem?.giftUsed?.[n]?.day === day ? mem.giftUsed[n] : null;
       const items = ((await pointStore.islandBag(account)).items || []).filter((e) => IslandAffinity.GIFTABLE(e.itemId)).map((e) => ({ itemId: e.itemId, name: IslandItems.ITEMS[e.itemId]?.name || e.itemId }));
       if (body.itemId == null && !owed) return sendTalk(view(IslandCast.say(n, items.length ? 'giftAsk' : 'giftNone'), { gifts: [...new Map(items.map((e) => [e.itemId, e])).values()].slice(0, 8) }));
-      const item = owed ? { itemId: owed.itemId, name: IslandItems.ITEMS[owed.itemId]?.name || owed.itemId } : items.find((e) => e.itemId === String(body.itemId)); if (!item) return sendError(res, 409, 'NOT_IN_BAG', '가방에 없습니다.');
+      const item = owed ? { itemId: owed.itemId, name: IslandItems.ITEMS[owed.itemId]?.name || owed.itemId } : items.find((e) => e.itemId === String(body.itemId)); if (!item) return sendError(res, 409, 'NOT_IN_BAG', '가방에 없어요.');
       const react = IslandAffinity.giftReact(n, item.itemId, item.name);
       let fresh = false;
       await pointStore.questApply(account, 'resmem', (doc) => { if (doc?.gifted?.[n] === day) return { doc }; fresh = true; return { doc: { ...IslandAffinity.remember(doc, n, 'gift', item.name, day), gifted: { ...(doc?.gifted || {}), [n]: day } } }; });
@@ -10396,7 +10396,7 @@ async function requestHandler(req, res) {
       try {
         if (!owed) {
           used = await pointStore.islandUse({ userId: account, requestId: `resgift-${n}-${day}-${account.slice(-12)}`.replace(/[^A-Za-z0-9-]/g, '-').slice(0, 64), itemId: item.itemId, resident: true });
-          if (used && used.applied === false && used.reason) { await unmarkResmem(account, 'gifted', n, day); return sendError(res, 409, 'NOT_IN_BAG', '가방에 없습니다.'); }
+          if (used && used.applied === false && used.reason) { await unmarkResmem(account, 'gifted', n, day); return sendError(res, 409, 'NOT_IN_BAG', '가방에 없어요.'); }
           taken = true;
         }
         if (giftAffinityFails) { giftAffinityFails = false; throw new Error('test: 호감도 저장 실패'); }
@@ -10606,7 +10606,7 @@ async function requestHandler(req, res) {
         const plant = (await pointStore.islandPlants()).find((p) => p.id === body.plantId); if (!plant || Math.hypot(plant.x - at.x, plant.z - at.z) > 2) return sendError(res, 409, 'TOO_FAR', '꽃·나무 가까이에서 줄 수 있어요.');
         out = await pointStore.islandFertilize({ userId: account, requestId: String(body.requestId || ''), plantId: plant.id, at: nowMs() });
       }
-    } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청입니다.'); }
+    } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
     if (out.reason) return sendError(res, 409, out.reason === 'spot' ? 'BAD_SPOT' : 'NOT_DONE', out.reason === 'spot' ? '바로 옆에 이미 심겨 있어요.' : SAY[out.reason] || '할 수 없어요.');
     if (out.applied) broadcastIsland('plants', {});
     return sendJson(res, 200, { ok: true, already: Boolean(out.already), plant: out.plant ? { id: out.plant.id, stage: IslandPlants.stageOf(out.plant, nowMs()) } : null, bag: out.bag || null });
@@ -10671,7 +10671,7 @@ async function requestHandler(req, res) {
     if (!await canWriteIssues(session)) return sendError(res, 403, 'ISSUES_DENIED', '문제 기록은 관리자가 허용한 계정만 쓸 수 있습니다.');
     const mine = session.role === 'admin' ? 'admin' : session.guestKeyId; await issueTidy();
     if (req.method === 'GET') { const list = (await pointStore.worldValue('issueLog')) || []; return sendJson(res, 200, { ok: true, issues: list.filter((i) => (i.by?.id || 'admin') === mine) }); }
-    const body = await parseJson(req); if (body.action !== 'add') return sendError(res, 400, 'BAD_ISSUE', '잘못된 요청입니다.');
+    const body = await parseJson(req); if (body.action !== 'add') return sendError(res, 400, 'BAD_ISSUE', '잘못된 요청이에요.');
     const label = session.role === 'admin' ? '관리자' : String((await accessStore.get(session.guestKeyId))?.label || '').slice(0, 24);
     return addIssue(res, body, { id: mine, label, ...(session.role === 'admin' || (await issueOwners()).includes(session.guestKeyId) ? { owner: true } : {}) });
   }
@@ -10681,9 +10681,9 @@ async function requestHandler(req, res) {
   if (signedShot && req.method === 'GET') {
     if (!checkRateLimit(`issueshot:${clientIp(req)}`, 60, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const q = new URL(req.url, 'http://local').searchParams;
-    if (!IssueLog.shotLinkOk(await issueShotKey(), signedShot[1], q.get('exp') || '', q.get('sig') || '', nowMs())) return sendError(res, 404, 'NOT_FOUND', '찾을 수 없습니다.');
+    if (!IssueLog.shotLinkOk(await issueShotKey(), signedShot[1], q.get('exp') || '', q.get('sig') || '', nowMs())) return sendError(res, 404, 'NOT_FOUND', '찾을 수 없어요.');
     await issueTidy(); const shot = await pointStore.worldValue(`issueShot:${signedShot[1]}`);
-    if (typeof shot !== 'string') return sendError(res, 404, 'NOT_FOUND', '찾을 수 없습니다.');
+    if (typeof shot !== 'string') return sendError(res, 404, 'NOT_FOUND', '찾을 수 없어요.');
     const jpeg = Buffer.from(shot.replace(/^data:image\/jpeg;base64,/, ''), 'base64');
     res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': jpeg.length, 'Cache-Control': 'no-store, private', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex' });
     return res.end(jpeg);
@@ -10708,7 +10708,7 @@ async function requestHandler(req, res) {
         const reply = String(body.text ?? '').replace(/\u0000/g, '').replace(/\s+/g, ' ').trim(); if ([...reply].length > ISSUE_REPLY_MAX) return sendError(res, 400, 'BAD_REPLY', `답은 ${ISSUE_REPLY_MAX}자까지예요.`);
         list[i] = { ...list[i], reply, repliedAt: nowMs() }; if (!reply) { delete list[i].reply; delete list[i].repliedAt; }
       } else if (body.action === 'delete') { list.splice(i, 1); if (before.hasShot) await pointStore.deleteWorldValue(`issueShot:${before.id}`); }
-      else return sendError(res, 400, 'BAD_ISSUE', '잘못된 요청입니다.');
+      else return sendError(res, 400, 'BAD_ISSUE', '잘못된 요청이에요.');
       await pointStore.setWorldValue('issueLog', list); console.log(IssueLog.logLine(body.action, list[i]?.id === before.id ? list[i] : before));
       return sendJson(res, 200, { ok: true });
     });
@@ -10983,7 +10983,7 @@ async function requestHandler(req, res) {
   const tagsMatch = pathname.match(/^\/api\/admin\/keys\/([0-9a-f-]{36})\/tags$/i);
   if (tagsMatch && req.method === 'POST') {
     if (!requireAdmin(req, res)) return;
-    const body = await parseJson(req); if (!await accessStore.get(tagsMatch[1])) return sendError(res, 404, 'KEY_NOT_FOUND', '계정을 찾을 수 없습니다.');
+    const body = await parseJson(req); if (!await accessStore.get(tagsMatch[1])) return sendError(res, 404, 'KEY_NOT_FOUND', '계정을 찾을 수 없어요.');
     const tags = await worldEdit(async () => { const t = await adminTags(true); const known = new Set(t.tags.map((g) => g.id)); const mine = [...new Set((Array.isArray(body.tags) ? body.tags : []).map(String))].filter((x) => known.has(x));
       adminTagsCache = { tags: t.tags, of: { ...t.of, [tagsMatch[1]]: mine } }; await pointStore.setWorldValue('adminTags', adminTagsCache); return mine; });
     return sendJson(res, 200, { ok: true, tags });
@@ -10994,7 +10994,7 @@ async function requestHandler(req, res) {
     if (!requireAdmin(req, res)) return;
     if (req.method !== 'GET') {
       const body = await parseJson(req); const account = String(body.account || ''); const id = account.startsWith('guest:') ? account.slice(6) : '';
-      const key = /^[0-9a-f-]{36}$/i.test(id) ? await accessStore.get(id) : null; if (!key) return sendError(res, 404, 'KEY_NOT_FOUND', '계정을 찾을 수 없습니다.');
+      const key = /^[0-9a-f-]{36}$/i.test(id) ? await accessStore.get(id) : null; if (!key) return sendError(res, 404, 'KEY_NOT_FOUND', '계정을 찾을 수 없어요.');
       const name = String(key.label || '').slice(0, 24);
       if (req.method === 'POST' && body.release !== true) {
         if (key.role === 'admin') return sendError(res, 400, 'ADMIN_ACCOUNT', '관리자 계정은 보낼 수 없어요.');
@@ -11068,7 +11068,7 @@ async function requestHandler(req, res) {
   if (messengerMatch && req.method === 'POST') {
     if (!requireAdmin(req, res)) return;
     const body = await parseJson(req);
-    if (!await accessStore.get(messengerMatch[1])) return sendError(res, 404, 'KEY_NOT_FOUND', '입장 파일을 찾을 수 없습니다.');
+    if (!await accessStore.get(messengerMatch[1])) return sendError(res, 404, 'KEY_NOT_FOUND', '입장 파일을 찾을 수 없어요.');
     await messengerStore.setAllowed(messengerMatch[1], body.allowed === true);
     if (body.allowed !== true) await dropDevices((d) => d.keyId !== messengerMatch[1]); // (메신저 ④: 해제 ends its devices kept logged in -- the administrator's 끊기)
     return sendJson(res, 200, { ok: true, messenger: body.allowed === true });
@@ -11078,7 +11078,7 @@ async function requestHandler(req, res) {
   if (issuesMatch && req.method === 'POST') {
     if (!requireAdmin(req, res)) return;
     const body = await parseJson(req);
-    if (!await accessStore.get(issuesMatch[1])) return sendError(res, 404, 'KEY_NOT_FOUND', '입장 파일을 찾을 수 없습니다.');
+    if (!await accessStore.get(issuesMatch[1])) return sendError(res, 404, 'KEY_NOT_FOUND', '입장 파일을 찾을 수 없어요.');
     return worldEdit(async () => {
       const ids = new Set(await issueWriters()); if (body.allowed === true) ids.add(issuesMatch[1]); else ids.delete(issuesMatch[1]);
       await pointStore.setWorldValue('issueWriters', [...ids]);
@@ -11089,7 +11089,7 @@ async function requestHandler(req, res) {
   if (ownerMatch && req.method === 'POST') {
     if (!requireAdmin(req, res)) return;
     const body = await parseJson(req);
-    if (!await accessStore.get(ownerMatch[1])) return sendError(res, 404, 'KEY_NOT_FOUND', '입장 파일을 찾을 수 없습니다.');
+    if (!await accessStore.get(ownerMatch[1])) return sendError(res, 404, 'KEY_NOT_FOUND', '입장 파일을 찾을 수 없어요.');
     return worldEdit(async () => {
       const ids = new Set(await issueOwners()); if (body.allowed === true) ids.add(ownerMatch[1]); else ids.delete(ownerMatch[1]);
       await pointStore.setWorldValue('issueOwners', [...ids]);
@@ -11105,7 +11105,7 @@ async function requestHandler(req, res) {
     const note = body.note.trim().replace(/\s+/g, ' ');
     if (note.length > 200) return sendError(res, 400, 'NOTE_TOO_LONG', '메모는 200자까지 입력할 수 있습니다.');
     const key = await accessStore.setNote(noteMatch[1], note);
-    if (!key) return sendError(res, 404, 'KEY_NOT_FOUND', '입장 파일을 찾을 수 없습니다.');
+    if (!key) return sendError(res, 404, 'KEY_NOT_FOUND', '입장 파일을 찾을 수 없어요.');
     return sendJson(res, 200, { ok: true, key });
   }
 
@@ -11179,7 +11179,7 @@ async function requestHandler(req, res) {
   if (match && req.method === 'POST') {
     if (!requireAdmin(req, res)) return;
     const row = await accessStore.revoke(match[1]);
-    if (!row) return sendError(res, 404, 'KEY_NOT_FOUND', '입장 파일을 찾을 수 없습니다.');
+    if (!row) return sendError(res, 404, 'KEY_NOT_FOUND', '입장 파일을 찾을 수 없어요.');
     invalidateGuestSessions(row.id);
     return sendJson(res, 200, { ok: true, key: row });
   }
@@ -11196,7 +11196,7 @@ async function requestHandler(req, res) {
   if (match && req.method === 'DELETE') {
     if (!requireAdmin(req, res)) return;
     const row = await accessStore.remove(match[1]);
-    if (!row) return sendError(res, 404, 'KEY_NOT_FOUND', '입장 파일을 찾을 수 없습니다.');
+    if (!row) return sendError(res, 404, 'KEY_NOT_FOUND', '입장 파일을 찾을 수 없어요.');
     invalidateGuestSessions(row.id);
     return sendJson(res, 200, { ok: true, key: row });
   }
@@ -11232,7 +11232,7 @@ async function requestHandler(req, res) {
     if (!requireSession(req, res)) return;
     try {
       const player = (await recordPlayers()).find(person => person.id === recordLookup[1]);
-      if (!player) return sendError(res, 404, 'PLAYER_NOT_FOUND', '해당 플레이어를 찾을 수 없습니다.');
+      if (!player) return sendError(res, 404, 'PLAYER_NOT_FOUND', '그 플레이어를 찾을 수 없어요.');
       const stats = await matchStore.stats(player.id);
       return sendJson(res, 200, { player, ...stats, badges: await recordBadges(player.id) });
     } catch (error) {
@@ -11253,7 +11253,7 @@ async function requestHandler(req, res) {
       const mine = rows.findIndex((row) => row.userId === account);
       return sendJson(res, 200, { ok: true, game, kind: 'score', board, top: rows.slice(0, 20).map(view), me: mine < 0 ? null : view(rows[mine], mine) });
     }
-    if (!/^[a-z0-9]{2,20}$/.test(game)) return sendError(res, 400, 'BAD_GAME', '고를 수 없는 게임입니다.');
+    if (!/^[a-z0-9]{2,20}$/.test(game)) return sendError(res, 400, 'BAD_GAME', '고를 수 없는 게임이에요.');
     const all = url.searchParams.get('week') === 'all';
     try {
       const rows = GameRanking.board(await matchStore.matchesOf(game, all ? '1970-01-01T00:00:00.000Z' : new Date(GameRanking.weekStart(nowMs())).toISOString()));
@@ -11276,7 +11276,7 @@ async function requestHandler(req, res) {
     try {
       const myId = recordIdentity(session);
       const player = (await recordPlayers()).find(person => person.id === headToHeadLookup[1]);
-      if (!player) return sendError(res, 404, 'PLAYER_NOT_FOUND', '해당 플레이어를 찾을 수 없습니다.');
+      if (!player) return sendError(res, 404, 'PLAYER_NOT_FOUND', '그 플레이어를 찾을 수 없어요.');
       if (player.id === myId) return sendError(res, 400, 'SAME_PLAYER', '자기 자신과의 상대 전적은 조회할 수 없습니다.');
       const stats = await matchStore.headToHead(myId, player.id);
       return sendJson(res, 200, { player, ...stats });
@@ -11295,7 +11295,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res);
     if (!session) return;
     const room = getCurrentRoom(session);
-    if (!room || !isRoomHost(room, session)) return sendError(res, 403, 'HOST_ONLY', '방장만 초대할 수 있습니다.');
+    if (!room || !isRoomHost(room, session)) return sendError(res, 403, 'HOST_ONLY', '방장만 초대할 수 있어요.');
     if (room.game.status !== 'selecting') return sendError(res, 409, 'ROUND_STARTED', '역할 선택 중에만 초대할 수 있습니다.');
     const players = lobbyPeers().filter(peer => peer.token !== session.token)
       .map(peer => ({ id: peer.publicId, label: peer.label }));
@@ -11306,7 +11306,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res);
     if (!session) return;
     const room = getCurrentRoom(session);
-    if (!room || !isRoomHost(room, session)) return sendError(res, 403, 'HOST_ONLY', '방장만 초대할 수 있습니다.');
+    if (!room || !isRoomHost(room, session)) return sendError(res, 403, 'HOST_ONLY', '방장만 초대할 수 있어요.');
     if (room.game.status !== 'selecting') return sendError(res, 409, 'ROUND_STARTED', '대국 시작 전까지만 초대할 수 있습니다.');
     if (!checkRateLimit('room-invite:' + session.token.slice(0, 12), 12, 60 * 1000)) {
       return sendError(res, 429, 'TOO_MANY_INVITES', '초대를 너무 많이 보냈습니다. 잠시 뒤 다시 시도해 주세요.');
@@ -11493,7 +11493,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res);
     if (!session) return;
     const room = getCurrentRoom(session);
-    if (!room) return sendError(res, 404, 'NO_ROOM', '현재 입장한 방이 없습니다.');
+    if (!room) return sendError(res, 404, 'NO_ROOM', '지금 입장한 방이 없어요.');
     // v1.6.42: liar-game hints must stay unseen by everyone but the speaker until they're actually
     // spoken in turn -- room chat would let players trade the word or accuse each other mid-hint,
     // so it's locked for the duration of the hint phases only (voting/guessing/reveal are unaffected).
@@ -11504,7 +11504,7 @@ async function requestHandler(req, res) {
       return sendError(res, 409, 'TWENTY_DRAWER_CHAT_LOCKED', '출제자는 스무고개 진행 중 채팅할 수 없습니다.');
     }
     const key = 'room-chat:' + session.token.slice(0, 12);
-    if (!checkRateLimit(key, 6, 5 * 1000)) return sendError(res, 429, 'CHAT_RATE_LIMIT', '메시지를 너무 빠르게 보내고 있습니다. 잠시 후 다시 보내 주세요.');
+    if (!checkRateLimit(key, 6, 5 * 1000)) return sendError(res, 429, 'CHAT_RATE_LIMIT', '메시지를 너무 빠르게 보내고 있어요. 잠시 후 다시 보내 주세요.');
     const body = await parseJson(req);
     const text = String(body.text || '').trim();
     if (!text) return sendError(res, 400, 'EMPTY_CHAT', '메시지를 입력해 주세요.');
@@ -11519,7 +11519,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res);
     if (!session) return;
     const room = getCurrentRoom(session);
-    if (!room) return sendError(res, 404, 'NO_ROOM', '현재 입장한 방이 없습니다.');
+    if (!room) return sendError(res, 404, 'NO_ROOM', '지금 입장한 방이 없어요.');
     registerParticipant(room, session);
     res.writeHead(200, securityHeaders({
       'Content-Type': 'text/event-stream; charset=utf-8',
@@ -11593,7 +11593,7 @@ async function requestHandler(req, res) {
     if (await serveStatic(res, pathname, req)) return;
   }
 
-  return sendError(res, 404, 'NOT_FOUND', '찾을 수 없습니다.');
+  return sendError(res, 404, 'NOT_FOUND', '찾을 수 없어요.');
 }
 
 // v1.10.256 저장 공간: the database's (the point store's pool) or the data folder's files; a log line once a day (a warning past 80 %)
@@ -11777,7 +11777,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.476 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.477 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

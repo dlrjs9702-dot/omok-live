@@ -8,7 +8,7 @@ test('강 낚시: 개울가에서 던지면 찌가 개울에, 강 물고기를 �
   test.setTimeout(240000); // (v1.10.259: two big ones' tugs, up to 25 s each)
   const who = await shopper(browser, request, '강낚시', 500000, 'male');
   const { page, token } = who;
-  /* (#513 CI: a phone's catch missed three tries running with only 「놓쳤습니다.」 shown -- the server's own answers, which code) */
+  /* (#513 CI: a phone's catch missed three tries running with only 「놓쳤어요.」 shown -- the server's own answers, which code) */
   const fishSaid = []; page.on('response', async (r) => { if (/\/api\/island\/fish\/(start|finish|tug)/.test(r.url())) fishSaid.push(`${new URL(r.url()).pathname.split('/').pop()} ${r.status()} ${(await r.text().catch(() => '')).slice(0, 140)}`); });
   const said = (error) => { error.message += `\nfish: ${fishSaid.slice(-6).join(' | ')}`; throw error; };
   expect((await post(request, '/api/test/island/give', token, { itemId: 'fishing_rod', qty: 1 })).status).toBe(200); // (낚싯대는 잡화점에서)

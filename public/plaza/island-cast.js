@@ -357,13 +357,14 @@
     },
     { name: '콩이', role: '호박 요정', about: '가을 수확 때 가장 작은 호박 속에서 깨어났다. 사탕을 좋아하고 겁이 많다.', story: 'kid', reg: 'yo', tail: '데구르', // 14
       lines: [
-        ['트릭 오어 트릿! 누구세요?', '내 분장 무섭죠? 아니에요, 나 진짜 호박이에요!'],
-        ['트릭 오어 트릿! 사탕 있어요?', '내 분장 무섭죠? 무섭다고 해 주세요!'],
+        /* (477 결정 224: the 할로윈 words only in October's -- the halloween mood (SEASON) -- the rest of the year these) */
+        ['안녕하세요! 저는 콩이예요. 호박 요정이에요!', '처음 보는 얼굴이에요! 무섭지 않죠?'],
+        ['사탕 하나 줄까요? 딸기 맛이에요!', '오늘은 호박 덩굴 그네 타고 놀았어요!'],
         ['{me}님은 사탕 친구예요!', '{me}님한테만 제일 큰 사탕 줄게요.'],
-        ['내년 할로윈에도 {me}님이랑 다닐 거예요!', '{me}님은 제 최고의 할로윈 짝꿍이에요!']],
+        ['{me}님이랑 다니면 하나도 안 무서워요!', '{me}님은 제 최고의 짝꿍이에요!']],
       morning: '아침이에요! 호박 덩굴에 이슬이 맺혔어요!', night: '밤엔 호박 등불이 제일 예뻐요. 같이 볼래요?',
       own: {
-        greet1: ['{me}님! 트릭 오어 트릿! 사탕 있어요?'],
+        greet1: ['{me}님! 오늘도 같이 놀아요!'],
         greet2: ['{me}님! 나 오늘 푸른숲골에서 반딧불 봤어요!'],
         greet3: ['{me}님이다! 나 놀라게 하러 왔죠? 내가 먼저 놀라게 할 거예요!'],
         giftLove: ['와, {name}! 사탕만큼 좋아요! 진짜 고마워요, {me}님!'],
@@ -379,8 +380,8 @@
       },
       moods: { rain: '비 오는 날엔 호박 덩굴 밑이 제일 아늑해요. 거기서 사탕 세요!', rainbow: '무지개! 저기 끝에 호박이 있을지도 몰라요!', stars: '별똥별이다! 나 소원 세 개 다 말했어요. 사탕, 사탕, 사탕!', contest: '대회 있어요? 이기면 사탕 주나요? 나도 나가고 싶어요!', winter: '겨울엔 졸려서… 그래도 축제는 구경할래요. 사탕 눈사람 만들고 싶어요!' },
       chat: ['{you}! 사탕 한 개만 나눠 줄래요?', '와, 진짜요? 그럼 나도 하나 줄게요!', '나 가람이랑 탐험 가야 해요. 안녕!'],
-      flavor: { ask: '트릭 오어 트릿! 부탁 하나만요!', thanks: '사탕 한 개 더 얹어 줄게요!', gift: '사탕 주머니 옆에 넣을게요!', level: '호박 등불 켜 줄게요!', letter: '호박 덩굴 밑에서 쓰는 편지예요!' },
-      duty: ['트릭 오어 트릿! 오늘은 호박 등불 들고 마을 한 바퀴 돌아요!', '밭 쪽 길로도 꼭 돌아가요. 거기 작은 호박이 기다려요.'],
+      flavor: { ask: '저기요! 부탁 하나만요!', thanks: '사탕 한 개 더 얹어 줄게요!', gift: '사탕 주머니 옆에 넣을게요!', level: '호박 등불 켜 줄게요!', letter: '호박 덩굴 밑에서 쓰는 편지예요!' },
+      duty: ['오늘은 호박 등불 들고 마을 한 바퀴 돌아요!', '밭 쪽 길로도 꼭 돌아가요. 거기 작은 호박이 기다려요.'],
     },
     { name: '고은', role: '화가', about: '색마다 이름을 지어 부르는, 이끼 낀 늙은 나무늘보 화가. 대청마당에서 풍경 그리기 자리를 연다.', story: 'painter', reg: 'goeun', tail: '물빛', // 15
       lines: [
@@ -673,7 +674,28 @@
     ['{me}님 자리는 늘 비워 두죠. 농담입니다. 오지 마세요.', '{me}님은 제 단골입니다. 자랑은 아니에요.']]);
   // A-6 (사용자 2026-10-18): each walker's word for the island's day, by index -- rain, a rainbow, a star night, the
   // weekend contest, the winter festival
-  const MOODS = Object.freeze(Object.fromEntries(['rain', 'rainbow', 'stars', 'contest', 'winter', 'xmas' /* (1.10.331 M3: the 크리스마스 festival's greeting) */].map((k) => [k, WALKERS.map((c) => c.moods[k])])));
+  // 477 결정 224: the 크리스마스 greeting of the 18 at their posts, and every resident's one for the 연말 카운트다운 (newyear) -- short, in
+  // each one's own voice; MOODS now for all 28 (10~27's rain · rainbow · stars · contest · winter were written and never read)
+  const SEASON = Object.freeze({
+    halloween: { 14: '트릭 오어 트릿! 사탕 있어요? 내 분장 무섭죠? 아니에요, 나 진짜 호박이에요!' }, /* (477: 콩이's, while the island wears 할로윈) */
+    xmas: { 10: '메리 크리스마스. 화단에 작은 방울을 달아 두었단다.', 11: '메리 크리스마스! 오늘은 물고기들한테도 한 마리씩 덜 잡을게요.', 12: '메리 크리스마스! 트리 앞에서 한 장 찍어 드릴까요?',
+      13: '메리 크리스마스! 밭에서 캔 고구마 구워 놨어요.', 14: '메리 크리스마스! 호박이어도 산타 모자 써도 되죠?', 15: '메리 크리스마스. 오늘은 빨강이 스무 가지로 보여요.',
+      16: '메리 크리스마스! 오늘 기차 종은 캐럴로 울려요!', 17: '메리 크리스마스. 오늘은 캐럴만 연주해요.', 18: '메리 크리스마스! 오늘 밤 가로등은 별 모양이에요.',
+      19: '메리 크리스마스! 눈사람은 제가 제일 크게 쌓아요!', 20: '메리 크리스마스. 오늘 일은 기록에 예쁘게 적어 둘게요.', 21: '메리 크리스마스요. 바둑알도 오늘은 하얀 게 더 예쁘오.',
+      22: '메리 크리스마스입니다. 오늘은 구치소에도 귤을 돌렸습니다.', 23: '메리 크리스마스입니다. 섬 모두에게 시장으로서 인사드립니다.', 24: '메리 크리스마스! 오늘 민원은 선물 이야기만 받을래요.',
+      25: '메리 크리스마스. 오늘은 세금 이야기 안 할게요. 딱.', 26: '메리 크리스마스! 오늘은 저금통에도 리본을 달았어요.', 27: '메리 크리스마스. 새 이름처럼 새 마음으로 지내요.' },
+    newyear: ['새해 복 많이 받아요! 올해도 꽃 많이 피울게요.', '새해 복 많이 받게나. 올해도 바다가 너그럽길 바라네.', '새해 복 많이 받아요… 올해 첫 문장은 뭐라고 쓸까요…',
+      '새해 복 많이 받아요! 올해 첫 꿀은 나눠 먹어요.', '새해 복 많이 받으렴, 얘야. 올해도 건강하거라.', '새해 복 많이 받게나. 올해 첫 사건은 떡국 실종 사건일세.',
+      '새해 복 많이 받아요! 떡국 떡도 직접 뽑아 봤어요.', '새해 복 많이 받아요! 연하장 배달은 저한테 맡겨요.', '새해 복 많이 받아요! 새해 첫 해돋이도 같이 봐요.',
+      '새해 복 많이 받아! 올해는 더 멀리 탐험할 거야!', '새해 복 많이 받으렴. 올봄 화단은 더 풍성할 거란다.', '새해 복 많이 받아요! 올해 첫 물고기는 누가 잡을까요?',
+      '새해 복 많이 받아요! 올해 첫 사진은 {me}님으로 할래요.', '새해 복 많이 받아요! 올해도 밭이 잘 자라길 바라요.', '새해 복 많이 받아요! 올해는 겁 덜 낼 거예요!',
+      '새해 복 많이 받아요. 올해 첫 색은 해돋이 주황이에요.', '새해 복 많이 받아요! 올해 첫 기차도 정시에 떠나요!', '새해 복 많이 받아요. 새해 첫 곡을 들려줄게요.',
+      '새해 복 많이 받아요! 올해 첫 불은 제가 켤게요.', '새해 복 많이 받아요! 올해도 튼튼하게 지어 볼게요!', '새해 복 많이 받아요. 올해 기록장 첫 장을 폈어요.',
+      '새해 복 많이 받으시오. 올해 첫 수는 천원에 두겠소.', '새해 복 많이 받으십시오. 올해는 구치소가 한가하길 바랍니다.', '새해 복 많이 받으십시오. 올해도 섬을 잘 돌보겠습니다.',
+      '새해 복 많이 받아요! 올해 첫 민원은 덕담이면 좋겠어요.', '새해 복 많이 받아요. 올해 세금도 딱 맞게요.', '새해 복 많이 받아요! 올해는 저금 더 많이 해요.',
+      '새해 복 많이 받아요. 새해엔 새 이름도 잘 어울릴 거예요.'],
+  });
+  const MOODS = Object.freeze(Object.fromEntries(['rain', 'rainbow', 'stars', 'contest', 'winter', 'xmas' /* (1.10.331 M3: the 크리스마스 festival's greeting) */, 'newyear', 'halloween'].map((k) => [k, RESIDENTS.map((c, n) => c.moods?.[k] || SEASON[k]?.[n])])));
   // A-6 주민끼리 수다: two walkers standing together trade lines (their chat)
   const CHATS = WALKERS.map((c) => c.chat);
   // the line of a chat between walkers a and b in time slot `slot` (the server clock's, so every screen shows the same):
@@ -1112,8 +1134,8 @@ REG.hasyo = {
   function walkerLine(n, random = Math.random, phase = 'day', level = 1, me = '', moods = []) {
     const c = RESIDENTS[n]; if (!c) return null; // (v1.10.216: any of the 27)
     const mood = moods.filter((k) => MOODS[k]?.[n]);
-    if (mood.includes('xmas') && random() < 0.6) return withTail(MOODS.xmas[n], n); /* (1.10.331 M3: in the festival, 「메리 크리스마스」 most talks) */
-    if (mood.length && random() < 0.4) return withTail(MOODS[pick(mood, random)][n], n);
+    for (const k of ['xmas', 'newyear', 'halloween']) if (mood.includes(k) && random() < 0.6) return withTail(fill(MOODS[k][n], me), n); /* (1.10.331 M3: in the festival, 「메리 크리스마스」 most talks) */
+    if (mood.length && random() < 0.4) return withTail(fill(MOODS[pick(mood, random)][n], me), n);
     if ((phase === 'morning' || phase === 'night') && c[phase] && random() < 0.3) return withTail(c[phase], n);
     return withTail(fill(pick(c.lines[Math.max(0, Math.min(3, level))], random), me), n);
   }

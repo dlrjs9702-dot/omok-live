@@ -17,8 +17,8 @@ export default {
   howto: [['drag', '카드를 끌어서 숫자가 1 큰 카드 위에 놓아요. 탭하면 알맞은 자리로 자동으로 가요'], ['cards', '같은 무늬로 이어진 카드는 한꺼번에 옮길 수 있어요. K~A 한 무늬를 모으면 치워져요'], ['grid', '오른쪽 아래 카드 더미를 누르면 10장을 새로 나눠요 (빈 줄이 없어야 해요)']],
   hideScore: true, customRight: true, hudLabel: '점수', noTint: true, bg: '#0B2419',
   levels: true, defaultLevel: 'easy', levelTitle: '무늬 수',
-  levelNames: { easy: '1벌', normal: '2벌', hard: '4벌' },
-  levelNote: '1벌: 스페이드만 · 2벌: 스페이드·하트 · 4벌: 네 무늬 모두 (어려움)',
+  levelNames: { easy: '1무늬', normal: '2무늬', hard: '4무늬' },
+  levelNote: '1무늬: 스페이드만 · 2무늬: 스페이드·하트 · 4무늬: 네 무늬 모두 (어려움)',
   rankRule: '클리어했을 때 점수가 높은 순 (500점에서 이동마다 -1, 한 묶음마다 +100)',
 
   get _T() { return T; }, // 자동 테스트용
