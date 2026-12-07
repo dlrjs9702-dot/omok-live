@@ -83,3 +83,13 @@ test('산타 썰매 (1.10.333 M6): 24일 21~22시만, 2분에 한 바퀴', () =>
   assert.equal(C.sleighOf(X, at('2026-12-24T21:00:00')).k, 0); assert.equal(C.sleighOf(X, at('2026-12-24T21:01:00')).k, 0.5); assert.equal(C.sleighOf(X, at('2026-12-24T21:02:00')).k, 0);
   assert.equal(C.sleighOf(null, at('2026-12-24T21:30:00')), null);
 });
+
+// 478 2027 달력: the three again a year on, their own ids and every date moved
+test('478 2027 달력 — 수확제 · 크리스마스 · 카운트다운 한 해 뒤', () => {
+  const C = require('../public/plaza/island-calendar.js'); const at = (s) => Date.parse(`${s}+09:00`);
+  assert.equal(C.nextFestival(at('2027-01-02T12:00:00'))?.id, 'harvest-2027');
+  const x = C.festivalAt(at('2027-12-24T21:30:00')); assert.equal(x.id, 'christmas-2027'); assert.deepEqual(x.snow.white, ['2027-12-24', '2027-12-25']);
+  assert.ok(C.sleighOf(x, at('2027-12-24T21:30:00'))); assert.equal(C.lightingOf(x, at('2027-12-01T12:00:00')).state, 'dark');
+  const c = C.festivalAt(at('2027-12-31T20:00:00')); assert.equal(c.id, 'countdown-2027'); assert.equal(C.countdownText(at('2027-12-31T20:00:00'), c).text, '2027 → 2028');
+  assert.equal(C.festivalAt(at('2028-01-01T00:30:00'))?.id, 'countdown-2027'); assert.equal(x.name, '크리스마스'); assert.equal(x.shop.length, 12);
+});
