@@ -40,3 +40,36 @@ test('481 던지고 맞히기: a bounce off a wall, hits in order, the server ch
   assert.equal(T.check([{ x: 0, z: 0 }, { x: NaN, z: 1 }], 'shield', { x: 0, z: 0 }), 'BAD_PATH');
   assert.equal(T.check(a.path, 'rock', { x: 0, z: 0 }), 'BAD_KIND');
 });
+
+test('481 캡틴 방패 이야기: caught only, the big fish and its ease, the night trial after a bounce', () => {
+  const Q = require('../lib/island-quests.js'); const Items = require('../lib/island-items.js');
+  const id = 'cap_shield'; const at = Q.STORIES[id].at; const NIGHT = Date.parse('2026-12-08T13:00:00Z'); const DAY = Date.parse('2026-12-08T03:00:00Z');
+  let doc = Q.talk({}, id, [], at, DAY, true).doc; assert.equal(doc[id].taken, true);
+  const tin = (n, bought) => ({ entryId: bought ? 'tb' : 't', itemId: 'ore_tin', qty: n, meta: bought ? { bought: true } : null });
+  const gem = { entryId: 'g', itemId: 'gem_sapphire', qty: 1, meta: null };
+  assert.equal(Q.progress(id, doc[id], [tin(6, true), gem]).ready, false, 'bought tin never counts');
+  assert.equal(Q.progress(id, doc[id], [tin(4, false), tin(6, true), gem]).count, 5);
+  const bag1 = [tin(6, false), tin(6, true), gem]; const r1 = Q.talk(doc, id, bag1, at, DAY);
+  assert.deepEqual(r1.take, [{ itemId: 'ore_tin', qty: 6, caught: true }, { itemId: 'gem_sapphire', qty: 1, caught: true }]);
+  assert.equal(Items.takeFromBag(bag1, 'ore_tin', 6, false, true).find((e) => e.itemId === 'ore_tin').meta?.bought, true, 'the bought six stay');
+  doc = r1.doc; assert.equal(doc[id].step, 1);
+  const fish = (cm) => ({ entryId: `f${cm}`, itemId: 'fish_golden_carp', qty: 1, meta: { sizes: [cm] } });
+  assert.equal(Q.progress(id, doc[id], [fish(88), fish(70)]).ready, false, '88 cm: short of 95');
+  for (let k = 0; k < Q.BIG_TRIES; k += 1) doc = Q.note(doc, 'fish:golden_carp') || doc;
+  assert.equal(doc[id].tries, Q.BIG_TRIES); assert.equal(Q.progress(id, doc[id], [fish(88), fish(70)]).ready, true, 'ten tries: 85 cm will do');
+  const big = [fish(70), fish(88), fish(110)]; const r2 = Q.talk(doc, id, big, at, DAY);
+  assert.deepEqual(r2.take, { itemId: 'fish_golden_carp', qty: 1, minCm: 85, caught: true });
+  const left = Items.takeFromBag(big, 'fish_golden_carp', 1, false, true, 85).flatMap((e) => e.meta.sizes); assert.deepEqual(left.sort(), [110, 70].sort(), 'the smallest big enough went (88)');
+  doc = r2.doc; doc = Q.note(doc, 'minigame:whack', { qty: Q.WHACK_NEED }) || doc; doc = Q.talk(doc, id, [], at, DAY).doc; assert.equal(doc[id].step, 3);
+  doc = Q.note(doc, 'tiger_chase') || doc; doc = Q.talk(doc, id, [], at, DAY).doc; assert.equal(doc[id].step, 4);
+  const st = Q.STORIES[id].steps[4].spot; const me = { x: st.x, z: st.z };
+  const [t0, t1] = Q.TARGETS;
+  const via = (t) => [{ x: me.x, z: me.z }, { x: t.x, z: t.z + 5 }, { x: t.x, z: t.z - 1 }]; /* (out, off a wall behind it, back through it) */
+  assert.equal(Q.trialThrow(doc, id, via(t0), me, DAY).error, 'NOT_NIGHT');
+  assert.equal(Q.trialThrow(doc, id, [{ x: me.x, z: me.z }, { x: t0.x, z: t0.z }], me, NIGHT).hit.length, 0, 'straight at it: no bounce, no count');
+  let r = Q.trialThrow(doc, id, via(t0), me, NIGHT); assert.deepEqual(r.hit, ['t0']); doc = r.doc;
+  r = Q.trialThrow(doc, id, via(t0), me, NIGHT); assert.equal(r.doc[id].count, 1, 'the same one again: still one');
+  r = Q.trialThrow(doc, id, via(t1), me, NIGHT); doc = r.doc; r = Q.trialThrow(doc, id, via(Q.TARGETS[2]), me, NIGHT); assert.equal(r.done, true); doc = r.doc;
+  assert.equal(Q.trialThrow(doc, id, via(t0), { x: me.x + 40, z: me.z }, NIGHT).error, 'VISIT_DONE');
+  assert.deepEqual(Q.abilitiesOf(doc), []); const fin = Q.talk(doc, id, [], at, DAY); assert.equal(fin.done, true); assert.deepEqual(Q.abilitiesOf(fin.doc), ['shield']);
+});

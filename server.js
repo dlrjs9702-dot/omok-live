@@ -2349,6 +2349,7 @@ const tigerTicker = setInterval(() => {
   /* (383 Codex 371~380 #15: the two tigers' places only to those near 별마루섬, in their own small frame -- not the whole plaza to everyone ten times a second) */
   if (near) { const frame = sseFrame('tigers', { list: tigerSim.view() }); for (const entry of [...lobbyStreams]) { const p = plazaPresence.get(entry.sessionToken); if (!p || (p.space || 'island') !== 'island' || !Number.isFinite(p.x) || Math.hypot(p.x - I.x, p.z - I.z) >= I.r + 160) continue; try { sseSend(entry.res, frame, { skipIfBehind: true }); } catch { lobbyStreams.delete(entry); } } }
   for (const e of events) if (e.type === 'catch') tigerCatch(e.token, e.tiger).catch((error) => console.error('호랑이 잡기 실패:', error.message));
+  for (const e of events) if (e.type === 'giveup') { const s = sessions.get(e.token); if (s) islandProgress('tiger_chase', pointAccountForSession(s), 1); } /* (481 캡틴 4단계: chased the whole 25 s, inside, never caught) */
 }, TIGER_TICK_MS);
 tigerTicker.unref?.();
 const tigerSpot = () => { const TH = IslandTerrain.TOWNHALL; const p = IslandTerrain.townhallWorld(0, TH.yard.z1 + 3.2); return { x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100 }; }; /* (before the mayor in his gate, facing him) */
@@ -2603,6 +2604,7 @@ function atDesk(session, at, desk) { // desk: 'civil' | 'tax' | 'bank'
 }
 // a story islander's place today: at a counter (the 부탁 taken there), on a Sunday 반디 at the station (총괄 ④: 철이's closed)
 function questPlace(id) {
+  if (IslandQuests.STORIES[id]?.post) return { post: IslandQuests.STORIES[id].post }; /* (481 능력 이야기: the 의상실 counter, whoever keeps it) */
   const n = IslandCast.keeperN(id); const post = n == null ? null : counterToday(n); const day = rosterDay();
   if (post) return { post };
   if (n != null && rosterDay() && walksToday(n)) return { walker: n }; // (C2: walking -- the 부탁 from them, the mark with them)
@@ -2632,7 +2634,7 @@ function questEntries(account) {
     const t = IslandQuests.trackOf(id, s, st.bag);
     if (t) { track.push(t); if (t.to && !t.ready) entries.push({ id: `questspot${id}`, kind: 'quest_spot', x: t.to.x, z: t.to.z, verb: null }); }
   }
-  return { entries, track };
+  return { entries, track, abilities: IslandQuests.abilitiesOf(st.doc) };
 }
 // v1.10.37 혼자 하는 게임: one game a session at a time, on the server (lib/minesweeper.js); gone with the session
 const soloGames = new Map(); // session token -> { id, level, engine }
@@ -6668,7 +6670,7 @@ async function requestHandler(req, res) {
     if ((plazaPresence.get(session.token)?.space || 'island') === 'island') storyArrive(account, spot); // (S1: a story's place)
     const taxNote = await taxNoteOf(account); // (주민세 고지서: a bill whose last day is tomorrow -- said once that day)
     const stockNews = await stockNewsFor(session.token, account).catch(() => null); /* (102A: my companies' news, its hour posted) */
-    return sendJson(res, 200, { ok: true, taxNote, ...(stockNews ? { stockNews } : {}), id: session.plazaId, x: spot.x, z: spot.z, corrected, taxiStops: taxiStopsView(), jail: jailInside.has(session.token) ? { inmate: jailMode(session.token) } : null, townhallPass: passesGate(session), ride: ride ? { id: ride.id, seat: ride.seat } : null, boat: boatSeat ? { id: boatSeat.boat.id, seat: boatSeat.seat, n: boatSeat.boat.n ?? 0 } : null, boatOut, boats: boatsView() /* (390: a page whose scene came after the stream's first `boats`) */, taxi: taxi || null /* (317: the ride itself -- its road clock, warp, and its wait, blockedAt, as the server moves them) */, ...(taxiDone ? { taxiDone } : {}), platform, trainShift, trainService: trainService(), events: [...islandEvents.nearby(spot.x, spot.z, account), ...quests.entries], residents: islandEvents.residents(), quests: quests.track, now: nowMs() }); // v1.10.11: the events near me; v1.10.12: the server clock (islanders)
+    return sendJson(res, 200, { ok: true, taxNote, ...(stockNews ? { stockNews } : {}), id: session.plazaId, x: spot.x, z: spot.z, corrected, taxiStops: taxiStopsView(), jail: jailInside.has(session.token) ? { inmate: jailMode(session.token) } : null, townhallPass: passesGate(session), ride: ride ? { id: ride.id, seat: ride.seat } : null, boat: boatSeat ? { id: boatSeat.boat.id, seat: boatSeat.seat, n: boatSeat.boat.n ?? 0 } : null, boatOut, boats: boatsView() /* (390: a page whose scene came after the stream's first `boats`) */, taxi: taxi || null /* (317: the ride itself -- its road clock, warp, and its wait, blockedAt, as the server moves them) */, ...(taxiDone ? { taxiDone } : {}), platform, trainShift, trainService: trainService(), events: [...islandEvents.nearby(spot.x, spot.z, account), ...quests.entries], residents: islandEvents.residents(), quests: quests.track, abilities: quests.abilities || [], now: nowMs() }); // v1.10.11: the events near me; v1.10.12: the server clock (islanders)
   }
   // v1.9.4 상시 등반 도전 ------------------------------------------------------------------------------------
   if (pathname === '/api/climb' && req.method === 'GET') {
@@ -8992,7 +8994,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const body = await parseJson(req);
     if (typeof body.open === 'boolean') for (const id of Array.isArray(body.stories) ? body.stories : []) if (IslandQuests.STORIES[id]) IslandQuests.openForTest(id, body.open); // (v1.10.233: a story of another week -- 철이's -- open for a test, closed after)
     if (body.open === false) return sendJson(res, 200, { ok: true });
-    for (const id of Array.isArray(body.stories) ? body.stories : []) if (IslandQuests.STORIES[id]) { const steps = IslandQuests.STORIES[id].steps; const k = body.visit ? Math.max(0, steps.findIndex((x) => x.task)) : 0; const pick = body.visit ? IslandQuests.drawPick(steps[k]) : null; /* (206: at its visit, the pick drawn) */ await questApply(account, (doc) => ({ doc: { ...doc, [id]: { step: k, taken: true, count: 0, v: 2, ...(pick ? { pick } : {}) } }, reward: 0 }), IslandQuests.scopeOf(id)); }
+    for (const id of Array.isArray(body.stories) ? body.stories : []) if (IslandQuests.STORIES[id]) { const steps = IslandQuests.STORIES[id].steps; const k = Number.isInteger(body.step) ? body.step : body.visit ? Math.max(0, steps.findIndex((x) => x.task)) : 0; /* (481: at a given step) */ const pick = body.visit ? IslandQuests.drawPick(steps[k]) : null; /* (206: at its visit, the pick drawn) */ await questApply(account, (doc) => ({ doc: { ...doc, [id]: { step: k, taken: true, count: 0, v: 2, ...(pick ? { pick } : {}) } }, reward: 0 }), IslandQuests.scopeOf(id)); }
     return sendJson(res, 200, { ok: true, track: questEntries(account).track });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/quest/note' && req.method === 'POST') {
@@ -9122,7 +9124,7 @@ async function requestHandler(req, res) {
     // (v1.10.257 잡기 카드) the best before this one (the card's 「지난 최고 → +n cm」) and the museum's on show (「박물관보다 커요」)
     const prevBest = seen && seen.cast !== c.id ? seen.size : null; const museumSize = ((await pointStore.worldValue('museum')) || {})[itemId]?.size ?? null;
     c.done = { ok: true, species: c.species, name: f.name, grade: f.grade, price: IslandItems.fishPrice(itemId, c.size), size: c.size, best, prevBest, museumSize, firstTime: dex.first, bag: outcome.bag, tool: outcome.worn || null };
-    if (outcome.applied) { islandProgress('fish', account, 1); eventContestScore(account, 'fish', Math.round(f.price / 100)); } // (E1: a round's)
+    if (outcome.applied) { islandProgress('fish', account, 1); islandProgress(`fish:${c.species}`, account, 1); /* (481 give_big: a try) */ eventContestScore(account, 'fish', Math.round(f.price / 100)); } // (E1: a round's)
     if (outcome.applied && (f.grade === 'rare' || f.grade === 'big')) bigCatchAt.set(account, nowMs()); // (v1.10.242: the islanders hear of it for 10 minutes)
     questBagNow(account, outcome.bag);
     return sendJson(res, 200, c.done);
@@ -9529,6 +9531,7 @@ async function requestHandler(req, res) {
       const puzzleDone = async () => { const d = (await questState(account)).doc[story]; const s = IslandQuests.STORIES[story].steps[d?.step]; if (!d?.taken || d.done || !s?.puzzle || d.count >= 1 || !(await puzzleSolved(account, s.game, s.level))) return false; await islandProgress(`minigame:${s.game}`, account, 1); return true; };
       await puzzleDone();
       // (Q 부탁 받기: a story not under way is offered -- nothing kept -- until 「할게요!」 sends accept)
+      { const tf = IslandQuests.STORIES[story].transform; if (tf && body.accept === true && !(await pointStore.skinState(account)).owned.includes(SkinCatalog.transformSkinId(tf))) return sendError(res, 409, 'NEED_TRANSFORM', '그 변신이 있어야 받을 수 있어요.'); } /* (481) */
       const out = await questApply(account, (doc, bag) => { const r = IslandQuests.talk(doc, story, bag, talkPos, nowMs(), body.accept === true); return r.error ? r : r.offer ? null : { ...r, payKey: `quest:${week}:${account}:${story}:${r.step}` }; },IslandQuests.scopeOf(story));
       if (out?.error === 'TOO_FAR') return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.');
       if (out?.error) return sendError(res, 409, 'QUEST_BUSY', '잠시 후 다시 말을 걸어 주세요.');
@@ -10145,6 +10148,17 @@ async function requestHandler(req, res) {
   // (Q 「그만둘래요」) a story step under way let go: the islander asks it again (what was paid stays paid)
   // 206 구경 C안 (gamecenter-notes docs/interact-quests-20261029.md 2-1): a visit's small task, one act at a time where I stand --
   // the pick checked against the one drawn when the step was taken, a timing by the server's clock, the train by its timetable
+  if (pathname === '/api/island/quest/throw' && req.method === 'POST') { /* 1.10.481 능력 시험: a shield's path, its numbers checked here */
+    const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
+    if (!checkRateLimit(`island-throw:${session.token}`, 40, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
+    const body = await parseJson(req); const id = String(body.story || ''); if (!IslandQuests.STORIES[id]) return sendError(res, 400, 'BAD_STORY', '잘못된 요청이에요.');
+    const pos = plazaPresence.get(session.token); const at = pos && (pos.space || 'island') === 'island' ? pos : null;
+    const out = await questApply(account, (doc) => { const r = IslandQuests.trialThrow(doc, id, body.path, at, process.env.NODE_ENV === 'test' && body.testNight === true ? Math.floor(nowMs() / 86400000) * 86400000 + 13 * 3600000 : nowMs()); /* (tests: 22:00 Seoul that day) */ return r.error ? r : { ...r, reward: 0 }; }, IslandQuests.scopeOf(id));
+    const fail = { TOO_FAR: '역 앞에서 던져 봐요.', NOT_NIGHT: '밤 8시부터 새벽 5시까지예요.', TOO_LONG: '다시 던져 봐요.', BAD_PATH: '다시 던져 봐요.' };
+    if (!out || out.error) { const code = out?.error || 'NO_TASK'; return sendError(res, 409, code, fail[code] || '할 수 없어요.'); }
+    const quests = questEntries(account);
+    return sendJson(res, 200, { ok: true, hit: out.hit, fresh: out.fresh, done: Boolean(out.done), track: quests.track, events: quests.entries });
+  }
   if (pathname === '/api/island/visit' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
     if (!checkRateLimit(`island-visit:${session.token}`, 60, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');

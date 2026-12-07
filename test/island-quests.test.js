@@ -17,6 +17,7 @@ const at = (id) => Q.STORIES[id].at;
 
 test('연계 퀘스트: 주민과 목적지는 걸을 수 있는 곳, 시설과 떨어져 있다', () => {
   for (const story of Object.values(Q.STORIES)) {
+    if (story.ability) { assert.ok(story.post, story.name); assert.equal(story.steps.reduce((n, x) => n + x.reward, 0) + story.bonus, 0, `${story.name}: 능력 이야기는 포인트 없음 (209 A)`); continue; } /* (481: at a counter indoors) */
     assert.ok(T.walkable(story.at.x, story.at.z), story.name);
     for (const s of Object.values(T.SPOTS)) assert.ok(Math.hypot(story.at.x - s.x, story.at.z - s.z) >= 7, `${story.name} 시설과 떨어짐`);
     for (const step of story.steps) if (step.kind === 'visit') assert.ok(T.walkable(step.spot.x, step.spot.z), step.label);
