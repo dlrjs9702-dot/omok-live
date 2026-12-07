@@ -1,4 +1,5 @@
 'use strict';
+const fs2 = require('node:fs');
 // 1.10.457 게임관 별 3개 (lib/solo-stars.js, 결정 133~139 A): stars from my records (old ones counted the first time), 10 · 25 · 40 a title and a yard decor
 // once each, no points; a 「너무 빠름」 clear none
 const rmAtExit = require('../test-support/rm-at-exit');
@@ -42,12 +43,15 @@ test('457 별 서버: 지난 기록도 한 번에, 10개에 칭호 · 장식 한
 
 test('465 Codex 452~460 #1: 별 장식을 벼룩시장에 맡긴 뒤 별을 다시 열어도 장식이 또 생기지 않음', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'stars-flea-')); rmAtExit(dir);
-  const server = await boot(t, dir); const { req } = server;
-  const a = await server.enter(await server.issue('별장식팔기'));
+  let server = await boot(t, dir); let { req } = server; const aKey = await server.issue('별장식팔기');
+  let a = await server.enter(aKey);
   const rec = (game, level, ms) => req('/api/test/solo/record', a, { game, level, ms });
   await rec('whack', 'normal', 600); await rec('reaction', 'normal', 250); await rec('sudoku', 'easy', 20000); await rec('sudoku', 'normal', 5000); await rec('sudoku', 'hard', 90000); await rec('colorfind', 'normal', 30);
   assert.equal((await req('/api/solo/stars', a)).data.total, 10);
   const lamp = () => req('/api/island/furniture/mine', a).then((r) => r.data.pieces.filter((p) => p.id === 'yard_starlight_lamp__plain'));
+  /* (475 Codex 461-470 a-3: given before 465 -- no trophyClaims entry -- and then put up: still not given again) */
+  await server.stop(); { const pFile = path.join(dir, 'points.json'); const raw = JSON.parse(fs2.readFileSync(pFile, 'utf8')); const ks = Object.keys(raw.island.world).filter((k) => k.startsWith('trophyClaims:')); assert.ok(ks.length); for (const k of ks) delete raw.island.world[k]; fs2.writeFileSync(pFile, JSON.stringify(raw)); }
+  server = await boot(t, dir); ({ req } = server); a = await server.enter(aKey);
   const [piece] = await lamp(); assert.ok(piece);
   const listed = await req('/api/island/flea/list', a, { requestId: require('node:crypto').randomUUID(), uid: piece.uid, price: 1000 });
   if (listed.status === 200) { await req('/api/solo/stars', a); assert.equal((await lamp()).length, 0, '맡긴 장식이 다시 생기지 않음'); }
