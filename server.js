@@ -3339,9 +3339,10 @@ async function settleContest(c) {
     const out = await pointStore.claimEvent({ eventId: `${c.id}_prize`, userId: r.account, amount, title: `${c.name} ${i < 3 ? `${i + 1}위` : '참가'}` });
     if (out.applied) paid.push(r.account);
   }
+  if (rows.length === 1) { const out = await pointStore.claimEvent({ eventId: `${c.id}_prize`, userId: rows[0].account, amount: IslandContest.REWARDS.join, title: `${c.name} 격려금` }); if (out.applied) paid.push(rows[0].account); } /* (479 결정 228 B: alone -- a small 격려금, no places) */
   if (paid.length) notifyPointsChanged(paid);
   const winner = rewarded && rows[0] ? (() => { const al = avatarLookOf(equippedSkinCache.get(rows[0].account) || {}); return { name: rows[0].name, look: al.look, title: al.title, score: rows[0].score }; })() : null;
-  const result = { id: c.id, kind: c.kind, name: c.name, unit: c.unit, top: rows.slice(0, 3).map((r, i) => ({ rank: i + 1, name: r.name, score: r.score })), entrants: rows.length, rewarded, winner };
+  const result = { id: c.id, kind: c.kind, name: c.name, unit: c.unit, top: rows.slice(0, 3).map((r, i) => ({ rank: i + 1, name: r.name, score: r.score })), entrants: rows.length, rewarded, ...(rows.length === 1 ? { solo: IslandContest.REWARDS.join } : {}), winner };
   /* 대회 순위 (notes docs/contest-results-20261110.md): every entrant's place kept a week, for the 기록의 탑 「매일 대회」 tab */
   await pointStore.setWorldValue('contestHistory', IslandContest.keepHistory(await pointStore.worldValue('contestHistory'), { id: c.id, kind: c.kind, name: c.name, unit: c.unit, end: c.end, rewarded, rows: rows.map((r) => ({ account: r.account, name: r.name, score: r.score })) }, contestNow()));
   await pointStore.setWorldValue('soloContestResult', result); soloContestStatue = winner ? { name: winner.name, look: winner.look, title: winner.title, label: c.name } : soloContestStatue;

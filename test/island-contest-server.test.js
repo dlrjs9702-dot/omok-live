@@ -90,3 +90,29 @@ test('섬 대회 천막 서버: 천막에서 연 판만 대회 기록, 대회 �
   const started = await req('/api/admin/contest', admin, { ...g.config, contestId: `contest_d${g.next.day - 1}`, kind: pick }); assert.equal(started.status, 409); /* (465 #5: by the id -- an earlier one, or the page's next gone by) */ assert.equal((await req('/api/admin/contest', admin, { ...g.config, day: g.next.day, kind: pick })).data.error, 'BAD_CONTEST', '날만으로는 바꾸지 않음'); assert.equal(started.data.error, 'CONTEST_STARTED'); // (today's begun, or yesterday's)
   assert.equal((await req('/api/admin/contest', admin, { ...g.config, hour: 25 })).status, 400); assert.equal((await req('/api/admin/contest', admin, { ...g.config, minutes: 45 })).data.config.minutes, 45); // (the time and length alone)
 });
+
+// 479 (결정 228 B): one entrant -- no places, no statue, a small 격려금 (the 참가상) once; the popular four are events
+test('479 섬 대회: 혼자 참가하면 격려금, 인기 종목 4개', async (t) => {
+  const IslandContest = require('../lib/island-contest');
+  for (const k of ['apple10', 'bullets', 'watermelon', 'racing']) assert.ok(IslandContest.ORDER.includes(k) && IslandContest.KINDS[k], k);
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'contest-solo-')); rmAtExit(dir);
+  const { req, issue, enter } = await boot(t, dir, CLOCK);
+  const a = await enter(await issue('혼자손님')); const K = Calendar.PLACES.keeper;
+  try {
+    await req('/api/test/festival/clock', null, { at: Date.parse('2026-11-10T15:00:00+09:00'), tick: true });
+    assert.equal((await req('/api/test/contest/clock', a, { to: 'live', kind: 'racing' })).data.phase, 'live');
+    await req('/api/plaza/state', a, { x: K.x, z: K.z, yaw: 0, moving: false }); assert.equal((await req('/api/island/contest/join', a, {})).data.game, 'racing');
+    const r = await req('/api/solo/reflex/start', a, { game: 'racing', contest: true }); assert.equal(r.status, 200, JSON.stringify(r.data));
+    await req('/api/test/reflex/age', a, { id: r.data.id, ageMs: 41000 });
+    const fin = (await req('/api/solo/reflex/finish', a, { id: r.data.id, score: 40000 })); assert.deepEqual(fin.data.contest, { score: 40000, rank: 1 }, JSON.stringify(fin.data));
+    /* (479: 총알 피하기 · 레이싱 records were never saved -- not in the store's solo games) */
+    const g = await req('/api/solo/reflex/start', a, { game: 'bullets', level: 'normal' }); await req('/api/test/reflex/age', a, { id: g.data.id, ageMs: 31000 });
+    const gf = await req('/api/solo/reflex/finish', a, { id: g.data.id, score: 600 }); assert.equal(gf.status, 200, JSON.stringify(gf.data)); assert.equal(gf.data.best, 600);
+    const before = (await req('/api/points', a)).data.balance;
+    await req('/api/test/contest/clock', a, { to: 'end' });
+    const last = (await req('/api/island/contest', a)).data.last;
+    assert.equal(last.rewarded, false); assert.equal(last.winner, null); assert.equal(last.entrants, 1); assert.equal(last.solo, IslandContest.REWARDS.join);
+    assert.equal((await req('/api/points', a)).data.balance, before + IslandContest.REWARDS.join);
+    await req('/api/test/contest/clock', a, { to: 'end' }); assert.equal((await req('/api/points', a)).data.balance, before + IslandContest.REWARDS.join, '한 번만');
+  } finally { await req('/api/test/contest/clock', a, { to: 'reset' }); await req('/api/test/festival/clock', null, { at: 0 }); }
+});

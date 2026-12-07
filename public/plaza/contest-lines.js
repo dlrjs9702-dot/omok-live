@@ -167,6 +167,78 @@
         '신호를 받을 쪽이 둘이 안 돼서 상이 없어요.',
         '박자는 둘부터 맞춰져요. 다음엔 같이 해요.'
       ]
+    },
+    apple10: {
+      soon: [
+        '10분 뒤에 사과 게임 대회가 열려요.',
+        '더해서 10이 되는 사과를 묶어요. 눈부터 풀어 둬요.'
+      ],
+      live: [
+        '사과 상자가 열렸어요. 나한테 참가를 눌러요.',
+        '10, 10, 또 10. 손이 노래하듯 묶어 봐요.'
+      ],
+      after: [
+        '{winner} 쪽이 사과를 제일 많이 땄어요. 축하해요.',
+        '사과밭이 {winner} 쪽 이름을 외웠을 거예요.'
+      ],
+      none: [
+        '참가한 쪽이 둘이 안 돼서 상은 없어요. 아쉬워요.',
+        '사과는 나눠 먹어야 달아요. 다음엔 같이 해요.'
+      ]
+    },
+    bullets: {
+      soon: [
+        '10분 뒤에 총알 피하기 대회가 열려요.',
+        '오래 버틸수록 점수가 올라요. 숨 고르고 와요.'
+      ],
+      live: [
+        '총알비가 내려요. 나한테 참가를 눌러요.',
+        '좁은 틈도 박자 따라 빠져나가요. 어서 와요.'
+      ],
+      after: [
+        '{winner} 쪽이 끝까지 피했어요. 축하해요.',
+        '총알도 {winner} 쪽은 못 맞혔어요. 멋졌어요.'
+      ],
+      none: [
+        '참가한 쪽이 둘이 안 돼서 상은 없어요. 아쉬워요.',
+        '혼자 피하는 총알은 외로워요. 다음엔 같이 해요.'
+      ]
+    },
+    watermelon: {
+      soon: [
+        '10분 뒤에 수박 만들기 대회가 열려요.',
+        '같은 과일을 모아 수박까지 가 봐요.'
+      ],
+      live: [
+        '과일 상자가 열렸어요. 나한테 참가를 눌러요.',
+        '천천히 쌓아도 돼요. 수박은 기다리는 쪽에게 와요.'
+      ],
+      after: [
+        '{winner} 쪽 수박이 제일 컸어요. 축하해요.',
+        '{winner} 쪽 상자에서 단내가 났어요. 멋졌어요.'
+      ],
+      none: [
+        '참가한 쪽이 둘이 안 돼서 상은 없어요. 아쉬워요.',
+        '수박은 같이 쪼개야 맛있어요. 다음엔 같이 해요.'
+      ]
+    },
+    racing: {
+      soon: [
+        '10분 뒤에 질주 레이싱 대회가 열려요.',
+        '세 바퀴 가장 빠른 쪽이 이겨요. 바퀴를 데워 둬요.'
+      ],
+      live: [
+        '출발선이 열렸어요. 나한테 참가를 눌러요.',
+        '굽은 길은 천천히, 곧은 길은 힘껏. 어서 와요.'
+      ],
+      after: [
+        '{winner} 쪽이 결승선을 제일 먼저 끊었어요. 축하해요.',
+        '{winner} 쪽 바퀴 소리가 아직 들려요. 멋졌어요.'
+      ],
+      none: [
+        '참가한 쪽이 둘이 안 돼서 상은 없어요. 아쉬워요.',
+        '혼자 달리는 길은 길어요. 다음엔 같이 달려요.'
+      ]
     }
   },
   idle: [
@@ -206,7 +278,7 @@
   if (typeof module === 'object' && module.exports) module.exports = api; else root.ContestLines = api;
   if (typeof require === 'function' && typeof module === 'object' && require.main === module) {
     const assert = require('node:assert/strict');
-    for (const g of ["whack","klondike","colorfind","rhythm","freecell","stairs","numbers","spider","reaction"]) for (const k of ['soon', 'live', 'after', 'none']) assert.ok(say(g, k, { winner: '하나' }));
+    for (const g of ["whack","klondike","colorfind","rhythm","freecell","stairs","numbers","spider","reaction","apple10","bullets","watermelon","racing"]) for (const k of ['soon', 'live', 'after', 'none']) assert.ok(say(g, k, { winner: '하나' }));
     assert.equal(say('whack', 'after', { winner: '하나' }, () => 0), '하나 쪽 손박자가 제일 빨랐어요. 축하해요.');
     assert.equal(say(null, 'podium1', { name: '솔' }, () => 0), '솔 쪽이 첫째예요. 제일 높은 소절이었어요.');
     assert.match(say(null, 'idle', { game: '프리셀' }, () => 0), /^내일 14:00 · 프리셀 대회/);
