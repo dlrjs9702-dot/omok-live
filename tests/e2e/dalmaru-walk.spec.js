@@ -42,7 +42,7 @@ test('달마루섬 2단계: 보이는 것 = 막는 것, 뜨거나 묻힌 것 없
   /* (472: the ground in Rapier too -- the long stairs walked up to the top, step by step as the keys make them) */
   const up = await page.evaluate(() => { const d = window.PlazaDebug(); const st = window.IslandTerrain.STAIRS; const at = (k) => [st.x + st.ux * k + st.nx * 1.7, st.z + st.uz * k + st.nz * 1.7]; d.teleport(...at(-2)); const e = d.walkToward(...at(34), 500, 0.12); const top = at(34); return +Math.hypot(e.x - top[0], e.z - top[1]).toFixed(2); });
   expect(up).toBeLessThan(0.5);
-  if (process.env.PHYSICS !== 'rapier') await page.evaluate(() => window.PlazaDebug().physics('circles'));
+  if (process.env.PHYSICS === 'circles') await page.evaluate(() => window.PlazaDebug().physics('circles')); /* (474: Rapier the default -- left on) */
   // (1.10.441 ④ C1) what the server keeps the islanders off -- nature, village, structures -- blocks on the screen too: each one's middle
   const server = (await get(request, '/api/test/island/solids', who.token)).data.solids; expect(server.length).toBeGreaterThan(5000);
   /* (one there but off just now -- the book cart put away -- counts: solidsAt's `any`) */

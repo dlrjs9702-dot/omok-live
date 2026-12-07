@@ -6510,7 +6510,10 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (!w) { physicsInfo.failed = true; physicsInfo.want = false; return { ...physicsInfo }; }
     if (!physicsInfo.want || physics) { if (w !== physics) w.free(); return { ...physicsInfo }; }
     for (const [tag, list] of taggedLists) w.setTagged(tag, list);
-    physics = w; Object.assign(physicsInfo, { on: true, failed: false, loadMs: w.loadMs, readyMs: w.readyMs, colliders: w.count() }); physicsScan(); physicsScan(); /* (two whole passes: the second shapes what the first found still) */ return { ...physicsInfo };
+    physics = w; const ts = performance.now(); const p0 = physicsInfo.passes || 0; /* (474: two whole passes in 8 ms slices -- at once they held the page 2 s; the cover waits, on only after) */
+    while ((physicsInfo.passes || 0) < p0 + 2 && physics === w) { physicsScan(8); await new Promise((r) => setTimeout(r, 0)); }
+    if (physics !== w) return { ...physicsInfo };
+    Object.assign(physicsInfo, { on: true, failed: false, loadMs: w.loadMs, readyMs: w.readyMs, shapeMs: Math.round(performance.now() - ts), onAt: Math.round(performance.now()) }); /* (474: the loading cover's 「땅·충돌 준비」 ends after this -- onAt) */ /* (two whole passes: the second shapes what the first found still) */ return { ...physicsInfo };
   }
   /* 1.10.471 Rapier 1단계 a (결정 182 A): what is drawn stands for its circles -- every 3 s while on, each still mesh in the scene (twice found at
      the same place: not a walker, a car, a held thing; no skinned body, nothing on a bone) not yet looked at, and each of a batch's
@@ -6569,7 +6572,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   let physicsWalk = null; let physicsLive = new Set();
   function physicsVisit(o, until = Infinity) {
     if (o.userData.noPhysics) return 'skip'; /* (473: people and pets, all of them) */
-    if (!o.isMesh || o.isSkinnedMesh || o.isBatchedMesh || physicsSkip.has(o) || physicsRest.get(o) > performance.now() || (o.material?.transparent && o.material.depthWrite === false)) return;
+    if (!o.isMesh || o.isSkinnedMesh || o.isBatchedMesh || physicsSkip.has(o) || physicsRest.get(o) > performance.now()) return;
+    if (o.material?.transparent && o.material.depthWrite === false) { if (physicsSeen.has(o)) physicsLive.add(o); return; } /* (474: glass and the like never shaped; one shaped already and faded now -- a building before the camera -- keeps its shape) */
     for (let a = o.parent; a; a = a.parent) if (a.isBone || a.isSkinnedMesh) { physicsSkip.add(o); return; }
     physicsLive.add(o); const e = o.matrixWorld.elements; const key = `${e[0]},${e[2]},${e[5]},${e[12]},${e[13]},${e[14]}` + (o.isInstancedMesh ? `|${o.count}` : '') /* (not the batch's version: it ticks as the batch is redrawn) */;
     const st = physicsSeen.get(o);
@@ -6618,7 +6622,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     return [nx, nz];
   };
   const pushOut = (nx, nz) => pushOutRadius(nx, nz, PLAYER_R);
-  if (wantRapier(location.search) || window.__testPhysics === 'rapier') physicsSet(true); /* (464: off unless the address asks; 471: a whole e2e run with PHYSICS=rapier) */
+  if (window.__testPhysics ? window.__testPhysics === 'rapier' : wantRapier(location.search)) physicsSet(true); /* (474: on unless ?physics=circles; a test run PHYSICS=circles|rapier) */
 
   // v1.10.7 당일 위치: today's last spot from the server (already on standable ground there); out of a tree, a lamp or
   // a building it may have been put into since, and the plaza if that still leaves it somewhere one cannot stand.

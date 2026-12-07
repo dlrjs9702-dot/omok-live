@@ -13,7 +13,7 @@ const load = async () => { const tmp = path.join(os.tmpdir(), `rapier-walk-464-$
 
 test('464 Rapier: switch, fallback, walk', async () => {
   const { wantRapier, createRapierWalk, RAPIER_URL } = await load();
-  assert.equal(wantRapier('?physics=rapier'), true); assert.equal(wantRapier(''), false); assert.equal(wantRapier('?physics=circles'), false); assert.equal(wantRapier('?x=1&physics=rapier'), true);
+  assert.equal(wantRapier('?physics=rapier'), true); assert.equal(wantRapier(''), true, '474: on by default'); assert.equal(wantRapier('?physics=circles'), false); assert.equal(wantRapier('?x=1&physics=rapier'), true);
   assert.equal(RAPIER_URL, '/vendor/rapier/rapier.mjs');
   const warn = console.warn; console.warn = () => {};
   try {
@@ -96,5 +96,14 @@ test('473 Rapier: put down inside a model -- walked out of it, never through a w
   assert.ok(z > -1.05 + 0.4, `the wall behind holds: ${z}`);
   x = 0; z = 0; for (let k = 0; k < 40; k += 1) [x, z] = w.move(x, z, x, z + 0.12);
   assert.ok(z > 1.5, `out of the desk the other way: ${z}`);
+  w.free();
+});
+
+test('474 Rapier: a circle inside a hollow model (no piece over its middle) keeps its column -- a gap in the wall leads nowhere', async () => {
+  const { createRapierWalk } = await load();
+  const inner = { x: 0, z: 0, r: 1.1 };
+  const w = await createRapierWalk({ load: () => import('@dimforge/rapier3d-compat'), radius: 0.45, solids: [inner] });
+  w.addModel(new Float32Array(boxTris(0.9, 1.1, -1, 1, 0.2, 1.8)), [inner]); /* (only a strip of wall at the circle's edge) */
+  let x = -3; for (let k = 0; k < 30; k += 1) [x] = w.move(x, 0, x + 0.12, 0); assert.ok(x < -1.1 - 0.4 + 0.02, `stopped at the circle, not let in: ${x}`);
   w.free();
 });
