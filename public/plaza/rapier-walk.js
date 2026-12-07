@@ -47,19 +47,25 @@ export async function createRapierWalk({ load, radius, solids = [], shapes = [],
     const me = world.createCollider(RAPIER.ColliderDesc.capsule(HALF, radius)); /* (no body: placed by hand each step) */
     const kcc = world.createCharacterController(0.02); kcc.setSlideEnabled(true); if (ground) { kcc.enableAutostep(STEP, 0.2, false); kcc.setMaxSlopeClimbAngle(SLOPE); kcc.setMinSlopeSlideAngle(SLOPE + 0.2); } else kcc.disableAutostep(); kcc.disableSnapToGround(); kcc.setApplyImpulsesToDynamicBodies(false);
     const probe = new RAPIER.Capsule(HALF, Math.max(0.05, radius - 0.03)); const ROT = { x: 0, y: 0, z: 0, w: 1 }; const spot = { x: 0, y: 0, z: 0 };
-    const probes = new Map(); let feet = 0; const clear = (x, z) => { spot.x = x; spot.y = (ground ? ground(x, z) : feet) + MID; spot.z = z; /* (472: at that spot's own ground -- up a slope) */ return !world.intersectionWithShape(spot, ROT, probe, undefined, undefined, me, undefined, pred); };
+    const probes = new Map(); let feet = 0; let flatNow = false; const clear = (x, z) => { spot.x = x; spot.y = (ground && !flatNow ? ground(x, z) : feet) + MID; spot.z = z; /* (472: at that spot's own ground -- up a slope) */ return !world.intersectionWithShape(spot, ROT, probe, undefined, undefined, me, undefined, pred); };
+    let lastX = NaN; let lastZ = NaN; const placedIn = new Set(); const keep = (x, z) => { lastX = x; lastZ = z; return [x, z]; };
+    const inside = (x, z, into) => { spot.x = x; spot.y = (ground && !flatNow ? ground(x, z) : feet) + MID; spot.z = z; world.intersectionsWithShape(spot, ROT, probe, (c) => { into.add(c.handle); return true; }, undefined, undefined, me, undefined, pred); };
     let dirty = true; const pred = (c) => { const o = owner.get(c.handle); return !o || blocks(o); }; /* (#627 검토: the ground's tiles never stop the wall check -- rapier's shape overlap does not report a heightfield, tried: a 55° slope climbed, unit test) */ const at = { x: 0, y: 0, z: 0 }; const step = { x: 0, y: 0, z: 0 };
     const ready = Math.round((now() - t1) * 10) / 10; const loadMs = Math.round((t1 - t0) * 10) / 10;
     return {
       loadMs, readyMs: ready,
-      move(px, pz, nx, nz, y = 0) {
-        if (ground) groundAt(px, pz);
+      /* (473: flat -- a room's floor, y itself: no ground tiles there) */
+      move(px, pz, nx, nz, y = 0, flat = false) {
+        flatNow = flat; if (ground && !flat) groundAt(px, pz);
         if (dirty) { world.step(); dirty = false; } /* (the broad phase sees colliders added or moved since) */
         feet = y; at.x = px; at.y = y + MID; at.z = pz; me.setTranslation(at); step.x = nx - px; step.z = nz - pz;
         kcc.computeColliderMovement(me, step, undefined, undefined, pred); const m = kcc.computedMovement();
         /* (the controller, starting in contact, now and then lets a whole step through a wall -- 0.12 m in a row of steps: the end
            checked with a capsule 3 cm thinner; in something -> only its x part, only its z part, or stay) */
-        if (clear(px + m.x, pz + m.z) || !clear(px, pz)) return [px + m.x, pz + m.z]; /* (already in something -- put there: the controller walks me out) */ if (clear(px + m.x, pz)) return [px + m.x, pz]; if (clear(px, pz + m.z)) return [px, pz + m.z]; return [px, pz];
+        /* (473: put down in something -- a room's door spot in a model: what I was put in lets me out, anything else stops me as ever; once out, no more) */
+        if (Math.abs(px - lastX) > 1e-6 || Math.abs(pz - lastZ) > 1e-6) { placedIn.clear(); if (!clear(px, pz)) inside(px, pz, placedIn); }
+        if (placedIn.size) { if (!clear(px, pz)) { const now = new Set(); inside(nx, nz, now); if ([...now].every((h) => placedIn.has(h))) return keep(nx, nz); return keep(px, pz); } placedIn.clear(); }
+        if (!clear(px, pz)) return keep(px + m.x, pz + m.z); /* (in something otherwise -- the controller's) */ if (clear(px + m.x, pz + m.z)) return keep(px + m.x, pz + m.z); if (clear(px + m.x, pz)) return keep(px + m.x, pz); if (clear(px, pz + m.z)) return keep(px, pz + m.z); return keep(px, pz);
       },
       setTagged(tag, list) { for (const c of tagged.get(tag) || []) { owner.delete(c.handle); world.removeCollider(c, false); } tagged.set(tag, list.map(cyl)); dirty = true; },
       /* (471) a model for its circles: points -- world x, y, z triples, three to a triangle; owners -- the circles it stands for (the first one's
