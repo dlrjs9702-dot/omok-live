@@ -45,10 +45,10 @@
   const reportedErrors = new Set();
   function sendReport(body) {
     try { const token = sessionToken; if (!token) return; const device = document.body.classList.contains('touchIsland') || matchMedia('(pointer: coarse)').matches ? 'phone' : 'pc';
-      fetch('/api/client/report', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Session-Token': token }, body: JSON.stringify({ ...body, device }), keepalive: true }).catch(() => {}); } catch { /* (before the session is known) */ }
+      return fetch('/api/client/report', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Session-Token': token }, body: JSON.stringify({ ...body, device }), keepalive: true }).catch(() => null); } catch { /* (before the session is known) */ } return null;
   }
   // 1.10.469 이용 수 세기 (결정 194 A): the light theme on -- once a day from this browser, a while after the page opens or when chosen
-  const usageTheme = () => { try { const day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); if (document.documentElement.dataset.theme !== 'light' || !sessionToken || localStorage.getItem('gc.usageTheme') === day) return; localStorage.setItem('gc.usageTheme', day); sendReport({ kind: 'usage', feature: 'theme.light' }); } catch { /* none */ } };
+  const usageTheme = () => { try { const day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); if (document.documentElement.dataset.theme !== 'light' || !sessionToken || localStorage.getItem('gc.usageTheme') === day) return; sendReport({ kind: 'usage', feature: 'theme.light' })?.then((r) => { if (r?.ok) try { localStorage.setItem('gc.usageTheme', day); } catch { /* (storage shut: asked again next time) */ } }); /* (475 Codex 461-470 b-12: the day kept once the server has it -- a send lost tries again) */ } catch { /* none */ } };
   setTimeout(usageTheme, 20000);
   const reportError = (text) => { const t = String(text).slice(0, 300); if (reportedErrors.has(t) || reportedErrors.size >= 10) return; reportedErrors.add(t); sendReport({ kind: 'error', text: t }); };
   window.addEventListener('error', (event) => { const t = `${event.message || event.error} @ ${String(event.filename || '').split('/').pop()}:${event.lineno}:${event.colno} ${firstFrame(event.error)}`; keepError(t); reportError(t); });
@@ -2110,7 +2110,7 @@
     /* (1.10.442 ④ L1: what an administrator moved or took away on the island, put over the rules' own before the island is made -- the server's same) */
     /* (443 A1: an administrator's page what is saved -- before the next start shows it to everyone) */
     /* (461 Codex P2-15: a failed read is not an empty layout -- tried three times (1 s, 2 s apart) before the island opens as the rules made it) */
-    const layoutOnce = () => (sessionRole === 'admin' ? api('/api/admin/layout').then((d) => ({ edits: d.saved || null, pending: Boolean(d.saved && d.saved.rev !== d.applied?.rev) })) : fetch('/api/island/layout-edits').then((r) => { if (!r.ok) throw new Error(`layout ${r.status}`); return r.json(); }));
+    const layoutOnce = () => (sessionRole === 'admin' ? api('/api/admin/layout').then((d) => ({ edits: d.saved || null, pending: Boolean(d.saved && d.saved.rev !== d.applied?.rev) })) : fetch('/api/island/layout-edits', { signal: AbortSignal.timeout?.(10000) }).then((r) => /* (475 Codex 461-470 b-2: an answer that never ends -- 10 s a try, body too, then the next try) */ { if (!r.ok) throw new Error(`layout ${r.status}`); return r.json(); }));
     const layoutToday = layoutOnce().catch(() => new Promise((ok) => { setTimeout(ok, 1000); }).then(layoutOnce)).catch(() => new Promise((ok) => { setTimeout(ok, 2000); }).then(layoutOnce)).catch(() => null);
     plaza.loading = Promise.all([sceneModule, spotToday, skinsToday, layoutToday]).then(([mod, savedSpot, skins, layout]) => {
       const startAt = savedSpot;
@@ -4706,6 +4706,7 @@
     clearTimeout(storeDayTimer); const kst = Date.now() + 9 * 3600000; const next = 86400000 - (kst % 86400000) + 2000;
     storeDayTimer = setTimeout(() => { if (plaza.controller?.space?.() === 'store') loadStoreGoods().catch(() => {}); }, next);
   }
+  let goodRequest = null; /* (475 Codex 461-470 b-1: an answer lost -- the same order again keeps its id, so the server gives the first one's result; a new one after a success or a refusal) */
   function openGood(id) {
     const g = storeGoods.find((x) => x.id === id); if (!g || !g.price) { showToast('곧 판매할 물건이에요.'); return; }
     const pic = g.itemId || id; /* (456: the day's -- its item's picture) */ const img = GOOD_ICONS.has(pic) ? Object.assign(document.createElement('img'), { src: `/assets/items/goods/${pic}.png`, alt: '', className: 'goodIcon' }) : Object.assign(document.createElement('span'), { textContent: g.icon || '🚲', className: `goodIcon${id.endsWith('_sturdy') ? ' sturdy' : ''}` }); /* (v1.10.221: a tool its own mark) */ // (자전거: no picture of its own -- its mark)
@@ -4715,9 +4716,9 @@
     const once = ['tool', 'bike'].includes(g.use); // (5회차 10-①: a tool is bought once -- one, and 「가지고 있어요」 while one is in the bag; v1.10.221 a rod or a net: three of a kind)
     for (const qty of once ? [1] : [1, 5, 10].filter((q) => !g.today || q <= g.left)) { const b = document.createElement('button'); b.type = 'button'; b.className = qty === 1 ? 'primary' : 'secondary'; b.textContent = `${qty}개 · ${Number(g.price * qty).toLocaleString('ko-KR')}P`; b.dataset.qty = qty;
       b.addEventListener('click', async () => {
-        if (goodBusy) return; goodBusy = true;
-        try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/store/buy', { method: 'POST', body: JSON.stringify({ itemId: id, qty, requestId: crypto.randomUUID(), ...(g.today ? { todayId: g.itemId, unit: g.price } : {}) }) }); /* (465 #3: what I saw) */ showToast(`🛍️ ${g.name} ${qty}개를 가방에 넣었어요.`); loadPoints(); if (id.startsWith('bike_')) refreshBikes(); if (id.startsWith('fishing_rod')) guideDone('rod'); /* (458) */ if (g.today) { await loadStoreGoods().catch(() => {}); openGood(id); } }
-        catch (error) { showToast(error.message, 4000); if (error.data?.error === 'TODAY_CHANGED') loadStoreGoods().then(() => openGood(id)).catch(() => {}); } finally { goodBusy = false; }
+        if (goodBusy) return; goodBusy = true; const key = `${id}:${qty}:${g.itemId || ''}`; if (goodRequest?.key !== key) goodRequest = { key, id: crypto.randomUUID() };
+        try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/store/buy', { method: 'POST', body: JSON.stringify({ itemId: id, qty, requestId: goodRequest.id, ...(g.today ? { todayId: g.itemId, unit: g.price } : {}) }) }); /* (465 #3: what I saw) */ goodRequest = null; showToast(`🛍️ ${g.name} ${qty}개를 가방에 넣었어요.`); loadPoints(); if (id.startsWith('bike_')) refreshBikes(); if (id.startsWith('fishing_rod')) guideDone('rod'); /* (458) */ if (g.today) { await loadStoreGoods().catch(() => {}); openGood(id); } }
+        catch (error) { if (error.status >= 400 && error.status < 500) goodRequest = null; showToast(error.message, 4000); if (error.data?.error === 'TODAY_CHANGED') loadStoreGoods().then(() => openGood(id)).catch(() => {}); } finally { goodBusy = false; }
       }); row.append(b); }
     goodCard.replaceChildren(img, name, what, row);
     /* (379 곡괭이 하나만 사지는 버그: a tool by its kind -- the 곡괭이 too -- up to three, as the server's TOOL_MAX; counted as toolCount, by qty) */
@@ -14983,7 +14984,8 @@
   const loadingCards = (() => {
     let box = null; let list = []; let at = 0; let timer = 0; let got = null;
     const signedIn = () => Boolean(sessionToken && !/^__/.test(sessionToken));
-    const load = () => (got ||= fetch('/api/island/loading-cards', { headers: signedIn() ? { 'X-Session-Token': sessionToken } : {}, priority: 'low' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { if (!d) got = null; return d; })); /* (467 검토: a failed one asked again next time) */
+    let gotFor = null; /* (475 Codex 461-470 b-3: the cards by the session they were asked for -- logged in or another account, asked again) */
+    const load = () => { if (gotFor !== sessionToken) { got = null; gotFor = sessionToken; } return (got ||= fetch('/api/island/loading-cards', { headers: signedIn() ? { 'X-Session-Token': sessionToken } : {}, priority: 'low' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { if (!d) got = null; return d; })); }; /* (467 검토: a failed one asked again next time) */
     const draw = () => {
       if (!box || !list.length) return; const c = list[at % list.length]; const head = document.createElement('b'); head.textContent = `${c.icon} ${c.title}`;
       box.replaceChildren(head, ...c.lines.map((t) => Object.assign(document.createElement('span'), { textContent: t }))); box.dataset.kind = c.kind; box.classList.remove('hidden');
@@ -15028,6 +15030,7 @@
         const r = window.PlazaReady?.(); const ok = short ? Boolean(r?.groundReady) : Boolean(r?.ready); /* (CI #519: the short one waits for the ground only) */
         const waiting = r ? r.textures + (short ? 0 : r.files) : 0; most = Math.max(most, waiting); readySince = ok ? readySince || now : 0;
         mostFiles = Math.max(mostFiles, r?.files || 0); mostTextures = Math.max(mostTextures, r?.textures || 0);
+        if (!short && !(ok && !r?.files && !r?.textures)) frames.length = 0; /* (475 Codex 461-470 b-9: the smooth frames counted from when all is in -- not fast ones from before the last model came) */
         /* (1.10.467 로딩 화면: the first entry by its real steps -- 받기 (the pack's bytes) · 모델 · 땅·충돌 준비 · 입장 --, each step's own count) */
         const s = short ? L.state({ entered: true, running: Boolean(r?.running), ready: ok, readyMs: readySince ? now - readySince : 0, waiting, mostWaiting: most, frames, elapsed: now - t0, short })
           : L.state({ entered: true, boot: window.GameBoot?.progress?.() || { finished: true }, running: Boolean(r?.running), files: r?.files, mostFiles, textures: r?.textures, mostTextures, compiled: Boolean(r?.compiled), physics: Boolean(r?.physics), readyMs: readySince ? now - readySince : 0, frames, elapsed: now - t0 });

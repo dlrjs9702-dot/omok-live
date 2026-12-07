@@ -24,6 +24,7 @@ test('465 첫날 안내: 출석 · 낚싯대 · 물고기는 서버 기록으로
   await req('/api/test/island/give', a, { itemId: 'fishing_rod', qty: 1 });
   assert.equal((await guide({ done: 'rod' })).data.step, 4);
   assert.equal((await guide({ done: 'fish' })).data.step, 4, '물고기 잡은 적 없으면 그대로');
+  await req('/api/test/island/give', a, { itemId: 'fish_mackerel', qty: 1, meta: { size: 30 } }); assert.equal((await guide({ done: 'fish' })).data.step, 4, '받은 물고기는 잡은 것이 아님 (475 a-16)');
   await req('/api/test/island/give', a, { itemId: 'fish_goby', qty: 1, meta: { size: 8 }, dex: true });
   assert.equal((await guide({ done: 'fish' })).data.step, 5);
   const b0 = await bal(); await guide({ done: 'games' }); const end = (await guide({ done: 'menu' })).data;

@@ -114,6 +114,8 @@ test('461 P1-5 수조: 멈춘 넣기는 다시 열어도 문에서 마무리 · 
   for (let k = 0; k < 20; k += 1) if ((await req('/api/test/island/give', a, { itemId: 'fish_goby', qty: 1, meta: { size: 30 + k } })).data.reason === 'full') break;
   const n = await goby();
   assert.equal((await req('/api/home/enter', a, { lot: lot.id })).status, 200); assert.equal(await goby(), n, '가방 가득이면 그대로 기다림');
+  /* (475 Codex 461-470 a-1: another put meanwhile -- refused, the waiting one's record kept) */
+  { const r = await req('/api/home/tank', a, { tank: tank.uid, put: 'fish_goby', requestId: 'c475-tank-other1' }); assert.equal(r.data.error, 'BAG_FULL', JSON.stringify(r.data)); assert.equal(await goby(), n, '새 물고기도 안 빠짐'); }
   const one = (await req('/api/island/bag', a)).data.items.find((e) => e.itemId === 'fish_goby');
   assert.equal((await req('/api/island/bag/discard', a, { requestId: 'c461-tank-disc1', entryId: one.entryId, qty: 1 })).status, 200);
   await req('/api/home/enter', a, { lot: lot.id }); assert.equal(await goby(), n, '빈칸이 생기면 문에서 돌려받음');

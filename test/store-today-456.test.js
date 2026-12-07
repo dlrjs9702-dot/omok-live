@@ -33,7 +33,7 @@ test('456 오늘의 물건 규칙: 하루 4가지(재료 3 + 소모품 1), 날�
 test('456 오늘의 물건 서버: 목록 · 사기(물건 앞) · 값 · 산 것 표시 · 하루 20개 · 같은 요청 한 번', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'store-today-')); rmAtExit(dir);
   const server = await boot(t, dir); const { req } = server;
-  const a = await server.enter(await server.issue('오늘손님'));
+  const aKey = await server.issue('오늘손님'); const a = await server.enter(aKey);
   const key = (await req('/api/admin/keys', server.admin)).data.keys.find((k) => k.label === '오늘손님');
   await req(`/api/admin/keys/${key.id}/points`, server.admin, { amount: 900000, category: 'other', memo: '시험', requestId: crypto.randomUUID() });
   const door = T.facilityDoor('store'); await req('/api/plaza/state', a, { x: door.x, z: door.z, yaw: 0 }); assert.equal((await req('/api/island/store/enter', a, {})).status, 200);
@@ -67,4 +67,12 @@ test('456 오늘의 물건 서버: 목록 · 사기(물건 앞) · 값 · 산 �
   const bb0 = (await req('/api/points', b)).data.balance; const rb = await buy(1, 5, id1, b); assert.equal(rb.status, 200, JSON.stringify(rb.data));
   assert.equal(bb0 - (await req('/api/points', b)).data.balance, shown(1).price * 5, '내 돈으로 내 물건');
   assert.equal((rb.data.bag.items || []).filter((e) => e.itemId === shown(1).itemId).reduce((n, e) => n + (e.qty || 1), 0), 5);
+  /* (475 Codex 461-470 a-4: a request from before Seoul midnight finishing after the new day's counts -- refused, the new day's kept) */
+  await server.stop(); const fsSync = require('node:fs'); const pFile = path.join(dir, 'points.json'); const raw = JSON.parse(fsSync.readFileSync(pFile, 'utf8'));
+  const docs = Object.keys(raw.quests || {}).filter((k) => k.endsWith('|storetoday')); assert.ok(docs.length, Object.keys(raw.quests || {}).join()); for (const k of docs) raw.quests[k] = { day: '2999-01-01', n: { x: 1 }, reqs: {} }; fsSync.writeFileSync(pFile, JSON.stringify(raw));
+  const s2 = await boot(t, dir); const a2 = await s2.enter(aKey); await s2.req('/api/plaza/state', a2, { x: door.x, z: door.z, yaw: 0 }); assert.equal((await s2.req('/api/island/store/enter', a2, {})).status, 200);
+  { const w = S.standFor('today:1'); await s2.req('/api/plaza/state', a2, { x: w.x, z: w.z, yaw: 0 }); const late = await s2.req('/api/island/store/buy', a2, { itemId: 'today:1', qty: 1, requestId: crypto.randomUUID(), todayId: shown(1).itemId, unit: shown(1).price }); assert.equal(late.data.error, 'TODAY_CHANGED', JSON.stringify(late.data)); }
+  /* (475 a-11: a request already bought, sent again another day -- its stored buy, nothing counted) */
+  { const w = S.standFor('today:0'); await s2.req('/api/plaza/state', a2, { x: w.x, z: w.z, yaw: 0 }); const b2 = (await s2.req('/api/points', a2)).data.balance; const old = await s2.req('/api/island/store/buy', a2, { itemId: 'today:0', qty: 10, requestId: idLast, todayId: shown(0).itemId, unit: shown(0).price }); assert.equal(old.status, 200, JSON.stringify(old.data)); assert.equal((await s2.req('/api/points', a2)).data.balance, b2, '다시 사지 않음'); }
+  await s2.stop(); const after = JSON.parse(fsSync.readFileSync(pFile, 'utf8')); for (const k of docs) assert.equal(after.quests[k].day, '2999-01-01', '새날 기록 그대로');
 });
