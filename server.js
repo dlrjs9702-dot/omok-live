@@ -1795,6 +1795,18 @@ const PLAZA_SERVER_MIN = 0.5;
 const plazaLastPos = new Map(); // session token -> { x, z }
 // Only the sender moves: out of anyone else it overlaps, to the nearest spot on that person's circle (a few passes for
 // a crowd). Returns the corrected position.
+/* 1.10.473 결정 204 C: a room as the island -- the server keeps a pose inside its walls (0.3 m off them) only; what stands in it is the
+   client's (Rapier's models, or with it off the room's own boxes). Rules stay: the jail's cell, the 관공서's clerks' side (its desk line) */
+function roomWalls(R, x, z, minLz = null) {
+  const fin = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d); const hx = R.w / 2 - 0.3; const hz = R.d / 2 - 0.3;
+  const px = Math.max(R.x - hx, Math.min(R.x + hx, fin(x, R.x))); let pz = Math.max(R.z - hz, Math.min(R.z + hz, fin(z, R.z)));
+  if (minLz !== null) pz = Math.max(R.z + minLz, pz);
+  return { x: Math.round(px * 100) / 100, z: Math.round(pz * 100) / 100 };
+}
+const museumWalls = (x, z) => roomWalls(IslandMuseum.ROOMS[IslandMuseum.roomOf(Number(x), Number(z), 2) || 'hall'], x, z);
+const homeWalls = (lot, x, z, stage) => { const r = IslandHome.roomOf(lot); const st = IslandHome.stageOf(stage); return roomWalls({ x: r.x, z: r.z, w: 2 * st.hx, d: 2 * st.hz }, x, z); };
+const jailWalls = (x, z, inmate) => { if (inmate === true) return IslandJail.clamp(x, z, true); const q = roomWalls(IslandJail.ROOM, x, z); return inmate === false && IslandJail.inCell(q.x, q.z, 0.35) ? IslandJail.clamp(x, z, false) : q; }; /* (the cell: its inmate in it, a visitor never) */
+const townhallWalls = (x, z) => roomWalls(IslandTerrain.TOWNHALL_ROOM, x, z, IslandTerrain.deskLine());
 function plazaSeparate(token, x, z, prev) {
   /* (380: one away stays where they are, someone standing on them or not -- pushed out only once they walk off) */
   if (prev && plazaAway(plazaPresence.get(token)) && Math.hypot(x - prev.x, z - prev.z) < 0.01) return { x: Math.round(prev.x * 100) / 100, z: Math.round(prev.z * 100) / 100 };
@@ -5380,7 +5392,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.472' });
+    return sendJson(res, 200, { ok: true, version: '1.10.473' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -6540,24 +6552,24 @@ async function requestHandler(req, res) {
     } else if (jailInside.has(session.token)) { // (as the 민원실 below; one shut in, in the cell)
       const here = plazaPresence.get(session.token); const inmate = jailMode(session.token);
       if (!here || !IslandJail.inJail(here.x, here.z, 2)) { const s = inmate === true ? IslandJail.CELL.stand : IslandJail.ROOM.entry; spot = IslandJail.world(s.lx, s.lz); } // (just put here)
-      else { spot = IslandJail.inJail(Number(body.x), Number(body.z), 2) ? IslandJail.clamp(body.x, body.z, inmate) : { x: here.x, z: here.z }; Object.assign(wanted, IslandJail.clamp(body.x, body.z, inmate)); }
+      else { spot = IslandJail.inJail(Number(body.x), Number(body.z), 2) ? jailWalls(body.x, body.z, inmate) : { x: here.x, z: here.z }; Object.assign(wanted, jailWalls(body.x, body.z, inmate)); }
       plazaLastPos.set(session.token, IslandTerrain.facilityDoor('jail'));
     } else if (museumInside.has(session.token)) { // v1.10.231 박물관 전시관 (as the 구치소)
       const here = plazaPresence.get(session.token);
       // (v1.10.254 박물관 나누기: one room to another only by its doorway -- /api/island/museum/go; a pose in another room stays put)
       const sameRoom = !here || IslandMuseum.roomOf(Number(body.x), Number(body.z), 2) === IslandMuseum.roomOf(here.x, here.z, 2);
-      spot = (IslandMuseum.inMuseum(Number(body.x), Number(body.z), 2) && sameRoom) || !here ? IslandMuseum.clamp(body.x, body.z) : { x: here.x, z: here.z };
-      Object.assign(wanted, IslandMuseum.clamp(body.x, body.z));
+      spot = (IslandMuseum.inMuseum(Number(body.x), Number(body.z), 2) && sameRoom) || !here ? museumWalls(body.x, body.z) : { x: here.x, z: here.z };
+      Object.assign(wanted, museumWalls(body.x, body.z));
       plazaLastPos.set(session.token, Together.museumDoor(IslandTerrain.MUSEUM));
     } else if (denInside.has(session.token)) { // 1.10.341 지하 도박장 (as the 증권거래소)
       const here = plazaPresence.get(session.token);
-      spot = IslandDenRoom.inRoom(Number(body.x), Number(body.z), 2) || !here ? IslandDenRoom.clamp(body.x, body.z) : { x: here.x, z: here.z };
-      Object.assign(wanted, IslandDenRoom.clamp(body.x, body.z));
+      spot = IslandDenRoom.inRoom(Number(body.x), Number(body.z), 2) || !here ? roomWalls(IslandDenRoom.ROOM, body.x, body.z) : { x: here.x, z: here.z };
+      Object.assign(wanted, roomWalls(IslandDenRoom.ROOM, body.x, body.z));
       plazaLastPos.set(session.token, IslandTerrain.facilityDoor('stocks'));
     } else if (exchangeInside.has(session.token)) { // v1.10.320 섬 증권거래소 안 (as the 박물관)
       const here = plazaPresence.get(session.token);
-      spot = IslandExchange.inRoom(Number(body.x), Number(body.z), 2) || !here ? IslandExchange.clamp(body.x, body.z) : { x: here.x, z: here.z };
-      Object.assign(wanted, IslandExchange.clamp(body.x, body.z));
+      spot = IslandExchange.inRoom(Number(body.x), Number(body.z), 2) || !here ? roomWalls(IslandExchange.ROOM, body.x, body.z) : { x: here.x, z: here.z };
+      Object.assign(wanted, roomWalls(IslandExchange.ROOM, body.x, body.z));
       plazaLastPos.set(session.token, IslandTerrain.facilityDoor('stocks'));
     } else if (ride) {
       const q = IslandTrain.seatAt(ride.id, ride.seat, trainNow()); spot = { x: Math.round(q.x * 100) / 100, z: Math.round(q.z * 100) / 100 };
@@ -6565,33 +6577,33 @@ async function requestHandler(req, res) {
     } else if (homeInside.has(session.token)) { // 묶음 4 내 집: in the house's room, round its furniture
       const owner = homeInside.get(session.token); const raw = await homeOf(owner); const lot = homeLotOn(raw, floorOf(session.token)); const h = homeAs(session.token, raw); // (R8: the floor I am on)
       const here = plazaPresence.get(session.token);
-      if (lot) { spot = IslandHome.inRoom(lot, Number(body.x), Number(body.z), 2, h.stage) || !here ? IslandHome.clamp(lot, body.x, body.z, h.pieces, h.stage) : { x: here.x, z: here.z }; Object.assign(wanted, IslandHome.clamp(lot, body.x, body.z, h.pieces, h.stage)); plazaLastPos.set(session.token, IslandHome.doorOf(IslandHome.lotById(raw.lot))); }
+      if (lot) { spot = IslandHome.inRoom(lot, Number(body.x), Number(body.z), 2, h.stage) || !here ? homeWalls(lot, body.x, body.z, h.stage) : { x: here.x, z: here.z }; Object.assign(wanted, homeWalls(lot, body.x, body.z, h.stage)); plazaLastPos.set(session.token, IslandHome.doorOf(IslandHome.lotById(raw.lot))); }
       else spot = { x: here?.x ?? 0, z: here?.z ?? 0 };
     } else if (petshopInside.has(session.token)) { // 묶음 2-2 펫샵 (as the 2nd floor)
       const here = plazaPresence.get(session.token);
-      spot = IslandPetShop.inRoom(Number(body.x), Number(body.z), 2) || !here ? IslandPetShop.clamp(body.x, body.z) : { x: here.x, z: here.z };
-      Object.assign(wanted, IslandPetShop.clamp(body.x, body.z));
+      spot = IslandPetShop.inRoom(Number(body.x), Number(body.z), 2) || !here ? roomWalls(IslandPetShop.ROOM, body.x, body.z) : { x: here.x, z: here.z };
+      Object.assign(wanted, roomWalls(IslandPetShop.ROOM, body.x, body.z));
       plazaLastPos.set(session.token, IslandTerrain.facilityDoor('store'));
     } else if (fashionInside.has(session.token)) { // v1.10.211 2층 옷·꾸미기 (as the other floors)
       const here = plazaPresence.get(session.token);
-      spot = IslandFashion.inRoom(Number(body.x), Number(body.z), 2) || !here ? IslandFashion.clamp(body.x, body.z) : { x: here.x, z: here.z };
-      Object.assign(wanted, IslandFashion.clamp(body.x, body.z));
+      spot = IslandFashion.inRoom(Number(body.x), Number(body.z), 2) || !here ? roomWalls(IslandFashion.ROOM, body.x, body.z) : { x: here.x, z: here.z };
+      Object.assign(wanted, roomWalls(IslandFashion.ROOM, body.x, body.z));
       plazaLastPos.set(session.token, IslandTerrain.facilityDoor('store'));
     } else if (furnitureInside.has(session.token)) { // 묶음 2 가구점 (as the 1st floor)
       const here = plazaPresence.get(session.token);
-      spot = IslandFurniture.inRoom(Number(body.x), Number(body.z), 2) || !here ? IslandFurniture.clamp(body.x, body.z) : { x: here.x, z: here.z };
-      Object.assign(wanted, IslandFurniture.clamp(body.x, body.z));
+      spot = IslandFurniture.inRoom(Number(body.x), Number(body.z), 2) || !here ? roomWalls(IslandFurniture.ROOM, body.x, body.z) : { x: here.x, z: here.z };
+      Object.assign(wanted, roomWalls(IslandFurniture.ROOM, body.x, body.z));
       plazaLastPos.set(session.token, IslandTerrain.facilityDoor('store'));
     } else if (storeInside.has(session.token)) { // v1.10.92 (as the 민원실 below)
       const here = plazaPresence.get(session.token);
-      spot = IslandStore.inStore(Number(body.x), Number(body.z), 2) || !here ? IslandStore.clamp(body.x, body.z) : { x: here.x, z: here.z };
-      Object.assign(wanted, IslandStore.clamp(body.x, body.z));
+      spot = IslandStore.inStore(Number(body.x), Number(body.z), 2) || !here ? roomWalls(IslandStore.ROOM, body.x, body.z) : { x: here.x, z: here.z };
+      Object.assign(wanted, roomWalls(IslandStore.ROOM, body.x, body.z));
       plazaLastPos.set(session.token, IslandTerrain.facilityDoor('store'));
     } else if (townhallInside.has(session.token)) {
       // a pose from before going in (still on the island) arrives late: where I am stays (it never drags me to a wall)
       const here = plazaPresence.get(session.token);
-      spot = IslandTerrain.inRoom(Number(body.x), Number(body.z), 2) || !here ? IslandTerrain.roomClamp(body.x, body.z) : { x: here.x, z: here.z };
-      Object.assign(wanted, IslandTerrain.roomClamp(body.x, body.z)); // (the room is past the island's bound: 'corrected' only when it really moved me)
+      spot = IslandTerrain.inRoom(Number(body.x), Number(body.z), 2) || !here ? townhallWalls(body.x, body.z) : { x: here.x, z: here.z };
+      Object.assign(wanted, townhallWalls(body.x, body.z)); // (the room is past the island's bound: 'corrected' only when it really moved me)
       plazaLastPos.set(session.token, IslandTerrain.facilityDoor('townhall')); // a visit cut off inside comes back at the hall's door
     } else if (platform) {
       spot = IslandTrain.platformClamp(platform.line, platform.station, wanted.x, wanted.z);
@@ -11756,7 +11768,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.472 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.473 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

@@ -85,3 +85,16 @@ test('472 Rapier: a 55° slope (under the 60° limit) is climbed, not stopped by
   assert.ok(z > 4, `up the 55° slope: ${z}`); assert.ok(w.clearAt(0, 5, ground(0, 5), 0.45), 'the wall check sees no wall on the slope');
   w.free();
 });
+
+test('473 Rapier: put down inside a model -- walked out of it, never through a wall behind it', async () => {
+  const { createRapierWalk } = await load();
+  const desk = { x: 0, z: 0, r: 1.5 }; const back = { x: 0, z: -1.6, r: 3 };
+  const w = await createRapierWalk({ load: () => import('@dimforge/rapier3d-compat'), radius: 0.45, solids: [desk, back] });
+  w.addModel(new Float32Array(boxTris(-1, 1, 0, 1.2, -0.5, 0.5)), [desk]); /* (a desk 2 x 1 m) */
+  w.addModel(new Float32Array(boxTris(-6, 6, 0, 3, -1.25, -1.05)), [back]); /* (a wall 0.2 m thick just behind it) */
+  let x = 0; let z = 0; for (let k = 0; k < 40; k += 1) [x, z] = w.move(x, z, x, z - 0.12);
+  assert.ok(z > -1.05 + 0.4, `the wall behind holds: ${z}`);
+  x = 0; z = 0; for (let k = 0; k < 40; k += 1) [x, z] = w.move(x, z, x, z + 0.12);
+  assert.ok(z > 1.5, `out of the desk the other way: ${z}`);
+  w.free();
+});
