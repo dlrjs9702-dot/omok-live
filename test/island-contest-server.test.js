@@ -100,8 +100,13 @@ test('479 섬 대회: 혼자 참가하면 격려금, 인기 종목 4개', async 
   const a = await enter(await issue('혼자손님')); const K = Calendar.PLACES.keeper;
   try {
     await req('/api/test/festival/clock', null, { at: Date.parse('2026-11-10T15:00:00+09:00'), tick: true });
+    await req('/api/plaza/state', a, { x: K.x, z: K.z, yaw: 0, moving: false });
+    /* (review.mjs P2: a 'scored' event -- 사과 -- through the tent's round as the others) */
+    await req('/api/test/contest/clock', a, { to: 'live', kind: 'apple10' }); assert.equal((await req('/api/island/contest/join', a, {})).data.game, 'apple10');
+    const p = await req('/api/solo/reflex/start', a, { game: 'apple10', contest: true }); assert.equal(p.status, 200, JSON.stringify(p.data)); await req('/api/test/reflex/age', a, { id: p.data.id, ageMs: 31000 });
+    assert.deepEqual((await req('/api/solo/reflex/finish', a, { id: p.data.id, score: 80 })).data.contest, { score: 80, rank: 1 });
     assert.equal((await req('/api/test/contest/clock', a, { to: 'live', kind: 'racing' })).data.phase, 'live');
-    await req('/api/plaza/state', a, { x: K.x, z: K.z, yaw: 0, moving: false }); assert.equal((await req('/api/island/contest/join', a, {})).data.game, 'racing');
+    assert.equal((await req('/api/island/contest/join', a, {})).data.game, 'racing');
     const r = await req('/api/solo/reflex/start', a, { game: 'racing', contest: true }); assert.equal(r.status, 200, JSON.stringify(r.data));
     await req('/api/test/reflex/age', a, { id: r.data.id, ageMs: 41000 });
     const fin = (await req('/api/solo/reflex/finish', a, { id: r.data.id, score: 40000 })); assert.deepEqual(fin.data.contest, { score: 40000, rank: 1 }, JSON.stringify(fin.data));
