@@ -7,7 +7,12 @@
 export const RAPIER_URL = '/vendor/rapier/rapier.mjs';
 export const wantRapier = (search) => { try { return new URLSearchParams(search || '').get('physics') === 'rapier'; } catch { return false; } };
 
-const TALL = 50; /* (half-height: a column through any ground -- all on y = 0) */
+const TALL = 500; /* (half-height: a column through any ground -- all on y = 0) */
+/* 1.10.471 Rapier 1단계 a (결정 182 A): a circle's model, once drawn, stands for it -- its triangles in the body's band (BAND above the
+   ground under them) as a convex hull (small things: a tree's trunk, a rock, a bench) or a triangle mesh (a house, a fence row: thin and
+   hollow -- a door's gap walked through), and the circle's column taken away. The body a capsule from 0.3 to 1.7 m over my feet. */
+export const BAND = [0.3, 1.7];
+const HULL_MAX = 2.5; /* (m across: up to this a hull; bigger, the triangles themselves) */
 const yawQ = (yaw) => ({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) });
 
 export async function createRapierWalk({ load, radius, solids = [], shapes = [], blocks = () => true, now = () => performance.now() }) {
@@ -17,25 +22,51 @@ export async function createRapierWalk({ load, radius, solids = [], shapes = [],
     const add = (desc, o) => { const c = world.createCollider(desc); owner.set(c.handle, o); return c; };
     const cyl = (o) => add(RAPIER.ColliderDesc.cylinder(TALL, o.r).setTranslation(o.x, 0, o.z), o);
     const box = (o) => add(RAPIER.ColliderDesc.cuboid(o.hx, TALL, o.hz).setTranslation(o.x, 0, o.z).setRotation(yawQ(o.yaw || 0)), o);
-    for (const o of solids) cyl(o); for (const o of shapes) box(o);
-    const me = world.createCollider(RAPIER.ColliderDesc.capsule(0.5, radius)); /* (no body: placed by hand each step) */
+    const columns = new Map(); /* (471: circle -> its column, taken away once its model stands for it) */
+    const cylOwned = (o) => { const c = cyl(o); columns.set(o, c); return c; };
+    const modelled = new Map(); const solidSet = new Set(solids);
+    for (const o of solids) cylOwned(o); for (const o of shapes) box(o);
+    const HALF = (BAND[1] - BAND[0]) / 2 - radius; const MID = (BAND[0] + BAND[1]) / 2; /* (471: the capsule's middle MID over the feet) */
+    const me = world.createCollider(RAPIER.ColliderDesc.capsule(HALF, radius)); /* (no body: placed by hand each step) */
     const kcc = world.createCharacterController(0.02); kcc.setSlideEnabled(true); kcc.disableAutostep(); kcc.disableSnapToGround(); kcc.setApplyImpulsesToDynamicBodies(false);
-    const probe = new RAPIER.Capsule(0.5, Math.max(0.05, radius - 0.03)); const ROT = { x: 0, y: 0, z: 0, w: 1 }; const spot = { x: 0, y: 0, z: 0 };
-    const clear = (x, z) => { spot.x = x; spot.z = z; return !world.intersectionWithShape(spot, ROT, probe, undefined, undefined, me, undefined, pred); };
+    const probe = new RAPIER.Capsule(HALF, Math.max(0.05, radius - 0.03)); const ROT = { x: 0, y: 0, z: 0, w: 1 }; const spot = { x: 0, y: 0, z: 0 };
+    const probes = new Map(); let feet = 0; const clear = (x, z) => { spot.x = x; spot.y = feet + MID; spot.z = z; return !world.intersectionWithShape(spot, ROT, probe, undefined, undefined, me, undefined, pred); };
     let dirty = true; const pred = (c) => { const o = owner.get(c.handle); return !o || blocks(o); }; const at = { x: 0, y: 0, z: 0 }; const step = { x: 0, y: 0, z: 0 };
     const ready = Math.round((now() - t1) * 10) / 10; const loadMs = Math.round((t1 - t0) * 10) / 10;
     return {
       loadMs, readyMs: ready,
-      move(px, pz, nx, nz) {
+      move(px, pz, nx, nz, y = 0) {
         if (dirty) { world.step(); dirty = false; } /* (the broad phase sees colliders added or moved since) */
-        at.x = px; at.z = pz; me.setTranslation(at); step.x = nx - px; step.z = nz - pz;
+        feet = y; at.x = px; at.y = y + MID; at.z = pz; me.setTranslation(at); step.x = nx - px; step.z = nz - pz;
         kcc.computeColliderMovement(me, step, undefined, undefined, pred); const m = kcc.computedMovement();
         /* (the controller, starting in contact, now and then lets a whole step through a wall -- 0.12 m in a row of steps: the end
            checked with a capsule 3 cm thinner; in something -> only its x part, only its z part, or stay) */
         if (clear(px + m.x, pz + m.z) || !clear(px, pz)) return [px + m.x, pz + m.z]; /* (already in something -- put there: the controller walks me out) */ if (clear(px + m.x, pz)) return [px + m.x, pz]; if (clear(px, pz + m.z)) return [px, pz + m.z]; return [px, pz];
       },
       setTagged(tag, list) { for (const c of tagged.get(tag) || []) { owner.delete(c.handle); world.removeCollider(c, false); } tagged.set(tag, list.map(cyl)); dirty = true; },
+      /* (471) a model for its circles: points -- world x, y, z triples, three to a triangle; owners -- the circles it stands for (the first one's
+         blocksNow asked). Small -> a hull, big -> the triangles. Returns the collider kind made, or null (nothing in the band) */
+      addModel(points, owners) {
+        if (!points.length || !owners.length) return null;
+        let x0 = Infinity; let x1 = -Infinity; let z0 = Infinity; let z1 = -Infinity; for (let k = 0; k < points.length; k += 3) { x0 = Math.min(x0, points[k]); x1 = Math.max(x1, points[k]); z0 = Math.min(z0, points[k + 2]); z1 = Math.max(z1, points[k + 2]); }
+        const hull = Math.max(x1 - x0, z1 - z0) <= HULL_MAX; const n = points.length / 3;
+        const desc = hull ? RAPIER.ColliderDesc.convexHull(points) : RAPIER.ColliderDesc.trimesh(points, Uint32Array.from({ length: n }, (_, k) => k));
+        if (!desc) return null; let made; try { made = add(desc, owners[0]); } catch { return null; } /* (a shape Rapier refuses -- flat, degenerate: the circle keeps its column) */
+        for (const o of owners) { const c = columns.get(o); if (c) { columns.delete(o); owner.delete(c.handle); world.removeCollider(c, false); } modelled.set(o, (modelled.get(o) || 0) + 1); }
+        dirty = true; return { kind: hull ? 'hull' : 'mesh', collider: made, owners };
+      },
+      /* (a model gone -- hidden, moved, swapped: its collider away; a circle with no model left gets its column back) */
+      removeModel(m) {
+        if (m.gone) return; m.gone = true; /* (once: a second removal re-added the column twice) */
+        owner.delete(m.collider.handle); world.removeCollider(m.collider, false);
+        for (const o of m.owners) { const n = (modelled.get(o) || 1) - 1; if (n > 0) modelled.set(o, n); else { modelled.delete(o); if (solidSet.has(o) && !columns.has(o)) cylOwned(o); } }
+        dirty = true;
+      },
+      /* (471: a spot standable for a body of radius r -- mapCheck's walk with Rapier on) */
+      clearAt(x, z, y = 0, r = 0.3, ignore = null) { if (dirty) { world.step(); dirty = false; } let p = probes.get(r); if (!p) { p = new RAPIER.Capsule(Math.max(0.05, (BAND[1] - BAND[0]) / 2 - r), r); probes.set(r, p); } spot.x = x; spot.y = y + MID; spot.z = z; return !world.intersectionWithShape(spot, ROT, p, undefined, undefined, me, undefined, ignore ? (c) => pred(c) && !ignore(owner.get(c.handle) || {}) : pred); },
+      whoAt(x, z, y = 0, r = 0.3) { if (!this.clearAt(x, z, y, r)) { let hit = null; world.intersectionsWithShape(spot, ROT, probes.get(r), (c) => { hit = { ...(owner.get(c.handle) || {}), shape: c.shape.type }; return false; }, undefined, undefined, me, undefined, pred); return hit; } return null; },
       count: () => owner.size,
+      columns: () => columns.size,
       free() { kcc.free?.(); world.free(); },
     };
   } catch (error) { console.warn('[physics] rapier off:', error?.message || error); return null; }

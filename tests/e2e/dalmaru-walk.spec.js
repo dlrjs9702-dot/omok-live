@@ -29,6 +29,17 @@ test('달마루섬 2단계: 보이는 것 = 막는 것, 뜨거나 묻힌 것 없
   expect(r.sunk).toEqual([]);
   expect(r.unreachable).toEqual([]);
   expect(r.reachedCells).toBeGreaterThan(30000);
+  // 1.10.471 Rapier 1단계 (결정 182 A): on, the models made into its shapes -- the same walk with Rapier judging, and the 박물관 walked at
+  // from 16 sides: never into its walls (the circles let 16 tries in, 464)
+  expect((await page.evaluate(() => window.PlazaDebug().physics('rapier'))).on).toBe(true);
+  expect((await page.evaluate(() => window.PlazaDebug().physics('scan'))).shaped).toBeGreaterThan(100);
+  const rr = await page.evaluate(() => window.PlazaDebug().mapCheck()); console.log('RAPIER', JSON.stringify({ cells: rr.reachedCells, unreachable: rr.unreachable }));
+  expect(rr.unreachable).toEqual([]); expect(rr.reachedCells).toBeGreaterThan(30000);
+  const into = await page.evaluate(() => { const d = window.PlazaDebug(); const M = window.IslandTerrain.MUSEUM; const c = Math.cos(M.yaw); const s = Math.sin(M.yaw); const out = [];
+    for (let k = 0; k < 16; k += 1) { const t = (k / 16) * Math.PI * 2; d.teleport(M.x + Math.cos(t) * 9, M.z + Math.sin(t) * 9); const e = d.walkToward(M.x, M.z, 120, 0.12); const dx = e.x - M.x; const dz = e.z - M.z; out.push(+Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - 4.5), Math.max(0, Math.abs(dx * s + dz * c) - 3.6)).toFixed(2)); }
+    return out; });
+  expect(Math.min(...into), JSON.stringify(into)).toBeGreaterThan(0.4);
+  if (process.env.PHYSICS !== 'rapier') await page.evaluate(() => window.PlazaDebug().physics('circles'));
   // (1.10.441 ④ C1) what the server keeps the islanders off -- nature, village, structures -- blocks on the screen too: each one's middle
   const server = (await get(request, '/api/test/island/solids', who.token)).data.solids; expect(server.length).toBeGreaterThan(5000);
   /* (one there but off just now -- the book cart put away -- counts: solidsAt's `any`) */
