@@ -600,16 +600,17 @@ test('478 연말 특사 — 454 전 체납만 한 번 탕감', async (t) => {
   for (const id of [A, B, C]) await s.ensureAccount(id);
   await s.pool.query('INSERT INTO tax_debts (user_id, debt) VALUES ($1, 80000), ($2, 30000), ($3, 9000) ON CONFLICT (user_id) DO UPDATE SET debt = EXCLUDED.debt', [A, B, C]);
   await s.pool.query("INSERT INTO tax_days (user_id, day, tax) VALUES ($1, '2026-11-29', 7000), ($1, '2026-12-02', 5000), ($2, '2026-12-01', 30000), ($3, '2026-12-05', 2000)", [A, B, C]);
-  assert.deepEqual(await s.pardonOldDebt(), { applied: true, accounts: 2, forgiven: 75_000 + 7_000 });
-  assert.deepEqual(await s.taxDebts(), { [A]: 5000, [B]: 30000, [C]: 2000 }, '12-01부터의 세금만큼은 남음');
-  assert.deepEqual(await s.pardonOldDebt(), { applied: false }, '두 번째는 안 함');
-  assert.equal((await s.worldValue('pardon_454_v1')).forgiven, 82_000);
+  const now = Date.parse('2026-12-06T12:00:00+09:00'); /* (a bill of 12-02 or before can be owed by 12-06; 12-05's not yet) */
+  assert.deepEqual(await s.pardonOldDebt(now), { applied: true, accounts: 2, forgiven: 75_000 + 9_000, cleared: [C] });
+  assert.deepEqual(await s.taxDebts(), { [A]: 5000, [B]: 30000 }, '12-01부터 체납이 됐을 수 있는 세금만큼은 남음');
+  assert.deepEqual(await s.pardonOldDebt(now), { applied: false }, '두 번째는 안 함');
+  assert.equal((await s.worldValue('pardon_454_v1')).forgiven, 84_000);
   // the JSON store: an account taxed since 12-01 keeps it all; one not taxed since loses it all
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pardon-')); t.after(() => fs.rm(dir, { recursive: true, force: true }));
   const j = new JsonPointStore(path.join(dir, 'p.json'), { initialGrant: INITIAL_GRANT }); await j.init();
   await j.ensureAccount(A); await j.ensureAccount(B);
-  await j.taxCollect(B, '2026-12-03');
+  j.data.accounts[B].visitDay = '2026-12-03'; await j.taxCollect(B, '2026-12-03'); /* (came that day: a taxed day, not a 454 rest) */
   for (const id of [A, B]) j.data.accounts[id].taxDebt = 40_000;
-  assert.deepEqual(await j.pardonOldDebt(), { applied: true, accounts: 1, forgiven: 40_000 });
+  assert.deepEqual(await j.pardonOldDebt(Date.parse('2026-12-10T12:00:00+09:00')), { applied: true, accounts: 1, forgiven: 40_000, cleared: [A] });
   assert.deepEqual(await j.taxDebts(), { [B]: 40_000 }); assert.deepEqual(await j.pardonOldDebt(), { applied: false });
 });

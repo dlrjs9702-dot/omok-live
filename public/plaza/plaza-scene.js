@@ -534,7 +534,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // (PLACES.board: not up then) -- then lit with a flash, twinkling at night; tests and photos set it (treeLightSet)
   let treeLight = null; let treeLightSet = null; let treeGlow = null; let lightBoard = null; let treeFlash = 0;
   function stepTreeLights() {
-    const Cal = globalThis.IslandCalendar; const year = Cal?.dayOf?.(festNow()).slice(0, 4); const fest = Cal?.FESTIVALS?.find((f) => f.lighting && f.start.startsWith(year)) || null; /* (478: this year's -- 2027's too) */
+    const Cal = globalThis.IslandCalendar; const today = Cal?.dayOf?.(festNow()) || ''; const year = String(Number(today.slice(0, 4)) - (['01', '02'].includes(today.slice(5, 7)) ? 1 : 0)); const fest = Cal?.FESTIVALS?.find((f) => f.lighting && f.start.startsWith(year)) || null; /* (478: this winter's -- 1~2월 the December before's, 네온 #633) */
     const L = treeLightSet ? { state: treeLightSet, left: treeLightSet === 'count' ? 15 * 60000 : 0 } : Cal?.lightingOf?.(fest, festNow()) || null;
     if (treeLight?.state && treeLight.state !== 'lit' && L?.state === 'lit') treeFlash = 2.5; /* (the moment: a flash, then the twinkle) */
     treeLight = winterOn ? L : null; treeGlow = null; /* (found again: the High model in after the Low) */

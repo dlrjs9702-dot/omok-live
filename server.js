@@ -11649,7 +11649,7 @@ async function main() {
   bootMark('points');
   await applyLayoutEdits().catch((error) => console.error('[layout] 덧입히기 실패:', error.message)); bootMark('layout'); /* (442 L1: before the gathering, events and weeds read the island) */
   await require('./lib/nickname-recovery').recoverNicknamePayments(pointStore, accessStore);
-  { const p = await pointStore.pardonOldDebt(); if (p.applied) console.log(`[economy] pardon-454 accounts ${p.accounts} forgiven ${p.forgiven}P`); } /* (478 연말 특사: once, before the debts are read) */
+  { const p = await pointStore.pardonOldDebt(); if (p.applied) { console.log(`[economy] pardon-454 accounts ${p.accounts} forgiven ${p.forgiven}P`); for (const account of p.cleared || []) await pointStore.questApply(account, 'jail', (d) => (d.taxEssays ? { doc: { ...d, taxEssays: 0 } } : null)).catch(() => {}); } } /* (네온 #633: cleared to 0 -- the essay 5 lines again, as a full payment) */ /* (478 연말 특사: once, before the debts are read) */
   for (const [account, debt] of Object.entries(await pointStore.taxDebts())) taxDebt.set(account, debt); // v1.10.86
   walkerTimeMode = (await pointStore.worldValue('time'))?.mode || 'auto'; // (R3 ③: the islanders' round by the held time of day)
   await restoreGather(); // (G4b: before anyone asks -- Codex #2: a failed read tried again, not taken as nothing growing)
