@@ -45,6 +45,20 @@ test('달마루섬 2단계: 보이는 것 = 막는 것, 뜨거나 묻힌 것 없
   /* (472: the ground in Rapier too -- the long stairs walked up to the top, step by step as the keys make them) */
   const up = await page.evaluate(() => { const d = window.PlazaDebug(); const st = window.IslandTerrain.STAIRS; const at = (k) => [st.x + st.ux * k + st.nx * 1.7, st.z + st.uz * k + st.nz * 1.7]; d.teleport(...at(-2)); const e = d.walkToward(...at(34), 500, 0.12); const top = at(34); return +Math.hypot(e.x - top[0], e.z - top[1]).toFixed(2); });
   expect(up).toBeLessThan(0.5);
+  // 482 (문제 기록 1facb261 · b7d82baf): with Rapier, out of the jail cell's door once let out (the body thin by a door, as the circles);
+  // the 관공서's white waiting chairs not walked through
+  const rooms = await page.evaluate(async () => {
+    const d = window.PlazaDebug(); const J = window.IslandJail; const T = window.IslandTerrain; const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+    const C = J.CELL; const stand = J.world(C.stand.lx, C.stand.lz); d.setSpace('jail', stand.x, stand.z); d.setJail({ inmate: 'free' }); await wait(400); d.physics('scan'); d.physics('scan');
+    const out = J.world(C.door.lx + C.door.w / 2, C.door.lz - 1.2); const door = J.world(C.door.lx + C.door.w / 2, C.door.lz + 0.6);
+    d.walkToward(door.x, door.z, 200, 0.08); const e = d.walkToward(out.x, out.z, 200, 0.08);
+    const seat = T.TOWNHALL_ROOM.layout.seats.find((s) => s[0] === 'desk.bank.chair.1.seat'); const ch = T.roomWorld(seat[1], 0.6);
+    d.setSpace('townhall', ch.x, ch.z + 2.5); await wait(400); d.physics('scan'); d.physics('scan');
+    const f = d.walkToward(ch.x, ch.z - 2, 200, 0.08);
+    return { cell: Math.hypot(e.x - out.x, e.z - out.z), chair: f.z - ch.z };
+  });
+  expect(rooms.cell, 'out of the cell').toBeLessThan(0.3);
+  expect(rooms.chair, 'stopped before the waiting chair').toBeGreaterThan(0.4);
   if (process.env.PHYSICS === 'circles') await page.evaluate(() => window.PlazaDebug().physics('circles')); /* (474: Rapier the default -- left on) */
   // (1.10.441 ④ C1) what the server keeps the islanders off -- nature, village, structures -- blocks on the screen too: each one's middle
   const server = (await get(request, '/api/test/island/solids', who.token)).data.solids; expect(server.length).toBeGreaterThan(5000);

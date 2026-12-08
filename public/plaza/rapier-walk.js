@@ -21,7 +21,7 @@ const TILE = 32; const BODY0 = 0.25; const SLOPE = (60 * Math.PI) / 180; const S
 const HULL_MAX = 2.5; /* (m across: up to this a hull; bigger, the triangles themselves) */
 const yawQ = (yaw) => ({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) });
 
-export async function createRapierWalk({ load, radius, solids = [], shapes = [], blocks = () => true, now = () => performance.now(), ground = null }) {
+export async function createRapierWalk({ load, radius, doorRadius = radius, solids = [], shapes = [], blocks = () => true, now = () => performance.now(), ground = null }) {
   try {
     const t0 = now(); const mod = await load(); const RAPIER = mod?.default?.World ? mod.default : mod; if (!RAPIER?.World) return null; await RAPIER.init?.();
     const t1 = now(); const world = new RAPIER.World({ x: 0, y: 0, z: 0 }); const owner = new Map(); const tagged = new Map();
@@ -49,9 +49,12 @@ export async function createRapierWalk({ load, radius, solids = [], shapes = [],
     const modelled = new Map(); const solidSet = new Set(solids);
     for (const o of solids) cylOwned(o); for (const o of shapes) box(o);
     const HALF = (BAND[1] - BODY0) / 2 - radius; const MID = (BODY0 + BAND[1]) / 2; /* (471: the capsule's middle MID over the feet; 472: its foot BODY0 up) */
-    const me = world.createCollider(RAPIER.ColliderDesc.capsule(HALF, radius)); /* (no body: placed by hand each step) */
+    const meWide = world.createCollider(RAPIER.ColliderDesc.capsule(HALF, radius)); /* (no body: placed by hand each step) */
+    /* (482 문제 기록 1facb261: by a door the body thinner, as the circles' DOOR_PLAYER_R -- a second capsule; the one not in use parked far below) */
+    const HALF_S = (BAND[1] - BODY0) / 2 - doorRadius; const meSlim = doorRadius < radius ? world.createCollider(RAPIER.ColliderDesc.capsule(HALF_S, doorRadius)) : meWide; const PARK = { x: 0, y: -1e4, z: 0 }; if (meSlim !== meWide) meSlim.setTranslation(PARK);
+    let me = meWide;
     const kcc = world.createCharacterController(0.02); kcc.setSlideEnabled(true); if (ground) { kcc.enableAutostep(STEP, 0.2, false); kcc.setMaxSlopeClimbAngle(SLOPE); kcc.setMinSlopeSlideAngle(SLOPE + 0.2); } else kcc.disableAutostep(); kcc.disableSnapToGround(); kcc.setApplyImpulsesToDynamicBodies(false);
-    const probe = new RAPIER.Capsule(HALF, Math.max(0.05, radius - 0.03)); const ROT = { x: 0, y: 0, z: 0, w: 1 }; const spot = { x: 0, y: 0, z: 0 };
+    const probeWide = new RAPIER.Capsule(HALF, Math.max(0.05, radius - 0.03)); const probeSlim = new RAPIER.Capsule(HALF_S, Math.max(0.05, doorRadius - 0.03)); let probe = probeWide; const ROT = { x: 0, y: 0, z: 0, w: 1 }; const spot = { x: 0, y: 0, z: 0 };
     const probes = new Map(); let feet = 0; let flatNow = false; const clear = (x, z) => { spot.x = x; spot.y = (ground && !flatNow ? ground(x, z) : feet) + MID; spot.z = z; /* (472: at that spot's own ground -- up a slope) */ return !world.intersectionWithShape(spot, ROT, probe, undefined, undefined, me, undefined, pred); };
     let lastX = NaN; let lastZ = NaN; const placedIn = new Set(); const keep = (x, z) => { lastX = x; lastZ = z; return [x, z]; };
     const inside = (x, z, into) => { spot.x = x; spot.y = (ground && !flatNow ? ground(x, z) : feet) + MID; spot.z = z; world.intersectionsWithShape(spot, ROT, probe, (c) => { into.add(c.handle); return true; }, undefined, undefined, me, undefined, pred); };
@@ -60,7 +63,8 @@ export async function createRapierWalk({ load, radius, solids = [], shapes = [],
     return {
       loadMs, readyMs: ready,
       /* (473: flat -- a room's floor, y itself: no ground tiles there) */
-      move(px, pz, nx, nz, y = 0, flat = false) {
+      move(px, pz, nx, nz, y = 0, flat = false, slim = false) {
+        const body = slim ? meSlim : meWide; if (body !== me) { me.setTranslation(PARK); me = body; probe = slim ? probeSlim : probeWide; dirty = true; }
         flatNow = flat; if (ground && !flat) groundAt(px, pz);
         if (dirty) { world.step(); dirty = false; } /* (the broad phase sees colliders added or moved since) */ if (fresh.size) { settle(); if (dirty) { world.step(); dirty = false; } }
         feet = y; at.x = px; at.y = y + MID; at.z = pz; me.setTranslation(at); step.x = nx - px; step.z = nz - pz;

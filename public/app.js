@@ -3711,7 +3711,9 @@
   async function jailedBy(where) { // the server put me in the cell (a plaza/state answer)
     if (plaza.controller?.space?.() === 'jail') return;
     closeIslandWindows(); plaza.controller?.setSpace?.('jail', where.x, where.z); document.body.classList.add('townhallRoom');
-    plaza.controller?.setJail?.(where.jail); await refreshJail(); if (jailState?.inmate === true) openWarden();
+    plaza.controller?.setJail?.(where.jail); await refreshJail();
+    for (let k = 0; k < 300 && !(byId('loadingCover')?.classList.contains('hidden') ?? true); k += 1) await new Promise((r) => { setTimeout(r, 200); }); /* (482 문제 기록 1372eb2e: his talk after the loading cover -- not under it) */
+    if (jailState?.inmate === true && plaza.controller?.space?.() === 'jail') openWarden();
   }
   // (대화창 새 단장: the warden speaks in the talk bubble too -- his words, then his buttons)
   const wardenCard = document.createElement('div'); wardenCard.className = 'talkActions'; wardenCard.id = 'wardenCard';
