@@ -115,7 +115,15 @@ jobs:
             *) echo "unknown part $GROUP"; exit 1 ;;
           esac
           test -n "$LIST" || exit 1
-          npm run test:e2e -- --project=$PROJECT --max-failures=10 $LIST
+          set -o pipefail
+          npm run test:e2e -- --project=$PROJECT --max-failures=10 $LIST 2>&1 | tee e2e-first.log && exit 0
+          # (CI 정리 결정 252 A, 네온: a part with 1~3 failed tests runs just those once more, on a fresh server and with no retries --
+          # 4 or more is a real break, failed at once; still failing, the run fails and rerun-once.yml goes on as before)
+          N=$(node -e "try { const r = require('./test-results/.last-run.json'); console.log(r.status === 'failed' ? (r.failedTests || []).length : 0) } catch { console.log(0) }")
+          if [ "$N" -lt 1 ] || [ "$N" -gt 3 ]; then echo "::error::$N failed -- no second try in this part"; exit 1; fi
+          grep -aE '^\s+[0-9]+\) \[' e2e-first.log | sort -u | head -3 | while read -r line; do echo "::warning title=first try failed (tried again)::$line"; done || true
+          grep -aE '^\s+Error: ' e2e-first.log | head -3 | while read -r line; do echo "::warning title=first try error::$line"; done || true
+          npm run test:e2e -- --project=$PROJECT --last-failed --retries=0
 
       - name: Upload Playwright report
         if: ${{ !cancelled() && matrix.group != 'unit' }}
