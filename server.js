@@ -8912,26 +8912,25 @@ async function requestHandler(req, res) {
     }
     const run = cardRuns.get(String(body.id || ''));
     const tooOld = Boolean(run && now - run.at > Cards.RUN_MS);
-    if (tooOld) cardRuns.delete(body.id); // too old to report, whoever else plays (Codex review)
-    if (run && run.account === account && run.done) { /* (484 review: a resend after the answer was lost -- the same log, the same answer) */
-      if (run.done.log !== body.log) return sendError(res, 409, 'NO_GAME', '끝난 판이에요.');
-      return run.done.response ? sendJson(res, 200, run.done.response) : sendError(res, 503, 'TRY_LATER', '잠시 후 다시 시도해 주세요.');
+    if (!run || run.account !== account || tooOld) {
+      /* (484 네온: a resend whose answer was lost -- the round already kept, or the server restarted after it: its saved result, as /api/solo/reflex/finish) */
+      const runId = String(body.id || ''); const saved = /^[A-Za-z0-9-]{8,64}$/.test(runId) ? await pointStore.settlementOf(`solo:${runId}`).catch(() => null) : null;
+      if (saved && saved.userId === account) return sendJson(res, 200, { ok: true, fast: false, score: saved.ms, best: saved.best, newBest: Boolean(saved.newBest), contest: null, weekRank: await soloWeekRank(account, saved.game, saved.level) });
+      return sendError(res, 409, 'NO_GAME', tooOld && run.account === account ? '시간이 너무 지나 이 판은 기록할 수 없어요.' : '서버가 다시 켜져서 이 판은 기록할 수 없어요.');
     }
-    if (!run || run.account !== account || tooOld) return sendError(res, 409, 'NO_GAME', tooOld && run.account === account ? '시간이 너무 지나 이 판은 기록할 수 없어요.' : '서버가 다시 켜져서 이 판은 기록할 수 없어요.');
     if (typeof body.log !== 'string' || body.log.length > 46000) return sendError(res, 400, 'BAD_LOG', '잘못된 기록이에요.');
     let out;
     try { out = await Cards.replay({ game: run.game, level: run.level, seed: run.seed, log: body.log }); }
     catch { return sendError(res, 503, 'TRY_LATER', '잠시 후 다시 시도해 주세요.'); } // the round stays open: the page may send it again
-    if (!out.won) { cardRuns.delete(body.id); return sendError(res, 400, 'NOT_CLEARED', '기록을 확인하지 못했어요.'); }
-    run.done = { log: body.log, response: null }; // one report a round (484: kept, its answer for a resend)
+    cardRuns.delete(body.id); // one report a round (a resend after: its saved result, above)
+    if (!out.won) return sendError(res, 400, 'NOT_CLEARED', '기록을 확인하지 못했어요.');
     const G = Cards.GAMES[run.game]; const elapsed = now - run.at;
     const score = G.higher ? out.score : elapsed; // spider: the replay's own score; the others: the server's clock
     if (!Number.isSafeInteger(score) || score < 0) return sendError(res, 400, 'BAD_SCORE', '잘못된 기록이에요.');
     const fast = elapsed < Cards.MIN_MS;
     const kept = await pointStore.soloClear({ userId: account, gameId: body.id, game: run.game, level: run.level, ms: score, higher: G.higher, points: 0, title: `${G.name} ${G.levels[run.level]}`, week: climbWeekOf(nowMs()) }); if (kept.applied && !fast) await soloFairNote(account, run.game, run.level, score, G.higher); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */
     const contest = run.contest && !fast ? await contestNote(account, session, run.contest, run.game, score) : null; // (A4: a deal opened at the tent)
-    run.done.response = { ok: true, fast, score, best: kept.best, newBest: kept.newBest, contest, weekRank: await soloWeekRank(account, run.game, run.level) };
-    return sendJson(res, 200, run.done.response);
+    return sendJson(res, 200, { ok: true, fast, score, best: kept.best, newBest: kept.newBest, contest, weekRank: await soloWeekRank(account, run.game, run.level) });
   }
   // v1.10.61 두 세계 영웅전 (/herosurv/, a Godot build we host as is): the game's own online leaderboard API, answered
   // here so its 명예의 전당 lists game-center accounts by nickname. The page adds the session header to the game's calls;

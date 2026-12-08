@@ -7124,6 +7124,7 @@
   async function api(path, options = {}) {
     const requestToken = sessionToken; // keep the initiating account across awaits
     const headers = { ...(options.headers || {}) };
+    if (options.method === 'POST' && plazaDeparture && !document.body.classList.contains('plazaMode')) await plazaDeparture; /* (484 네온: 게임장 → 등반 도전 -- else /api/climb/start read the hall's spot and said TOO_FAR) */
     if (options.method === 'POST' && document.body.classList.contains('plazaMode')) {
       const places = { '/api/points/attendance': 'attendance', '/api/donation': 'donate', '/api/nickname': 'naming', '/api/climb/start': 'climb', '/api/avatar/surgery': 'faces', '/api/avatar/dye': 'dye' };
       let place = places[path];
@@ -7142,7 +7143,7 @@
     }
     if (requestToken) headers['X-Session-Token'] = requestToken;
     if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
-    let res; try { res = await fetch(path, { ...options, headers, cache: 'no-store' }); } catch { throw new Error('인터넷 연결이 끊겼어요. 잠시 뒤 다시 해 주세요.'); } /* (484 결정 256: not 「Failed to fetch」 -- no status, so a retry may go again) */
+    let res; try { res = await fetch(path, { ...options, headers, cache: 'no-store' }); } catch (error) { if (error?.name === 'AbortError') throw error; /* (484 네온: a cancel is no lost connection) */ throw new Error('인터넷 연결이 끊겼어요. 잠시 뒤 다시 해 주세요.'); } /* (484 결정 256: not 「Failed to fetch」 -- no status, so a retry may go again) */
     let data = {};
     try { data = await res.json(); } catch {}
     if (!res.ok) {

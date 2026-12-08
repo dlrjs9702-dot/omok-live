@@ -12,5 +12,5 @@ test('484 기록 보내기: 블록 퍼즐 · 수박 · 숫자 밀기 3시간, �
   const rx = fs.readFileSync(path.join(__dirname, '..', 'public', 'reflex', 'reflex.js'), 'utf8');
   for (const p of ['reflex', 'cards', 'puzzle']) assert.ok(rx.includes(`sendWith(line, () => api('/api/solo/${p}/finish'`), p);
   const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
-  assert.ok(app.includes("catch { throw new Error('인터넷 연결이 끊겼어요"));
+  assert.ok(app.includes("if (error?.name === 'AbortError') throw error;") && app.includes("throw new Error('인터넷 연결이 끊겼어요")); /* (a cancel stays a cancel) */
 });
