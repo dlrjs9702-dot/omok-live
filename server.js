@@ -9903,7 +9903,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res); if (!session) return;
     const account = pointAccountForSession(session); const now = festivalNow(); const fest = IslandCalendar.festivalAt(now, await calendarOverride());
     if (!fest || !IslandTree.OPEN.test(fest.id)) return sendJson(res, 200, { ok: true, tree: null });
-    const tree = await treeSettle(fest, now);
+    const tree = await treeLocked(() => treeSettle(fest, now)); /* (#637 review: its sweep may save -- inside the queue, never over a hang) */
     return sendJson(res, 200, { ok: true, tree: { fest: fest.id, ...IslandTree.view(tree, account, IslandCalendar.dayOf(now)) } });
   }
   if (pathname === '/api/island/tree/hang' && req.method === 'POST') {
