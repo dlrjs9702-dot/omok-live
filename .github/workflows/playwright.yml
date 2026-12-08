@@ -2,14 +2,13 @@ name: Playwright E2E
 
 # A pull request runs once it is ready (pull_request; a draft runs nothing -- 「준비될 때 한 번」); a PR of only words (*.md,
 # docs/) runs nothing. No run on main after a merge: the PR's was the one (CI A안, notes docs/ci-cost-review-20261104.md
-# §5, 사용자 2026-11-04); by hand (workflow_dispatch) and once a week (a green run for tools/ci-timings.js).
+# §5, 사용자 2026-11-04); by hand (workflow_dispatch). (CI 정리 결정 254 A: no weekly run -- tools/ci-timings.js reads a
+# green run every ten releases, at the Codex review)
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
-  schedule:
-    - cron: '0 18 * * 6' # (Sunday 03:00 KST)
 
 permissions:
   contents: read
@@ -41,9 +40,6 @@ jobs:
         # a part by the table, the phone's as long): 16 parts + the 4 gates = 20)
         group: [unit, chromium-1, chromium-2, chromium-3, chromium-4, chromium-5, chromium-6, chromium-7, chromium-8, chromium-9, chromium-10, chromium-11, mobile-1, mobile-2, mobile-3, mobile-4]
     env:
-      # (the island's 3D specs on PC: since 2차 단축 every spec runs on PC, kept for reference until the next tidy)
-      PLAZA_PC: >-
-        tests/e2e/plaza.spec.js tests/e2e/river-fishing.spec.js tests/e2e/weed-board.spec.js tests/e2e/island-time.spec.js tests/e2e/island-weather.spec.js tests/e2e/island-stars.spec.js tests/e2e/island-contest.spec.js tests/e2e/island-admin-look.spec.js tests/e2e/island-plants.spec.js tests/e2e/island-together.spec.js tests/e2e/island-guide.spec.js tests/e2e/island-insects.spec.js tests/e2e/island-pets.spec.js tests/e2e/asset-inspector.spec.js tests/e2e/shop-browse.spec.js tests/e2e/title-hall.spec.js tests/e2e/action-lock.spec.js tests/e2e/resident-talk.spec.js tests/e2e/transform-shop.spec.js tests/e2e/general-store.spec.js tests/e2e/mayor-gait.spec.js tests/e2e/island-solids.spec.js tests/e2e/dalmaru-walk.spec.js tests/e2e/dress-room.spec.js
       PLAZA_MOBILE: >-
         tests/e2e/river-fishing.spec.js tests/e2e/weed-board.spec.js tests/e2e/island-time.spec.js tests/e2e/island-weather.spec.js tests/e2e/island-stars.spec.js tests/e2e/island-contest.spec.js tests/e2e/island-admin-look.spec.js tests/e2e/island-plants.spec.js tests/e2e/island-together.spec.js tests/e2e/island-guide.spec.js tests/e2e/island-insects.spec.js tests/e2e/island-pets.spec.js tests/e2e/shop-browse.spec.js tests/e2e/title-hall.spec.js tests/e2e/resident-talk.spec.js tests/e2e/transform-shop.spec.js tests/e2e/general-store.spec.js tests/e2e/dress-room.spec.js
 
@@ -57,14 +53,7 @@ jobs:
         if: ${{ matrix.group == 'unit' }}
         run: |
           git diff --check origin/main...HEAD
-          node --check server.js
-          node --check public/app.js
-          node --check public/gostop-ui.js
-          node --check lib/point-store.js
-          node --check lib/release-announcements.js
-          node --check test/point-store.test.js
-          node --check test/gostop-server.test.js
-          node --check tests/e2e/gostop-rules-settlement.spec.js
+          # (CI 정리 결정 252 A: no node --check list -- test/syntax.test.js reads server.js, lib and public whole)
 
       - name: Setup Node
         uses: actions/setup-node@v4

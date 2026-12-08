@@ -16,7 +16,7 @@ if (!['chromium', 'mobile'].includes(kind) || !(parts >= 1) || !(index >= 1 && i
 const root = path.join(__dirname, '..');
 const cli = require.resolve('@playwright/test/cli', { paths: [root] });
 function list(project, files = [], env = {}) {
-  const out = execFileSync(process.execPath, [cli, 'test', '--list', `--project=${project}`, ...files], { cwd: root, env: { ...process.env, ...env, PLAYWRIGHT_TEST_GROUP: '' }, encoding: 'utf8', maxBuffer: 1 << 26 });
+  const out = execFileSync(process.execPath, [cli, 'test', '--list', `--project=${project}`, ...files], { cwd: root, env: { ...process.env, ...env }, encoding: 'utf8', maxBuffer: 1 << 26 });
   return out.split('\n').map((l) => l.match(/^\s+\[[\w-]+\] › (\S+?):(\d+):\d+ › /)).filter(Boolean).map((m) => `tests/e2e/${m[1].split(path.sep).join('/')}:${m[2]}`);
 }
 const project = kind === 'chromium' ? 'chromium' : 'mobile-chromium';
