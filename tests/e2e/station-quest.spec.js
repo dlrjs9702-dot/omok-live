@@ -31,6 +31,32 @@ test('철이 2단계: 초승역 이름판 앞에서 「다음 열차 세기」�
   await expect(page.locator('#toast')).toContainText('시간표가 잘 붙었어요', { timeout: 10000 });
   // the lift's prompt at its door, as before
   await hintAt(entry[0], entry[1], '승강기');
+  // 1.10.481 캡틴 방패 5단계: the three targets before the station while the step is on; 「방패 던지기」 there at night (the tests' night);
+  // a throw off a wall that touches a target counts it, one straight at it never -- three -> the step ready. Each target is reachable
+  // off a wall from somewhere in the trial's ring (the sweep finds a stand and a way)
+  expect((await post(request, '/api/test/quest/take', who.token, { stories: ['cap_shield'], step: 4 })).status).toBe(200);
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().shieldInfo().marks), { timeout: 20000 }).toBeGreaterThan(0);
+  await page.evaluate(() => window.PlazaDebug().shieldNight(true));
+  const trial = await page.evaluate(() => window.PlazaDebug().shieldInfo().trial);
+  await hintAt(trial.spot.x + 3, trial.spot.z - 3, '방패 던지기');
+  await hintAt(entry[0], entry[1], '승강기'); /* (review.mjs #635: the throw only when nothing else is in reach -- the lift's door still its own) */
+  const aims = await page.evaluate((T) => { const d = window.PlazaDebug(); const out = {};
+    for (const t of T.targets) for (let ring = 4; ring <= 16 && !out[t.id]; ring += 4) for (let a = 0; a < 16 && !out[t.id]; a += 1) { const x = T.spot.x + Math.sin(a * Math.PI / 8) * ring; const z = T.spot.z + Math.cos(a * Math.PI / 8) * ring;
+      for (let k = 0; k < 72; k += 1) { const p = d.throwPath('shield', k * Math.PI / 36, x, z); if (p.path.length > 2 && window.ThrowHit.hits(p.path.slice(1), [t], 'shield').length && !window.ThrowHit.hits(p.path.slice(0, 2), [t], 'shield').length) { out[t.id] = { x, z, path: p.path }; break; } } }
+    return out; }, trial);
+  expect(Object.keys(aims).sort(), JSON.stringify(Object.keys(aims))).toEqual(trial.targets.map((t) => t.id).sort());
+  const straight = trial.targets[0]; await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [trial.spot.x, trial.spot.z]); await page.waitForTimeout(800); /* (the page's own next place: here too) */
+  const st0 = await post(request, '/api/plaza/state', who.token, { x: trial.spot.x, z: trial.spot.z, yaw: 0, moving: false });
+  const flat = await post(request, '/api/island/quest/throw', who.token, { story: 'cap_shield', path: [{ x: st0.data.x, z: st0.data.z }, { x: straight.x, z: straight.z }], testNight: true });
+  expect(flat.status, JSON.stringify(flat.data)).toBe(200); expect(flat.data.hit).toEqual([]);
+  let last = null;
+  for (const [id, aim] of Object.entries(aims)) {
+    await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [aim.x, aim.z]); await page.waitForTimeout(800);
+    await expect.poll(async () => (await post(request, '/api/plaza/state', who.token, { x: aim.x, z: aim.z, yaw: 0, moving: false })).status).toBe(200);
+    last = await post(request, '/api/island/quest/throw', who.token, { story: 'cap_shield', path: aim.path.map((q) => ({ x: q.x, z: q.z })), testNight: true });
+    expect(last.status, JSON.stringify(last.data)).toBe(200); expect(last.data.hit).toContain(id);
+  }
+  expect(last.data.done).toBe(true); expect(last.data.track.find((t) => t.story === 'cap_shield').ready).toBe(true);
   await expectNoScriptError(page);
-  } finally { await post(request, '/api/test/quest/take', who.token, { stories: ['stationmaster'], open: false }); await who.context.close(); }
+  } finally { await post(request, '/api/test/quest/take', who.token, { stories: ['stationmaster'], open: false }); await who.context.close(); } /* (cap_shield: a fixed story -- this account's own) */
 });
