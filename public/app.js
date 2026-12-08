@@ -4851,7 +4851,7 @@
     } else {
       const L = d.last?.id === c.id ? d.last : null;
       if (L?.rewarded) { sayLine(`${L.name}가 끝났어요! ${board(L.top)}. 상금 ${prize.replace(/\(.*\)$/, '')}을 드렸어요(참가한 ${L.entrants}명 모두).`); sayLine(his('after', { winner: L.top[0]?.name || '' })); for (const r of L.top.slice(0, 3)) sayLine(G?.say(null, `podium${r.rank}`, { name: r.name })); sayLine(tomorrow()); } /* (the podium's three in turn, then tomorrow's) */
-      else if (L) { sayLine(`${L.name}가 끝났어요. 참가자가 ${d.minEntrants || 2}명이 안 돼서 시상은 없어요.`); sayLine(his('none')); sayLine(tomorrow()); }
+      else if (L) { sayLine(`${L.name}가 끝났어요. 참가자가 ${d.minEntrants || 2}명이 안 돼서 시상은 없어요.${L.solo ? ` 혼자 와 준 ${L.top[0]?.name || ''} 쪽에게 격려금 ${Number(L.solo).toLocaleString('ko-KR')}P를 드렸어요.` : ''}`); sayLine(his('none')); sayLine(tomorrow()); }
       else sayLine(`${c.name}가 끝났어요. 결과를 정리하고 있어요.`);
     }
     button('닫기', () => plazaDialog.close(), c.phase === 'live' ? 'ghost' : 'primary');
