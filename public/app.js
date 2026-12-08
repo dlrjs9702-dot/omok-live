@@ -8363,6 +8363,7 @@
     if (item.reason === 'den_cash') return '칩 돌려받기';
     if (item.reason === 'flea_sale') return '섬 벼룩시장 판 돈 받기';
     if (item.reason === 'market') return '크리스마스 마켓 간식'; // (1.10.325)
+    if (item.reason === 'xmas_tree') return '광장 트리 장식'; // (1.10.483)
     if (item.reason === 'taxi') return '택시 요금'; // (1.10.327)
     if (item.reason === 'taxipass') return '택시 자유이용권';
     if (item.reason === 'skin_gift') return item.memo || '스킨 선물'; // 3-1 (「선물 ○○ → △△」)
