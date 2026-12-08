@@ -65,7 +65,7 @@ test('443 A1 화면: 관리자 섬 운영의 「섬 배치」(폰에서는 숨�
   assert.match(css, /@media \(pointer:coarse\)\{#layoutBox\{display:none\}\}/, 'PC만');
   assert.match(app, /byId\('layoutEditBtn'\)\?\.addEventListener\('click'/); assert.match(app, /plaza\.controller\.placeTool\(\{ kind: 'island', onAim: layoutAim, onClick: layoutClick/);
   assert.match(app, /h\.why = layoutT\(\)\.layoutMisfit\(h\.group, h\.item, h\.x, h\.z\)/, '화면도 같은 규칙'); assert.match(app, /api\('\/api\/admin\/layout', \{ method: 'POST'/);
-  assert.match(app, /sessionRole === 'admin' \? api\('\/api\/admin\/layout'\)\.then\(\(d\) => \(\{ edits: d\.saved \|\| null/, '관리자는 저장한 것을 미리 봄');
+  assert.match(app, /sessionRole === 'admin' \? tenSeconds\(api\('\/api\/admin\/layout'\)\)\.then\(\(d\) => \(\{ edits: d\.saved \|\| null/, '관리자는 저장한 것을 미리 봄');
   assert.match(scene, /if \(placeAim\.kind === 'island'\) \{/); assert.match(scene, /\(placeAim && placeAim\.kind !== 'island' && !placeAim\.hand\)\) return;/, '섬에서는 걸으며 배치 (455: 1인칭으로 든 때도)');
   assert.match(scene, /layoutMarks \/\* \(443 A1\) \*\//);
 });
