@@ -459,7 +459,8 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   // (313 A1 「잡초들이 뽑을 때 작아졌다가 커졌다가 해」: a pulled weed's refill() drew its square with the shared `local` -- the
   // entry matrix of whichever batch update() or a load set last (another kind's scale, a tree's) -- the whole square another
   // size till I next moved a metre. Each placed square keeps its own)
-  function fill(p) {
+  let fillRev = 0; /* (485 Codex B5: a new arrangement of a cell's copies -- near and far swapped, the same counts -- stamped on its meshes for the walk's shapes; a fade's frames are not one) */
+  function fill(p, moved = true) {
     const { cell } = p; let b = 0; const local = p.local;
     for (const g of p.groups.values()) { g.a = 0; g.b = 0; g.c = 0; }
     cell.matrices.forEach((m, i) => {
@@ -476,6 +477,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     });
     const set = (meshes, n) => { for (const im of meshes) { im.count = n; im.visible = n > 0; im.instanceMatrix.needsUpdate = true; } }; // none: not even a call
     p.near = 0; p.far = 0;
+    if (moved) { fillRev += 1; for (const g of p.groups.values()) for (const im of [...g.high, ...(g.low || [])]) im.userData.fillRev = fillRev; }
     for (const g of p.groups.values()) { set(g.high, g.a); if (g.low) set(g.low, g.b); if (g.fh) { for (const im of [...g.fh, ...g.fl]) im.geometry.attributes.lodFade.needsUpdate = true; set(g.fh, g.c); set(g.fl, g.c); } p.near += g.a; p.far += g.b; }
     for (const proc of cell.procedural) { proc.count = b; proc.visible = b > 0; proc.instanceMatrix.needsUpdate = true; if (proc.instanceColor) proc.instanceColor.needsUpdate = true; }
     p.procedural = b;
@@ -756,7 +758,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     for (const p of fadingCells) {
       if (!p.moving?.size || !p.groups.size) { fadingCells.delete(p); continue; } // (done, or its batch laid out anew)
       for (const i of p.moving) { p.share[i] = P.fadeStep(p.share[i], p.flags[i] === 1, ms); if (p.share[i] === p.flags[i]) p.moving.delete(i); }
-      fill(p); n += p.moving.size; if (!p.moving.size) fadingCells.delete(p); // (fill: each square its own matrix since 313 A1)
+      fill(p, !p.moving.size); n += p.moving.size; if (!p.moving.size) fadingCells.delete(p); // (fill: each square its own matrix since 313 A1)
     }
     for (const l of lods) if (l.userData.lodRun) n += 1; for (const w of wearing) if (w.run) n += 1; fading = n; /* (1.10.352 ⑨: no arrays made each frame) */
   }
