@@ -740,6 +740,8 @@ test('게임 아일랜드 카메라: WASD·마우스가 같은 시점을 돌리�
   const { page } = a;
   const cam = () => page.evaluate(() => { const d = window.PlazaDebug(); return { yaw: d.camYaw, pitch: d.camPitch, max: d.pitchMax, sky: d.skyMax, camera: d.camera }; });
   const hold = async (key, ms) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); };
+  /* (CI 정리 결정 250 A: held until the view gets there -- a slow runner draws few frames in a fixed 0.6 s) */
+  const holdUntil = async (key, done) => { await page.keyboard.down(key); try { await expect.poll(async () => done(await cam()), { timeout: 20000 }).toBe(true); } finally { await page.keyboard.up(key); } };
   await page.locator('#plazaStage').focus();
   const start = await cam();
   expect(start.pitch).toBe(0); expect(start.yaw).toBe(0);
@@ -760,19 +762,19 @@ test('게임 아일랜드 카메라: WASD·마우스가 같은 시점을 돌리�
   for (let i = 0; i < 40 && (await zoomNow()) < zoom0; i += 1) await page.mouse.wheel(0, 30); // back near the default for the rest
 
   // A turns like dragging left (yaw up), D the other way; on release it stops
-  await hold('ArrowLeft', 600);
+  await holdUntil('ArrowLeft', (c) => c.yaw > 0.3);
   await page.waitForTimeout(300);
   const afterA = await cam(); expect(afterA.yaw).toBeGreaterThan(0.3);
   await page.waitForTimeout(400);
   expect(Math.abs((await cam()).yaw - afterA.yaw)).toBeLessThan(0.02); // released: no more turning
-  await hold('ArrowRight', 600); await page.waitForTimeout(300);
+  await holdUntil('ArrowRight', (c) => c.yaw < afterA.yaw - 0.3); await page.waitForTimeout(300);
   expect((await cam()).yaw).toBeLessThan(afterA.yaw - 0.3);
 
   // v1.10.40: W looks up toward the sky, never past 45°; S looks down from higher up, never past 15°
-  await hold('ArrowUp', 2500); await page.waitForTimeout(300);
+  await holdUntil('ArrowUp', (c) => c.pitch < -sky + 0.01); await page.waitForTimeout(300);
   const up = await cam(); expect(up.pitch).toBeLessThan(-sky + 0.01); expect(up.pitch).toBeGreaterThanOrEqual(-sky - 1e-9);
   expect(up.camera.clear).toBeGreaterThan(0.9); // looking at the sky the camera is still above the ground
-  await hold('ArrowDown', 4000); await page.waitForTimeout(300);
+  await holdUntil('ArrowDown', (c) => c.pitch > max - 0.01); await page.waitForTimeout(300);
   const down = await cam(); expect(down.pitch).toBeGreaterThan(max - 0.01); expect(down.pitch).toBeLessThanOrEqual(max + 1e-9);
 
   // the mouse moves the same view: dragging up looks up from where the keys left it, with no jump
