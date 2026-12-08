@@ -13,6 +13,15 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.484 게임장 칸 정리 · 기록 다시 보내기 (결정 255 A, 256 A, 257 A)
+
+- 지시: 게임장 칸을 놀이 방식대로 다시 나누기, 등반 도전을 게임장 카드로, 혼자 하는 게임 기록이 인터넷 끊김에 사라지지 않게.
+- 게임장: `public/gamehall-catalog.js` 칸 = 전체 · 여럿이 · 혼자서 · 보드·전략 · 카드·파티 · 퍼즐 · 액션·순발력 · 카드놀이 · AI 대전. `inCategory`: 여럿이 = 방(room) 있는 게임, 혼자서 = 없는 게임, 나머지는 게임마다 cats. 새 카드 「등반 도전」(산 그림, `#0f766e` · `#134e4a`, launch 'climb' → 등반 창). DESIGN.md 색 표에 한 줄.
+- 기록 보내기: `public/reflex/reflex.js` `sendWith` — 실패하면 1.2초 뒤 한 번 더, 그래도 안 되면 「다시 보내기」 버튼. 4xx(429 빼고)는 다시 안 보냄. 순발력 · 카드놀이 · 퍼즐에 씀. 못 보낸 퍼즐 기록은 다음 접속에 보내고 토스트.
+- `app.js api()`: fetch 자체가 실패하면 「인터넷 연결이 끊겼어요. 잠시 뒤 다시 해 주세요.」.
+- 서버: `lib/reflex.js` `runMsOf` — 슬라이드 · 블록 퍼즐 · 수박은 한 판 3시간, 나머지는 그대로. 기록 못 받는 이유를 나눠 알림(서버 다시 켜짐 / 시간 지남). 혼자 게임 안내 문구 해요체.
+- 시험: gamehall-catalog(칸 · AI · 카드놀이 · 등반), solo-records-484(새), e2e plaza(AI 칸 5개 · 칸 이동 · 등반 카드), e2e reflex(퍼즐 끊김 두 번 → 다시 보내기 + 토스트, 카드놀이 503 두 번 → 다시 보내기 → 최고 기록).
+
 ## v1.10.483 광장 크리스마스 · 트리 장식 · 오늘 알림 위 두 칸 (결정 242 A+, 246~248, assets 192)
 
 - 지시: 광장 장식 6종 + 트리 장식 6종(500/1,000/2,000P, 하루 3개, 80자리, 단 사람 보임, 행사 끝까지, [economy] 한 줄). 장식 1.8배, 밤에 같은 색 은은한 빛, 별 빛남, 길 · 택시 길 · 기존 막힘 피하기(아치는 기둥 둘만). 「오늘 알림」 위에 🎉 지금 행사 · ✨ 새로 생겼어요, 언제나 다시 여는 버튼과 안 본 점.
@@ -31,12 +40,3 @@
 - 철창 문이 움직이면 바로 다시 모양.
 - 김우성 대화창은 로딩 화면이 걷힌 뒤 열림.
 - 시험: dalmaru-walk에 풀린 뒤 철창 문 밖으로 걷기 · 관공서 대기 의자 앞에서 멈춤 · 방 9곳 모양 시간. PC(이 PC, 스탠드인) 119~306 ms, 다시 들어가기 142 ms.
-
-## v1.10.481 던지고 맞히기 · 캡틴 방패 이야기 (결정 229 A · 총괄 481 A)
-
-- 공통 부품 `public/plaza/throw-hit.js`(브라우저 · 서버): 던진 길(가슴 높이, 벽에 최대 3번 튕김, `KINDS.shield` 16 m/s · 28 m · 반지름 0.3) · `hits`(만난 순서, 몇 번 튕긴 뒤) · `check`(서버: 던진 사람 2.5 m 안에서 시작 · 길이 · 점 수만 — 벽은 화면 것, 서버 Rapier 때 더) · `castCircles`(Rapier 꺼짐 때). Rapier 벽은 `rapier-walk.js castWall`(수평 광선, 땅 타일 = 멈춤). `PlazaDebug().throwPath`.
-- 능력 이야기 틀(`lib/island-quests.js`): `ability` · `transform` · `post`(의상실 카운터 = 그날 mall2 주인) 붙은 fixed 이야기, 포인트 없음(209 A), 받을 때 그 변신을 가졌는지(`NEED_TRANSFORM`). 새 단계: give `items`+`caught`(산 것 안 셈), `give_big`(크기 이상 중 가장 작은 것, `fish:<종>` 10번이면 10 % 낮춤 — 결정 211 ②), `tiger_chase`(호랑이가 25초 쫓다 포기 = island-tigers `giveup` 이벤트), `trial_hit`(밤 · 자리 반경 · 첫 튕김 뒤 구간에서 닿은 표적, 다른 표적 N개). 가방 `takeFromBag(..., minCm)`.
-- 캡틴 아메리카 `cap_shield` 5단계: 주석 6 · 사파이어 1 → 황금 잉어 95cm↑/자치 120cm↑ → 두더지 보통 630점(`WHACK_NEED`, 총괄: 개인 최고 상위 30 %쯤) → 호랑이 25초 → 밤 초승역 앞 표적 3개. 끝나면 캡틴 변신 차림에서 「방패 던지기」(내 화면). `/api/island/quest/throw`.
-- 화면: 표적 3개(시험 중), 방패가 길 따라 돌며 날아감, 「방패 던지기」는 다른 상호작용이 손 닿는 곳에 없을 때만(review.mjs).
-- 시험: unit throw-hit-481(Rapier · 원 같은 벽, 이야기 전체), e2e dalmaru-walk(박물관에 던져 튕김) · station-quest(표적마다 튕겨 닿는 자리 · 곧장은 안 셈 · 승강기 문 그대로).
-- 남은 것: 다른 사람 화면에 방패 보이기 · 나머지 변신 5종(482~).
