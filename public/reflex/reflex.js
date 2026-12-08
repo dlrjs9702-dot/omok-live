@@ -83,7 +83,7 @@ function noteActions(g) {
 const LEVEL_NAMES = { easy: '쉬움', normal: '보통', hard: '어려움' };
 const KEYS = { reaction: 'Space · Enter', rhythm: 'D F J K' }; // the games' own keys on a PC
 
-export function mount({ api, onBack, pieceSkin = null }) {
+export function mount({ api, onBack, pieceSkin = null, toast = () => {} }) {
   const view = document.getElementById('reflexView');
   const frame = view.querySelector('.reflexFrame');
   const menu = document.getElementById('reflexMenu');
@@ -246,48 +246,40 @@ export function mount({ api, onBack, pieceSkin = null }) {
       return;
     }
     if (score == null) { line.textContent = '기록 없이 끝났어요'; return; } /* (465 Codex 452~460 #18: a race out of time is no record -- nothing sent; sent, it came back 「잘못된 기록」) */
-    /* (1.10.433 Codex P1-10: transient server/storage failure keeps the run open on the server -- auto-retry once, then offer a retry button) */
-    const sendReflex = async (autoRetry) => {
-      try {
-        const out = await api('/api/solo/reflex/finish', { method: 'POST', body: JSON.stringify({ id, score }) });
-        if (info) (info.records[g.id] ||= {})[level] = { best: out.best };
-        if (out.newBest) sfx.best();
-        line.textContent = (contestPlay ? contestSaid(out, g) : out.newBest ? '최고 기록!' : `최고 ${fmtScore(out.best, g.unit)}`) + weekLine(out);
-      } catch (error) {
-        if (!settled(error) && autoRetry) {
-          line.textContent = '기록을 다시 보내는 중…';
-          setTimeout(() => { if (line.isConnected) sendReflex(false); }, 1200);
-          return;
-        }
-        line.textContent = error.message;
-        if (!settled(error)) {
-          const retry = button('hpBtn', '다시 보내기', () => { retry.disabled = true; line.textContent = '기록 확인 중…'; sendReflex(false); });
-          line.append(' ', retry);
-        }
+    sendWith(line, () => api('/api/solo/reflex/finish', { method: 'POST', body: JSON.stringify({ id, score }) }), (out) => {
+      if (info) (info.records[g.id] ||= {})[level] = { best: out.best };
+      if (out.newBest) sfx.best();
+      line.textContent = (contestPlay ? contestSaid(out, g) : out.newBest ? '최고 기록!' : `최고 ${fmtScore(out.best, g.unit)}`) + weekLine(out);
+    });
+  }
+  /* (1.10.433 Codex P1-10: a failure the server keeps the round open for -- once more by itself, then 다시 보내기; 484 결정 256: the cards and
+     오늘의 문제 too. `failed` says what a final failure shows; a settled one (4xx) is its own message, no button) */
+  function sendWith(line, call, done, failed = (error) => error.message) {
+    const go = async (autoRetry) => {
+      try { done(await call()); } catch (error) {
+        if (!settled(error) && autoRetry) { line.textContent = '기록을 다시 보내는 중…'; setTimeout(() => { if (line.isConnected) go(false); }, 1200); return; }
+        line.textContent = settled(error) ? error.message : failed(error);
+        if (!settled(error)) { const retry = button('hpBtn', '다시 보내기', () => { retry.disabled = true; line.textContent = '기록 확인 중…'; go(false); }); line.append(' ', retry); }
       }
     };
-    sendReflex(true);
+    go(true);
   }
   const weekLine = (out) => (out?.weekRank ? ` · 이번 주 ${out.weekRank}위` : ''); // (v1.10.250 기록의 탑)
 
   // v1.10.70 (Codex review): puzzle-kit writes a solved 오늘의 문제 into this account's 보낼 기록함 (js/outbox.js) before it
   // marks the day done; it leaves the box once the server has answered for good, so a failed send goes again next time
   const settled = (error) => error.status && error.status < 500 && error.status !== 429;
-  async function sendPuzzle(g, level, score, proof, line, rec) { // 오늘의 문제, solved for the first time on this device
-    try {
-      const out = await api('/api/solo/puzzle/finish', { method: 'POST', body: JSON.stringify({ game: g.id, level, score, proof }) });
+  function sendPuzzle(g, level, score, proof, line, rec) { // 오늘의 문제, solved for the first time on this device
+    sendWith(line, () => api('/api/solo/puzzle/finish', { method: 'POST', body: JSON.stringify({ game: g.id, level, score, proof }) }).catch((error) => { if (rec && settled(error)) dropRecord(Stats.uid, rec.rid); throw error; }), (out) => {
       if (rec) dropRecord(Stats.uid, rec.rid);
       if (info && out.best != null) (info.records[g.id] ||= {})[level] = { best: out.best };
       if (out.newBest) sfx.best();
       line.textContent = (out.newBest ? '최고 기록!' : out.already ? '오늘의 문제는 이미 기록했어요' : '기록했어요') + weekLine(out);
-    } catch (error) {
-      if (rec && settled(error)) dropRecord(Stats.uid, rec.rid);
-      line.textContent = settled(error) ? error.message : '기록을 보내지 못했어요 · 퍼즐을 다시 열면 다시 보내요';
-    }
+    }, () => '기록을 보내지 못했어요 · 퍼즐을 다시 열면 다시 보내요');
   }
   async function resendPuzzles() { // what an earlier send left in the box
     for (const r of readQueue(Stats.uid)) {
-      try { await api('/api/solo/puzzle/finish', { method: 'POST', body: JSON.stringify({ game: r.game, level: r.lv, score: r.score, proof: r.pz }) }); dropRecord(Stats.uid, r.rid); }
+      try { await api('/api/solo/puzzle/finish', { method: 'POST', body: JSON.stringify({ game: r.game, level: r.lv, score: r.score, proof: r.pz }) }); dropRecord(Stats.uid, r.rid); toast('못 보낸 퍼즐 기록을 보냈어요'); } /* (484 결정 256) */
       catch (error) { if (settled(error)) dropRecord(Stats.uid, r.rid); else return; }
     }
   }
@@ -295,12 +287,11 @@ export function mount({ api, onBack, pieceSkin = null }) {
   const contestSaid = (out, g) => (out.contest ? `대회 기록 ${fmtScore(out.contest.score, g.unit)} · 지금 ${out.contest.rank}위` : '이 판은 대회 기록이 되지 않았어요');
   async function sendCards(g, level, id, log, line) { // a cleared deal: the server plays it again before it keeps it
     if (log.length > LOG_MAX) { line.textContent = '너무 긴 판이라 기록하지 못했어요'; return; }
-    try {
-      const out = await api('/api/solo/cards/finish', { method: 'POST', body: JSON.stringify({ id, log: log.join(';') }) });
+    sendWith(line, () => api('/api/solo/cards/finish', { method: 'POST', body: JSON.stringify({ id, log: log.join(';') }) }), (out) => { /* (484 결정 256: the server keeps the deal open on a 503 -- send it again) */
       if (info) (info.records[g.id] ||= {})[level] = { best: out.best };
       if (out.newBest) sfx.best();
       line.textContent = (contestPlay ? contestSaid(out, g) : out.newBest ? '최고 기록!' : '기록했어요') + weekLine(out);
-    } catch (error) { line.textContent = error.message; }
+    });
   }
 
   function quit() { // a round left before its end: not reported, so not paid

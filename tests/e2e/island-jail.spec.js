@@ -7,7 +7,7 @@ test.skip(({ isMobile }) => isMobile, 'PC 실행이 같은 확인을 함 (v1.10.
 // his head -- typed into the island chat three times, the cell opens; walked out, the day's essays on the board. PC and phone.
 test('구치소: 체납자는 철창 안에서 시작, 반성문 3문장을 채팅으로 쓰면 철창이 열리고 게시판에 남음', async ({ browser, request, isMobile }) => {
   test.setTimeout(240000);
-  const who = await shopper(browser, request, isMobile ? '반성문m' : '반성문', 0, 'male'); const { page } = who;
+  const name = `${isMobile ? '반성문m' : '반성문'}${test.info().retry || ''}`; /* (484: a retry its own name -- the board keeps the try before's five) */ const who = await shopper(browser, request, name, 0, 'male'); const { page } = who;
   expect((await post(request, '/api/test/jail', who.token, { veteran: true, debt: 20000 })).status).toBe(200);
   await page.evaluate(() => localStorage.removeItem('gc.testClassic')); await page.reload();
   await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
@@ -39,7 +39,7 @@ test('구치소: 체납자는 철창 안에서 시작, 반성문 3문장을 채�
     await page.waitForTimeout(400); await spaceOn(page, 'jail:board', isMobile); await page.waitForTimeout(400);
     return page.locator('#jailBoardCard').isVisible();
   }, { timeout: 30000, intervals: [300] }).toBe(true);
-  await expect(page.locator('#jailBoardCard li', { hasText: `${isMobile ? '반성문m' : '반성문'}:` })).toHaveCount(5); // (one server: others' too; 1.10.350: five lines)
+  await expect(page.locator('#jailBoardCard li', { hasText: `${name}:` })).toHaveCount(5); // (one server: others' too; 1.10.350: five lines)
   await page.keyboard.press('Escape');
   /* (361 문제 기록 4cd68300 「구치소 내부 의자도 앉을 수 있는 의자로」: a bench seat -- sat on, kept there past the server's word; the warden back to his desk) */
   await expect.poll(() => turnOff(Math.PI), { timeout: 10000 }).toBeLessThan(0.03);
