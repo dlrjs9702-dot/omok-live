@@ -6642,7 +6642,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
      passes, a new mesh taken on the second; a room's change is a still moment) */
   /* (482 총괄: on a place change the short cover waits for this place's shapes -- two whole passes, 8 ms a frame; my walk held till then, 8 s at most) */
   let shapeFor = null; const shapeTimes = {};
-  const physicsNow = (hold = false) => { if (!physics) return; physicsWalk = null; shapeFor = { p0: physicsInfo.passes || 0, t0: performance.now(), spent: 0, last: performance.now(), hold: hold || Boolean(shapeFor?.hold), space: mySpace }; };
+  const physicsNow = (hold = false) => { if (!physics) return; physicsWalk = null; shapeFor = { p0: physicsInfo.passes || 0, t0: performance.now(), spent: 0, last: performance.now(), hold: (hold && mySpace !== 'island') || Boolean(shapeFor?.hold), space: mySpace }; }; /* (482 CI: on the island no hold -- a whole island's pass is 24~35 s on a slow runner; its shapes eager, the walk free; the rooms, small, held) */
   function stepShaping() {
     if (!shapeFor) { if (physics && running && (physicsWalk || physicsDirtyLast)) physicsScan(3); return; } if (!physics) { shapeFor = null; return; }
     physicsScan(8); const tn = performance.now(); shapeFor.spent += Math.min(100, tn - shapeFor.last); shapeFor.last = tn; const ms = shapeFor.spent; /* (#636 review: frames' time -- a phone's app in the back no 8 s) */
