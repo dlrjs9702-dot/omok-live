@@ -2394,7 +2394,7 @@
   // (v1.10.243 U1: the module alone, for the sheet's choices -- no screen change)
   let hanpanMounting = null; // (Codex 10판 ⑤: two opens while the module loads share one mount)
   async function mountHanpan() {
-    try { reflexGames ||= await (hanpanMounting ||= import('/reflex/reflex.js').then((m) => m.mount({ api, onBack: () => hanpanBack(), pieceSkin: async (gameId) => { // A3 G3-2: my equipped 오목 돌 in the AI practice too
+    try { reflexGames ||= await (hanpanMounting ||= import('/reflex/reflex.js').then((m) => m.mount({ api, toast: (t) => showToast(t, 2400), onBack: () => hanpanBack(), pieceSkin: async (gameId) => { // A3 G3-2: my equipped 오목 돌 in the AI practice too
       if (gameId !== 'gomoku') return null; try { return (await api('/api/skins')).equipped?.omok?.piece || null; } catch { return null; } } }))); }
     catch { hanpanMounting = null; showToast('게임을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); return false; }
     return true;
@@ -2614,7 +2614,7 @@
     }
     if (g.ai) act('AI 연습', '', () => { gameSheet.close(); playGame(g.ai); });
     if (g.set) act('시작', 'go cta', () => { gameSheet.close(); playGame(g.id); });
-    if (g.launch) act('시작', 'go cta', () => { gameSheet.close(); byId('soloHerosurvBtn').click(); });
+    if (g.launch) act('시작', 'go cta', () => { gameSheet.close(); byId(g.launch === 'climb' ? 'climbBtn' : 'soloHerosurvBtn').click(); }); /* (484 결정 255: 등반 도전 in the list) */
     byId('gameSheetRule').textContent = g.room ? gameRules[g.room] || '' : '';
     renderGameGuide(byId('gameSheetGuide'), g.room || (g.id === 'mines' ? 'minesweeper' : g.id));
     const guide = byId('gameSheetGuideBox'); guide.open = false;
@@ -7142,7 +7142,7 @@
     }
     if (requestToken) headers['X-Session-Token'] = requestToken;
     if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
-    const res = await fetch(path, { ...options, headers, cache: 'no-store' });
+    let res; try { res = await fetch(path, { ...options, headers, cache: 'no-store' }); } catch { throw new Error('인터넷 연결이 끊겼어요. 잠시 뒤 다시 해 주세요.'); } /* (484 결정 256: not 「Failed to fetch」 -- no status, so a retry may go again) */
     let data = {};
     try { data = await res.json(); } catch {}
     if (!res.ok) {

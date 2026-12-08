@@ -260,9 +260,11 @@ test('게임 아일랜드: 게임관 전용 화면 → 카드 → 상세 시트 
   await expect(hall.locator('.gameChoice, [data-game-mode]')).toHaveCount(0); // no 멀티/싱글 tabs, no old buttons
   // a chip shows its games only; arrow keys walk the chips
   await hall.locator('.gamehallChip[data-cat="ai"]').click();
-  await expect(cards).toHaveCount(3);
+  await expect(cards).toHaveCount(5); /* (484 결정 255: 달무리 사목 · 윷놀이 too) */
   await page.keyboard.press('ArrowLeft');
-  await expect(hall.locator('.gamehallChip[data-cat="solo"]')).toBeFocused();
+  await expect(hall.locator('.gamehallChip[data-cat="solitaire"]')).toBeFocused();
+  await hall.locator('.gamehallChip[data-cat="solo"]').click(); await hall.locator('.gameCard[data-game="climb"]').click();
+  await page.locator('#gameSheetActions button', { hasText: '시작' }).click(); await expect(page.locator('#climbDialog')).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.locator('#climbDialog')).toBeHidden();
   await hall.locator('.gamehallChip[data-cat="all"]').click();
   // (문제 기록 1103 10, 사용자 2026-11-04) W/A/S/D: S from the chips the first card, D the next, S the one below it, W back, W on the top row the chips
   await page.keyboard.press('KeyS'); await expect(cards.first()).toBeFocused();

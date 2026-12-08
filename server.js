@@ -8688,7 +8688,7 @@ async function requestHandler(req, res) {
     if (!checkRateLimit(`solo:${session.token}`, 900, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req);
     if (pathname === '/api/solo/minesweeper/new') {
-      if (!Minesweeper.LEVELS[body.level]) return sendError(res, 400, 'BAD_LEVEL', '고를 수 없는 난이도입니다.');
+      if (!Minesweeper.LEVELS[body.level]) return sendError(res, 400, 'BAD_LEVEL', '고를 수 없는 난이도예요.');
       const g = { id: crypto.randomUUID(), level: body.level, engine: Minesweeper.createGame(body.level, { now: nowMs }) };
       soloGames.set(session.token, g);
       return sendJson(res, 200, { ok: true, id: g.id, view: g.engine.view() });
@@ -8714,8 +8714,8 @@ async function requestHandler(req, res) {
   if (pathname === '/api/solo/ranking' && req.method === 'GET') {
     const session = requireSession(req, res);
     if (!session) return;
-    const g = SoloRanking.BY_ID[url.searchParams.get('game')]; if (!g) return sendError(res, 400, 'BAD_GAME', '없는 게임입니다.');
-    const level = url.searchParams.get('level') || g.board; if (!g.levels.includes(level)) return sendError(res, 400, 'BAD_LEVEL', '고를 수 없는 난이도입니다.');
+    const g = SoloRanking.BY_ID[url.searchParams.get('game')]; if (!g) return sendError(res, 400, 'BAD_GAME', '없는 게임이에요.');
+    const level = url.searchParams.get('level') || g.board; if (!g.levels.includes(level)) return sendError(res, 400, 'BAD_LEVEL', '고를 수 없는 난이도예요.');
     const period = url.searchParams.get('period') === 'all' ? 'all' : 'week'; const week = climbWeekOf(nowMs());
     const ranked = SoloRanking.rank(g.id, await pointStore.soloLeaders({ game: g.id, level, week: period === 'week' ? week : null })); const nameOf = await soloNames();
     const account = pointAccountForSession(session); const row = (r) => ({ rank: r.rank, name: nameOf(r.userId), best: r.best, me: r.userId === account });
@@ -8783,7 +8783,7 @@ async function requestHandler(req, res) {
       if (body.bet && (!bet || bet.account !== account || bet.kind !== 'score' || bet.game !== body.game || bet.run || bet.done)) return sendError(res, 409, 'BET_GONE', '이미 끝난 내기예요.');
       const level = bet ? bet.level : entry ? entry.contest.level : Reflex.levelOf(body.game, body.level);
       if (!level) return sendError(res, 400, 'BAD_LEVEL', '고를 수 없는 게임이에요.');
-      for (const [id, run] of reflexRuns) if (now - run.at > Reflex.RUN_MS) reflexRuns.delete(id);
+      for (const [id, run] of reflexRuns) if (now - run.at > Reflex.runMsOf(run.game)) reflexRuns.delete(id);
       const id = crypto.randomUUID();
       reflexRuns.set(id, { account, game: body.game, level, at: now, contest: entry?.contest.id || null, bet: bet?.id || null }); if (bet) bet.run = id;
       return sendJson(res, 200, { ok: true, id });
@@ -8791,7 +8791,8 @@ async function requestHandler(req, res) {
     const runId = String(body.id || '');
     const run = reflexRuns.get(runId);
     const score = Number(body.score);
-    if (!run || run.account !== account || now - run.at > Reflex.RUN_MS) {
+    const tooOld = Boolean(run && run.account === account && now - run.at > Reflex.runMsOf(run.game)); /* (484 결정 256: which end -- the server restarted, or too long) */
+    if (!run || run.account !== account || tooOld) {
       /* (1.10.433 Codex P1-10: if the run was already persisted before a restart/drop, return its saved result for the exact same score) */
       if (/^[A-Za-z0-9-]{8,64}$/.test(runId)) {
         const saved = await pointStore.settlementOf(`solo:${runId}`).catch(() => null);
@@ -8799,7 +8800,7 @@ async function requestHandler(req, res) {
           return sendJson(res, 200, { ok: true, verdict: 'ok', best: saved.best, newBest: Boolean(saved.newBest), contest: null, weekRank: await soloWeekRank(account, saved.game, saved.level) });
         }
       }
-      return sendError(res, 409, 'NO_GAME', '끝난 판이에요.'); // v1.10.70 also too old
+      return sendError(res, 409, 'NO_GAME', tooOld ? '시간이 너무 지나 이 판은 기록할 수 없어요.' : '서버가 다시 켜져서 이 판은 기록할 수 없어요.'); // v1.10.70 also too old
     }
     if (run.done) {
       if (score === run.done.score) return sendJson(res, 200, run.done.response);
@@ -8870,11 +8871,11 @@ async function requestHandler(req, res) {
     }
     const proof = body.proof || {}; const score = Number(body.score);
     const date = String(proof.date || '');
-    if (date !== kstDate(now) && date !== kstDate(now - 86400e3)) return sendError(res, 400, 'BAD_DATE', '지난 날의 문제입니다.');
+    if (date !== kstDate(now) && date !== kstDate(now - 86400e3)) return sendError(res, 400, 'BAD_DATE', '지난 날의 문제예요.');
     if (!Number.isSafeInteger(score) || score < 0 || score > 864e5) return sendError(res, 400, 'BAD_SCORE', '잘못된 기록이에요.');
     const right = await PuzzleDaily.verify(game, level, proof);
     if (right === null) return sendError(res, 503, 'TRY_LATER', '잠시 후 다시 시도해 주세요.');
-    if (!right) return sendError(res, 400, 'WRONG_ANSWER', '정답이 아닙니다.');
+    if (!right) return sendError(res, 400, 'WRONG_ANSWER', '정답이 아니에요.');
     const startedAt = puzzleStarts.get(`${account}|${game}|${level}|${date}`); // unknown after a restart: the time it claims decides
     const fast = score < PuzzleDaily.MIN_MS[level] || (startedAt !== undefined && now - startedAt < PuzzleDaily.MIN_MS[level]);
     const claim = puzzleClaim(account, game, level, date);
@@ -8910,14 +8911,15 @@ async function requestHandler(req, res) {
       return sendJson(res, 200, { ok: true, id, seed });
     }
     const run = cardRuns.get(String(body.id || ''));
-    if (run && now - run.at > Cards.RUN_MS) cardRuns.delete(body.id); // too old to report, whoever else plays (Codex review)
-    if (!run || run.account !== account || now - run.at > Cards.RUN_MS) return sendError(res, 409, 'NO_GAME', '끝난 판이에요.');
+    const tooOld = Boolean(run && now - run.at > Cards.RUN_MS);
+    if (tooOld) cardRuns.delete(body.id); // too old to report, whoever else plays (Codex review)
+    if (!run || run.account !== account || tooOld) return sendError(res, 409, 'NO_GAME', tooOld && run.account === account ? '시간이 너무 지나 이 판은 기록할 수 없어요.' : '서버가 다시 켜져서 이 판은 기록할 수 없어요.');
     if (typeof body.log !== 'string' || body.log.length > 46000) return sendError(res, 400, 'BAD_LOG', '잘못된 기록이에요.');
     let out;
     try { out = await Cards.replay({ game: run.game, level: run.level, seed: run.seed, log: body.log }); }
     catch { return sendError(res, 503, 'TRY_LATER', '잠시 후 다시 시도해 주세요.'); } // the round stays open: the page may send it again
     cardRuns.delete(body.id); // one report a round
-    if (!out.won) return sendError(res, 400, 'NOT_CLEARED', '기록을 확인하지 못했습니다.');
+    if (!out.won) return sendError(res, 400, 'NOT_CLEARED', '기록을 확인하지 못했어요.');
     const G = Cards.GAMES[run.game]; const elapsed = now - run.at;
     const score = G.higher ? out.score : elapsed; // spider: the replay's own score; the others: the server's clock
     if (!Number.isSafeInteger(score) || score < 0) return sendError(res, 400, 'BAD_SCORE', '잘못된 기록이에요.');

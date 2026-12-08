@@ -35,6 +35,13 @@ test('게임관: 오늘의 게임은 서울 날짜마다 하나, 준비 중은 �
   assert.equal(todayGame(day).id, todayGame(day + 86399e3).id);
   assert.notEqual(todayGame(day).id, todayGame(day + 86400e3).id);
   for (let k = 0; k < 40; k += 1) assert.ok(!todayGame(day + k * 86400e3).soon);
-  assert.ok(GAMES.filter((g) => inCategory(g, 'ai')).every((g) => g.ai));
+  assert.ok(GAMES.filter((g) => inCategory(g, 'ai')).every((g) => g.ai || g.room), 'AI 대전: AI practice or a room with an AI seat');
+  // 484 결정 255 A: 여럿이 = every room game, 혼자서 = every other, AI 대전 the five with an AI, 등반 도전 listed
+  const ids = (cat) => GAMES.filter((g) => !g.soon && inCategory(g, cat)).map((g) => g.id).sort();
+  assert.equal(ids('multi').length + ids('solo').length, ids('all').length);
+  assert.deepEqual(ids('ai'), ['connect4', 'omok', 'orbit4', 'othello', 'yut']);
+  assert.deepEqual(ids('solitaire'), ['freecell', 'klondike', 'spider']);
+  assert.ok(ids('solo').includes('climb') && ids('action').includes('climb') && ids('action').includes('herosurv'));
+  for (const g of GAMES.filter((x) => !x.soon)) assert.ok(g.cats.some((c) => !['ai'].includes(c)), `${g.id}: a genre chip`);
   assert.equal(GAMES.filter((g) => inCategory(g, 'all')).length, GAMES.length);
 });
