@@ -1837,3 +1837,11 @@ html[data-theme="light"].sidePipLayout,html[data-theme="light"].sidePipLayout bo
 :root[data-theme="light"] body.plazaMode .dressDetail p{color:var(--isle-soft)}
 :root[data-theme="light"] .homeDecorSwatches .decorShape[aria-pressed="true"]{background:var(--isle-select);border-color:var(--isle-ink)}
 :root[data-theme="light"] .loadingCards{border:1px solid #ffffff33;background:#0b1220c7;color:#fff}
+:root[data-theme="light"] .treeColor{border:2px solid rgba(0,0,0,.25)}
+:root[data-theme="light"] .treeColor.on{border:3px solid #222;box-shadow:0 0 0 2px #fff inset}
+:root[data-theme="light"] .treeMap{background:linear-gradient(#cfe3d4,#2f6b45)}
+:root[data-theme="light"] .treeSpot{border:2px dashed rgba(255,255,255,.8);background:rgba(255,255,255,.15)}
+:root[data-theme="light"] .treeSpot.taken{background:rgba(255,255,255,.85)}
+:root[data-theme="light"] .treeSpot.on{border:3px solid #ffd24a;background:rgba(255,210,74,.45)}
+:root[data-theme="light"] .islandNewsTab.hasNew::after{background:#ef4444;box-shadow:0 0 0 2px #fff}
+:root[data-theme="light"] .todayNoticeTop{background:#fff7e8}

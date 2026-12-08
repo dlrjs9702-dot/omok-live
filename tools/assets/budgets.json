@@ -76,6 +76,10 @@
   "fileOverrides": {
     "store-v1/sack.glb": { "meshes": 2, "nodes": 6, "reason": "1.10.456 「오늘의 물건」 (assets 185): sack_body + sack_fill kept apart (keepNodes) -- the fill coloured the day's material" },
     "store-v1/sack_low.glb": { "meshes": 2, "nodes": 6, "reason": "1.10.456 (assets 185): as the High" },
+    "winter-v1/landmark_winter_tree.glb": { "nodes": 81, "reason": "1.10.483 광장 트리 장식 (assets 192): the tree mesh + its 80 empty slot_00~79 nodes as delivered (the game reads the places from IslandTree.PLACES)" },
+    "winter-v1/landmark_winter_tree_low.glb": { "nodes": 81, "reason": "1.10.483 (assets 192): as the High" },
+    "xmas-v4/xmas_plaza_garland.glb": { "nodes": 4, "reason": "1.10.483 (assets 192): the garland + its end nodes a · b as delivered (the game hangs it by numbers between two lamps)" },
+    "xmas-v4/xmas_plaza_garland_low.glb": { "nodes": 4, "reason": "1.10.483 (assets 192): as the High" },
     "store-v1/basket.glb": { "meshes": 2, "nodes": 6, "reason": "1.10.456 「오늘의 물건」 (assets 185): basket_body + basket_fill kept apart (keepNodes) -- the fill coloured the day's material" },
     "store-v1/basket_low.glb": { "meshes": 2, "nodes": 6, "reason": "1.10.456 (assets 185): as the High" },
     "forest156/autumn/tree_ancient.glb": {
