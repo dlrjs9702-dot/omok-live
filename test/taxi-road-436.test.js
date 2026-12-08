@@ -34,7 +34,7 @@ test('436 칠: 모든 T자 · 막힌 끝 -- 차선 위에 셰이더가 못 가�
 
 test('436 떨림: 택시 · 배 · 기차 · 엘리베이터 위에서는 서버 위치 보정을 받지도 끌려가지도 않음, 탈 때 · 내릴 때 앞의 보정은 버림', () => {
   const s = read('plaza-scene.js');
-  assert.match(s, /function correctTo\(x, z\) \{\s*if \(liftRide \|\| riding \|\| taxiRide \|\| myBoat\) return;/);
+  assert.match(s, /function correctTo\(x, z\) \{\s*if \(liftRide \|\| riding \|\| taxiRide \|\| myBoat \|\| sitting\) return;/);
   assert.match(s, /if \(taxiRide \|\| riding \|\| myBoat \|\| liftRide\) \{ correction = null; return; \}/);
   assert.match(s, /keys\.clear\(\); correction = null; trainChangedAt = Date\.now\(\);[^\n]*taxiRide\.clips = taxiClipsIn/);
   assert.match(s, /correction = null; trainChangedAt = Date\.now\(\);[^\n]*placeCamera\(true\); onTaxiEnd/);
