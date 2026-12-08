@@ -50,7 +50,7 @@ test('달마루섬 2단계: 보이는 것 = 막는 것, 뜨거나 묻힌 것 없
   const rooms = await page.evaluate(async () => {
     const d = window.PlazaDebug(); const J = window.IslandJail; const T = window.IslandTerrain; const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
     const shaped = async () => { for (let k = 0; k < 400 && !window.PlazaReady().shaped; k += 1) await wait(100); return window.PlazaReady().shaped; }; /* (482: the place's shapes before a step; 40 s -- the 8 s cap counts frame time, longer on a slow runner) */
-    const times = {}; for (const [space, R] of [['townhall', T.TOWNHALL_ROOM], ['store', window.IslandStore.ROOM], ['fashion', window.IslandFashion.ROOM], ['furniture', window.IslandFurniture.ROOM], ['petshop', window.IslandPetShop.ROOM], ['museum', window.IslandMuseum.ROOM], ['exchange', window.IslandExchange.ROOM], ['den', window.IslandDen.ROOM], ['jail', J.ROOM]]) { d.setSpace(space, R.x, R.z); const t0 = performance.now(); if (!(await shaped())) times[space] = 'timeout'; else times[space] = Math.round(performance.now() - t0); }
+    const times = {}; for (const [space, R] of [['townhall', T.TOWNHALL_ROOM], ['store', window.IslandStore.ROOM], ['fashion', window.IslandFashion.ROOM], ['furniture', window.IslandFurniture.ROOM], ['petshop', window.IslandPetShop.ROOM], ['museum', window.IslandMuseum.ROOM], ['exchange', window.IslandExchange.ROOM], ['den', window.IslandDen.ROOM], ['jail', J.ROOM]]) { d.setSpace(space, R.x, R.z); const t0 = performance.now(); if (!(await shaped())) times[space] = 'timeout'; else times[space] = Math.round(performance.now() - t0); (times.part ||= {})[space] = window.PlazaDebug().physics()?.partTop; }
     { d.setSpace('island', 0, -300); await shaped(); await wait(500); d.setSpace('townhall', T.TOWNHALL_ROOM.x, T.TOWNHALL_ROOM.z); const t0 = performance.now(); await shaped(); times.townhallAgain = Math.round(performance.now() - t0); }
     const C = J.CELL; const stand = J.world(C.stand.lx, C.stand.lz); d.setSpace('jail', stand.x, stand.z); await shaped(); d.setJail({ inmate: 'free' }); await wait(300); d.teleport(stand.x, stand.z); /* (the start in the cell -- a state answer had put me at the room's door now and then) */
     const out = J.world(C.door.lx + C.door.w / 2, C.door.lz - 1.2); const door = J.world(C.door.lx + C.door.w / 2, C.door.lz + 0.6);
@@ -62,6 +62,7 @@ test('달마루섬 2단계: 보이는 것 = 막는 것, 뜨거나 묻힌 것 없
     const R = T.TOWNHALL_ROOM; d.teleport(R.x - R.w / 2 + 2.5, R.z + 4); const s0 = window.PlazaDebug(); const sl = d.walkToward(R.x - R.w / 2 - 6, R.z - 2, 200, 0.08);
     return { cell: Math.hypot(e.x - out.x, e.z - out.z), chair: f.z - ch.z, held, times, slide: { along: s0.z - sl.z, x: sl.x - (R.x - R.w / 2) } };
   });
+  console.log('ROOMS', JSON.stringify({ chair: rooms.chair, held: rooms.held, times: rooms.times }));
   expect(rooms.cell, 'out of the cell').toBeGreaterThanOrEqual(0); expect(rooms.cell, 'out of the cell').toBeLessThan(0.3);
   expect(rooms.chair, 'stopped before the waiting chair').toBeGreaterThan(0.4);
   console.log('SLIDE', JSON.stringify(rooms.slide)); expect(rooms.slide.x, 'inside the west wall').toBeGreaterThan(0); expect(rooms.slide.along, 'slid along the wall').toBeGreaterThan(1.5);

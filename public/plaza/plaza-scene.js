@@ -6642,16 +6642,26 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
      passes, a new mesh taken on the second; a room's change is a still moment) */
   /* (482 총괄: on a place change the short cover waits for this place's shapes -- two whole passes, 8 ms a frame; my walk held till then, 8 s at most) */
   let shapeFor = null; const shapeTimes = {};
-  const physicsNow = (hold = false) => { if (!physics) return; physicsWalk = null; shapeFor = { p0: physicsInfo.passes || 0, t0: performance.now(), spent: 0, last: performance.now(), hold: (hold && mySpace !== 'island') || Boolean(shapeFor?.hold), space: mySpace }; }; /* (482 CI: on the island no hold -- a whole island's pass is 24~35 s on a slow runner; its shapes eager, the walk free; the rooms, small, held) */
+  /* (482 총괄 ①, CI: a room's hold waited for a whole scene's pass -- 24~35 s on a slow runner: the scene's top groups over my room
+     first (their boxes kept), the hold over when they are done; the whole pass after, as before) */
+  const topBoxes = new WeakMap(); let physicsPart = null;
+  function roomParts() {
+    const m = me.root.position; const R = PHYS_ROOMS().find((o) => Math.abs(m.x - o.x) < o.hx && Math.abs(m.z - o.z) < o.hz); if (!R) return null;
+    const out = []; for (const c of scene.children) { let b = topBoxes.get(c); if (!b) { b = new THREE.Box3().setFromObject(c); topBoxes.set(c, b); } if (!b.isEmpty() && b.max.x > R.x - R.hx && b.min.x < R.x + R.hx && b.max.z > R.z - R.hz && b.min.z < R.z + R.hz && b.max.y > R.floor - 1 && b.min.y < R.floor + 6) out.push(c); }
+    return out.length ? out : null;
+  }
+  const physicsNow = (hold = false) => { if (!physics) return; physicsWalk = null; const held = (hold && mySpace !== 'island') || Boolean(shapeFor?.hold); physicsPart = null; shapeFor = { p0: physicsInfo.passes || 0, t0: performance.now(), spent: 0, last: performance.now(), hold: held, part: held ? 'ask' : false, space: mySpace }; }; /* (the part found on the next frame: setSpace asks before it puts me there) */ /* (482 CI: on the island no hold -- a whole island's pass is 24~35 s on a slow runner; its shapes eager, the walk free; the rooms, small, held) */
   function stepShaping() {
     if (!shapeFor) { if (physics && running && (physicsWalk || physicsDirtyLast)) physicsScan(3); return; } if (!physics) { shapeFor = null; return; }
+    if (shapeFor.part === 'ask') { physicsPart = roomParts(); shapeFor.part = Boolean(physicsPart); physicsInfo.partTop = physicsPart ? `${physicsPart.length}/${scene.children.length}` : null; }
     physicsScan(8); const tn = performance.now(); shapeFor.spent += Math.min(100, tn - shapeFor.last); shapeFor.last = tn; const ms = shapeFor.spent; /* (#636 review: frames' time -- a phone's app in the back no 8 s) */
-    if ((physicsInfo.passes || 0) >= shapeFor.p0 + (shapeFor.hold && shapeFor.space !== 'island' && shapeFor.space !== 'home' ? 1 : 2)) { if (shapeFor.hold) shapeTimes[shapeFor.space] = Math.round(ms); shapeFor = null; }
+    if (shapeFor.part ? !physicsPart : (physicsInfo.passes || 0) >= shapeFor.p0 + (shapeFor.hold && shapeFor.space !== 'island' && shapeFor.space !== 'home' ? 1 : 2)) { if (shapeFor.hold) shapeTimes[shapeFor.space] = Math.round(ms); shapeFor = null; }
     else if (ms > 8000) { physicsInfo.shapeTimedOut = shapeFor.space; if (shapeFor.hold) try { window.dispatchEvent(new CustomEvent('gc:shape-slow', { detail: { space: shapeFor.space } })); } catch { /* (no window) */ } shapeFor = null; }
   }
   let physicsDirty = 0; let physicsDirtyLast = 1; /* (482 ④: a pass that found something new or moved -- the next runs every frame) */
   function physicsScan(budget = Infinity) {
     if (!physics) return; const t0 = performance.now();
+    if (physicsPart) { if (!physicsLive) physicsLive = new Set(); const until = t0 + budget; while (physicsPart.length && performance.now() < until) { const o = physicsPart.pop(); const v = physicsVisit(o, until); if (v === false) { physicsPart.push(o); break; } if (v !== 'skip') for (const c of o.children) physicsPart.push(c); } if (!physicsPart.length) physicsPart = null; return; } /* (482 ①: my room first -- no end-of-pass sweep for a part) */
     if (!physicsWalk) { physicsWalk = [scene]; physicsLive = new Set(); if (budget === Infinity) scene.updateMatrixWorld(); /* (a whole pass before the first frame: its places as they will be) */ }
     const until = t0 + budget;
     while (physicsWalk.length && performance.now() < until) { const o = physicsWalk.pop(); const v = physicsVisit(o, until); if (v === false) { physicsWalk.push(o); break; } if (v !== 'skip') for (const c of o.children) physicsWalk.push(c); }

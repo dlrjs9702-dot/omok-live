@@ -40,7 +40,8 @@ test('조작·1인칭: W/A/S/D 걷기·방향키 시점·마우스 보기·감�
       if (!isMobile) {
         const hold = async (key, ms = 700) => { await page.locator('#plazaStage').focus(); await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); await page.waitForTimeout(300); };
         // W walks where I look; the arrows turn the look and walk nowhere
-        let a = await at(); await hold('KeyW'); let b = await at(); expect(Math.hypot(b[0] - a[0], b[1] - a[1])).toBeGreaterThan(0.3);
+        await expect.poll(() => page.evaluate(() => Boolean(window.PlazaReady?.()?.ready)), { timeout: 60000 }).toBe(true); /* (482 CI: the first W before the place was ready -- one frame's step, 0.24 m) */
+        let a = await at(); let b = a; await expect.poll(async () => { await hold('KeyW'); b = await at(); return Math.hypot(b[0] - a[0], b[1] - a[1]); }, { timeout: 30000 }).toBeGreaterThan(0.3);
         a = b; const yaw = (await view()).yaw; await hold('ArrowLeft'); b = await at();
         expect(Math.hypot(b[0] - a[0], b[1] - a[1])).toBeLessThan(0.05); expect(Math.abs((await view()).yaw - yaw)).toBeGreaterThan(0.3);
         // the mouse looks (as locked): right turns right, up looks up; the ☰ 감도 doubles it
