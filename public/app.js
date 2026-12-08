@@ -6669,10 +6669,10 @@
     const ribbon = []; /* (2: the hint's place under the end -- 「📍 달끝나루 · 오늘」, on the minimap 3 s) */
     if (data.hint?.at) { const r = document.createElement('p'); r.className = 'talkHint'; r.textContent = `📍 ${data.hint.at.label || '이 근처'} · 오늘`; ribbon.push(r); plaza.controller?.pinMap?.(data.hint.at); }
     if (data.gift) showToast(`🎁 받은 것 · ${data.gift}`);
-    const quest = !data.storyOffer && !data.offer && !data.question && !data.gifts?.length ? plaza.controller?.questOf?.(data.n) : null;
-    if (quest) { // (C2 v1.10.216: a story islander's 부탁 from them -- walking or at their counter -- as it was at their place)
-      const b = document.createElement('button'); b.type = 'button'; b.dataset.topic = 'quest'; b.className = 'questAsk'; b.textContent = '📜 부탁';
-      b.addEventListener('click', () => solveIslandEvent(quest)); list.prepend(b);
+    const quest = !data.storyOffer && !data.offer && !data.question && !data.gifts?.length ? plaza.controller?.questsOf?.(data.n) || [] : [];
+    for (const [qi, q] of [...quest.entries()].reverse()) { // (C2 v1.10.216: a story islander's 부탁 from them -- walking or at their counter -- as it was at their place; 481 네온: their own and an ability story, both)
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.topic = 'quest'; b.className = 'questAsk'; b.textContent = quest.length > 1 ? `📜 부탁 ${qi + 1}` : '📜 부탁';
+      b.addEventListener('click', () => solveIslandEvent(q)); list.prepend(b);
     }
     if (festivalView?.festival?.gift?.n === data.n) { // (X2 선물 배달: the gift I carry is theirs -- before whatever else they ask)
       const b = document.createElement('button'); b.type = 'button'; b.dataset.topic = 'xmasGift'; b.textContent = '🎁 선물 배달 왔어요';

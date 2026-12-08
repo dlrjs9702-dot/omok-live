@@ -60,7 +60,7 @@ test('481 캡틴 방패 이야기: caught only, the big fish and its ease, the n
   const big = [fish(70), fish(88), fish(110)]; const r2 = Q.talk(doc, id, big, at, DAY);
   assert.deepEqual(r2.take, { itemId: 'fish_golden_carp', qty: 1, minCm: 85, caught: true });
   const left = Items.takeFromBag(big, 'fish_golden_carp', 1, false, true, 85).flatMap((e) => e.meta.sizes); assert.deepEqual(left.sort(), [110, 70].sort(), 'the smallest big enough went (88)');
-  doc = r2.doc; doc = Q.note(doc, 'minigame:whack', { qty: Q.WHACK_NEED }) || doc; doc = Q.talk(doc, id, [], at, DAY).doc; assert.equal(doc[id].step, 3);
+  doc = r2.doc; assert.equal(Q.note(doc, 'minigame:whack', { qty: Q.WHACK_NEED, level: 'easy' }), null, '네온: easy not enough'); doc = Q.note(doc, 'minigame:whack', { qty: Q.WHACK_NEED, level: 'normal' }) || doc; doc = Q.talk(doc, id, [], at, DAY).doc; assert.equal(doc[id].step, 3);
   doc = Q.note(doc, 'tiger_chase') || doc; doc = Q.talk(doc, id, [], at, DAY).doc; assert.equal(doc[id].step, 4);
   const st = Q.STORIES[id].steps[4].spot; const me = { x: st.x, z: st.z };
   const [t0, t1] = Q.TARGETS;

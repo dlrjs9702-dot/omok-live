@@ -1470,7 +1470,7 @@ async function fleaHandOver(account, l, claim) {
     const owned = (await pointStore.worldValue(`furniture:${account}`)) || []; if (owned.some((p) => p.uid === l.piece.uid)) return true;
     if (owned.length >= 300) return false; await pointStore.setWorldValue(`furniture:${account}`, [...owned, { ...l.piece, claim }]); return true;
   }
-  const mark = (account === l.seller ? l.bought : l.bought || IslandItems.boxFor(l.itemId)) ? { bought: true } : null; /* (1.10.340 「산 것」: a bought fish or insect -- the seller's own back as it was; Codex 361~370 #2: one already 「산 것」 stays it for the buyer too) */
+  const mark = (account === l.seller ? l.bought : l.bought || IslandItems.boxFor(l.itemId) || IslandItems.sectionOf(l.itemId) === 'material') ? { bought: true } : null; /* (481 네온: an ore or gem bought too -- the shield's 「직접 캔 것」) */ /* (1.10.340 「산 것」: a bought fish or insect -- the seller's own back as it was; Codex 361~370 #2: one already 「산 것」 stays it for the buyer too) */
   const got = await pointStore.islandGive({ userId: account, claimId: claim, itemId: l.itemId, qty: l.qty, meta: l.sizes ? { sizes: l.sizes, ...mark } : mark, quiet: true });
   return !got.reason;
 }
@@ -7560,7 +7560,7 @@ async function requestHandler(req, res) {
       if (l.kind === 'piece') { if (((await pointStore.worldValue(`furniture:${account}`)) || []).length >= 300) return sendError(res, 409, 'STORAGE_FULL', '가구 창고가 가득 찼어요.'); }
       const count = l.unit ? (l.buyer === account && l.buyQty ? l.buyQty : Math.floor(Number(body.qty) || l.qty)) : l.qty; /* (1.10.347 묶음: how many -- 1 to what is left) */
       if (l.unit && (!Number.isSafeInteger(count) || count < 1 || count > l.qty)) return sendError(res, 409, 'FLEA_QTY', `남은 ${l.qty}개보다 많이 살 수 없어요. 개수를 다시 정해 주세요.`);
-      else if (l.kind !== 'piece') { const { bag } = await pointStore.questDoc(account, 'flea'); const mark = l.bought || IslandItems.boxFor(l.itemId) ? { bought: true } : null; /* (#2: as fleaHandOver) */ if (!IslandItems.addToBag(bag, l.itemId, count, `flea-${l.id}`, l.sizes ? { sizes: l.sizes, ...mark } : mark, IslandItems.capOf(account))) return bagFull(res, l.itemId); }
+      else if (l.kind !== 'piece') { const { bag } = await pointStore.questDoc(account, 'flea'); const mark = l.bought || IslandItems.boxFor(l.itemId) || IslandItems.sectionOf(l.itemId) === 'material' ? { bought: true } : null; /* (#2: as fleaHandOver) */ if (!IslandItems.addToBag(bag, l.itemId, count, `flea-${l.id}`, l.sizes ? { sizes: l.sizes, ...mark } : mark, IslandItems.capOf(account))) return bagFull(res, l.itemId); }
       // (1.10.343 Codex 331~340 P1-2: kept for me first, then my own charge -- the listing id in my flea doc with it --, then handed
       // over; a stop between leaves the reservation, which the tidy finishes for me or lets go -- never another's sale on my charge)
       if (!l.buyer) { s = IslandFlea.reserve(s, l.id, account, now, l.unit ? count : null); await pointStore.setWorldValue('flea', s); }
@@ -8821,7 +8821,7 @@ async function requestHandler(req, res) {
     /* (443 Codex 433~440 #8: what follows the saved score -- the contest, the bet, the week's rank -- failing once no longer leaves the run 「saving」 for
        good: unlocked whatever happens; its retry finds the score saved (by the run's id) and does the rest again) */
     try {
-      if (verdict === 'ok' && !run.progressed) { run.progressed = true; islandProgress(`minigame:${run.game}`, account, score); } // v1.10.80 농부 부탁: a round good enough counts
+      if (verdict === 'ok' && !run.progressed) { run.progressed = true; islandProgress(`minigame:${run.game}`, account, score, run.level ? { level: run.level } : null); } /* (481 네온: a step's level -- the shield's whack at 보통) */ // v1.10.80 농부 부탁: a round good enough counts
       const contest = verdict === 'ok' && run.contest ? await contestNote(account, session, run.contest, run.game, score) : null; // (A4: a round opened at the tent)
       const bet = run.bet && residentBets.get(run.bet); /* (v1.10.278: won if the server's check passed and it beat the islander's mark -- 'low' or 'fast': lost) */
       const betOut = bet ? await settleBet(bet, (verdict === 'ok' || verdict === 'low') && IslandBets.beat(bet.game, bet.skill, score, bet.target) /* (v1.10.291: the mark it started with) */ ? 'win' : 'lose', String(session.label || '')) : null;
