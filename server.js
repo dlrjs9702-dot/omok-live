@@ -3179,7 +3179,7 @@ const treeLocked = (fn) => { const p = treeQueue.then(fn, fn); treeQueue = p.cat
 // (483) the tree as it is: a place left pending over a minute -- its claim taken: kept; not: let go. Past its festival: down (null)
 async function treeSettle(fest, now) {
   const key = IslandTree.keyOf(fest); let tree = (await pointStore.worldValue(key)) || IslandTree.empty(); let changed = false;
-  for (const [slot, x] of Object.entries(tree.slots)) if (x.pending && now - x.at > 60000) { changed = true; if (await pointStore.hasClaim(x.pending)) delete x.pending; else tree = IslandTree.unhang(tree, slot, x.by, IslandCalendar.dayOf(x.at)); }
+  for (const [slot, x] of Object.entries(tree.slots)) if (x.pending && now - x.at > 60000) { changed = true; if (await pointStore.hasClaim(x.pending)) delete tree.slots[slot].pending; /* (#637 네온: the tree may be a new clone by now) */ else tree = IslandTree.unhang(tree, slot, x.by, IslandCalendar.dayOf(x.at)); }
   if (changed) await pointStore.setWorldValue(key, tree); return tree;
 }
 async function calendarOverride() { if (!calendarCache) calendarCache = (await pointStore.worldValue('calendar')) || {}; return calendarCache; }
@@ -9919,7 +9919,9 @@ async function requestHandler(req, res) {
     const claimId = `xmas_tree:${account}:${requestId}`; const day = IslandCalendar.dayOf(now); const key = IslandTree.keyOf(fest); const K = IslandTree.KINDS[ask.kind];
     const out = await treeLocked(async () => {
       let tree = await treeSettle(fest, now);
-      const mine = Object.entries(tree.slots).find(([, x]) => x.claim === claimId); if (mine) return { tree, again: true }; /* (the same request again: as it was) */
+      const mine = Object.entries(tree.slots).find(([, x]) => x.claim === claimId);
+      if (mine && !mine[1].pending) return { tree, again: true }; /* (the same request again: as it was) */
+      if (mine) { if (await pointStore.hasClaim(claimId)) { delete tree.slots[mine[0]].pending; await pointStore.setWorldValue(key, tree); return { tree, again: true }; } tree = IslandTree.unhang(tree, mine[0], account, IslandCalendar.dayOf(mine[1].at)); } /* (#637 네온: a server stopped between -- paid: done; not: asked again from the start) */
       const err = IslandTree.check(tree, ask, account, day); if (err) return { error: err };
       tree = IslandTree.hang(tree, ask, account, String(session.label || '섬 사람').slice(0, 20), day, now, claimId); tree.slots[ask.slot].claim = claimId;
       await pointStore.setWorldValue(key, tree);

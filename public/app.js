@@ -3397,7 +3397,7 @@
     const TR = globalThis.IslandTree; if (!TR) return; if (newsArrow) { plaza.controller?.setGuideTarget?.(null); newsArrow = false; } /* (there: the arrow down) */
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const card = el('section', 'card treeCard'); openPlazaWindow('트리 꾸미기', [card]);
-    let kind = 'ball'; let color = TR.KINDS.ball.colors[0]; let slot = null; let busy = false;
+    let kind = 'ball'; let color = TR.KINDS.ball.colors[0]; let slot = null; let busy = false; let ask = null; /* (#637 네온: one requestId per choice -- a lost answer pressed again is the same request) */
     const EMOJI = { ball: '🔴', ribbon: '🎀', bell: '🔔', candy: '🍭', bulb: '💡', star_small: '⭐' };
     const draw = () => {
       const v = treeView; if (!v) { card.replaceChildren(el('p', 'emptyState', '지금은 트리를 꾸밀 수 없어요.')); return; }
@@ -3415,7 +3415,8 @@
       const go = el('button', 'primary', full ? '트리가 가득 찼어요' : left ? `달기 · ${TR.KINDS[kind].price.toLocaleString()}P (오늘 ${left}개 더)` : '오늘은 다 달았어요'); go.type = 'button'; go.disabled = busy || full || !left || slot == null;
       go.addEventListener('click', async () => {
         if (busy || slot == null) return; busy = true; draw();
-        try { const r = await api('/api/island/tree/hang', { method: 'POST', body: JSON.stringify({ kind, color, slot, requestId: crypto.randomUUID() }) }); treeView = r.tree; plaza.controller?.setTreeOrnaments?.(treeView); showToast(`🎄 ${TR.KINDS[kind].name}을 달았어요`); loadPoints(); slot = null; }
+        const k = `${kind}|${color}|${slot}`; if (ask?.k !== k) ask = { k, id: crypto.randomUUID() };
+        try { const r = await api('/api/island/tree/hang', { method: 'POST', body: JSON.stringify({ kind, color, slot, requestId: ask.id }) }); ask = null; treeView = r.tree; plaza.controller?.setTreeOrnaments?.(treeView); showToast(`🎄 ${TR.KINDS[kind].name}을 달았어요`); loadPoints(); slot = null; }
         catch (error) { showToast(error.message); refreshTree(); } finally { busy = false; draw(); }
       });
       card.replaceChildren(kinds, colors, map, go);
@@ -4081,7 +4082,6 @@
     try {
       const [att, st, ev, fv] = await Promise.all([api('/api/points/attendance/month').catch(() => null), api('/api/island/stocks').catch(() => null), api('/api/events').catch(() => null), api('/api/island/festival').catch(() => null)]);
       if (document.querySelector('dialog[open]')) return; /* (another window came up meanwhile: the next look) */
-      try { localStorage.setItem(key, '1'); } catch {}
       const card = document.createElement('div'); card.className = 'mirrorCard todayNotice'; const part = (title) => { const s = document.createElement('section'); s.className = 'todayNoticePart'; const h = document.createElement('strong'); h.textContent = title; s.append(h); card.append(s); return s; };
       /* (483 위 두 칸: the festival now, then what is new) */
       const f = fv?.festival;
@@ -4105,6 +4105,7 @@
       const notes = (ev?.events || []).filter((e) => !e.claimed && !eventHiddenToday(ev.account, e.id));
       if (notes.length) { const s = part('📢 공지·이벤트'); for (const e of notes.slice(0, 4)) { const row = document.createElement('div'); row.className = 'todayNoticeRow'; row.append(line(e.title), btn('보기', 'secondary', () => { plazaDialog.close(); eventAccount = ev.account; openEventDialog(e); })); s.append(row); } }
       if (!card.children.length) { if (force) showToast('새 알림이 없어요', 2000); return; }
+      try { localStorage.setItem(key, '1'); } catch {} /* (#637 네온: done for the day only once it shows) */
       card.append(btn('닫기', 'primary', () => plazaDialog.close())); openPlazaWindow('오늘 알림', [card]);
     } finally { todayNoticeBusy = false; }
   }

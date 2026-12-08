@@ -520,7 +520,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function setTreeOrnaments(view) {
     treeOrn.view = view || null; const key = JSON.stringify(view?.slots || {}); if (key === treeOrn.key && (treeOrn.group || !winterFx?.tree)) return;
     if (!winterFx?.tree) return; treeOrn.key = key; const TR = globalThis.IslandTree; if (!TR) return;
-    if (treeOrn.group) { treeOrn.group.parent?.remove(treeOrn.group); disposeOwn(treeOrn.group); } treeOrn.glows = [];
+    if (treeOrn.group) { for (const r of treeOrn.group.children) assets.detach(r); treeOrn.group.parent?.remove(treeOrn.group); for (const r of treeOrn.group.children) disposeOwn(r.children[0]); for (const m of treeOrn.glows) m.dispose(); } treeOrn.glows = []; /* (#637 네온: the models' shared buffers let go, not disposed -- only the stand-ins and my cloned colours) */
     const g = new THREE.Group(); g.userData.noPhysics = true; /* (hung on the tree: not walls) */ winterFx.tree.add(g); treeOrn.group = g;
     for (const [n, o] of Object.entries(view?.slots || {})) {
       const p = TR.placeOf(Number(n)); if (p.length < 7) continue; const hex = o.color || (o.kind === 'star_small' ? '#e6b13c' : '#d8262c');
@@ -7409,7 +7409,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const lookDir = fpNow() ? { x: -Math.sin(camYaw), z: -Math.cos(camYaw) } : null; // (V1: the first -- someone to talk to is the one I look at)
     const talkish = (id, door) => /^(resident|player):/.test(id) || id.startsWith('ev:quest_npc:') || Boolean(door?.name?.startsWith('말 걸기')); // (an islander, a lost thing's owner, the tourist)
     for (const id in eventDoors) { const door = eventDoors[id]; // v1.10.11: an event right by me comes first (1.10.352 ⑨: no array)
-      if (id === 'tool:stow' || id === 'shield:throw') continue; /* (481 review.mjs: the throw only when nothing else is in reach -- below) */
+      if (id === 'tool:stow' || id === 'shield:throw' || id === 'tree:decorate') continue; /* (481 review.mjs: the throw only when nothing else is in reach -- below) */
       if (lookDir && talkish(id, door)) { const dx = door.x - me.root.position.x; const dz = door.z - me.root.position.z; if ((dx * lookDir.x + dz * lookDir.z) / (Math.hypot(dx, dz) || 1) < FP_CONE) continue; } // (206 총괄 검토: the stow note stands where I am -- picked as the nearest, it flickered off every other frame)
       const d = Math.hypot(door.x - me.root.position.x, door.z - me.root.position.z);
       if (d < (door.resource ? WEED_REACH : EVENT_REACH) && d < bestD + 1) { best = id; bestD = d - 1; }
@@ -7515,6 +7515,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       if (w && !fishing && heldTool !== 'fishing_rod') delete eventDoors['fish:spot']; /* (1.10.350: the water without the rod in hand -- nothing said) */
       else if (w) { eventDoors['fish:spot'] = fishing?.phase === 'tug' ? { x: w.x, z: w.z, name: '대어다! 누르고 버티기', plain: true } : fishing?.phase === 'bite' ? { x: w.x, z: w.z, name: fishing.hits ? `입질! 초록 칸에서 ${fishing.hits}번` : `입질! 화살표 ${fishing.arrows}개를 순서대로${document.body.classList.contains('touchIsland') ? '' : ' (WASD도 돼요)'}`, plain: true } /* (3회차 4: the arrows pull it in; 259 the bar's hits, the tug) */ : { x: w.x, z: w.z, name: fishing ? '그만하기' : '낚시' }; best = 'fish:spot'; } else delete eventDoors['fish:spot'];
     } else delete eventDoors['fish:spot'];
+    { const t = eventDoors['tree:decorate']; if (!best && t && Math.hypot(t.x - me.root.position.x, t.z - me.root.position.z) < REACH) best = 'tree:decorate'; } /* (483 CI: the benches round the tree first -- the tree only when nothing else is in reach) */
     if (!best && !eventDoors['fish:spot'] && eventDoors['shield:throw']) best = 'shield:throw'; /* (481: only when nothing else is in reach -- 네온 471~481 P1: after the talks, seats, tools and the water, not before them) */
     // (2회차 11: holding a piece, the hint says how to let go and turn it -- not the seat or tank in front)
     if (grab) { eventDoors['grab:hold'] = { x: me.root.position.x, z: me.root.position.z, name: grab.blocked ? `${grab.blocked} · 놓기` : '가구 놓기 · R 돌리기' }; best = 'grab:hold'; } else delete eventDoors['grab:hold'];
