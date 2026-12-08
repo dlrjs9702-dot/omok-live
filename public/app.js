@@ -3387,14 +3387,14 @@
   async function refreshFestival() {
     if (!document.body.classList.contains('plazaMode')) return;
     try { [festivalView, weekView] = await Promise.all([api('/api/island/festival'), api('/api/island/weekly')]); plaza.controller?.setFestival?.({ ...festivalView, contest: weekView.contest }); weekTick(); festivalNote(); } catch {}
-    refreshTree();
+    refreshTree(); newsDot();
   }
   // 1.10.483 광장 트리 장식 (결정 242 A+): everyone's ornaments on the tree; by the tree 「트리 꾸미기」 -- a kind, its colour, a free place
   let treeView = null;
   async function refreshTree() { try { treeView = (await api('/api/island/tree')).tree; } catch { return; } plaza.controller?.setTreeOrnaments?.(treeView); }
   setInterval(() => { if (document.body.classList.contains('plazaMode') && !document.hidden) refreshTree(); }, 60000);
   async function openTree() {
-    const TR = globalThis.IslandTree; if (!TR) return;
+    const TR = globalThis.IslandTree; if (!TR) return; if (newsArrow) { plaza.controller?.setGuideTarget?.(null); newsArrow = false; } /* (there: the arrow down) */
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const card = el('section', 'card treeCard'); openPlazaWindow('트리 꾸미기', [card]);
     let kind = 'ball'; let color = TR.KINDS.ball.colors[0]; let slot = null; let busy = false;
@@ -4061,16 +4061,35 @@
   // the windows and toasts one after another: my house (only with this week's upkeep left, or not 깨끗함), today's 출석 not yet
   // stamped, the stocks I hold in 정리 매매, the notices not yet seen (each opened from its 보기)
   let todayNoticeBusy = false;
-  async function todayNotice(r) {
+  /* 1.10.483 (결정 246~248): 🔔 by the messenger -- the window again, any time; a dot while news is not yet seen (this device) */
+  const newsSeen = () => { try { return JSON.parse(localStorage.getItem('gc.newsSeen') || '[]'); } catch { return []; } };
+  const newsNow = () => globalThis.IslandNews?.current(FARM.dayOf(Date.now() + homesOffset)) || [];
+  function newsDot() { const seen = newsSeen(); byId('islandNewsTab')?.classList.toggle('hasNew', newsNow().some((n) => !seen.includes(n.id))); }
+  let newsArrow = false;
+  function newsGo(go) {
+    plazaDialog.close();
+    if (go?.open === 'festival') { openFestival(); return; } if (go?.open === 'tree') { openTree(); return; }
+    const P = globalThis.IslandCalendar?.PLACES?.[go?.place]; if (!P) return; plaza.controller?.setGuideTarget?.({ x: P.x, z: P.z }); newsArrow = true; showToast('화살표를 따라 가요', 3000);
+  }
+  byId('islandNewsTab')?.addEventListener('click', () => todayNotice(homesState || {}, true));
+  setTimeout(newsDot, 0);
+  async function todayNotice(r, force = false) {
     if (todayNoticeBusy || !plaza.controller || document.querySelector('dialog[open]')) return;
-    try { if (navigator.webdriver && !localStorage.getItem('gc.testTodayNotice')) return; } catch { return; } /* (tests: only the one that asks for it) */
-    const now = Date.now() + homesOffset; const key = `gc.todayNotice.${FARM.dayOf(now)}`; try { if (localStorage.getItem(key)) return; } catch { return; }
+    try { if (!force && navigator.webdriver && !localStorage.getItem('gc.testTodayNotice')) return; } catch { return; } /* (tests: only the one that asks for it) */
+    const now = Date.now() + homesOffset; const key = `gc.todayNotice.${FARM.dayOf(now)}`; try { if (!force && localStorage.getItem(key)) return; } catch { return; }
     todayNoticeBusy = true;
     try {
-      const [att, st, ev] = await Promise.all([api('/api/points/attendance/month').catch(() => null), api('/api/island/stocks').catch(() => null), api('/api/events').catch(() => null)]);
+      const [att, st, ev, fv] = await Promise.all([api('/api/points/attendance/month').catch(() => null), api('/api/island/stocks').catch(() => null), api('/api/events').catch(() => null), api('/api/island/festival').catch(() => null)]);
       if (document.querySelector('dialog[open]')) return; /* (another window came up meanwhile: the next look) */
       try { localStorage.setItem(key, '1'); } catch {}
       const card = document.createElement('div'); card.className = 'mirrorCard todayNotice'; const part = (title) => { const s = document.createElement('section'); s.className = 'todayNoticePart'; const h = document.createElement('strong'); h.textContent = title; s.append(h); card.append(s); return s; };
+      /* (483 위 두 칸: the festival now, then what is new) */
+      const f = fv?.festival;
+      if (f?.tasks) { const days = Math.max(0, Number(f.daysLeft) || 0); /* (not counting today) */ const left = f.tasks.filter((t) => t.today < t.perDay).length;
+        const s = part(`🎉 ${f.name} · ${days ? `${days + 1}일 남음` : '오늘까지'}`); s.classList.add('todayNoticeTop'); s.append(line(`도장 ${f.stamps}개 · 오늘 남은 일 ${left}개`), btn('행사 창 열기', 'secondary', () => { plazaDialog.close(); openFestival(); })); }
+      const news = newsNow();
+      if (news.length) { const s = part('✨ 새로 생겼어요'); s.classList.add('todayNoticeTop'); for (const n of news) { const row = document.createElement('div'); row.className = 'todayNoticeRow'; row.append(line(n.line ? `${n.title} · ${n.line}` : n.title), btn('가 보기', 'secondary', () => newsGo(n.go))); s.append(row); }
+        try { localStorage.setItem('gc.newsSeen', JSON.stringify([...new Set([...newsSeen(), ...news.map((n) => n.id)])])); } catch {} newsDot(); }
       const u = r.upkeep;
       if (u && (!u.done || u.level > 0)) {
         const s = part(`🏠 내 집 · ${u.wear || '깨끗함'}`);
@@ -4085,7 +4104,7 @@
       if (cleanup.length) { const s = part('📈 정리 매매'); for (const x of cleanup) s.append(line(`${x.name} ${x.qty}주 · 오늘이 지나면 상장 폐지돼요. 증권거래소에서 오늘 안에 팔 수 있어요.`)); }
       const notes = (ev?.events || []).filter((e) => !e.claimed && !eventHiddenToday(ev.account, e.id));
       if (notes.length) { const s = part('📢 공지·이벤트'); for (const e of notes.slice(0, 4)) { const row = document.createElement('div'); row.className = 'todayNoticeRow'; row.append(line(e.title), btn('보기', 'secondary', () => { plazaDialog.close(); eventAccount = ev.account; openEventDialog(e); })); s.append(row); } }
-      if (!card.children.length) return;
+      if (!card.children.length) { if (force) showToast('새 알림이 없어요', 2000); return; }
       card.append(btn('닫기', 'primary', () => plazaDialog.close())); openPlazaWindow('오늘 알림', [card]);
     } finally { todayNoticeBusy = false; }
   }

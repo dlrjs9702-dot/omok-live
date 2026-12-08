@@ -497,9 +497,21 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       for (const [f, x, y, z, ry] of [['snowman_classic', -8, 0, -6, 0], ['snowman_little', -9.7, 0, -6.5, 0], ['sleigh', 8, 0, 5.5, -0.6], ['candy_cane', -9, 0, 5.8, 0], ['candy_cane', 9, 0, -6, 0], ['snow_pile_round', -9, 0, -7.8, 0], ['snow_pile_long', 9, 0, 7, 0], ['gift_box_red', 8, 0, 4, 0], ['gift_box_green', 9.1, 0, 4.2, 0.3], ['gift_box_blue', 7.4, 0, 5.3, -0.2]]) put(f, x, y, z, ry); // (the pack's garland, wreath and string lights hang on a rail this plaza does not have: left out -- the lamps' own ribbons say it)
       for (const h of benchHolders) overlays.push(put('bench_snow', 0, 0.625 * 0.85 + 0.052, -0.04 * 0.85, 0, h, 0.85));
       for (const h of lampHolders) overlays.push(put('lamp_winter', 0, 1.5025 * 0.85, -0.14 * 0.85, 0, h, 0.85));
-      winterFx = { group, overlays, tree }; if (treeOrn.view) setTreeOrnaments(treeOrn.view); /* (483: ornaments waiting for the tree) */
+      /* 1.10.483 광장 크리스마스 (assets 192 xmas-v4, 결정 242 A+): six more pieces off the ways in and the walk round the fountain; what
+         blocks: the gift tower, the big snowman, the two deer, the arch's two posts (the garland hangs over the north way; the snow banks
+         lie on the long gardens). [file, x, y, z, yaw] in the plaza group; circles [x, z, r] in the piece's frame */
+      const XMAS_PLAZA = [['garland', 0, 3.1, 18, 0, []], ['arch', 0, 0, 27, 0, [[-1.8, 0, 0.32], [1.8, 0, 0.32]]], ['gift_tower', -7.5, 0, 8.5, 0.6, [[0, 0.1, 1.15]]], ['snowman_big', 7.5, 0, -8.8, -2.4, [[0, 0, 0.85]]],
+        ['reindeer_lights', 6.2, 0, 9.2, -0.5, [[-0.75, 0, 0.6], [0.75, 0, 0.6]]], ['snow_bank', -18, 0.35, 18, 0, []], ['snow_bank', 24, 0.35, 18, 0, []]];
+      const xmasSolids = [];
+      for (const [fl, x, y, z, ry, circles] of XMAS_PLAZA) {
+        const root = new THREE.Group(); root.position.set(x, y, z); root.rotation.y = ry; group.add(root); const stand = new THREE.Group(); root.add(stand);
+        for (const [cx, cz, r] of circles) mesh(new THREE.CylinderGeometry(r, r, 1.6, 12), mat(0xd8262c), cx, 0.8, cz, stand); /* (stand-ins: what blocks, drawn) */
+        assets.attach(`xmas.plaza.${fl}`, root, stand);
+        const c = Math.cos(ry); const sn = Math.sin(ry); for (const [cx, cz, r] of circles) xmasSolids.push({ x: PLAZA_C.x + x + cx * c + cz * sn, z: PLAZA_C.z + z - cx * sn + cz * c, r });
+      }
+      winterFx = { group, overlays, tree, xmasSolids }; if (treeOrn.view) setTreeOrnaments(treeOrn.view); /* (483: ornaments waiting for the tree) */
     }
-    if (winterFx) { winterFx.group.visible = on; for (const o of winterFx.overlays) o.visible = on; }
+    if (winterFx) { winterFx.group.visible = on; for (const o of winterFx.overlays) o.visible = on; setGridSolids('xmas:plaza', on ? winterFx.xmasSolids : []); /* (483) */ }
     for (const g of [...houseDress]) dressHouse(g); /* (1.10.331 M2: the houses' dressing) */
   }
   // 1.10.483 광장 트리 장식 (결정 242 A+, assets 192): the ornaments players hung, at the tree's places (IslandTree.PLACES, the model's
