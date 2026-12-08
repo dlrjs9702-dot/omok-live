@@ -41,7 +41,7 @@ test('도구 들기 규칙: 낚싯대를 들어야 낚시, 든 동안 잡초·�
   // in hand by an islander and at a door: still a talk, still the door
   await holdTool(page, 'fishing_rod');
   await post(request, '/api/test/island/free-residents', token, {});
-  await expect.poll(async () => { await page.evaluate(async () => { const w = window.PlazaDebug().wanderers[0]; if (w) await window.PlazaWarp(w.x + 1.1, w.z); }); await page.waitForTimeout(400); return hint.textContent(); }, { timeout: 30000 }).toMatch(/말 걸기/);
+  await expect.poll(async () => { await page.evaluate(async () => { const all = window.PlazaDebug().wanderers; const w = all.find((x) => !x.held && !x.rejoining && x.speed < 0.2) || all.find((x) => !x.held && !x.rejoining); if (w) await window.PlazaWarp(w.x + 0.8, w.z); /* (483 네온: one standing, not one walking back -- [0] could be rejoining all 30 s, or 2.2 m off by the next frame on CI) */ }); await page.waitForTimeout(400); return hint.textContent(); }, { timeout: 30000 }).toMatch(/말 걸기/);
   const th = await page.evaluate(() => window.PlazaDebug().doors.townhall); await page.evaluate((d) => window.PlazaWarp(d.x, d.z), th);
   await expect(hint).toContainText('관공서', { timeout: 10000 });
   await expectNoScriptError(page); await who.context.close();

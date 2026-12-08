@@ -618,6 +618,9 @@
   // 1.10.338 크리스마스 12-1 확장 (사용자 128A, assets 149 xmas-v3): the stamp shop's six new pieces -- the reindeer's `rock` and the lamp's
   // `light` kept; their `glow` (the snowmen, the red nose) lit at night
   for (const f of ['check_sofa', 'gift_pile', 'rocking_reindeer', 'snowman_lamp', 'gingerbread_shelf', 'rug_snowflake']) REGISTRY[`xmas.${f}`] = { url: `/assets/island/xmas-v3/xmas_${f}.glb`, low: { url: `/assets/island/xmas-v3/xmas_${f}_low.glb` }, near: 50, ...(f === 'rocking_reindeer' || f === 'snowman_lamp' ? { keepNodes: true, nightGlow: true } : {}) };
+  /* 483 광장 크리스마스 (assets 192 xmas-v4): six plaza pieces (their `glow` lit at night) and six tree ornaments (`orn_color` cloned per colour) */
+  for (const f of ['garland', 'arch', 'gift_tower', 'snowman_big', 'reindeer_lights', 'snow_bank']) REGISTRY[`xmas.plaza.${f}`] = { url: `/assets/island/xmas-v4/xmas_plaza_${f}.glb`, low: { url: `/assets/island/xmas-v4/xmas_plaza_${f}_low.glb` }, near: 60, ...(['garland', 'arch', 'reindeer_lights'].includes(f) ? { nightGlow: true } : {}) };
+  for (const f of ['ball', 'ribbon', 'bell', 'candy', 'bulb', 'star_small']) REGISTRY[`xmas.orn.${f}`] = { url: `/assets/island/xmas-v4/xmas_orn_${f}.glb`, low: { url: `/assets/island/xmas-v4/xmas_orn_${f}_low.glb` }, near: 40, keepNodes: true /* (#637 네온: kept apart -- else merged into one flat material, no `orn_color` to colour) */, ...(f === 'star_small' ? { nightGlow: true } : {}) };
   for (const f of ['carrot', 'coal', 'twig', 'bucket', 'scarf']) REGISTRY[`snowman.part.${f}`] = xv(`snowman_part_${f}`, { near: 26 });
   for (const f of ['countdown_board', 'firework_launcher']) REGISTRY[`newyear.${f}`] = xv(`newyear_${f}`, { near: 60 });
   // X2: others' snowmen on the Low files only (twelve on the field), and the gift carried in a hand (B 46's boxes, smaller)

@@ -106,6 +106,7 @@ const boxSlots = new Map(); const BOX_KINDS = require('./lib/island-items').BOX_
 require('./lib/island-items').setBoxHook((account, kind) => boxSlots.get(`${account}|${kind}`));
 const IslandCast = require('./public/plaza/island-cast'); // v1.10.91 주민 이름·대사
 const IslandDaily = require('./lib/island-daily'); // v1.10.242 주민 날마다 말
+const IslandTree = require('./public/plaza/island-tree'); // 1.10.483 광장 트리 장식
 const IslandRoster = require('./public/plaza/island-roster'); // v1.10.215 주민 근무표
 const IslandProjects = require('./public/plaza/island-projects'); // v1.10.222 섬 가꾸기 사업
 const IslandStory = require('./public/plaza/island-story'); // S1 섬 이야기
@@ -3173,6 +3174,14 @@ const contestRanksFor = (rows, account) => rows.map((r, i) => ({ rank: i + 1, na
 // E1 계절 행사: the administrator's override of the calendar (read once, then from memory), the festival's clock (tests may
 // hold it) and the titles an event gave (owned for good, worn like the others)
 let calendarCache = null; let festivalClock = null;
+let treeQueue = Promise.resolve(); /* (483: the tree's hangs one after another) */
+const treeLocked = (fn) => { const p = treeQueue.then(fn, fn); treeQueue = p.catch(() => {}); return p; };
+// (483) the tree as it is: a place left pending over a minute -- its claim taken: kept; not: let go. Past its festival: down (null)
+async function treeSettle(fest, now) {
+  const key = IslandTree.keyOf(fest); let tree = (await pointStore.worldValue(key)) || IslandTree.empty(); let changed = false;
+  for (const [slot, x] of Object.entries(tree.slots)) if (x.pending && now - x.at > 60000) { changed = true; if (await pointStore.hasClaim(x.pending)) delete tree.slots[slot].pending; /* (#637 네온: the tree may be a new clone by now) */ else tree = IslandTree.unhang(tree, slot, x.by, IslandCalendar.dayOf(x.at)); }
+  if (changed) await pointStore.setWorldValue(key, tree); return tree;
+}
 async function calendarOverride() { if (!calendarCache) calendarCache = (await pointStore.worldValue('calendar')) || {}; return calendarCache; }
 const festivalNow = () => (process.env.NODE_ENV === 'test' && festivalClock ? festivalClock.at + (festivalClock.tick ? nowMs() - festivalClock.set : 0) : nowMs());
 async function ownedEventTitles(account) { return ((await pointStore.questDoc(account, 'eventTitles')).doc?.titles || []).filter((id) => IslandCalendar.titleOf(id)); }
@@ -5400,7 +5409,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.482' });
+    return sendJson(res, 200, { ok: true, version: '1.10.483' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -9888,6 +9897,43 @@ async function requestHandler(req, res) {
   }
   // E1 계절 행사 (gamecenter-notes docs/season-events-design-20261025.md): the festival on now -- its tasks (today's count),
   // its stall's goods, my stamps -- or the next one; the host by 대청마당's stall says so
+  // 1.10.483 광장 트리 장식 고르기 (결정 242 A+): one at a time (treeLock); the place kept first with its claim (pending), the points
+  // taken, then kept for good -- a server stopped between: the next look finds the claim taken (kept) or not (let go)
+  if (pathname === '/api/island/tree' && req.method === 'GET') {
+    const session = requireSession(req, res); if (!session) return;
+    const account = pointAccountForSession(session); const now = festivalNow(); const fest = IslandCalendar.festivalAt(now, await calendarOverride());
+    if (!fest || !IslandTree.OPEN.test(fest.id)) return sendJson(res, 200, { ok: true, tree: null });
+    const tree = await treeLocked(() => treeSettle(fest, now)); /* (#637 review: its sweep may save -- inside the queue, never over a hang) */
+    return sendJson(res, 200, { ok: true, tree: { fest: fest.id, ...IslandTree.view(tree, account, IslandCalendar.dayOf(now)) } });
+  }
+  if (pathname === '/api/island/tree/hang' && req.method === 'POST') {
+    const session = requireSession(req, res); if (!session) return;
+    if (!checkRateLimit(`tree:${session.token}`, 20, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
+    const account = pointAccountForSession(session); const now = festivalNow(); const fest = IslandCalendar.festivalAt(now, await calendarOverride());
+    if (!fest || !IslandTree.OPEN.test(fest.id)) return sendError(res, 409, 'TREE_CLOSED', '지금은 트리를 꾸밀 수 없어요.');
+    const body = await parseJson(req); const ask = { kind: String(body.kind || ''), color: body.color == null ? null : String(body.color), slot: Number(body.slot) };
+    const requestId = String(body.requestId || ''); if (!/^[\w-]{8,64}$/.test(requestId)) return sendError(res, 400, 'BAD_REQUEST', '요청이 올바르지 않아요.');
+    const at = plazaPresence.get(session.token) || plazaLastPos.get(session.token); const T = IslandCalendar.PLACES.tree;
+    if (!at || (at.space || 'island') !== 'island' || Math.hypot(at.x - T.x, at.z - T.z) > 9) return sendError(res, 409, 'TOO_FAR', '광장 트리 곁에서 달 수 있어요.');
+    const fail = { BAD_KIND: '그런 장식은 없어요.', BAD_COLOR: '그 색은 없어요.', BAD_SLOT: '그 자리는 없어요.', SLOT_TAKEN: '이미 누가 단 자리예요.', TREE_FULL: '트리가 가득 찼어요.', DAILY_LIMIT: `오늘은 ${IslandTree.DAILY}개까지 달 수 있어요.`, NOT_ENOUGH: '포인트가 모자라요.' };
+    const claimId = `xmas_tree:${account}:${requestId}`; const day = IslandCalendar.dayOf(now); const key = IslandTree.keyOf(fest); const K = IslandTree.KINDS[ask.kind];
+    const out = await treeLocked(async () => {
+      let tree = await treeSettle(fest, now);
+      const mine = Object.entries(tree.slots).find(([, x]) => x.claim === claimId);
+      if (mine && !mine[1].pending) return { tree, again: true }; /* (the same request again: as it was) */
+      if (mine) { if (await pointStore.hasClaim(claimId)) { delete tree.slots[mine[0]].pending; await pointStore.setWorldValue(key, tree); return { tree, again: true }; } tree = IslandTree.unhang(tree, mine[0], account, IslandCalendar.dayOf(mine[1].at)); } /* (#637 네온: a server stopped between -- paid: done; not: asked again from the start) */
+      const err = IslandTree.check(tree, ask, account, day); if (err) return { error: err };
+      tree = IslandTree.hang(tree, ask, account, String(session.label || '섬 사람').slice(0, 20), day, now, claimId); tree.slots[ask.slot].claim = claimId;
+      await pointStore.setWorldValue(key, tree);
+      const paid = await pointStore.charge({ userId: account, claimId, price: K.price, title: `광장 트리 장식 · ${K.name}` }).catch(() => null);
+      if (!paid?.applied && !(await pointStore.hasClaim(claimId))) { tree = IslandTree.unhang(tree, ask.slot, account, day); await pointStore.setWorldValue(key, tree); return { error: paid?.reason === 'insufficient' ? 'NOT_ENOUGH' : 'TRY_LATER' }; }
+      delete tree.slots[ask.slot].pending; await pointStore.setWorldValue(key, tree);
+      console.log(`[economy] xmas-tree ${ask.kind} -${K.price}P slot ${ask.slot}`); notifyPointsChanged([account]);
+      return { tree, balance: paid?.balance };
+    });
+    if (out.error) return sendError(res, out.error === 'TRY_LATER' ? 503 : 409, out.error, fail[out.error] || '잠시 후 다시 시도해 주세요.');
+    return sendJson(res, 200, { ok: true, tree: { fest: fest.id, ...IslandTree.view(out.tree, account, day) }, balance: out.balance ?? null });
+  }
   if (pathname === '/api/island/festival' && req.method === 'GET') {
     const session = requireSession(req, res); if (!session) return;
     const account = pointAccountForSession(session); const now = festivalNow(); const override = await calendarOverride();
@@ -11798,7 +11844,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.482 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.483 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
