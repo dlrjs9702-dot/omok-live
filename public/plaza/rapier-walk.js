@@ -32,7 +32,7 @@ export async function createRapierWalk({ load, radius, doorRadius = radius, soli
     const cylOwned = (o) => { const c = cyl(o); columns.set(o, c); return c; };
     /* (474: a circle in a hollow model -- the hall's rooms inside its walls, with no LOD inside to fill them: no piece of its own over its middle -> its column stays, as before Rapier) */
     const fresh = new Set(); const middle = new Map(); const ownersOf = new Map(); /* (#629 검토: a model for two circles is either's) */
-    const settle = () => { for (const o of fresh) { if (!modelled.has(o) || columns.has(o)) continue; let p = middle.get(o.r); if (!p) { p = new RAPIER.Cylinder(TALL, Math.max(0.05, o.r * 0.3)); middle.set(o.r, p); } let mine = false; world.intersectionsWithShape({ x: o.x, y: 0, z: o.z }, ROT, p, (c) => { if (owner.get(c.handle) === o || ownersOf.get(c.handle)?.includes(o)) { mine = true; return false; } return true; }); if (!mine) { cylOwned(o); dirty = true; } } fresh.clear(); };
+    const settle = () => { for (const o of fresh) { if (!modelled.has(o) || columns.has(o) || !solidSet.has(o)) continue; /* (네온 471~481 P1: a room owner (PHYS_ROOMS) is no circle -- never its whole-room column) */ let p = middle.get(o.r); if (!p) { p = new RAPIER.Cylinder(TALL, Math.max(0.05, o.r * 0.3)); middle.set(o.r, p); } let mine = false; world.intersectionsWithShape({ x: o.x, y: 0, z: o.z }, ROT, p, (c) => { if (owner.get(c.handle) === o || ownersOf.get(c.handle)?.includes(o)) { mine = true; return false; } return true; }); if (!mine) { cylOwned(o); dirty = true; } } fresh.clear(); };
     /* (472) the ground's tiles: rows along z, columns along x, about the tile's middle (rapier heightfield) */
     const tiles = new Map(); let tileAt = '';
     const groundAt = (x, z) => {

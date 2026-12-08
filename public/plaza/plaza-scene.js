@@ -4240,14 +4240,14 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   const shieldTrialHere = () => { const T = shield.trial; const m = me.root.position; return Boolean(T && nightNow() && Math.hypot(m.x - T.spot.x, m.z - T.spot.z) <= T.r); };
   const shieldWorn = () => shield.abilities.includes('shield') && me.look?.transform === 'captainamerica';
   function shieldThrow() { // -> { path, trial } thrown, or null
-    if (mySpace !== 'island' || sitting || !(shieldTrialHere() || shieldWorn())) return null;
+    if (mySpace !== 'island' || sitting || cycling || gather || fishing || !(shieldTrialHere() || shieldWorn())) return null; /* (네온 471~481 P1) */
     const now = performance.now(); if (now - (shield.at || 0) < 900) return null; shield.at = now;
     const p = throwPath('shield'); me.anim?.play?.('fishCast');
     const m = mesh(SHIELD_GEO, SHIELD_MAT, 0, 0, 0, scene); m.position.set(p.path[0].x, heightAt(p.path[0].x, p.path[0].z) + 1.1, p.path[0].z); shield.flying.push({ m, path: p.path, t0: now + THROW_RELEASE, ms: p.ms });
     return { path: p.path.map((q) => ({ x: +q.x.toFixed(2), z: +q.z.toFixed(2) })), trial: shieldTrialHere() };
   }
   function stepShield() {
-    if (mySpace === 'island' && (shieldTrialHere() || shieldWorn())) { const m = me.root.position; eventDoors['shield:throw'] = { x: m.x, z: m.z, name: '🛡️ 방패 던지기' }; } else delete eventDoors['shield:throw'];
+    if (mySpace === 'island' && !sitting && !cycling && !gather && !fishing && (shieldTrialHere() || shieldWorn())) { const m = me.root.position; eventDoors['shield:throw'] = { x: m.x, z: m.z, name: '🛡️ 방패 던지기' }; } else delete eventDoors['shield:throw'];
     const now = performance.now();
     for (let i = shield.flying.length - 1; i >= 0; i -= 1) { const s = shield.flying[i]; const u = Math.max(0, Math.min(1, (now - s.t0) / s.ms)); const L = window.ThrowHit.lengthOf(s.path); let want = u * L; let k = 1;
       for (; k < s.path.length; k += 1) { const seg = Math.hypot(s.path[k].x - s.path[k - 1].x, s.path[k].z - s.path[k - 1].z); if (want <= seg || k === s.path.length - 1) { const f = seg ? Math.min(1, want / seg) : 1; const x = s.path[k - 1].x + (s.path[k].x - s.path[k - 1].x) * f; const z = s.path[k - 1].z + (s.path[k].z - s.path[k - 1].z) * f; s.m.position.set(x, heightAt(x, z) + 1.1, z); break; } want -= seg; }
@@ -7411,7 +7411,6 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         best = 'train:enter:' + id; break;
       }
     }
-    if (!best && eventDoors['shield:throw']) best = 'shield:throw'; /* (481: after the station's lift and the docks -- CI: its spot under me hid the lift) */
     // v1.10.92 잡화점: in the store, the good nearest me (within reach) is what SPACE buys
     for (const k in eventDoors) if (k.startsWith('good:')) delete eventDoors[k];
     if (best && !doorOf(best)) best = null; // (last frame's good, picked above)
@@ -7474,6 +7473,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       if (w && !fishing && heldTool !== 'fishing_rod') delete eventDoors['fish:spot']; /* (1.10.350: the water without the rod in hand -- nothing said) */
       else if (w) { eventDoors['fish:spot'] = fishing?.phase === 'tug' ? { x: w.x, z: w.z, name: '대어다! 누르고 버티기', plain: true } : fishing?.phase === 'bite' ? { x: w.x, z: w.z, name: fishing.hits ? `입질! 초록 칸에서 ${fishing.hits}번` : `입질! 화살표 ${fishing.arrows}개를 순서대로${document.body.classList.contains('touchIsland') ? '' : ' (WASD도 돼요)'}`, plain: true } /* (3회차 4: the arrows pull it in; 259 the bar's hits, the tug) */ : { x: w.x, z: w.z, name: fishing ? '그만하기' : '낚시' }; best = 'fish:spot'; } else delete eventDoors['fish:spot'];
     } else delete eventDoors['fish:spot'];
+    if (!best && !eventDoors['fish:spot'] && eventDoors['shield:throw']) best = 'shield:throw'; /* (481: only when nothing else is in reach -- 네온 471~481 P1: after the talks, seats, tools and the water, not before them) */
     // (2회차 11: holding a piece, the hint says how to let go and turn it -- not the seat or tank in front)
     if (grab) { eventDoors['grab:hold'] = { x: me.root.position.x, z: me.root.position.z, name: grab.blocked ? `${grab.blocked} · 놓기` : '가구 놓기 · R 돌리기' }; best = 'grab:hold'; } else delete eventDoors['grab:hold'];
     // (문제 기록 3회차 공통 오류 「reading 'name' at step」: best may still be last frame's grab:hold or fish:spot, taken

@@ -58,10 +58,13 @@ test('달마루섬 2단계: 보이는 것 = 막는 것, 뜨거나 묻힌 것 없
     const seat = T.TOWNHALL_ROOM.layout.seats.find((s) => s[0] === 'desk.bank.chair.1.seat'); const ch = T.roomWorld(seat[1], 0.6);
     d.setSpace('townhall', ch.x, ch.z + 2.5); const held = d.walkToward(ch.x, ch.z - 2, 5, 0.08).z - (ch.z + 2.5); await shaped();
     const f = d.walkToward(ch.x, ch.z - 2, 200, 0.08);
-    return { cell: Math.hypot(e.x - out.x, e.z - out.z), chair: f.z - ch.z, held, times };
+    /* (네온 471~481 P1: a room with nothing over its middle got a whole-room column -- the wall's slide went; 45° into the 관공서's west wall, along it) */
+    const R = T.TOWNHALL_ROOM; d.teleport(R.x - R.w / 2 + 2.5, R.z + 4); const s0 = window.PlazaDebug(); const sl = d.walkToward(R.x - R.w / 2 - 6, R.z - 2, 200, 0.08);
+    return { cell: Math.hypot(e.x - out.x, e.z - out.z), chair: f.z - ch.z, held, times, slide: { along: s0.z - sl.z, x: sl.x - (R.x - R.w / 2) } };
   });
   expect(rooms.cell, 'out of the cell').toBeGreaterThanOrEqual(0); expect(rooms.cell, 'out of the cell').toBeLessThan(0.3);
   expect(rooms.chair, 'stopped before the waiting chair').toBeGreaterThan(0.4);
+  console.log('SLIDE', JSON.stringify(rooms.slide)); expect(rooms.slide.x, 'inside the west wall').toBeGreaterThan(0); expect(rooms.slide.along, 'slid along the wall').toBeGreaterThan(1.5);
   console.log('SHAPE_MS', JSON.stringify(rooms.times), 'held', rooms.held); expect(Object.values(rooms.times)).not.toContain('timeout');
   if (process.env.PHYSICS === 'circles') await page.evaluate(() => window.PlazaDebug().physics('circles')); /* (474: Rapier the default -- left on) */
   // (1.10.441 ④ C1) what the server keeps the islanders off -- nature, village, structures -- blocks on the screen too: each one's middle
