@@ -2614,7 +2614,7 @@
     }
     if (g.ai) act('AI 연습', '', () => { gameSheet.close(); playGame(g.ai); });
     if (g.set) act('시작', 'go cta', () => { gameSheet.close(); playGame(g.id); });
-    if (g.launch) act('시작', 'go cta', () => { gameSheet.close(); byId(g.launch === 'climb' ? 'climbBtn' : 'soloHerosurvBtn').click(); }); /* (484 결정 255: 등반 도전 in the list) */
+    if (g.launch) act('시작', 'go cta', async () => { gameSheet.close(); if (plazaDeparture) await plazaDeparture; /* (484 네온: the island's leave first -- else /api/climb/start read the hall's spot and said TOO_FAR) */ byId(g.launch === 'climb' ? 'climbBtn' : 'soloHerosurvBtn').click(); }); /* (484 결정 255: 등반 도전 in the list) */
     byId('gameSheetRule').textContent = g.room ? gameRules[g.room] || '' : '';
     renderGameGuide(byId('gameSheetGuide'), g.room || (g.id === 'mines' ? 'minesweeper' : g.id));
     const guide = byId('gameSheetGuideBox'); guide.open = false;
@@ -7124,7 +7124,6 @@
   async function api(path, options = {}) {
     const requestToken = sessionToken; // keep the initiating account across awaits
     const headers = { ...(options.headers || {}) };
-    if (options.method === 'POST' && plazaDeparture && !document.body.classList.contains('plazaMode')) await plazaDeparture; /* (484 네온: 게임장 → 등반 도전 -- else /api/climb/start read the hall's spot and said TOO_FAR) */
     if (options.method === 'POST' && document.body.classList.contains('plazaMode')) {
       const places = { '/api/points/attendance': 'attendance', '/api/donation': 'donate', '/api/nickname': 'naming', '/api/climb/start': 'climb', '/api/avatar/surgery': 'faces', '/api/avatar/dye': 'dye' };
       let place = places[path];

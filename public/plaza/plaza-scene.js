@@ -1948,7 +1948,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // v1.9.6: the server moved me out of someone (it saw an overlap my screen did not): glide there, through tryMove.
   let correction = null;
   function correctTo(x, z) {
-    if (liftRide || riding || taxiRide || myBoat) return; /* (1.10.436 문제 기록 ca8229cf 「택시 타고 움직일 때 캐릭터가 엄청 떨려」: a ride sets where I am each frame -- not the server's word from the stop) */
+    if (liftRide || riding || taxiRide || myBoat || sitting) return; /* (484 네온: seated, a late /plaza/state answer from where I stood no longer stands me up 0.9 m off the seat) (1.10.436 문제 기록 ca8229cf 「택시 타고 움직일 때 캐릭터가 엄청 떨려」: a ride sets where I am each frame -- not the server's word from the stop) */
     if (platform) { const q = R.platformClamp(platform.line, platform.station, x, z); me.root.position.set(q.x, q.y, q.z); correction = null; return; }
     const d = Math.hypot(x - me.root.position.x, z - me.root.position.z);
     if (mySpace === 'townhall') { const q = globalThis.IslandTerrain.roomClamp(x, z); if (d > 0.3) { me.root.position.set(q.x, ROOM.y, q.z); correction = null; } else if (d > 0.05) correction = q; return; } // v1.10.84
