@@ -6628,7 +6628,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     let st = physicsSeen.get(o);
     const eager = !st && shapeFor?.hold && mySpace !== 'island' && mySpace !== 'home'; /* (482 총괄 2 ②: in a room, its things are fixed -- shaped on the first look, no still-check) */
     if (eager) { physicsDirty += 1; st = { key, made: null, moves: 0 }; physicsSeen.set(o, st); }
-    else if (!st || st.key !== key) { physicsDirty += 1; if (st?.made) for (const m of st.made) physics.removeModel(m); const moves = st ? (st.moves || 0) + 1 : 0; if (moves >= 3) { physicsSeen.delete(o); physicsRest.set(o, performance.now() + 10000); } else physicsSeen.set(o, { key, made: null, moves }); return; } /* (new or moved: still there next pass? Moved three times -- a bobbing decoration, a batch redrawn as it goes: left to its circles) */
+    else if (!st || st.key !== key) { if (!st && !physicsRest.has(o)) physicsDirty += 1; /* (#636 review: the movers -- cars, boats -- not counted: else every frame forever) */ if (st?.made) for (const m of st.made) physics.removeModel(m); const moves = st ? (st.moves || 0) + 1 : 0; if (moves >= 3) { physicsSeen.delete(o); physicsRest.set(o, performance.now() + 10000); } else physicsSeen.set(o, { key, made: null, moves }); return; } /* (new or moved: still there next pass? Moved three times -- a bobbing decoration, a batch redrawn as it goes: left to its circles) */
     if (st.made && !st.gen && !(st.next < o.count)) return true;
     st.moves = 0; /* (473: still -- its moves start again) */
     st.made ||= [];
@@ -6642,10 +6642,10 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
      passes, a new mesh taken on the second; a room's change is a still moment) */
   /* (482 총괄: on a place change the short cover waits for this place's shapes -- two whole passes, 8 ms a frame; my walk held till then, 8 s at most) */
   let shapeFor = null; const shapeTimes = {};
-  const physicsNow = (hold = false) => { if (!physics) return; physicsWalk = null; shapeFor = { p0: physicsInfo.passes || 0, t0: performance.now(), hold: hold || Boolean(shapeFor?.hold), space: mySpace }; };
+  const physicsNow = (hold = false) => { if (!physics) return; physicsWalk = null; shapeFor = { p0: physicsInfo.passes || 0, t0: performance.now(), spent: 0, last: performance.now(), hold: hold || Boolean(shapeFor?.hold), space: mySpace }; };
   function stepShaping() {
     if (!shapeFor) { if (physics && running && (physicsWalk || physicsDirtyLast)) physicsScan(3); return; } if (!physics) { shapeFor = null; return; }
-    physicsScan(8); const ms = performance.now() - shapeFor.t0;
+    physicsScan(8); const tn = performance.now(); shapeFor.spent += Math.min(100, tn - shapeFor.last); shapeFor.last = tn; const ms = shapeFor.spent; /* (#636 review: frames' time -- a phone's app in the back no 8 s) */
     if ((physicsInfo.passes || 0) >= shapeFor.p0 + (shapeFor.hold && shapeFor.space !== 'island' && shapeFor.space !== 'home' ? 1 : 2)) { if (shapeFor.hold) shapeTimes[shapeFor.space] = Math.round(ms); shapeFor = null; }
     else if (ms > 8000) { physicsInfo.shapeTimedOut = shapeFor.space; if (shapeFor.hold) try { window.dispatchEvent(new CustomEvent('gc:shape-slow', { detail: { space: shapeFor.space } })); } catch { /* (no window) */ } shapeFor = null; }
   }
@@ -6666,7 +6666,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
      again 1.5 s on, when the near models have come; the slow pass only for the rest) */
   let physicsWas = null; let physicsAgain = 0;
   setInterval(() => { if (!physics || !running) return; const p = me.root.position; const aboard = Boolean(riding || taxiRide || myBoat); const jumped = physicsWas && ((Math.hypot(p.x - physicsWas.x, p.z - physicsWas.z) > 8 && !aboard) || (physicsWas.aboard && !aboard)); physicsWas = { x: p.x, z: p.z, aboard };
-    if (jumped) { physicsNow(true); physicsAgain = performance.now() + 1500; } else if (physicsAgain && performance.now() > physicsAgain) { physicsAgain = 0; physicsNow(); } else if (!shapeFor) physicsScan(3); }, 200);
+    if (jumped) { physicsNow(true); physicsAgain = performance.now() + 1500; } else if (physicsAgain && performance.now() > physicsAgain && !shapeFor) { physicsAgain = 0; physicsNow(); } /* (#636 review: not over a hold still going -- its passes kept) */ else if (!shapeFor) physicsScan(3); }, 200);
   function setGridSolids(tag, list) {
     taggedLists.set(tag, list); physics?.setTagged(tag, list); /* (464) */
     for (const { key, s: o } of gridTagged.get(tag) || []) { const l = grid.get(key); const i = l ? l.indexOf(o) : -1; if (i >= 0) l.splice(i, 1); }

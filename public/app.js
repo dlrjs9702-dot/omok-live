@@ -3712,7 +3712,8 @@
     if (plaza.controller?.space?.() === 'jail') return;
     closeIslandWindows(); plaza.controller?.setSpace?.('jail', where.x, where.z); document.body.classList.add('townhallRoom');
     plaza.controller?.setJail?.(where.jail); await refreshJail();
-    for (let k = 0; k < 300 && !(byId('loadingCover')?.classList.contains('hidden') ?? true); k += 1) await new Promise((r) => { setTimeout(r, 200); }); /* (482 문제 기록 1372eb2e: his talk after the loading cover -- not under it) */
+    await new Promise((r) => { setTimeout(r, 400); }); /* (#636 review: the short cover comes 0.3 s after the place change -- past it first) */
+    for (let k = 0; k < 300 && (!(byId('loadingCover')?.classList.contains('hidden') ?? true) || window.PlazaReady?.()?.shaped === false); k += 1) await new Promise((r) => { setTimeout(r, 200); }); /* (482 문제 기록 1372eb2e: his talk after the loading cover -- not under it) */
     if (jailState?.inmate === true && plaza.controller?.space?.() === 'jail') openWarden();
   }
   // (대화창 새 단장: the warden speaks in the talk bubble too -- his words, then his buttons)
