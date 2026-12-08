@@ -1855,7 +1855,7 @@ test('사진가 이야기: 실제 근접 대화·서버 진행·다음 목적지
   await expect.poll(()=>page.evaluate(()=>window.PlazaDebug().quests().find(q=>q.id==='questphotomemory')?.mark),{timeout:20000}).toBe('ready');
   await page.locator('#plazaStage').focus();await page.keyboard.press('Space');
   await expect(page.locator('#plazaDialog')).toContainText('붕어'); // (then the fish)
-  const state=await page.evaluate(()=>{const d=window.PlazaDebug();return {walkers:d.wanderers.length,photoActors:d.quests().filter(q=>['questphotomemory','questphotographer'].includes(q.id)).length};});
+  const state=await page.evaluate(()=>{const d=window.PlazaDebug();return {walkers:d.wanderers.filter((w)=>w.n<10).length /* (482 CI, 네온: 13:35~13:50 / 20:35~20:50 the contest tent's 가락 (17) joins the list -- the ten regulars only) */,photoActors:d.quests().filter(q=>['questphotomemory','questphotographer'].includes(q.id)).length};});
   expect(state).toEqual({walkers:10,photoActors:1});
   await expectNoScriptError(page);await a.context.close();
 });
