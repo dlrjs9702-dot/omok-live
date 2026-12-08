@@ -49,15 +49,15 @@ test('달마루섬 2단계: 보이는 것 = 막는 것, 뜨거나 묻힌 것 없
   // the 관공서's white waiting chairs not walked through
   const rooms = await page.evaluate(async () => {
     const d = window.PlazaDebug(); const J = window.IslandJail; const T = window.IslandTerrain; const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
-    const C = J.CELL; const stand = J.world(C.stand.lx, C.stand.lz); d.setSpace('jail', stand.x, stand.z); d.setJail({ inmate: 'free' }); await wait(400); d.physics('scan'); d.physics('scan');
+    const C = J.CELL; const stand = J.world(C.stand.lx, C.stand.lz); d.setSpace('jail', stand.x, stand.z); await wait(800); d.setJail({ inmate: 'free' }); await wait(300); d.teleport(stand.x, stand.z); /* (the start in the cell -- a state answer had put me at the room's door now and then) */
     const out = J.world(C.door.lx + C.door.w / 2, C.door.lz - 1.2); const door = J.world(C.door.lx + C.door.w / 2, C.door.lz + 0.6);
-    d.walkToward(door.x, door.z, 200, 0.08); const e = d.walkToward(out.x, out.z, 200, 0.08);
+    const start = window.PlazaDebug(); if (!J.inCell(start.x, start.z)) return { cell: -1 }; d.walkToward(door.x, door.z, 200, 0.08); const e = d.walkToward(out.x, out.z, 200, 0.08);
     const seat = T.TOWNHALL_ROOM.layout.seats.find((s) => s[0] === 'desk.bank.chair.1.seat'); const ch = T.roomWorld(seat[1], 0.6);
-    d.setSpace('townhall', ch.x, ch.z + 2.5); await wait(400); d.physics('scan'); d.physics('scan');
+    d.setSpace('townhall', ch.x, ch.z + 2.5); await wait(300);
     const f = d.walkToward(ch.x, ch.z - 2, 200, 0.08);
     return { cell: Math.hypot(e.x - out.x, e.z - out.z), chair: f.z - ch.z };
   });
-  expect(rooms.cell, 'out of the cell').toBeLessThan(0.3);
+  expect(rooms.cell, 'out of the cell').toBeGreaterThanOrEqual(0); expect(rooms.cell, 'out of the cell').toBeLessThan(0.3);
   expect(rooms.chair, 'stopped before the waiting chair').toBeGreaterThan(0.4);
   if (process.env.PHYSICS === 'circles') await page.evaluate(() => window.PlazaDebug().physics('circles')); /* (474: Rapier the default -- left on) */
   // (1.10.441 ④ C1) what the server keeps the islanders off -- nature, village, structures -- blocks on the screen too: each one's middle

@@ -5631,7 +5631,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   }
   function setJail(state) { // app.js: am I shut in (true), let out today ('free'), or looking on (false)
     jailInmate = state?.inmate ?? false; if (!jail) return;
-    jail.door.rotation.y = jailInmate === 'free' ? (100 * Math.PI) / 180 : 0; // (its leaf runs +x from the hinge: +100° swings it out, toward the room's -Z)
+    const shut = jail.door.rotation.y; jail.door.rotation.y = jailInmate === 'free' ? (100 * Math.PI) / 180 : 0; if (shut !== jail.door.rotation.y) { jail.door.updateMatrixWorld(true); physicsNow(); } // (its leaf runs +x from the hinge: +100° swings it out, toward the room's -Z)
   }
   function wardenSay(text, leftMs = 0, totalMs = JAIL.SECONDS * 1000) { // the warden's line; with time: a ring counting down (null text: quiet)
     wardenLine = text ? { text, end: leftMs ? performance.now() + leftMs : 0, total: totalMs, shown: -1 } : null;
@@ -5973,7 +5973,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (placeAim) { const end = placeAim.onEnd; placeTool(null); end?.(); } // (총괄 232 검토: the 배치 도구 never outlives the place it was for)
     mySpace = ['townhall', 'store', 'fashion', 'furniture', 'petshop', 'home', 'jail', 'museum', 'exchange', 'den'].includes(space) ? space : 'island'; quiet(); // (5회차 1: a room's load is not a slow PC)
     if (mySpace === 'home') buildHomeRoom(); else if (homeHere) setHome(null); // (묶음 4: out of a house, its pets go)
-    indoors = mySpace !== 'island'; openSky = mySpace === 'petshop'; lightKey = null; /* (v1.10.211: the roof under the sky) */ halloweenCheckedAt = -Infinity; // (bugs 9: the weather stays outside; 3회차 18: the black or the sky at once, not up to 5 s later)
+    physicsNow(); /* (482) */ indoors = mySpace !== 'island'; openSky = mySpace === 'petshop'; lightKey = null; /* (v1.10.211: the roof under the sky) */ halloweenCheckedAt = -Infinity; // (bugs 9: the weather stays outside; 3회차 18: the black or the sky at once, not up to 5 s later)
     if (mySpace === 'townhall') buildRoom();
     if (mySpace === 'store') buildStore();
     if (mySpace === 'fashion') buildFashion();
@@ -6636,6 +6636,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     else if (!st.started) { st.started = true; st.gen = physicsShapeOne(o.geometry, o.matrixWorld.clone(), st.made); if (!run()) return false; }
     return true;
   }
+  /* (482 문제 기록 b7d82baf · 1facb261: a room just entered, a door just swung -- shaped at once, not when the slow pass comes round: two whole
+     passes, a new mesh taken on the second; a room's change is a still moment) */
+  const physicsNow = () => { if (!physics) return; setTimeout(() => { if (!physics) return; physicsWalk = null; physicsScan(); physicsWalk = null; physicsScan(); }, 0); };
   function physicsScan(budget = Infinity) {
     if (!physics) return; const t0 = performance.now();
     if (!physicsWalk) { physicsWalk = [scene]; physicsLive = new Set(); if (budget === Infinity) scene.updateMatrixWorld(); /* (a whole pass before the first frame: its places as they will be) */ }
