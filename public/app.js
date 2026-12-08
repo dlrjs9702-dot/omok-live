@@ -4776,10 +4776,11 @@
   /* (485 Codex 471~481 B1: kept in this browser, past a reload -- a lost answer, the page reloaded, the same order again is the same request;
      a day at most, and only for the account that made it) */
   const goodReq = {
-    get: () => { try { const r = JSON.parse(localStorage.getItem('gc.goodRequest') || 'null'); return r && r.who === sessionLabel && Date.now() - r.at < 86400e3 ? r : null; } catch { return null; } },
-    set: (r) => { try { if (r) localStorage.setItem('gc.goodRequest', JSON.stringify({ ...r, who: sessionLabel, at: Date.now() })); else localStorage.removeItem('gc.goodRequest'); } catch {} },
+    all: () => { try { const m = JSON.parse(localStorage.getItem('gc.goodRequest') || '{}'); return m && typeof m === 'object' && !m.key ? m : {}; } catch { return {}; } }, /* (485 review: one slot per order, not one for all -- another tab's order no longer takes this one's id) */
+    get: (key) => { const r = goodReq.all()[key]; return r && r.who === sessionLabel && Date.now() - r.at < 86400e3 ? r : null; },
+    set: (key, r) => { try { const m = goodReq.all(); for (const k of Object.keys(m)) if (!(Date.now() - m[k].at < 86400e3)) delete m[k]; if (r) m[key] = { ...r, who: sessionLabel, at: Date.now() }; else delete m[key]; localStorage.setItem('gc.goodRequest', JSON.stringify(m)); } catch {} },
   };
-  let goodRequest = goodReq.get(); /* (475 Codex 461-470 b-1: an answer lost -- the same order again keeps its id, so the server gives the first one's result; a new one after a success or a refusal) */
+  let goodRequest = null; /* (475 Codex 461-470 b-1: an answer lost -- the same order again keeps its id, so the server gives the first one's result; a new one after a success or a refusal) */
   function openGood(id) {
     const g = storeGoods.find((x) => x.id === id); if (!g || !g.price) { showToast('곧 판매할 물건이에요.'); return; }
     const pic = g.itemId || id; /* (456: the day's -- its item's picture) */ const img = GOOD_ICONS.has(pic) ? Object.assign(document.createElement('img'), { src: `/assets/items/goods/${pic}.png`, alt: '', className: 'goodIcon' }) : Object.assign(document.createElement('span'), { textContent: g.icon || '🚲', className: `goodIcon${id.endsWith('_sturdy') ? ' sturdy' : ''}` }); /* (v1.10.221: a tool its own mark) */ // (자전거: no picture of its own -- its mark)
@@ -4789,9 +4790,9 @@
     const once = ['tool', 'bike'].includes(g.use); // (5회차 10-①: a tool is bought once -- one, and 「가지고 있어요」 while one is in the bag; v1.10.221 a rod or a net: three of a kind)
     for (const qty of once ? [1] : [1, 5, 10].filter((q) => !g.today || q <= g.left)) { const b = document.createElement('button'); b.type = 'button'; b.className = qty === 1 ? 'primary' : 'secondary'; b.textContent = `${qty}개 · ${Number(g.price * qty).toLocaleString('ko-KR')}P`; b.dataset.qty = qty;
       b.addEventListener('click', async () => {
-        if (goodBusy) return; goodBusy = true; const key = `${id}:${qty}:${g.itemId || ''}`; goodRequest = goodReq.get(); if (goodRequest?.key !== key) { goodRequest = { key, id: crypto.randomUUID() }; goodReq.set(goodRequest); }
-        try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/store/buy', { method: 'POST', body: JSON.stringify({ itemId: id, qty, requestId: goodRequest.id, ...(g.today ? { todayId: g.itemId, unit: g.price } : {}) }) }); /* (465 #3: what I saw) */ goodRequest = null; goodReq.set(null); showToast(`🛍️ ${g.name} ${qty}개를 가방에 넣었어요.`); loadPoints(); if (id.startsWith('bike_')) refreshBikes(); if (id.startsWith('fishing_rod')) guideDone('rod'); /* (458) */ if (g.today) { await loadStoreGoods().catch(() => {}); openGood(id); } }
-        catch (error) { if (error.status >= 400 && error.status < 500) { goodRequest = null; goodReq.set(null); } showToast(error.message, 4000); if (error.data?.error === 'TODAY_CHANGED') loadStoreGoods().then(() => openGood(id)).catch(() => {}); } finally { goodBusy = false; }
+        if (goodBusy) return; goodBusy = true; const key = `${id}:${qty}:${g.itemId || ''}`; goodRequest = goodReq.get(key); if (!goodRequest) { goodRequest = { key, id: crypto.randomUUID() }; goodReq.set(key, goodRequest); }
+        try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/store/buy', { method: 'POST', body: JSON.stringify({ itemId: id, qty, requestId: goodRequest.id, ...(g.today ? { todayId: g.itemId, unit: g.price } : {}) }) }); /* (465 #3: what I saw) */ goodRequest = null; goodReq.set(key, null); showToast(`🛍️ ${g.name} ${qty}개를 가방에 넣었어요.`); loadPoints(); if (id.startsWith('bike_')) refreshBikes(); if (id.startsWith('fishing_rod')) guideDone('rod'); /* (458) */ if (g.today) { await loadStoreGoods().catch(() => {}); openGood(id); } }
+        catch (error) { if (error.status >= 400 && error.status < 500) { goodRequest = null; goodReq.set(key, null); } showToast(error.message, 4000); if (error.data?.error === 'TODAY_CHANGED') loadStoreGoods().then(() => openGood(id)).catch(() => {}); } finally { goodBusy = false; }
       }); row.append(b); }
     goodCard.replaceChildren(img, name, what, row);
     /* (379 곡괭이 하나만 사지는 버그: a tool by its kind -- the 곡괭이 too -- up to three, as the server's TOOL_MAX; counted as toolCount, by qty) */

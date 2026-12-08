@@ -2577,13 +2577,14 @@ async function questApply(account, fn, scope = 'week') {
   if (out?.doc) { st.doc = {...st.doc,...out.doc}; if (out.bag) { st.bag = out.bag.items.map(({ entryId, itemId, qty, meta }) => ({ entryId, itemId, qty, meta })); st.bagAt = nowMs(); } }
   return out;
 }
-function islandProgress(kind, account, qty, where = null) { // (A2b: a promise -- a talk may wait for it)
+function islandProgress(kind, account, qty, where = null, once = null) { // (A2b: a promise -- a talk may wait for it; once: a run's id, counted once a scope however often it is sent)
   const what = kind === 'weed_pull' ? 'weed' : kind;
   return questState(account).then((st) => {
     if (!IslandQuests.note(st.doc, what, { qty, ...(where || {}) })) return null; // nothing of mine waits on it
     return Promise.all(['week','fixed'].map(scope=>questApply(account, doc=>{
+      if (once && (doc.counted || []).includes(once)) return null; /* (485 review: one scope saved, the other failed -- the retry does not count the saved one again) */
       const next=IslandQuests.note(doc,what,{qty,...(where||{}),scope});
-      return next?{doc:next,reward:0}:null;
+      return next?{doc:once?{...next,counted:[...(doc.counted||[]).slice(-19),once]}:next,reward:0}:null;
     },scope)));
   }).catch((error) => { console.error('연계 퀘스트 기록 실패:', error.message); return false; }); /* (485 Codex A10: false -- failed, for one that asks again) */
 }
@@ -3318,6 +3319,7 @@ setInterval(eventTick, 60000).unref?.();
   setTimeout(sweep, 30000).unref?.(); setInterval(sweep, OnceOp.STALE_MS).unref?.(); }
 setTimeout(() => { economyLoggedDay = EconomyLog.dueDay(Date.now(), null); clientLoggedDay = economyLoggedDay || EconomyLog.dayOf(Date.now() - 86400000); clientLogResume().catch(() => {}); economyLogReady = true; logEconomy().catch((error) => console.error('경제 로그 실패:', error.message)); }, 60000).unref?.(); // (a minute after the start; that day counted if past 00:10)
 /* (485 Codex A1: the board kept in the store as it changes -- a restart before the settling reads it back, so one entrant's 격려금 is not lost) */
+let contestSaving = Promise.resolve();
 async function contestBoardFor(c) {
   if (contestBoard.id === c.id && contestBoard.kind === c.kind) return contestBoard;
   const saved = await pointStore.worldValue(`contestBoard:${c.id}`).catch(() => null);
@@ -3332,7 +3334,7 @@ async function contestNote(account, session, contestId, kind, value) {
   const row = contestBoard.rows.get(account) || { account, name: String(session.label || '게스트'), score: null, at: 0 };
   const score = IslandContest.merge(kind, row.score, value); if (score !== row.score) { row.score = score; row.at = contestNow(); }
   contestBoard.rows.set(account, row);
-  await pointStore.setWorldValue(`contestBoard:${c.id}`, { kind: c.kind, rows: [...contestBoard.rows.values()] });
+  const board = contestBoard; contestSaving = contestSaving.catch(() => {}).then(() => pointStore.setWorldValue(`contestBoard:${board.id}`, { kind: board.kind, rows: [...board.rows.values()] })); await contestSaving; /* (485 review: in turn, each the board as it is when it goes) */
   /* (381 사용자 결정 14 「A, 매일 하는 대회 섬대회로」: a festival on -- a record in the day's 섬 대회 is its 「섬 대회 참가」 stamp, once a day) */
   let stamp = null; try { const now = festivalNow(); const fest = IslandCalendar.festivalAt(now, await calendarOverride()); if (fest?.tasks.islandContest) { const out = await pointStore.questApply(account, `fest:${fest.id}`, (doc) => { const a = IslandFestival.award(fest, doc, 'islandContest', now); return a.error ? { error: a.error } : { doc: a.doc, added: a.added }; }); if (!out?.error) stamp = out.added; } } catch (error) { console.error('섬 대회 도장 실패:', error.message); }
   return { score: row.score, rank: IslandContest.rank([...contestBoard.rows.values()], c.kind).indexOf(row) + 1, ...(stamp ? { stamp } : {}) };
@@ -8841,7 +8843,7 @@ async function requestHandler(req, res) {
     /* (443 Codex 433~440 #8: what follows the saved score -- the contest, the bet, the week's rank -- failing once no longer leaves the run 「saving」 for
        good: unlocked whatever happens; its retry finds the score saved (by the run's id) and does the rest again) */
     try {
-      if (verdict === 'ok' && !run.progressed) { if ((await islandProgress(`minigame:${run.game}`, account, score, run.level ? { level: run.level } : null)) === false) throw new Error('story progress'); run.progressed = true; } /* (485 Codex A10: its story step saved before the round is done -- failed, the retry does it again) */ /* (481 네온: a step's level -- the shield's whack at 보통) */ // v1.10.80 농부 부탁: a round good enough counts
+      if (verdict === 'ok' && !run.progressed) { if ((await islandProgress(`minigame:${run.game}`, account, score, run.level ? { level: run.level } : null, `reflex:${runId}`)) === false) throw new Error('story progress'); run.progressed = true; } /* (485 Codex A10: its story step saved before the round is done -- failed, the retry does it again) */ /* (481 네온: a step's level -- the shield's whack at 보통) */ // v1.10.80 농부 부탁: a round good enough counts
       const contest = verdict === 'ok' && run.contest ? await contestNote(account, session, run.contest, run.game, score) : null; // (A4: a round opened at the tent)
       const bet = run.bet && residentBets.get(run.bet); /* (v1.10.278: won if the server's check passed and it beat the islander's mark -- 'low' or 'fast': lost) */
       const betOut = bet ? await settleBet(bet, (verdict === 'ok' || verdict === 'low') && IslandBets.beat(bet.game, bet.skill, score, bet.target) /* (v1.10.291: the mark it started with) */ ? 'win' : 'lose', String(session.label || '')) : null;
