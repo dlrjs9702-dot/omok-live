@@ -1299,7 +1299,8 @@
     runSegment();
   }
 
-  if (sessionToken) history.replaceState(null, '', `/island/${new URLSearchParams(location.search).get('physics') === 'rapier' ? '?physics=rapier' : ''}`); /* (1.10.464: ?physics=rapier kept for the island to read) */
+  function physicsQuery() { const p = new URLSearchParams(location.search).get('physics'); return ['rapier', 'circles'].includes(p) ? `?physics=${p}` : ''; } /* (485 Codex B7: either way chosen is kept -- ?physics=circles too) */
+  if (sessionToken) history.replaceState(null, '', `/island/${physicsQuery()}`); /* (1.10.464: ?physics=rapier kept for the island to read) */
 
   // (1.10.322 폰 화면 밀림, notes phone-screen-shift-20261115 검토) the island's page is never scrolled: body is 100dvh in
   // plazaMode (styles.css), and should a phone still scroll it (a keyboard, a drag) it goes back to the top at once; the
@@ -2110,7 +2111,8 @@
     /* (1.10.442 ④ L1: what an administrator moved or took away on the island, put over the rules' own before the island is made -- the server's same) */
     /* (443 A1: an administrator's page what is saved -- before the next start shows it to everyone) */
     /* (461 Codex P2-15: a failed read is not an empty layout -- tried three times (1 s, 2 s apart) before the island opens as the rules made it) */
-    const layoutOnce = () => (sessionRole === 'admin' ? api('/api/admin/layout').then((d) => ({ edits: d.saved || null, pending: Boolean(d.saved && d.saved.rev !== d.applied?.rev) })) : fetch('/api/island/layout-edits', { signal: AbortSignal.timeout?.(10000) }).then((r) => /* (475 Codex 461-470 b-2: an answer that never ends -- 10 s a try, body too, then the next try) */ { if (!r.ok) throw new Error(`layout ${r.status}`); return r.json(); }));
+    const tenSeconds = (p) => Promise.race([p, new Promise((ok, no) => { setTimeout(() => no(new Error('layout timeout')), 10000); })]); /* (485 Codex B2: the administrator's read too -- an answer that never ends is retried, then the rules' own) */
+    const layoutOnce = () => (sessionRole === 'admin' ? tenSeconds(api('/api/admin/layout')).then((d) => ({ edits: d.saved || null, pending: Boolean(d.saved && d.saved.rev !== d.applied?.rev) })) : fetch('/api/island/layout-edits', { signal: AbortSignal.timeout?.(10000) }).then((r) => /* (475 Codex 461-470 b-2: an answer that never ends -- 10 s a try, body too, then the next try) */ { if (!r.ok) throw new Error(`layout ${r.status}`); return r.json(); }));
     const layoutToday = layoutOnce().catch(() => new Promise((ok) => { setTimeout(ok, 1000); }).then(layoutOnce)).catch(() => new Promise((ok) => { setTimeout(ok, 2000); }).then(layoutOnce)).catch(() => null);
     plaza.loading = Promise.all([sceneModule, spotToday, skinsToday, layoutToday]).then(([mod, savedSpot, skins, layout]) => {
       const startAt = savedSpot;
@@ -4771,6 +4773,13 @@
     clearTimeout(storeDayTimer); const kst = Date.now() + 9 * 3600000; const next = 86400000 - (kst % 86400000) + 2000;
     storeDayTimer = setTimeout(() => { if (plaza.controller?.space?.() === 'store') loadStoreGoods().catch(() => {}); }, next);
   }
+  /* (485 Codex 471~481 B1: kept in this browser, past a reload -- a lost answer, the page reloaded, the same order again is the same request;
+     a day at most, and only for the account that made it) */
+  const goodReq = {
+    all: () => { try { const m = JSON.parse(localStorage.getItem('gc.goodRequest') || '{}'); return m && typeof m === 'object' && !m.key ? m : {}; } catch { return {}; } }, /* (485 review: one slot per order, not one for all -- another tab's order no longer takes this one's id) */
+    get: (key) => { const r = goodReq.all()[key]; return r && r.who === sessionLabel && Date.now() - r.at < 86400e3 ? r : null; },
+    set: (key, r) => { try { const m = goodReq.all(); for (const k of Object.keys(m)) if (!(Date.now() - m[k].at < 86400e3)) delete m[k]; if (r) m[key] = { ...r, who: sessionLabel, at: Date.now() }; else delete m[key]; localStorage.setItem('gc.goodRequest', JSON.stringify(m)); } catch {} },
+  };
   let goodRequest = null; /* (475 Codex 461-470 b-1: an answer lost -- the same order again keeps its id, so the server gives the first one's result; a new one after a success or a refusal) */
   function openGood(id) {
     const g = storeGoods.find((x) => x.id === id); if (!g || !g.price) { showToast('곧 판매할 물건이에요.'); return; }
@@ -4781,9 +4790,9 @@
     const once = ['tool', 'bike'].includes(g.use); // (5회차 10-①: a tool is bought once -- one, and 「가지고 있어요」 while one is in the bag; v1.10.221 a rod or a net: three of a kind)
     for (const qty of once ? [1] : [1, 5, 10].filter((q) => !g.today || q <= g.left)) { const b = document.createElement('button'); b.type = 'button'; b.className = qty === 1 ? 'primary' : 'secondary'; b.textContent = `${qty}개 · ${Number(g.price * qty).toLocaleString('ko-KR')}P`; b.dataset.qty = qty;
       b.addEventListener('click', async () => {
-        if (goodBusy) return; goodBusy = true; const key = `${id}:${qty}:${g.itemId || ''}`; if (goodRequest?.key !== key) goodRequest = { key, id: crypto.randomUUID() };
-        try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/store/buy', { method: 'POST', body: JSON.stringify({ itemId: id, qty, requestId: goodRequest.id, ...(g.today ? { todayId: g.itemId, unit: g.price } : {}) }) }); /* (465 #3: what I saw) */ goodRequest = null; showToast(`🛍️ ${g.name} ${qty}개를 가방에 넣었어요.`); loadPoints(); if (id.startsWith('bike_')) refreshBikes(); if (id.startsWith('fishing_rod')) guideDone('rod'); /* (458) */ if (g.today) { await loadStoreGoods().catch(() => {}); openGood(id); } }
-        catch (error) { if (error.status >= 400 && error.status < 500) goodRequest = null; showToast(error.message, 4000); if (error.data?.error === 'TODAY_CHANGED') loadStoreGoods().then(() => openGood(id)).catch(() => {}); } finally { goodBusy = false; }
+        if (goodBusy) return; goodBusy = true; const key = `${id}:${qty}:${g.itemId || ''}`; goodRequest = goodReq.get(key); if (!goodRequest) { goodRequest = { key, id: crypto.randomUUID() }; goodReq.set(key, goodRequest); }
+        try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/store/buy', { method: 'POST', body: JSON.stringify({ itemId: id, qty, requestId: goodRequest.id, ...(g.today ? { todayId: g.itemId, unit: g.price } : {}) }) }); /* (465 #3: what I saw) */ goodRequest = null; goodReq.set(key, null); showToast(`🛍️ ${g.name} ${qty}개를 가방에 넣었어요.`); loadPoints(); if (id.startsWith('bike_')) refreshBikes(); if (id.startsWith('fishing_rod')) guideDone('rod'); /* (458) */ if (g.today) { await loadStoreGoods().catch(() => {}); openGood(id); } }
+        catch (error) { if (error.status >= 400 && error.status < 500 && error.status !== 429) { goodRequest = null; goodReq.set(key, null); } /* (485 네온: too many -- the same request again) */ showToast(error.message, 4000); if (error.data?.error === 'TODAY_CHANGED') loadStoreGoods().then(() => openGood(id)).catch(() => {}); } finally { goodBusy = false; }
       }); row.append(b); }
     goodCard.replaceChildren(img, name, what, row);
     /* (379 곡괭이 하나만 사지는 버그: a tool by its kind -- the 곡괭이 too -- up to three, as the server's TOOL_MAX; counted as toolCount, by qty) */
@@ -14946,7 +14955,7 @@
   const accountToken = { get: () => { try { return sessionStorage.getItem(ACCOUNT_KEY) || ''; } catch { return ''; } },
     set: (t) => { try { if (t) sessionStorage.setItem(ACCOUNT_KEY, t); else sessionStorage.removeItem(ACCOUNT_KEY); } catch {} } };
   // v1.10.190: an entry file only logs in (body data-account) -- 내 계정 here, the island by 「게임 접속」
-  if (document.body.dataset.account) { accountToken.set(document.body.dataset.account); history.replaceState(null, '', `/island/${new URLSearchParams(location.search).get('physics') === 'rapier' ? '?physics=rapier' : ''}`); }
+  if (document.body.dataset.account) { accountToken.set(document.body.dataset.account); history.replaceState(null, '', `/island/${physicsQuery()}`); }
   const say = (text, bad = false) => { accountMessage.textContent = text; accountMessage.classList.toggle('bad', bad); };
   const accountApi = (path, body, method = 'POST') => api(path, { method, headers: { 'X-Account-Token': accountToken.get() }, ...(body ? { body: JSON.stringify(body) } : {}) });
   let accountPane = '';
@@ -15027,7 +15036,7 @@
     if (byId('setupPasswordInput').value !== byId('setupPasswordConfirm').value) { say('비밀번호 확인이 일치하지 않습니다.', true); return; }
     try {
       const data = await api('/api/account/setup', { method: 'POST', body: JSON.stringify({ ticket: setupTicket, loginId: byId('setupIdInput').value, password: byId('setupPasswordInput').value }) });
-      setupTicket = ''; accountToken.set(data.accountToken); say(''); showAccount(data.account); history.replaceState(null, '', `/island/${new URLSearchParams(location.search).get('physics') === 'rapier' ? '?physics=rapier' : ''}`);
+      setupTicket = ''; accountToken.set(data.accountToken); say(''); showAccount(data.account); history.replaceState(null, '', `/island/${physicsQuery()}`);
     } catch (err) { say(err.message, true); }
   });
   function enterWithAccount() { byId('accountEntryToken').value = accountToken.get(); byId('accountEntryForm').submit(); } // the same entry as a file's
@@ -15048,7 +15057,7 @@
   // signing in: the public cards only) --, the next every CARD_MS or on a tap; the cards' data one small request, low priority (the
   // game's files first), no pictures but the emoji
   const loadingCards = (() => {
-    let box = null; let list = []; let at = 0; let timer = 0; let got = null;
+    let box = null; let list = []; let at = 0; let timer = 0; let got = null; let opened = 0; let boxFor = null; /* (485 Codex B4: which opening, for whom) */
     const signedIn = () => Boolean(sessionToken && !/^__/.test(sessionToken));
     let gotFor = null; /* (475 Codex 461-470 b-3: the cards by the session they were asked for -- logged in or another account, asked again) */
     const load = () => { if (gotFor !== sessionToken) { got = null; gotFor = sessionToken; } return (got ||= fetch('/api/island/loading-cards', { headers: signedIn() ? { 'X-Session-Token': sessionToken } : {}, priority: 'low' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { if (!d) got = null; return d; })); }; /* (467 검토: a failed one asked again next time) */
@@ -15060,8 +15069,8 @@
     const stop = (only = null) => { if (only && box !== only) return; clearInterval(timer); timer = 0; if (box) { box.classList.add('hidden'); box.onclick = null; } box = null; }; /* (only: that box's cards -- 467 검토: the pack done before its cards came) */
     return {
       start(el) {
-        if (!el || box === el || !window.LoadingCover?.cards) return; stop(); box = el; el.onclick = next; const mine = el;
-        load().then((d) => { if (box !== mine) return; list = window.LoadingCover.cards(d, { personal: signedIn(), controls: CONTROLS_LINE }); at = Math.floor(Math.random() * Math.max(1, list.length)); draw(); timer = setInterval(next, window.LoadingCover.CARD_MS); });
+        if (!el || (box === el && boxFor === sessionToken) || !window.LoadingCover?.cards) return; stop(); box = el; el.onclick = next; const mine = el; const seq = ++opened; const tok = sessionToken; boxFor = tok;
+        load().then((d) => { if (box !== mine || seq !== opened || tok !== sessionToken) return; /* (485 Codex B4: an earlier account's late answer is not drawn for the next) */ list = window.LoadingCover.cards(d, { personal: signedIn(), controls: CONTROLS_LINE }); at = Math.floor(Math.random() * Math.max(1, list.length)); draw(); timer = setInterval(next, window.LoadingCover.CARD_MS); });
       },
       stop,
     };
