@@ -163,8 +163,8 @@ test('퍼즐: 스도쿠 오늘의 문제를 키보드로 풀면 서버가 정답
   await expect(page.locator('.reflexModes .reflexLevel[aria-checked="true"]')).toHaveText('오늘의 문제');
   await expect(page.locator('.reflexLevels:not(.reflexModes) .reflexLevel').first()).toHaveText('쉬움');
   // v1.10.70 (Codex review): the first send fails -- the solved board stays in this account's 보낼 기록함 and goes again
-  let blocked = false;
-  await page.route('**/api/solo/puzzle/finish', (route) => { if (blocked) return route.continue(); blocked = true; return route.abort(); });
+  let blocked = 0; /* (484 결정 256: it tries once more by itself -- both cut here) */
+  await page.route('**/api/solo/puzzle/finish', (route) => { if (blocked >= 2) return route.continue(); blocked += 1; return route.abort(); });
   await page.locator('.reflexGo').click();
   await expect(page.locator('#hud')).toBeVisible();
   await page.waitForTimeout(500); // the puzzle is made
@@ -179,7 +179,7 @@ test('퍼즐: 스도쿠 오늘의 문제를 키보드로 풀면 서버가 정답
     await page.keyboard.press('ArrowDown');
   }
   await expect(page.locator('#reflexResult')).toBeVisible({ timeout: 10000 });
-  await expect(page.locator('.reflexPaid')).toHaveText(/다시 열면 다시 보내요/);
+  await expect(page.locator('.reflexPaid')).toContainText('다시 열면 다시 보내요', { timeout: 10000 }); await expect(page.locator('.reflexPaid button', { hasText: '다시 보내기' })).toBeVisible(); expect(blocked).toBe(2);
   const uid = (await get(request, '/api/solo/puzzle', token)).data.uid;
   const box = () => page.evaluate((u) => JSON.parse(localStorage.getItem(`gc.outbox.${u}`) || '[]').length, uid);
   expect(await box()).toBe(1);
@@ -188,6 +188,7 @@ test('퍼즐: 스도쿠 오늘의 문제를 키보드로 풀면 서버가 정답
   await page.locator('.reflexHead button', { hasText: '뒤로' }).click();
   await page.locator('#soloPuzzleBtn').click(); // opening 퍼즐 again sends what was left
   await expect.poll(box).toBe(0);
+  await expect(page.locator('#toast')).toHaveText('못 보낸 퍼즐 기록을 보냈어요'); /* (484 결정 256) */
   expect((await get(request, '/api/solo/puzzle', token)).data.records.sudoku.easy.clears).toBe(1);
   await expectNoScriptError(page);
   await a.context.close();
@@ -226,6 +227,8 @@ test('카드 게임: 스파이더를 끝까지 두면 서버가 다시 두어 �
   await expect(page.locator('.reflexLevel')).toHaveText(['1장 넘기기', '3장 넘기기']);
   await page.locator('.reflexHead button', { hasText: '목록' }).click();
   await page.locator('.reflexCard', { hasText: '스파이더' }).click();
+  let cardFails = 0; /* (484 결정 256: a 503 twice -- the deal stays open, 다시 보내기 keeps it) */
+  await page.route('**/api/solo/cards/finish', (route) => { if (cardFails >= 2) return route.continue(); cardFails += 1; return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'TRY_LATER', message: '잠시 후 다시 시도해 주세요.' }) }); });
   let won = false;
   for (let tries = 0; tries < 30 && !won; tries += 1) {
     await page.locator('.reflexGo').click();
@@ -259,6 +262,7 @@ test('카드 게임: 스파이더를 끝까지 두면 서버가 다시 두어 �
   }
   expect(won).toBe(true);
   await expect(page.locator('#reflexResult')).toBeVisible({ timeout: 10000 });
+  await page.locator('.reflexPaid button', { hasText: '다시 보내기' }).click(); expect(cardFails).toBe(2);
   await expect(page.locator('.reflexPaid')).toHaveText(/^최고 기록! · 이번 주 \d+위$/); /* (v1.10.250 기록의 탑: the week's place) */
   expect((await get(request, '/api/solo/cards', token)).data.records.spider.easy.clears).toBe(1);
   await page.locator('.reflexActions button', { hasText: '다른 게임' }).click();
