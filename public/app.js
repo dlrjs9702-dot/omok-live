@@ -4771,7 +4771,13 @@
     clearTimeout(storeDayTimer); const kst = Date.now() + 9 * 3600000; const next = 86400000 - (kst % 86400000) + 2000;
     storeDayTimer = setTimeout(() => { if (plaza.controller?.space?.() === 'store') loadStoreGoods().catch(() => {}); }, next);
   }
-  let goodRequest = null; /* (475 Codex 461-470 b-1: an answer lost -- the same order again keeps its id, so the server gives the first one's result; a new one after a success or a refusal) */
+  /* (485 Codex 471~481 B1: kept in this browser, past a reload -- a lost answer, the page reloaded, the same order again is the same request;
+     a day at most, and only for the account that made it) */
+  const goodReq = {
+    get: () => { try { const r = JSON.parse(localStorage.getItem('gc.goodRequest') || 'null'); return r && r.who === sessionLabel && Date.now() - r.at < 86400e3 ? r : null; } catch { return null; } },
+    set: (r) => { try { if (r) localStorage.setItem('gc.goodRequest', JSON.stringify({ ...r, who: sessionLabel, at: Date.now() })); else localStorage.removeItem('gc.goodRequest'); } catch {} },
+  };
+  let goodRequest = goodReq.get(); /* (475 Codex 461-470 b-1: an answer lost -- the same order again keeps its id, so the server gives the first one's result; a new one after a success or a refusal) */
   function openGood(id) {
     const g = storeGoods.find((x) => x.id === id); if (!g || !g.price) { showToast('곧 판매할 물건이에요.'); return; }
     const pic = g.itemId || id; /* (456: the day's -- its item's picture) */ const img = GOOD_ICONS.has(pic) ? Object.assign(document.createElement('img'), { src: `/assets/items/goods/${pic}.png`, alt: '', className: 'goodIcon' }) : Object.assign(document.createElement('span'), { textContent: g.icon || '🚲', className: `goodIcon${id.endsWith('_sturdy') ? ' sturdy' : ''}` }); /* (v1.10.221: a tool its own mark) */ // (자전거: no picture of its own -- its mark)
@@ -4781,9 +4787,9 @@
     const once = ['tool', 'bike'].includes(g.use); // (5회차 10-①: a tool is bought once -- one, and 「가지고 있어요」 while one is in the bag; v1.10.221 a rod or a net: three of a kind)
     for (const qty of once ? [1] : [1, 5, 10].filter((q) => !g.today || q <= g.left)) { const b = document.createElement('button'); b.type = 'button'; b.className = qty === 1 ? 'primary' : 'secondary'; b.textContent = `${qty}개 · ${Number(g.price * qty).toLocaleString('ko-KR')}P`; b.dataset.qty = qty;
       b.addEventListener('click', async () => {
-        if (goodBusy) return; goodBusy = true; const key = `${id}:${qty}:${g.itemId || ''}`; if (goodRequest?.key !== key) goodRequest = { key, id: crypto.randomUUID() };
-        try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/store/buy', { method: 'POST', body: JSON.stringify({ itemId: id, qty, requestId: goodRequest.id, ...(g.today ? { todayId: g.itemId, unit: g.price } : {}) }) }); /* (465 #3: what I saw) */ goodRequest = null; showToast(`🛍️ ${g.name} ${qty}개를 가방에 넣었어요.`); loadPoints(); if (id.startsWith('bike_')) refreshBikes(); if (id.startsWith('fishing_rod')) guideDone('rod'); /* (458) */ if (g.today) { await loadStoreGoods().catch(() => {}); openGood(id); } }
-        catch (error) { if (error.status >= 400 && error.status < 500) goodRequest = null; showToast(error.message, 4000); if (error.data?.error === 'TODAY_CHANGED') loadStoreGoods().then(() => openGood(id)).catch(() => {}); } finally { goodBusy = false; }
+        if (goodBusy) return; goodBusy = true; const key = `${id}:${qty}:${g.itemId || ''}`; goodRequest = goodReq.get(); if (goodRequest?.key !== key) { goodRequest = { key, id: crypto.randomUUID() }; goodReq.set(goodRequest); }
+        try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/store/buy', { method: 'POST', body: JSON.stringify({ itemId: id, qty, requestId: goodRequest.id, ...(g.today ? { todayId: g.itemId, unit: g.price } : {}) }) }); /* (465 #3: what I saw) */ goodRequest = null; goodReq.set(null); showToast(`🛍️ ${g.name} ${qty}개를 가방에 넣었어요.`); loadPoints(); if (id.startsWith('bike_')) refreshBikes(); if (id.startsWith('fishing_rod')) guideDone('rod'); /* (458) */ if (g.today) { await loadStoreGoods().catch(() => {}); openGood(id); } }
+        catch (error) { if (error.status >= 400 && error.status < 500) { goodRequest = null; goodReq.set(null); } showToast(error.message, 4000); if (error.data?.error === 'TODAY_CHANGED') loadStoreGoods().then(() => openGood(id)).catch(() => {}); } finally { goodBusy = false; }
       }); row.append(b); }
     goodCard.replaceChildren(img, name, what, row);
     /* (379 곡괭이 하나만 사지는 버그: a tool by its kind -- the 곡괭이 too -- up to three, as the server's TOOL_MAX; counted as toolCount, by qty) */
@@ -15048,7 +15054,7 @@
   // signing in: the public cards only) --, the next every CARD_MS or on a tap; the cards' data one small request, low priority (the
   // game's files first), no pictures but the emoji
   const loadingCards = (() => {
-    let box = null; let list = []; let at = 0; let timer = 0; let got = null;
+    let box = null; let list = []; let at = 0; let timer = 0; let got = null; let opened = 0; let boxFor = null; /* (485 Codex B4: which opening, for whom) */
     const signedIn = () => Boolean(sessionToken && !/^__/.test(sessionToken));
     let gotFor = null; /* (475 Codex 461-470 b-3: the cards by the session they were asked for -- logged in or another account, asked again) */
     const load = () => { if (gotFor !== sessionToken) { got = null; gotFor = sessionToken; } return (got ||= fetch('/api/island/loading-cards', { headers: signedIn() ? { 'X-Session-Token': sessionToken } : {}, priority: 'low' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { if (!d) got = null; return d; })); }; /* (467 검토: a failed one asked again next time) */
@@ -15060,8 +15066,8 @@
     const stop = (only = null) => { if (only && box !== only) return; clearInterval(timer); timer = 0; if (box) { box.classList.add('hidden'); box.onclick = null; } box = null; }; /* (only: that box's cards -- 467 검토: the pack done before its cards came) */
     return {
       start(el) {
-        if (!el || box === el || !window.LoadingCover?.cards) return; stop(); box = el; el.onclick = next; const mine = el;
-        load().then((d) => { if (box !== mine) return; list = window.LoadingCover.cards(d, { personal: signedIn(), controls: CONTROLS_LINE }); at = Math.floor(Math.random() * Math.max(1, list.length)); draw(); timer = setInterval(next, window.LoadingCover.CARD_MS); });
+        if (!el || (box === el && boxFor === sessionToken) || !window.LoadingCover?.cards) return; stop(); box = el; el.onclick = next; const mine = el; const seq = ++opened; const tok = sessionToken; boxFor = tok;
+        load().then((d) => { if (box !== mine || seq !== opened || tok !== sessionToken) return; /* (485 Codex B4: an earlier account's late answer is not drawn for the next) */ list = window.LoadingCover.cards(d, { personal: signedIn(), controls: CONTROLS_LINE }); at = Math.floor(Math.random() * Math.max(1, list.length)); draw(); timer = setInterval(next, window.LoadingCover.CARD_MS); });
       },
       stop,
     };
