@@ -5973,7 +5973,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (placeAim) { const end = placeAim.onEnd; placeTool(null); end?.(); } // (총괄 232 검토: the 배치 도구 never outlives the place it was for)
     mySpace = ['townhall', 'store', 'fashion', 'furniture', 'petshop', 'home', 'jail', 'museum', 'exchange', 'den'].includes(space) ? space : 'island'; quiet(); // (5회차 1: a room's load is not a slow PC)
     if (mySpace === 'home') buildHomeRoom(); else if (homeHere) setHome(null); // (묶음 4: out of a house, its pets go)
-    physicsNow(); /* (482) */ indoors = mySpace !== 'island'; openSky = mySpace === 'petshop'; lightKey = null; /* (v1.10.211: the roof under the sky) */ halloweenCheckedAt = -Infinity; // (bugs 9: the weather stays outside; 3회차 18: the black or the sky at once, not up to 5 s later)
+    physicsNow(); physicsWas = null; /* (482) */ indoors = mySpace !== 'island'; openSky = mySpace === 'petshop'; lightKey = null; /* (v1.10.211: the roof under the sky) */ halloweenCheckedAt = -Infinity; // (bugs 9: the weather stays outside; 3회차 18: the black or the sky at once, not up to 5 s later)
     if (mySpace === 'townhall') buildRoom();
     if (mySpace === 'store') buildStore();
     if (mySpace === 'fashion') buildFashion();
@@ -6651,7 +6651,11 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     let hull = 0; let mesh = 0; const shaped = new Set(); for (const st of physicsSeen.values()) if (st?.made) for (const m of st.made) { if (m.kind === 'hull') hull += 1; else mesh += 1; for (const w of m.owners) shaped.add(w); }
     Object.assign(physicsInfo, { models: { hull, mesh }, colliders: physics.count(), columns: physics.columns(), shaped: shaped.size, passes: (physicsInfo.passes || 0) + 1 });
   }
-  setInterval(() => { if (physics && running) physicsScan(3); }, 200);
+  /* (482 총괄: any jump of mine -- a taxi's or train's stop, a door, a warp, carried off, the first place after login -- shaped at once there and
+     again 1.5 s on, when the near models have come; the slow pass only for the rest) */
+  let physicsWas = null; let physicsAgain = 0;
+  setInterval(() => { if (!physics || !running) return; const p = me.root.position; const aboard = Boolean(riding || taxiRide || myBoat); const jumped = physicsWas && ((Math.hypot(p.x - physicsWas.x, p.z - physicsWas.z) > 8 && !aboard) || (physicsWas.aboard && !aboard)); physicsWas = { x: p.x, z: p.z, aboard };
+    if (jumped) { physicsNow(); physicsAgain = performance.now() + 1500; } else if (physicsAgain && performance.now() > physicsAgain) { physicsAgain = 0; physicsNow(); } else physicsScan(3); }, 200);
   function setGridSolids(tag, list) {
     taggedLists.set(tag, list); physics?.setTagged(tag, list); /* (464) */
     for (const { key, s: o } of gridTagged.get(tag) || []) { const l = grid.get(key); const i = l ? l.indexOf(o) : -1; if (i >= 0) l.splice(i, 1); }
