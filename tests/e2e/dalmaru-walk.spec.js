@@ -49,16 +49,19 @@ test('달마루섬 2단계: 보이는 것 = 막는 것, 뜨거나 묻힌 것 없
   // the 관공서's white waiting chairs not walked through
   const rooms = await page.evaluate(async () => {
     const d = window.PlazaDebug(); const J = window.IslandJail; const T = window.IslandTerrain; const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
-    const C = J.CELL; const stand = J.world(C.stand.lx, C.stand.lz); d.setSpace('jail', stand.x, stand.z); await wait(800); d.setJail({ inmate: 'free' }); await wait(300); d.teleport(stand.x, stand.z); /* (the start in the cell -- a state answer had put me at the room's door now and then) */
+    const shaped = async () => { for (let k = 0; k < 100 && !window.PlazaReady().shaped; k += 1) await wait(100); return window.PlazaReady().shaped; }; /* (482: the place's shapes before a step) */
+    const times = {}; for (const [space, R] of [['townhall', T.TOWNHALL_ROOM], ['store', window.IslandStore.ROOM], ['fashion', window.IslandFashion.ROOM], ['furniture', window.IslandFurniture.ROOM], ['petshop', window.IslandPetShop.ROOM], ['museum', window.IslandMuseum.ROOM], ['exchange', window.IslandExchange.ROOM], ['den', window.IslandDen.ROOM], ['jail', J.ROOM]]) { d.setSpace(space, R.x, R.z); const t0 = performance.now(); if (!(await shaped())) times[space] = 'timeout'; else times[space] = Math.round(performance.now() - t0); }
+    const C = J.CELL; const stand = J.world(C.stand.lx, C.stand.lz); d.setSpace('jail', stand.x, stand.z); await shaped(); d.setJail({ inmate: 'free' }); await wait(300); d.teleport(stand.x, stand.z); /* (the start in the cell -- a state answer had put me at the room's door now and then) */
     const out = J.world(C.door.lx + C.door.w / 2, C.door.lz - 1.2); const door = J.world(C.door.lx + C.door.w / 2, C.door.lz + 0.6);
     const start = window.PlazaDebug(); if (!J.inCell(start.x, start.z)) return { cell: -1 }; d.walkToward(door.x, door.z, 200, 0.08); const e = d.walkToward(out.x, out.z, 200, 0.08);
     const seat = T.TOWNHALL_ROOM.layout.seats.find((s) => s[0] === 'desk.bank.chair.1.seat'); const ch = T.roomWorld(seat[1], 0.6);
-    d.setSpace('townhall', ch.x, ch.z + 2.5); await wait(300);
+    d.setSpace('townhall', ch.x, ch.z + 2.5); const held = d.walkToward(ch.x, ch.z - 2, 5, 0.08).z - (ch.z + 2.5); await shaped();
     const f = d.walkToward(ch.x, ch.z - 2, 200, 0.08);
-    return { cell: Math.hypot(e.x - out.x, e.z - out.z), chair: f.z - ch.z };
+    return { cell: Math.hypot(e.x - out.x, e.z - out.z), chair: f.z - ch.z, held, times };
   });
   expect(rooms.cell, 'out of the cell').toBeGreaterThanOrEqual(0); expect(rooms.cell, 'out of the cell').toBeLessThan(0.3);
   expect(rooms.chair, 'stopped before the waiting chair').toBeGreaterThan(0.4);
+  console.log('SHAPE_MS', JSON.stringify(rooms.times), 'held', rooms.held); expect(Object.values(rooms.times)).not.toContain('timeout');
   if (process.env.PHYSICS === 'circles') await page.evaluate(() => window.PlazaDebug().physics('circles')); /* (474: Rapier the default -- left on) */
   // (1.10.441 ④ C1) what the server keeps the islanders off -- nature, village, structures -- blocks on the screen too: each one's middle
   const server = (await get(request, '/api/test/island/solids', who.token)).data.solids; expect(server.length).toBeGreaterThan(5000);
