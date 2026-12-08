@@ -2585,7 +2585,7 @@ function islandProgress(kind, account, qty, where = null) { // (A2b: a promise -
       const next=IslandQuests.note(doc,what,{qty,...(where||{}),scope});
       return next?{doc:next,reward:0}:null;
     },scope)));
-  }).catch((error) => console.error('연계 퀘스트 기록 실패:', error.message));
+  }).catch((error) => { console.error('연계 퀘스트 기록 실패:', error.message); return false; }); /* (485 Codex A10: false -- failed, for one that asks again) */
 }
 // the islanders with a story, for the map and the 「SPACE · 말 걸기」 (always sent: they stand still), and the place the
 // step I am on points to
@@ -8841,7 +8841,7 @@ async function requestHandler(req, res) {
     /* (443 Codex 433~440 #8: what follows the saved score -- the contest, the bet, the week's rank -- failing once no longer leaves the run 「saving」 for
        good: unlocked whatever happens; its retry finds the score saved (by the run's id) and does the rest again) */
     try {
-      if (verdict === 'ok' && !run.progressed) { run.progressed = true; islandProgress(`minigame:${run.game}`, account, score, run.level ? { level: run.level } : null); } /* (481 네온: a step's level -- the shield's whack at 보통) */ // v1.10.80 농부 부탁: a round good enough counts
+      if (verdict === 'ok' && !run.progressed) { if ((await islandProgress(`minigame:${run.game}`, account, score, run.level ? { level: run.level } : null)) === false) throw new Error('story progress'); run.progressed = true; } /* (485 Codex A10: its story step saved before the round is done -- failed, the retry does it again) */ /* (481 네온: a step's level -- the shield's whack at 보통) */ // v1.10.80 농부 부탁: a round good enough counts
       const contest = verdict === 'ok' && run.contest ? await contestNote(account, session, run.contest, run.game, score) : null; // (A4: a round opened at the tent)
       const bet = run.bet && residentBets.get(run.bet); /* (v1.10.278: won if the server's check passed and it beat the islander's mark -- 'low' or 'fast': lost) */
       const betOut = bet ? await settleBet(bet, (verdict === 'ok' || verdict === 'low') && IslandBets.beat(bet.game, bet.skill, score, bet.target) /* (v1.10.291: the mark it started with) */ ? 'win' : 'lose', String(session.label || '')) : null;
