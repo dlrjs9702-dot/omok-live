@@ -4145,10 +4145,10 @@
     },
     {
       "out": "winter-v1/landmark_winter_tree.glb",
-      "src": "flicker150:01. High/winter-v1/landmark_winter_tree.glb",
-      "sha256": "1bc368ff36439775bba5223e0cb3fecd1e3e755dc48a2a78495a2cc7942c1ed9",
-      "lowSrc": "flicker150:02. Low/winter-v1/landmark_winter_tree_low.glb",
-      "lowSha256": "5f12c102820f56f21946c1f7605778d3cb82f4405b398df9b4cd36f245597bd1",
+      "src": "plaza192:01. High/winter-v1/landmark_winter_tree.glb",
+      "sha256": "780dcda99165d530decc1af9cfb5a0c590e83b100903609444acf465d8269487",
+      "lowSrc": "plaza192:02. Low/winter-v1/landmark_winter_tree_low.glb",
+      "lowSha256": "357a1e415ef18dc933bba4ef3e3b558eb12ff1bf243cb5304098c758e12d32e6",
       "precompressed": true
     },
     {
@@ -16338,6 +16338,102 @@
       "lowSrc": "review168:02. Low/dalmaru-v1/dock_dest_board_low.glb",
       "lowSha256": "15eafb410a99c7d98ddf72b8a4b76850ba7bff227e4a7c4f556906ab24f000b8",
       "precompressed": true
+    },
+    {
+      "out": "xmas-v4/xmas_plaza_garland.glb",
+      "src": "plaza192:01. High/xmas-v4/xmas_plaza_garland.glb",
+      "sha256": "bab1177fc2a139a7acb51b23ab42ab863ef59e15b24a38b0a53e79963c221d54",
+      "lowSrc": "plaza192:02. Low/xmas-v4/xmas_plaza_garland_low.glb",
+      "lowSha256": "58094b983d5d3b49a4cf1750a9f950d28f03c195c0154f98ee427dbcbc1b4022",
+      "precompressed": true
+    },
+    {
+      "out": "xmas-v4/xmas_plaza_arch.glb",
+      "src": "plaza192:01. High/xmas-v4/xmas_plaza_arch.glb",
+      "sha256": "c056f4c01f21939328342531536ffe4017602228a9009be41b5d3fc56008275d",
+      "lowSrc": "plaza192:02. Low/xmas-v4/xmas_plaza_arch_low.glb",
+      "lowSha256": "b87707c9a601d07ee4f12dcc2286df8d626af84c46eed8303bf46e01ca142aee",
+      "precompressed": true
+    },
+    {
+      "out": "xmas-v4/xmas_plaza_gift_tower.glb",
+      "src": "plaza192:01. High/xmas-v4/xmas_plaza_gift_tower.glb",
+      "sha256": "b53d69a7d9dec13a84b815ba3f1e324e8058cba4b5d45a3b51ac1064ef964c28",
+      "lowSrc": "plaza192:02. Low/xmas-v4/xmas_plaza_gift_tower_low.glb",
+      "lowSha256": "a0cccf9c946c106053e617c940df71b78bccb5254409c8ceec706eed8b95bdc6",
+      "precompressed": true
+    },
+    {
+      "out": "xmas-v4/xmas_plaza_snowman_big.glb",
+      "src": "plaza192:01. High/xmas-v4/xmas_plaza_snowman_big.glb",
+      "sha256": "b9385ee9b48e574c46f516c40281cc05745df6657f42910f647595ef9400259d",
+      "lowSrc": "plaza192:02. Low/xmas-v4/xmas_plaza_snowman_big_low.glb",
+      "lowSha256": "edf98e9ff54fa7af18f965b59bdfa0ec8d85e73070981cf5ae4ed66926b3b617",
+      "precompressed": true
+    },
+    {
+      "out": "xmas-v4/xmas_plaza_reindeer_lights.glb",
+      "src": "plaza192:01. High/xmas-v4/xmas_plaza_reindeer_lights.glb",
+      "sha256": "3e7ba2139a85bb9e126186c43140c3050eb1ee27a3d247e021adb320829b9f11",
+      "lowSrc": "plaza192:02. Low/xmas-v4/xmas_plaza_reindeer_lights_low.glb",
+      "lowSha256": "4d6b87464e0dc159435cfa6b726926f7cdba7a733d783ec431e166949f466cde",
+      "precompressed": true
+    },
+    {
+      "out": "xmas-v4/xmas_plaza_snow_bank.glb",
+      "src": "plaza192:01. High/xmas-v4/xmas_plaza_snow_bank.glb",
+      "sha256": "a0c5948cdb051c4e5666c25e6bd1c38377adce03d487211c81f8c32783eb279b",
+      "lowSrc": "plaza192:02. Low/xmas-v4/xmas_plaza_snow_bank_low.glb",
+      "lowSha256": "1cb1b5f716ff8228482630bd80b47454ee2dd0b9c61cabd5a42193959be8f187",
+      "precompressed": true
+    },
+    {
+      "out": "xmas-v4/xmas_orn_ball.glb",
+      "src": "plaza192:01. High/xmas-v4/xmas_orn_ball.glb",
+      "sha256": "58cb61672747950670e203ddf8ba5ed3944c9b8feecad613531ddf0483779f23",
+      "lowSrc": "plaza192:02. Low/xmas-v4/xmas_orn_ball_low.glb",
+      "lowSha256": "a4737c48315ba6a27709416162f3aad98270165927ae63b0c998309b89bc60b6",
+      "precompressed": true
+    },
+    {
+      "out": "xmas-v4/xmas_orn_ribbon.glb",
+      "src": "plaza192:01. High/xmas-v4/xmas_orn_ribbon.glb",
+      "sha256": "0c768f11989b93384483963233cc7c205429cc1c680e3a3a3f58d5144c8a96ef",
+      "lowSrc": "plaza192:02. Low/xmas-v4/xmas_orn_ribbon_low.glb",
+      "lowSha256": "846b448481522f59cd1cae8f178f140bc810d43d9e5bebe5e963044f1d770422",
+      "precompressed": true
+    },
+    {
+      "out": "xmas-v4/xmas_orn_bell.glb",
+      "src": "plaza192:01. High/xmas-v4/xmas_orn_bell.glb",
+      "sha256": "509553ebe609fdcde29ef0ee12c414b33668e86e629dba638e9e80365768a14d",
+      "lowSrc": "plaza192:02. Low/xmas-v4/xmas_orn_bell_low.glb",
+      "lowSha256": "1103a94ccf62a5c4ad4b047b1899d8170ebe9b887a9db747bb4e317bbcf94604",
+      "precompressed": true
+    },
+    {
+      "out": "xmas-v4/xmas_orn_candy.glb",
+      "src": "plaza192:01. High/xmas-v4/xmas_orn_candy.glb",
+      "sha256": "cb0d981f05fef2b81fbc120cd84deca0f56f1e2d69f6191cb8cd4f8b6e0ac532",
+      "lowSrc": "plaza192:02. Low/xmas-v4/xmas_orn_candy_low.glb",
+      "lowSha256": "22f8015fc711ab51b77701140391979f8df2e956b1a33392d5f7e8eaaa7e4417",
+      "precompressed": true
+    },
+    {
+      "out": "xmas-v4/xmas_orn_bulb.glb",
+      "src": "plaza192:01. High/xmas-v4/xmas_orn_bulb.glb",
+      "sha256": "da69d41e4b62efae6ca8d167c2d2bd83b7efeccc722a0da78bd2ab6b6ee34fd0",
+      "lowSrc": "plaza192:02. Low/xmas-v4/xmas_orn_bulb_low.glb",
+      "lowSha256": "33897bec97bd0ff20bb71c9d55ff216af8fbd9907850e149e196b6e1697a2042",
+      "precompressed": true
+    },
+    {
+      "out": "xmas-v4/xmas_orn_star_small.glb",
+      "src": "plaza192:01. High/xmas-v4/xmas_orn_star_small.glb",
+      "sha256": "5bc75c8d16972cea781b2679765726ddfc777fd14e612ec51160ebbd81539300",
+      "lowSrc": "plaza192:02. Low/xmas-v4/xmas_orn_star_small_low.glb",
+      "lowSha256": "fe92e3c1b804403377af44d881047bc3b6355708e5bb4e3a708f731d5b0835c5",
+      "precompressed": true
     }
   ],
   "sources": {
@@ -16492,6 +16588,7 @@
     "home165": "165. Game Island home shapes 2026-11-21",
     "sacks185": "185. Game Island store material sacks 2026-11-30",
     "startier186": "186. Game Island star tier yard decor 2026-11-30",
-    "trophies187": "187. Game Island H2 trophies 2026-11-30"
+    "trophies187": "187. Game Island H2 trophies 2026-11-30",
+    "plaza192": "192. Game Island plaza xmas 2026-12-08"
   }
 }
