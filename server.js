@@ -3322,7 +3322,7 @@ setTimeout(() => { economyLoggedDay = EconomyLog.dueDay(Date.now(), null); clien
 let contestSaving = Promise.resolve();
 async function contestBoardFor(c) {
   if (contestBoard.id === c.id && contestBoard.kind === c.kind) return contestBoard;
-  const saved = await pointStore.worldValue(`contestBoard:${c.id}`).catch(() => null);
+  const saved = await pointStore.worldValue(`contestBoard:${c.id}`); /* (485 네온: a failed read thrown, not taken for an empty board and kept -- one save then would write a board of one) */
   if (contestBoard.id === c.id && contestBoard.kind === c.kind) return contestBoard; /* (another call loaded it meanwhile) */
   contestBoard = { id: c.id, kind: c.kind, rows: new Map((saved?.kind === c.kind ? saved.rows || [] : []).map((r) => [r.account, r])) };
   return contestBoard;
@@ -3330,11 +3330,11 @@ async function contestBoardFor(c) {
 async function contestNote(account, session, contestId, kind, value) {
   const c = await contestState();
   if (c.phase !== 'live' || c.id !== contestId || c.kind !== kind || !Number.isFinite(value) || value < 0 || (c.higher && value <= 0)) return null; // (총괄 검토 2: a score round of 0 is no entry)
-  await contestBoardFor(c); // (one board a contest and its event)
+  try { await contestBoardFor(c); } catch (error) { console.error('[contest] 순위표 읽기 실패:', error.message); return null; } // (one board a contest and its event; 485 네온: unread, the round's answer still goes)
   const row = contestBoard.rows.get(account) || { account, name: String(session.label || '게스트'), score: null, at: 0 };
   const score = IslandContest.merge(kind, row.score, value); if (score !== row.score) { row.score = score; row.at = contestNow(); }
   contestBoard.rows.set(account, row);
-  const board = contestBoard; contestSaving = contestSaving.catch(() => {}).then(() => pointStore.setWorldValue(`contestBoard:${board.id}`, { kind: board.kind, rows: [...board.rows.values()] })); await contestSaving; /* (485 review: in turn, each the board as it is when it goes) */
+  const board = contestBoard; contestSaving = contestSaving.catch(() => {}).then(() => pointStore.setWorldValue(`contestBoard:${board.id}`, { kind: board.kind, rows: [...board.rows.values()] })); await contestSaving.catch((error) => console.error('[contest] 순위표 저장 실패:', error.message)); /* (485 네온: logged -- the next save takes it along; the round's own answer not lost to it) */ /* (485 review: in turn, each the board as it is when it goes) */
   /* (381 사용자 결정 14 「A, 매일 하는 대회 섬대회로」: a festival on -- a record in the day's 섬 대회 is its 「섬 대회 참가」 stamp, once a day) */
   let stamp = null; try { const now = festivalNow(); const fest = IslandCalendar.festivalAt(now, await calendarOverride()); if (fest?.tasks.islandContest) { const out = await pointStore.questApply(account, `fest:${fest.id}`, (doc) => { const a = IslandFestival.award(fest, doc, 'islandContest', now); return a.error ? { error: a.error } : { doc: a.doc, added: a.added }; }); if (!out?.error) stamp = out.added; } } catch (error) { console.error('섬 대회 도장 실패:', error.message); }
   return { score: row.score, rank: IslandContest.rank([...contestBoard.rows.values()], c.kind).indexOf(row) + 1, ...(stamp ? { stamp } : {}) };
@@ -8564,8 +8564,8 @@ async function requestHandler(req, res) {
       if (held?.error === 'LATE') return sendError(res, 409, 'TODAY_CHANGED', '날짜가 바뀌었어요. 오늘의 물건을 다시 확인해 주세요.');
       if (held?.error === 'REUSED') return sendError(res, 409, 'REQUEST_REUSED', '이미 다른 물건에 쓴 요청이에요. 다시 시도해 주세요.');
       if (held?.error === 'MAX') return sendError(res, 409, 'TODAY_MAX', held.left ? `오늘은 ${held.left}개까지 더 살 수 있어요.` : '오늘 살 수 있는 만큼 다 샀어요. 내일 다시 와 주세요.');
-      const giveBack = () => (prior ? Promise.resolve() : /* (485 Codex A5: only a stored buy keeps its count -- a request asked again after a stop whose buy now fails gives it back) */ pointStore.questApply(account, 'storetoday', (d) => { if (d.day !== day || d.reqs?.[requestId]?.id !== t.id || d.reqs[requestId].qty !== qty) return null; const reqs = { ...d.reqs }; delete reqs[requestId]; return { doc: { day, n: { ...(d.n || {}), [t.id]: Math.max(0, (d.n?.[t.id] || 0) - qty) }, reqs } }; }).catch(() => { op = null; })); /* (#625 검토: not given back -- the op left open for the sweep) */
-      let out; try { out = await pointStore.islandBuy({ userId: account, requestId, itemId: t.id, qty, unit: price, now: nowMs(), ...(t.kind === 'mat' ? { shopOre: true, today: true } : {}) }); } catch { await giveBack(); return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
+      const giveBack = () => (prior ? Promise.resolve() : /* (485 Codex A5: only a stored buy keeps its count -- a request asked again after a stop whose buy now fails gives it back) */ pointStore.settlementOf(`island_buy:${account}:${requestId}`).then((done) => done ? null /* (485 네온: the same request's other copy bought it meanwhile) */ : pointStore.questApply(account, 'storetoday', (d) => { if (d.day !== day || d.reqs?.[requestId]?.id !== t.id || d.reqs[requestId].qty !== qty) return null; const reqs = { ...d.reqs }; delete reqs[requestId]; return { doc: { day, n: { ...(d.n || {}), [t.id]: Math.max(0, (d.n?.[t.id] || 0) - qty) }, reqs } }; })).catch(() => { op = null; })); /* (#625 검토: not given back -- the op left open for the sweep) */
+      let out; try { out = await pointStore.islandBuy({ userId: account, requestId, itemId: t.id, qty, unit: price, now: nowMs(), ...(t.kind === 'mat' ? { shopOre: true, today: true } : {}) }); } catch (error) { if (!(error instanceof TypeError || error instanceof RangeError)) throw error; /* (485 네온: the store down is no bad request -- a 500, the id kept, the op left to the sweep) */ await giveBack(); return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
       if (!out.applied && !out.settlementId) await giveBack(); /* (a stored buy -- its count stays) */
       if (out.reason === 'mismatch') return sendError(res, 409, 'REQUEST_REUSED', '이미 다른 물건에 쓴 요청이에요. 다시 시도해 주세요.');
       if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
