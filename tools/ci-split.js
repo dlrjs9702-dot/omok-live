@@ -5,28 +5,22 @@
 // the tests of one part (tests/e2e/<file>:<line>); every part job works out the same split from the same commit, so the
 // parts never overlap and together are the whole set (checked here: every test in exactly one part).
 //   chromium: every spec on PC; mobile: the general specs (PLAYWRIGHT_SKIP_ISLAND) and the island specs in $PLAZA_MOBILE
-// Each test's time is tools/ci-timings.json (seconds, from a green run's logs: tools/ci-timings.js); a new one counts as its
-// file's median (60 s in a new file).
-const { execFileSync } = require('node:child_process');
-const path = require('node:path');
+// Each test's time is tools/ci-timings.json (seconds by `<project> <file> › <title>`, from a green run's logs: tools/ci-timings.js);
+// a new one counts as its file's median (60 s in a new file).
+const { listTests } = require('./ci-list');
 
 const [kind, partsArg, indexArg] = process.argv.slice(2);
 const parts = Number(partsArg); const index = Number(indexArg);
 if (!['chromium', 'mobile'].includes(kind) || !(parts >= 1) || !(index >= 1 && index <= parts)) { console.error('usage: ci-split.js <chromium|mobile> <parts> <index>'); process.exit(2); }
-const root = path.join(__dirname, '..');
-const cli = require.resolve('@playwright/test/cli', { paths: [root] });
-function list(project, files = [], env = {}) {
-  const out = execFileSync(process.execPath, [cli, 'test', '--list', `--project=${project}`, ...files], { cwd: root, env: { ...process.env, ...env }, encoding: 'utf8', maxBuffer: 1 << 26 });
-  return out.split('\n').map((l) => l.match(/^\s+\[[\w-]+\] › (\S+?):(\d+):\d+ › /)).filter(Boolean).map((m) => `tests/e2e/${m[1].split(path.sep).join('/')}:${m[2]}`);
-}
 const project = kind === 'chromium' ? 'chromium' : 'mobile-chromium';
-const tests = [...new Set(kind === 'chromium' ? list(project) : [...list(project, [], { PLAYWRIGHT_SKIP_ISLAND: '1' }), ...list(project, (process.env.PLAZA_MOBILE || '').split(/\s+/).filter(Boolean))])];
+const listed = kind === 'chromium' ? listTests(project) : [...listTests(project, [], { PLAYWRIGHT_SKIP_ISLAND: '1' }), ...listTests(project, (process.env.PLAZA_MOBILE || '').split(/\s+/).filter(Boolean))];
+const keyOf = new Map(listed.map((t) => [t.loc, t.key])); const tests = [...keyOf.keys()];
 const timings = require('./ci-timings.json');
 // (notes patch-speed-20261115 안 2, 65A: a test with no time yet counts as its file's known tests' median, 60 s with none)
-const fileOf = (t) => t.replace(/:\d+$/, ''); const byFile = new Map();
+const fileOf = (key) => key.slice(0, key.indexOf(' › ')); const byFile = new Map();
 for (const [k, s] of Object.entries(timings)) { const [p, t] = [k.slice(0, k.indexOf(' ')), k.slice(k.indexOf(' ') + 1)]; if (p !== project) continue; const f = fileOf(t); if (!byFile.has(f)) byFile.set(f, []); byFile.get(f).push(s); }
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 60; };
-const time = (t) => timings[`${project} ${t}`] ?? (byFile.has(fileOf(t)) ? median(byFile.get(fileOf(t))) : 60);
+const time = (loc) => { const key = keyOf.get(loc); return timings[`${project} ${key}`] ?? (byFile.has(fileOf(key)) ? median(byFile.get(fileOf(key))) : 60); };
 // longest first, each to the part with the least so far (ties: the lower part, the test's own order)
 const load = Array(parts).fill(0); const assigned = Array.from({ length: parts }, () => []);
 for (const t of [...tests].sort((a, b) => time(b) - time(a) || a.localeCompare(b))) {
