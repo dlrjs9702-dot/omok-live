@@ -504,7 +504,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         ['reindeer_lights', 15, 0, 13, -0.8, [[-0.75, 0, 0.6], [0.75, 0, 0.6]]], ['snow_bank', -18, 0.35, 18, 0, []]];
       const xmasSolids = [];
       for (const [fl, x, y, z, ry, circles, sx = 1] of XMAS_PLAZA) {
-        const root = new THREE.Group(); root.position.set(x, y, z); root.rotation.y = ry; root.scale.x = sx; /* (the garland's ends a · b on the two north ring lamps, 9.18 m apart) */ group.add(root); const stand = new THREE.Group(); root.add(stand);
+        const root = new THREE.Group(); root.userData.noPhysics = true; /* (483: its circles block -- 36k triangles made Rapier shapes took the first entry's 땅·충돌 준비 to 40 s on CI) */ root.position.set(x, y, z); root.rotation.y = ry; root.scale.x = sx; /* (the garland's ends a · b on the two north ring lamps, 9.18 m apart) */ group.add(root); const stand = new THREE.Group(); root.add(stand);
         for (const [cx, cz, r] of circles) mesh(new THREE.CylinderGeometry(r, r, 1.6, 12), mat(0xd8262c), cx, 0.8, cz, stand); /* (stand-ins: what blocks, drawn) */
         assets.attach(`xmas.plaza.${fl}`, root, stand);
         const c = Math.cos(ry); const sn = Math.sin(ry); for (const [cx, cz, r] of circles) xmasSolids.push({ x: PLAZA_C.x + x + cx * c + cz * sn, z: PLAZA_C.z + z - cx * sn + cz * c, r });

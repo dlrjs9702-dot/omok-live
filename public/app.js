@@ -15102,7 +15102,7 @@
           : L.state({ entered: true, boot: window.GameBoot?.progress?.() || { finished: true }, running: Boolean(r?.running), files: r?.files, mostFiles, textures: r?.textures, mostTextures, compiled: Boolean(r?.compiled), physics: Boolean(r?.physics), readyMs: readySince ? now - readySince : 0, frames, elapsed: now - t0 });
         byId('loadingBarFill').style.width = `${Math.round(s.progress * 100)}%`; byId('loadingStep').textContent = short ? '' : s.lift ? '입장' : `${s.step + 1}/4 ${s.label}`;
         cover.dataset.step = String(s.step); /* (tests: where it is) */
-        if (!short && s.step !== stepWas) { for (let k = Math.max(0, stepWas); k < s.step; k += 1) window.LoadingTimes[L.STEPS[k]] = Math.round(now); stepWas = s.step; }
+        if (!short && s.step !== stepWas) { for (let k = Math.max(0, stepWas); k < s.step; k += 1) window.LoadingTimes[L.STEPS[k]] = Math.round(Math.max(t0, now)); /* (483: a frame's time may be before the cover's own 'shown') */ stepWas = s.step; }
         if (s.lift) {
           if (!short) { loadingCards.stop(); window.LoadingTimes.lifted = Math.round(now); if (s.timedOut) { window.LoadingTimes.timedOut = s.step; sendReport({ kind: 'error', text: `[로딩 ${L.CAP_MS / 1000}초] ${L.STEPS[s.step]}에서 멈춤` }); } } cover.classList.add('lifting'); setTimeout(() => { cover.classList.add('hidden'); cover.classList.remove('lifting', 'short'); active = false; }, short ? 350 : 700); return; }
         requestAnimationFrame(tick);

@@ -131,7 +131,7 @@ test('섬 택시: 대청마당 정류장에서 타기(1,000P) → 툇마루섬 �
       expect(await page.evaluate(() => window.PlazaDebug().hatHidden())).toBe(true); /* (v1.10.285: the hat away in the car) */
       expect(await page.evaluate(() => window.PlazaDebug().hairCut())).toBe(false); /* (294 C 「대머리야」: the hair its whole shape while the hat is away) */
     }
-    await expect.poll(() => page.evaluate(() => window.PlazaDebug().train().taxi.ride), { timeout: 30000 }).toBe(null);
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().train().taxi.ride), { timeout: 45000 }).toBe(null);
     if (from === 'plaza') { /* (294 6 사용자 「택시가 이동이 끊기는 것」: no frame's step 3x off its neighbours' -- the clock eased, not jumping) */
       const jumps = await page.evaluate(() => { const f = (window.PlazaDebug().taxiTrace() || []).filter((x) => x.phase === 'run') /* (the cruise: its ease in and out speed up and slow on purpose) */; const v = []; for (let i = 1; i < f.length; i += 1) { const dt = f[i].t - f[i - 1].t; v.push({ d: Math.hypot(f[i].x - f[i - 1].x, f[i].z - f[i - 1].z), v: Math.hypot(f[i].x - f[i - 1].x, f[i].z - f[i - 1].z) / Math.max(1, dt) }); } const med = (a) => { const b = [...a].sort((p, q) => p - q); return b[Math.floor(b.length / 2)] || 0; }; window.PlazaDebug().taxiTrace(false); return v.filter((r, i) => { const ref = med(v.slice(Math.max(0, i - 4), i + 5).map((x) => x.v)); return r.d > 0.03 && ref > 0 && (r.v > ref * 3 || r.v < ref / 3); }).length; });
       expect(jumps).toBe(0);
@@ -142,7 +142,7 @@ test('섬 택시: 대청마당 정류장에서 타기(1,000P) → 툇마루섬 �
     if (from === 'plaza') await shot('arrived');
   };
   /* (v1.10.286: CI at 2.7 fps took more than the 3 s road + 1.2 s getting in to reach the in-ride checks -- the way there 12 s) */
-  expect((await request.post('/api/test/taxi-run', { data: { ms: 12000 } })).ok()).toBe(true); await ride('plaza');
+  expect((await request.post('/api/test/taxi-run', { data: { ms: 25000 } })).ok()).toBe(true); await ride('plaza'); /* (483: 25 s -- two screens in the December plaza) */
   // (294 7; 1.10.391 N4-a two cars a stop) 툇마루섬 had two: my car goes back empty -- meanwhile 대청마당's other one stands in front, 타기 there at once
   { const q = await (await request.get('/api/island/taxi?from=plaza', { headers: { 'X-Session-Token': b.token } })).json(); expect(q.awayS).toBe(0); expect(q.cars).toBe(1); }
   await expect.poll(() => b.page.evaluate(() => window.PlazaDebug().taxiStopsShown().find((s) => s.id === 'plaza')), { timeout: 15000 }).toMatchObject({ away: false, standing: true, count: 1, label: '' }); if (process.env.SHOT_DIR) { const sh = X.stopOf('plaza').shelter; await b.page.evaluate(([x, z]) => { const D = window.PlazaDebug(); D.faceTo(x, z); D.camNear([1.2, 2.4, 3.2], [0, 2.4, -5]); }, [sh.x, sh.z]); await b.page.waitForTimeout(900); await b.page.screenshot({ path: `${process.env.SHOT_DIR}/${isMobile ? 'phone' : 'pc'}-taxi-stop-away.png` }); } /* (the other screen by the stop: its sign the seconds left) */
