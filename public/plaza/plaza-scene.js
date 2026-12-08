@@ -6666,7 +6666,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
      again 1.5 s on, when the near models have come; the slow pass only for the rest) */
   let physicsWas = null; let physicsAgain = 0;
   setInterval(() => { if (!physics || !running) return; const p = me.root.position; const aboard = Boolean(riding || taxiRide || myBoat); const jumped = physicsWas && ((Math.hypot(p.x - physicsWas.x, p.z - physicsWas.z) > 8 && !aboard) || (physicsWas.aboard && !aboard)); physicsWas = { x: p.x, z: p.z, aboard };
-    if (jumped) { physicsNow(true); physicsAgain = performance.now() + 1500; } else if (physicsAgain && performance.now() > physicsAgain && !shapeFor) { physicsAgain = 0; physicsNow(); } /* (#636 review: not over a hold still going -- its passes kept) */ else if (!shapeFor) physicsScan(3); }, 200);
+    if (jumped && mySpace !== 'island') { physicsNow(true); /* (482 CI, 네온: on the island a jump keeps the background scan -- a whole island's pass every frame slowed a slow runner's frames) */ physicsAgain = performance.now() + 1500; } else if (physicsAgain && performance.now() > physicsAgain && !shapeFor) { physicsAgain = 0; physicsNow(); } /* (#636 review: not over a hold still going -- its passes kept) */ else if (!shapeFor) physicsScan(3); }, 200);
   function setGridSolids(tag, list) {
     taggedLists.set(tag, list); physics?.setTagged(tag, list); /* (464) */
     for (const { key, s: o } of gridTagged.get(tag) || []) { const l = grid.get(key); const i = l ? l.indexOf(o) : -1; if (i >= 0) l.splice(i, 1); }
