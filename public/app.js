@@ -1299,7 +1299,8 @@
     runSegment();
   }
 
-  if (sessionToken) history.replaceState(null, '', `/island/${new URLSearchParams(location.search).get('physics') === 'rapier' ? '?physics=rapier' : ''}`); /* (1.10.464: ?physics=rapier kept for the island to read) */
+  function physicsQuery() { const p = new URLSearchParams(location.search).get('physics'); return ['rapier', 'circles'].includes(p) ? `?physics=${p}` : ''; } /* (485 Codex B7: either way chosen is kept -- ?physics=circles too) */
+  if (sessionToken) history.replaceState(null, '', `/island/${physicsQuery()}`); /* (1.10.464: ?physics=rapier kept for the island to read) */
 
   // (1.10.322 폰 화면 밀림, notes phone-screen-shift-20261115 검토) the island's page is never scrolled: body is 100dvh in
   // plazaMode (styles.css), and should a phone still scroll it (a keyboard, a drag) it goes back to the top at once; the
@@ -2110,7 +2111,8 @@
     /* (1.10.442 ④ L1: what an administrator moved or took away on the island, put over the rules' own before the island is made -- the server's same) */
     /* (443 A1: an administrator's page what is saved -- before the next start shows it to everyone) */
     /* (461 Codex P2-15: a failed read is not an empty layout -- tried three times (1 s, 2 s apart) before the island opens as the rules made it) */
-    const layoutOnce = () => (sessionRole === 'admin' ? api('/api/admin/layout').then((d) => ({ edits: d.saved || null, pending: Boolean(d.saved && d.saved.rev !== d.applied?.rev) })) : fetch('/api/island/layout-edits', { signal: AbortSignal.timeout?.(10000) }).then((r) => /* (475 Codex 461-470 b-2: an answer that never ends -- 10 s a try, body too, then the next try) */ { if (!r.ok) throw new Error(`layout ${r.status}`); return r.json(); }));
+    const tenSeconds = (p) => Promise.race([p, new Promise((ok, no) => { setTimeout(() => no(new Error('layout timeout')), 10000); })]); /* (485 Codex B2: the administrator's read too -- an answer that never ends is retried, then the rules' own) */
+    const layoutOnce = () => (sessionRole === 'admin' ? tenSeconds(api('/api/admin/layout')).then((d) => ({ edits: d.saved || null, pending: Boolean(d.saved && d.saved.rev !== d.applied?.rev) })) : fetch('/api/island/layout-edits', { signal: AbortSignal.timeout?.(10000) }).then((r) => /* (475 Codex 461-470 b-2: an answer that never ends -- 10 s a try, body too, then the next try) */ { if (!r.ok) throw new Error(`layout ${r.status}`); return r.json(); }));
     const layoutToday = layoutOnce().catch(() => new Promise((ok) => { setTimeout(ok, 1000); }).then(layoutOnce)).catch(() => new Promise((ok) => { setTimeout(ok, 2000); }).then(layoutOnce)).catch(() => null);
     plaza.loading = Promise.all([sceneModule, spotToday, skinsToday, layoutToday]).then(([mod, savedSpot, skins, layout]) => {
       const startAt = savedSpot;
@@ -14952,7 +14954,7 @@
   const accountToken = { get: () => { try { return sessionStorage.getItem(ACCOUNT_KEY) || ''; } catch { return ''; } },
     set: (t) => { try { if (t) sessionStorage.setItem(ACCOUNT_KEY, t); else sessionStorage.removeItem(ACCOUNT_KEY); } catch {} } };
   // v1.10.190: an entry file only logs in (body data-account) -- 내 계정 here, the island by 「게임 접속」
-  if (document.body.dataset.account) { accountToken.set(document.body.dataset.account); history.replaceState(null, '', `/island/${new URLSearchParams(location.search).get('physics') === 'rapier' ? '?physics=rapier' : ''}`); }
+  if (document.body.dataset.account) { accountToken.set(document.body.dataset.account); history.replaceState(null, '', `/island/${physicsQuery()}`); }
   const say = (text, bad = false) => { accountMessage.textContent = text; accountMessage.classList.toggle('bad', bad); };
   const accountApi = (path, body, method = 'POST') => api(path, { method, headers: { 'X-Account-Token': accountToken.get() }, ...(body ? { body: JSON.stringify(body) } : {}) });
   let accountPane = '';
@@ -15033,7 +15035,7 @@
     if (byId('setupPasswordInput').value !== byId('setupPasswordConfirm').value) { say('비밀번호 확인이 일치하지 않습니다.', true); return; }
     try {
       const data = await api('/api/account/setup', { method: 'POST', body: JSON.stringify({ ticket: setupTicket, loginId: byId('setupIdInput').value, password: byId('setupPasswordInput').value }) });
-      setupTicket = ''; accountToken.set(data.accountToken); say(''); showAccount(data.account); history.replaceState(null, '', `/island/${new URLSearchParams(location.search).get('physics') === 'rapier' ? '?physics=rapier' : ''}`);
+      setupTicket = ''; accountToken.set(data.accountToken); say(''); showAccount(data.account); history.replaceState(null, '', `/island/${physicsQuery()}`);
     } catch (err) { say(err.message, true); }
   });
   function enterWithAccount() { byId('accountEntryToken').value = accountToken.get(); byId('accountEntryForm').submit(); } // the same entry as a file's
