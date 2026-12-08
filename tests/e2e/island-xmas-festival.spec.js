@@ -137,6 +137,16 @@ test('크리스마스 마켓: 겨울 장식이면 가판대 셋, 앞에서 SPACE
     await expect(page.locator('#toast')).toContainText('핫초코를 샀어요', { timeout: 15000 });
     expect((await get(request, '/api/points', token)).data.balance).toBe(before - m.price);
     await shoot(page, 'xmas-market-snack'); await expectNoScriptError(page);
+    /* 1.10.483 광장 트리 장식: by the tree 「트리 꾸미기」 -- a red ball on a free place, 500P, seen on the tree and in the window */
+    const T = C.PLACES.tree; const mid = (await get(request, '/api/points', token)).data.balance;
+    await look(page, { x: T.x, z: T.z + 5 }, T);
+    await expect.poll(() => spaceOn(page, 'tree:decorate', isMobile), { timeout: 20000 }).toBe(true);
+    await expect(page.locator('.treeCard .treeSpot')).toHaveCount(80, { timeout: 15000 });
+    await page.locator('.treeCard .treeSpot').nth(5).click(); await page.locator('.treeCard button.primary', { hasText: '달기' }).click();
+    await expect(page.locator('#toast')).toContainText('달았어요', { timeout: 15000 }); await expect(page.locator('.treeCard .treeSpot.taken')).toHaveCount(1);
+    expect((await get(request, '/api/points', token)).data.balance).toBe(mid - 500);
+    expect((await get(request, '/api/island/tree', token)).data.tree.slots['5']).toMatchObject({ kind: 'ball', name: '마켓손님' });
+    await shoot(page, 'xmas-tree-window'); await expectNoScriptError(page);
     await who.context.close();
   } finally { await post(request, '/api/admin/island/decor', admin, { mode: 'auto' }); await post(request, '/api/test/festival/clock', null, { at: 0 }); }
 });

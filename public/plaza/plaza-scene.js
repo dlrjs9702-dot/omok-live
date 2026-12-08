@@ -497,14 +497,14 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       for (const [f, x, y, z, ry] of [['snowman_classic', -8, 0, -6, 0], ['snowman_little', -9.7, 0, -6.5, 0], ['sleigh', 8, 0, 5.5, -0.6], ['candy_cane', -9, 0, 5.8, 0], ['candy_cane', 9, 0, -6, 0], ['snow_pile_round', -9, 0, -7.8, 0], ['snow_pile_long', 9, 0, 7, 0], ['gift_box_red', 8, 0, 4, 0], ['gift_box_green', 9.1, 0, 4.2, 0.3], ['gift_box_blue', 7.4, 0, 5.3, -0.2]]) put(f, x, y, z, ry); // (the pack's garland, wreath and string lights hang on a rail this plaza does not have: left out -- the lamps' own ribbons say it)
       for (const h of benchHolders) overlays.push(put('bench_snow', 0, 0.625 * 0.85 + 0.052, -0.04 * 0.85, 0, h, 0.85));
       for (const h of lampHolders) overlays.push(put('lamp_winter', 0, 1.5025 * 0.85, -0.14 * 0.85, 0, h, 0.85));
-      /* 1.10.483 광장 크리스마스 (assets 192 xmas-v4, 결정 242 A+): six more pieces off the ways in and the walk round the fountain; what
-         blocks: the gift tower, the big snowman, the two deer, the arch's two posts (the garland hangs over the north way; the snow banks
+      /* 1.10.483 광장 크리스마스 (assets 192 xmas-v4, 결정 242 A+): six more pieces off the ways in and the walk round the fountain (r 10.4~16.9: out past it, diagonal); what
+         blocks: the gift tower, the big snowman, the two deer, the arch's two posts (the garland hangs between two ring lamps; the snow bank on the west long garden --
          lie on the long gardens). [file, x, y, z, yaw] in the plaza group; circles [x, z, r] in the piece's frame */
-      const XMAS_PLAZA = [['garland', 0, 3.1, 18, 0, []], ['arch', 0, 0, 27, 0, [[-1.8, 0, 0.32], [1.8, 0, 0.32]]], ['gift_tower', -7.5, 0, 8.5, 0.6, [[0, 0.1, 1.15]]], ['snowman_big', 7.5, 0, -8.8, -2.4, [[0, 0, 0.85]]],
-        ['reindeer_lights', 6.2, 0, 9.2, -0.5, [[-0.75, 0, 0.6], [0.75, 0, 0.6]]], ['snow_bank', -18, 0.35, 18, 0, []], ['snow_bank', 24, 0.35, 18, 0, []]];
+      const XMAS_PLAZA = [['garland', 0, 2.7, 11.09, 0, [], 9.18 / 8.04], ['arch', 0, 0, 27, 0, [[-1.8, 0, 0.32], [1.8, 0, 0.32]]], ['gift_tower', -15, 0, 13, 0.6, [[0, 0.1, 1.15]]], ['snowman_big', 13, 0, -15, -0.6, [[0, 0, 0.85]]],
+        ['reindeer_lights', 15, 0, 13, -0.8, [[-0.75, 0, 0.6], [0.75, 0, 0.6]]], ['snow_bank', -18, 0.35, 18, 0, []]];
       const xmasSolids = [];
-      for (const [fl, x, y, z, ry, circles] of XMAS_PLAZA) {
-        const root = new THREE.Group(); root.position.set(x, y, z); root.rotation.y = ry; group.add(root); const stand = new THREE.Group(); root.add(stand);
+      for (const [fl, x, y, z, ry, circles, sx = 1] of XMAS_PLAZA) {
+        const root = new THREE.Group(); root.position.set(x, y, z); root.rotation.y = ry; root.scale.x = sx; /* (the garland's ends a · b on the two north ring lamps, 9.18 m apart) */ group.add(root); const stand = new THREE.Group(); root.add(stand);
         for (const [cx, cz, r] of circles) mesh(new THREE.CylinderGeometry(r, r, 1.6, 12), mat(0xd8262c), cx, 0.8, cz, stand); /* (stand-ins: what blocks, drawn) */
         assets.attach(`xmas.plaza.${fl}`, root, stand);
         const c = Math.cos(ry); const sn = Math.sin(ry); for (const [cx, cz, r] of circles) xmasSolids.push({ x: PLAZA_C.x + x + cx * c + cz * sn, z: PLAZA_C.z + z - cx * sn + cz * c, r });
@@ -4279,7 +4279,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   }
   function stepShield() {
     if (mySpace === 'island' && !sitting && !cycling && !gather && !fishing && (shieldTrialHere() || shieldWorn())) { const m = me.root.position; eventDoors['shield:throw'] = { x: m.x, z: m.z, name: '🛡️ 방패 던지기' }; } else delete eventDoors['shield:throw'];
-    { const T = globalThis.IslandCalendar?.PLACES?.tree; const m = me.root.position; if (mySpace === 'island' && treeOrn.view && T && Math.hypot(m.x - T.x, m.z - T.z) < 6.5) eventDoors['tree:decorate'] = { x: T.x + (m.x - T.x) * 0.5, z: T.z + (m.z - T.z) * 0.5, name: '🎄 트리 꾸미기' }; else delete eventDoors['tree:decorate']; } /* (483: by the tree while it can be dressed) */
+    { const T = globalThis.IslandCalendar?.PLACES?.tree; const m = me.root.position; if (mySpace === 'island' && treeOrn.view && T && Math.hypot(m.x - T.x, m.z - T.z) < 6.5) { const d = Math.max(0.01, Math.hypot(m.x - T.x, m.z - T.z)); eventDoors['tree:decorate'] = { x: T.x + ((m.x - T.x) / d) * 3.6, z: T.z + ((m.z - T.z) / d) * 3.6, name: '🎄 트리 꾸미기' }; } else delete eventDoors['tree:decorate']; } /* (483: by the tree while it can be dressed) */
     const now = performance.now();
     for (let i = shield.flying.length - 1; i >= 0; i -= 1) { const s = shield.flying[i]; const u = Math.max(0, Math.min(1, (now - s.t0) / s.ms)); const L = window.ThrowHit.lengthOf(s.path); let want = u * L; let k = 1;
       for (; k < s.path.length; k += 1) { const seg = Math.hypot(s.path[k].x - s.path[k - 1].x, s.path[k].z - s.path[k - 1].z); if (want <= seg || k === s.path.length - 1) { const f = seg ? Math.min(1, want / seg) : 1; const x = s.path[k - 1].x + (s.path[k].x - s.path[k - 1].x) * f; const z = s.path[k - 1].z + (s.path[k].z - s.path[k - 1].z) * f; s.m.position.set(x, heightAt(x, z) + 1.1, z); break; } want -= seg; }
