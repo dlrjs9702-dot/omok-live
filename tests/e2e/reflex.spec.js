@@ -228,7 +228,7 @@ test('카드 게임: 스파이더를 끝까지 두면 서버가 다시 두어 �
   await page.locator('.reflexHead button', { hasText: '목록' }).click();
   await page.locator('.reflexCard', { hasText: '스파이더' }).click();
   let cardFails = 0; /* (484 결정 256: a 503 twice -- the deal stays open, 다시 보내기 keeps it) */
-  await page.route('**/api/solo/cards/finish', (route) => { if (cardFails >= 2) return route.continue(); cardFails += 1; return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'TRY_LATER', message: '잠시 후 다시 시도해 주세요.' }) }); });
+  await page.route('**/api/solo/cards/finish', async (route) => { if (cardFails >= 2) return route.continue(); cardFails += 1; if (cardFails === 2) { await route.fetch(); return route.abort(); } /* (484 review: the second one reaches the server and is kept -- only its answer lost; 다시 보내기 then gets that same answer) */ return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'TRY_LATER', message: '잠시 후 다시 시도해 주세요.' }) }); });
   let won = false;
   for (let tries = 0; tries < 30 && !won; tries += 1) {
     await page.locator('.reflexGo').click();
