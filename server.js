@@ -3317,13 +3317,22 @@ setInterval(eventTick, 60000).unref?.();
 { const sweep = () => OnceOp.sweepOps(pointStore, OnceOp.settlersFor(pointStore), { log: (l) => console.log(l) }).then(() => OnceOp.pruneOps(pointStore)).catch((error) => console.error('[once-op] sweep:', error.message)); /* (470 총괄 검토 3: at the start and every 10 minutes) */
   setTimeout(sweep, 30000).unref?.(); setInterval(sweep, OnceOp.STALE_MS).unref?.(); }
 setTimeout(() => { economyLoggedDay = EconomyLog.dueDay(Date.now(), null); clientLoggedDay = economyLoggedDay || EconomyLog.dayOf(Date.now() - 86400000); clientLogResume().catch(() => {}); economyLogReady = true; logEconomy().catch((error) => console.error('경제 로그 실패:', error.message)); }, 60000).unref?.(); // (a minute after the start; that day counted if past 00:10)
+/* (485 Codex A1: the board kept in the store as it changes -- a restart before the settling reads it back, so one entrant's 격려금 is not lost) */
+async function contestBoardFor(c) {
+  if (contestBoard.id === c.id && contestBoard.kind === c.kind) return contestBoard;
+  const saved = await pointStore.worldValue(`contestBoard:${c.id}`).catch(() => null);
+  if (contestBoard.id === c.id && contestBoard.kind === c.kind) return contestBoard; /* (another call loaded it meanwhile) */
+  contestBoard = { id: c.id, kind: c.kind, rows: new Map((saved?.kind === c.kind ? saved.rows || [] : []).map((r) => [r.account, r])) };
+  return contestBoard;
+}
 async function contestNote(account, session, contestId, kind, value) {
   const c = await contestState();
   if (c.phase !== 'live' || c.id !== contestId || c.kind !== kind || !Number.isFinite(value) || value < 0 || (c.higher && value <= 0)) return null; // (총괄 검토 2: a score round of 0 is no entry)
-  if (contestBoard.id !== c.id || contestBoard.kind !== c.kind) contestBoard = { id: c.id, kind: c.kind, rows: new Map() }; // (one board a contest and its event)
+  await contestBoardFor(c); // (one board a contest and its event)
   const row = contestBoard.rows.get(account) || { account, name: String(session.label || '게스트'), score: null, at: 0 };
   const score = IslandContest.merge(kind, row.score, value); if (score !== row.score) { row.score = score; row.at = contestNow(); }
   contestBoard.rows.set(account, row);
+  await pointStore.setWorldValue(`contestBoard:${c.id}`, { kind: c.kind, rows: [...contestBoard.rows.values()] });
   /* (381 사용자 결정 14 「A, 매일 하는 대회 섬대회로」: a festival on -- a record in the day's 섬 대회 is its 「섬 대회 참가」 stamp, once a day) */
   let stamp = null; try { const now = festivalNow(); const fest = IslandCalendar.festivalAt(now, await calendarOverride()); if (fest?.tasks.islandContest) { const out = await pointStore.questApply(account, `fest:${fest.id}`, (doc) => { const a = IslandFestival.award(fest, doc, 'islandContest', now); return a.error ? { error: a.error } : { doc: a.doc, added: a.added }; }); if (!out?.error) stamp = out.added; } } catch (error) { console.error('섬 대회 도장 실패:', error.message); }
   return { score: row.score, rank: IslandContest.rank([...contestBoard.rows.values()], c.kind).indexOf(row) + 1, ...(stamp ? { stamp } : {}) };
@@ -3348,6 +3357,7 @@ const contestTop = (n) => IslandContest.rank([...contestBoard.rows.values()], co
 // after the end: rewards once (claimEvent ids per contest), the result kept, the winner on the plaza until the next
 async function settleContest(c) {
   const done = await pointStore.worldValue('soloContestResult'); if (done?.id === c.id) return done;
+  await contestBoardFor(c);
   const rows = contestBoard.id === c.id && contestBoard.kind === c.kind ? IslandContest.rank([...contestBoard.rows.values()], c.kind) : []; /* (a board of another event is not this contest's: Codex 10판 P3) */
   const rewarded = rows.length >= IslandContest.MIN_ENTRANTS; const paid = [];
   if (rewarded) for (const [i, r] of rows.entries()) {
@@ -9634,8 +9644,9 @@ async function requestHandler(req, res) {
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/contest/clock' && req.method === 'POST') { // move the contest's clock: 'live' (1 min in), 'end' (just after), 'after' (its tent down: none on), 'reset'
     const body = await parseJson(req); const cfg = (await pointStore.worldValue('contest'))?.config; const k = IslandContest.dayContest(nowMs(), cfg); /* (today's) */
+    if (body.forget) contestBoard = { id: null, rows: new Map() }; /* (485 Codex A1: as after a restart -- the board in memory gone) */
     contestShiftMs = body.to === 'live' ? k.start + 60000 - nowMs() : body.to === 'end' ? k.end + 1000 - nowMs() : body.to === 'after' ? k.end + IslandContest.TENT_AFTER_MS + 60000 - nowMs() : 0;
-    if (body.to === 'live') { if ((await pointStore.worldValue('soloContestResult'))?.id === k.id) await pointStore.setWorldValue('soloContestResult', null); await pointStore.setWorldValue('contestHistory', ((await pointStore.worldValue('contestHistory')) || []).filter((h) => h.id !== k.id)); contestBoard = { id: null, rows: new Map() }; } // (the real clock may have closed today's contest already, empty; 대회 순위: a fresh board each time -- the PC and phone runs on one local server left the PC's rows when the real clock had settled another day's in between)
+    if (body.to === 'live') { if ((await pointStore.worldValue('soloContestResult'))?.id === k.id) await pointStore.setWorldValue('soloContestResult', null); await pointStore.setWorldValue('contestHistory', ((await pointStore.worldValue('contestHistory')) || []).filter((h) => h.id !== k.id)); contestBoard = { id: null, rows: new Map() }; await pointStore.setWorldValue(`contestBoard:${k.id}`, null); } // (the real clock may have closed today's contest already, empty; 대회 순위: a fresh board each time -- the PC and phone runs on one local server left the PC's rows when the real clock had settled another day's in between)
     contestKindTest = body.to === 'reset' ? null : IslandContest.KINDS[body.kind] ? body.kind : contestKindTest;
     const c = await contestState(); if (c.phase === 'done') await settleContest(c); contestKeeperDuty(c); contestPhase = c.phase; broadcastIsland('contest', { phase: c.phase, id: c.id });
     return sendJson(res, 200, { ok: true, phase: c.phase, kind: c.kind, id: c.id });
@@ -10620,7 +10631,7 @@ async function requestHandler(req, res) {
   // A4 섬 대회: where the day's contest is (soon / live / done), the live top 5 and my record, the last result
   if (pathname === '/api/island/contest' && req.method === 'GET') {
     const session = requireSession(req, res); if (!session) return;
-    const c = await contestState(); const account = pointAccountForSession(session);
+    const c = await contestState(); const account = pointAccountForSession(session); if (c.phase === 'live') await contestBoardFor(c);
     const live = contestBoard.id === c.id && contestBoard.kind === c.kind; const mine = live ? contestBoard.rows.get(account) : null;
     return sendJson(res, 200, { ok: true, contest: { id: c.id, kind: c.kind, name: c.name, how: c.how, unit: c.unit, phase: c.phase, start: c.start, end: c.end, tent: c.tent, stands: c.stands, duty: c.duty, game: c.game, set: c.set, level: c.level, higher: c.higher }, serverNow: contestNow(), rewards: IslandContest.REWARDS, minEntrants: IslandContest.MIN_ENTRANTS,
       top: live ? contestTop(5) : [], mine: mine ? { score: mine.score, rank: IslandContest.rank([...contestBoard.rows.values()], contestBoard.kind).indexOf(mine) + 1 } : null, entrants: live ? contestBoard.rows.size : 0,
@@ -10630,6 +10641,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/island/contest/history' && req.method === 'GET') {
     const session = requireSession(req, res); if (!session) return;
     const c = await contestState(); const account = pointAccountForSession(session); const since = contestNow() - IslandContest.HISTORY_MS;
+    if (c.phase === 'live') await contestBoardFor(c);
     const open = c.phase === 'live' && contestBoard.id === c.id && contestBoard.kind === c.kind;
     const history = ((await pointStore.worldValue('contestHistory')) || []).filter((h) => h.end > since)
       .map((h) => ({ id: h.id, kind: h.kind, name: h.name, unit: h.unit, end: h.end, rewarded: h.rewarded, entrants: h.rows.length, ranks: contestRanksFor(h.rows, account) }));
