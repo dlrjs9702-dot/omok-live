@@ -28,7 +28,8 @@ test('주민 사진 부탁: 명소로 걸어와 부탁, 말 안 걸고 ×, 틀 �
   await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [ev.x + 4, ev.z]);
   await expect.poll(() => page.evaluate(([n, x, z]) => { const w = window.PlazaDebug().wanderers.find((o) => o.n === n); return w ? Math.hypot(w.x - x, w.z - z) < 1 : false; }, [ev.resident, ev.x, ev.z]), { timeout: 150000, intervals: [2000] }).toBe(true);
   // a shot before a word: nothing
-  expect((await post(request, '/api/island/event', token, { id: ev.id, shot: true })).data.error).toBeTruthy();
+  /* (CI 정리 결정 251 A, 네온: the phone keeps its touch part -- the rest of the flow once, on PC) */ // (the phone: the word and the two shots in its portrait frame; the server-only checks on PC)
+  if (!isMobile) expect((await post(request, '/api/island/event', token, { id: ev.id, shot: true })).data.error).toBeTruthy();
   // by them, a word: asked, posing
   const by = await page.evaluate(([x, z]) => { const T2 = window.IslandTerrain; for (let k = 0; k < 16; k += 1) { const a = (k / 16) * Math.PI * 2; const p = { x: x + Math.sin(a) * 1.6, z: z + Math.cos(a) * 1.6 }; if (T2.walkable(p.x, p.z)) return p; } return { x: x + 1.6, z }; }, [ev.x, ev.z]);
   await standAt(request, who, by.x, by.z);
@@ -47,8 +48,10 @@ test('주민 사진 부탁: 명소로 걸어와 부탁, 말 안 걸고 ×, 틀 �
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${test.info().project.name}-photo-out.png` });
   await leave(); expect(await balance()).toBe(before);
   // from outside the spot (the server's check)
+  if (!isMobile) { /* (CI 정리 결정 251 A, 네온: the phone keeps its touch part -- the rest of the flow once, on PC) */
   const out = (() => { for (let d = spot.r + 2; d < spot.r + 30; d += 2) for (let k = 0; k < 12; k += 1) { const a = (k / 12) * Math.PI * 2; const p = { x: spot.x + Math.sin(a) * d, z: spot.z + Math.cos(a) * d }; if (T.walkable(p.x, p.z) && !Fishing.photoSpotAt(p.x, p.z)) return p; } return null; })();
   if (out) { await standAt(request, who, out.x, out.z); const r = await post(request, '/api/island/event', token, { id: ev.id, shot: true }); expect(r.status).toBe(409); expect(['OFF_SPOT', 'PHOTO_FAR']).toContain(r.data.error); }
+  }
   // facing them from the spot: in the picture -- paid, the request over
   await standAt(request, who, stand.x, stand.z);
   await page.evaluate(([tx, tz]) => { const d = window.PlazaDebug(); d.faceTo(tx, tz); d.setCamYaw(Math.atan2(d.x - tx, d.z - tz)); }, [ev.x, ev.z]);
@@ -56,9 +59,11 @@ test('주민 사진 부탁: 명소로 걸어와 부탁, 말 안 걸고 ×, 틀 �
   await shoot(); await expect(page.locator('#toast')).toContainText('호감도 +1', { timeout: 15000 });
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${test.info().project.name}-photo-done.png` });
   await leave(); expect(await balance()).toBe(before + 6000);
+  if (!isMobile) { /* (CI 정리 결정 251 A, 네온: the phone keeps its touch part -- the rest of the flow once, on PC) */
   expect(await affinity()).toBe(liked + 1);
   const album = (await get(request, '/api/island/dex', token)).data.photoWith; expect(album[0]).toMatchObject({ n: ev.resident, with: name, spot: spot.name }); // (the album's 「○○와 ○○에서」)
+  }
   if (process.env.SHOT_DIR) { await page.locator('#islandBagTab').click(); await page.locator('#islandPhotoBtn').click(); await expect(page.locator('.islandPhotoWith')).toContainText(`${spot.name}에서`); await page.screenshot({ path: `${process.env.SHOT_DIR}/${test.info().project.name}-photo-album.png` }); }
-  expect(((await get(request, '/api/test/island/events', token)).data.events || []).some((e) => e.id === ev.id)).toBe(false);
+  if (!isMobile) expect(((await get(request, '/api/test/island/events', token)).data.events || []).some((e) => e.id === ev.id)).toBe(false);
   await expectNoScriptError(page); await who.context.close(); await post(request, '/api/test/contest/clock', token, { to: 'reset' });
 });

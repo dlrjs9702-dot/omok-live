@@ -151,12 +151,14 @@ test('보이는 곤충: 모두에게 같은 곤충, 걸어서 다가가 잡으�
       }
       await page.evaluate(() => { window.PlazaDebug().setTime('auto'); window.PlazaDebug().camNear(null); });
       await page.evaluate(() => window.PlazaDebug().camNear(null));
-    } else {
-      await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [other.spot.x, other.spot.z]); await page.waitForTimeout(600);
-      await page.locator('#islandActBtn').dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true }); await expect.poll(() => page.evaluate(() => window.PlazaDebug().netState().aiming), { timeout: 5000 }).toBe(true);
-      await page.waitForTimeout(500); await snap('net-aim'); await page.locator('#islandActBtn').dispatchEvent('pointercancel', { pointerId: 1 });
-      await expect.poll(() => page.evaluate(() => window.PlazaDebug().netState().aiming), { timeout: 3000 }).toBe(false); // (총괄 #410: a cancelled touch ends the aim, no swing)
     }
+  }
+  if (isMobile) { /* (CI 정리 결정 251 A, 네온: the phone keeps its touch part -- the rest of the flow once, on PC) */ // (the phone's aim and cancel: out of the photo run, in CI too -- the photo alone under SHOT_DIR)
+    await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [other.spot.x, other.spot.z]); await page.waitForTimeout(600);
+    await page.locator('#islandActBtn').dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true }); await expect.poll(() => page.evaluate(() => window.PlazaDebug().netState().aiming), { timeout: 5000 }).toBe(true);
+    if (process.env.SHOT_DIR) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SHOT_DIR}/phone-net-aim.png` }); }
+    await page.locator('#islandActBtn').dispatchEvent('pointercancel', { pointerId: 1 });
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().netState().aiming), { timeout: 3000 }).toBe(false); // (총괄 #410: a cancelled touch ends the aim, no swing)
   }
   // 박물관 (v1.10.231: in its hall, at the curator's desk -- the page left on the island, the server keeps me where it put me):
   // not outside; once per kind, with my name

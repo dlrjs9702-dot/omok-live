@@ -70,6 +70,7 @@ test('내 집: 민원 창구에서 신청 → 섬에 집 → 꾸미기(놓기·�
   const openDecor = async () => { await goTo(page, 'home:decor', '집 꾸미기'); await press(); await expect(band).toBeVisible(); };
   await openDecor();
   { const box = await band.boundingBox(); const vp = page.viewportSize(); if (isMobile) expect(box.y + box.height / 2).toBeGreaterThan(vp.height / 2); else expect(box.x + box.width / 2).toBeGreaterThan(vp.width / 2); }
+  if (isMobile) { await expectNoScriptError(page); await a.context.close(); await b.context.close(); return; } /* (CI 정리 결정 251 A, 네온: the phone keeps its touch part -- the rest of the flow once, on PC) */ // (the phone: the band at the bottom, then stops)
   await band.locator('button[data-zone="roof"]').click(); await band.locator('button[data-color="orange"]').click();
   await expect.poll(() => page.evaluate((id) => window.PlazaDebug().homes()[id], lot)).toMatch(/:orange:true:/);
   await expect(band.locator('.homeDecorNeed li.short')).toContainText('당근 0/20'); await expect(band.locator('.homeDecorGo')).toBeDisabled();
@@ -466,6 +467,7 @@ test('민원 창구 집 넓히기: 작은 집·큰 집에서도 「집 넓히기
 // other; the desk with things on it not moved or put away (the window says so) -- once they are off it moves. The window
 // on the island's paper, 「↻ 돌리기」 on one line. PC and phone.
 test('집 꾸미기: 작은 물건은 책상·탁자 위에, 위에 있으면 책상 못 옮김, 꾸미기 창 종이', async ({ browser, request, isMobile }) => {
+  test.skip(isMobile && !process.env.SHOT_DIR, 'PC 한 번 -- 폰에서는 같은 흐름 (CI 정리 결정 251 A, 네온)'); /* (CI 정리 결정 251 A, 네온: the phone keeps its touch part -- the rest of the flow once, on PC) */
   test.setTimeout(400000);
   const { a, page, through } = await twoPlayers(browser, request, isMobile, isMobile ? 'k' : 'l');
   if (process.env.SHOT_DIR) { await page.evaluate(() => localStorage.removeItem('gc.testIslandAssets')); await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true); } // (the photos: the real models)

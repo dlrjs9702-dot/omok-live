@@ -32,6 +32,7 @@ test('섬 대회 천막: 띠가 천막을 가리키고, 가락에게 참가하�
     // (대회 순위) the bar opens the 기록의 탑's 「매일 대회」 tab too: the open contest, no record yet
     await expect(page.locator('#recordTowerList')).toContainText('두더지 잡기 대회 진행 중', { timeout: 15000 }); await expect(page.locator('#recordTowerGo')).toHaveText('대회 천막으로 가기');
     await page.locator('#recordTowerCloseBtn').click(); await expect(page.locator('#recordTowerDialog')).toBeHidden();
+    if (isMobile && !process.env.SHOT_DIR) { await expectNoScriptError(page); await a.context.close(); await b.context.close(); return; } /* (CI 정리 결정 251 A, 네온: the phone keeps its touch part -- the rest of the flow once, on PC) */ // (the phone: the bar on a narrow screen, then stops -- the clock put back in finally)
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().contestTent()?.shown)).toBe(true);
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().contestTent()?.keeper), { timeout: 90000 }).toBe(true); // (가락 walked there from the 백화점: the server's hold)
     expect(await page.evaluate(() => window.PlazaDebug().contestTent())).toMatchObject({ name: '가락', sign: '🏆 섬 대회 · 두더지 잡기' });
