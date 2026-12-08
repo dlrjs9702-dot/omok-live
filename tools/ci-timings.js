@@ -3,7 +3,7 @@
 // CI 2차 단축: refresh tools/ci-timings.json (each browser test's seconds, `<project> <file> › <title>`) from a CI run's green
 // part logs -- `node tools/ci-timings.js <run id> [attempt]` (needs the gh CLI), from a checkout of that run's commit (its tests'
 // lines are read to their titles here). The parts run one worker each, so a test's time is from the result line before it (or the
-// part's start) to its own passing one -- that one only, never times added (CI 정리 결정 251 A, 네온: a test's two tries or two
+// part's start) to its own passing one -- that one only, never times added (CI 정리 결정 250 A, 네온: a test's two tries or two
 // tests on one line summed). Refresh every ten releases, at the Codex review (결정 254 A): tools/ci-split.js reads the table.
 const { execFileSync } = require('node:child_process');
 const { listTests } = require('./ci-list');

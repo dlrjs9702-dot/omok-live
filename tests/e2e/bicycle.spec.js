@@ -94,6 +94,7 @@ test('자전거: B·빠른 칸(폰)으로 타고 내리기, 다른 사람에게 
 // nothing, the other screen sees it go), out at 툇마루섬 마을 (v1.10.285; the tests' road 3 s) and back the same way. PC and phone.
 // v1.10.285: the hat away in the car, the stops and the car block, walking islanders step aside.
 test('섬 택시: 대청마당 정류장에서 타기(1,000P) → 툇마루섬 마을에서 내림 → 자유이용권(5,000P)으로 돌아오기, 다른 화면에도 택시', async ({ browser, request, isMobile }) => {
+  test.skip(isMobile, 'PC 한 번 -- 폰에서는 같은 흐름 (CI 정리 결정 251 A, 네온)');
   test.setTimeout(360000);
   const a = await shopper(browser, request, isMobile ? '택시타m' : '택시타', 0, 'female'); const b = await shopper(browser, request, isMobile ? '택시보m' : '택시보', 0, 'male');
   await post(request, '/api/test/contest/clock', a.token, { to: 'after' }); /* (461: at 14:00 / 21:00 the contest's 「시작!」 toast would take the arrival's place -- put back at the end) */

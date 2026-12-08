@@ -7,6 +7,7 @@ const T = require('../../public/plaza/island-terrain.js');
 // the bag, an islander in front is struck (HitReact, then cross words over the head). PC and phone.
 test.afterEach(async ({ request }) => { await request.post('/api/test/insects/hold', { data: { on: false } }).catch(() => {}); }); // (v1.10.240 3b: the insects' clock held, as island-insects)
 test('도구 휘두르기: 가방에서 잠자리채 들기, 앞의 곤충은 잡히고 앞의 주민은 맞고 화냄', async ({ browser, request, isMobile }) => {
+  test.skip(isMobile, 'PC 한 번 -- 폰에서는 같은 흐름 (CI 정리 결정 251 A, 네온)');
   test.setTimeout(180000);
   expect((await request.post('/api/test/insects/hold', { data: { on: true } })).ok()).toBe(true);
   const a = await shopper(browser, request, isMobile ? '채휘두름m' : '채휘두름', 0, 'male'); const { page } = a;

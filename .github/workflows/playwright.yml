@@ -53,7 +53,7 @@ jobs:
         if: ${{ matrix.group == 'unit' }}
         run: |
           git diff --check origin/main...HEAD
-          # (CI 정리 결정 252 A: no node --check list -- test/syntax.test.js reads server.js, lib and public whole)
+          # (CI 정리 결정 250 A: no node --check list -- test/syntax.test.js reads server.js, lib and public whole)
 
       - name: Setup Node
         uses: actions/setup-node@v4

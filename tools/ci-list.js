@@ -1,5 +1,5 @@
 'use strict';
-// CI 정리 결정 251 A (네온): the browser tests of a project as Playwright lists them (its JSON reporter -- the list log cuts long
+// CI 정리 결정 250 A (네온): the browser tests of a project as Playwright lists them (its JSON reporter -- the list log cuts long
 // Korean titles): `loc` (tests/e2e/<file>:<line>, what a part runs) and `key` (<file> › <titles>, what tools/ci-timings.json
 // keeps -- a test's time stays with it when lines move).
 const { execFileSync } = require('node:child_process');
