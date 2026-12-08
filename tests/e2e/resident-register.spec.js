@@ -29,8 +29,9 @@ test('이야기해요 말씨: 가람·노을 할머니·오 탐정, 소문과 �
       await Promise.all([page.waitForResponse((r) => r.url().includes('/api/island/resident/talk')), choice('섬 소문 있어요?').click()]); await revealTalk(page); await page.waitForTimeout(600);
       await page.screenshot({ path: `${process.env.SHOT_DIR}/${test.info().project.name}-rumor-${n}.png` });
     }
-    const rumor = await post(request, '/api/island/resident/talk', token, { n, topic: 'rumor' }); expect(rumor.status).toBe(200);
-    const ask = await post(request, '/api/island/resident/talk', token, { n, topic: 'ask' }); expect(ask.status).toBe(200);
+    const talk = async (topic) => { let r; await expect.poll(async () => { await post(request, '/api/test/island/free-residents', token, {}); r = await post(request, '/api/island/resident/talk', token, { n, topic }); return r.status; }, { timeout: 20000 }).toBe(200); return r; }; /* (482 CI: an island NPC event may hold this resident -- RESIDENT_BUSY 409; let go inside the retry) */
+    const rumor = await talk('rumor');
+    const ask = await talk('ask');
     said[n] = { rumor: rumor.data.say.join(' '), ask: ask.data.say[0] };
     await close();
   }

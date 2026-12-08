@@ -3711,7 +3711,10 @@
   async function jailedBy(where) { // the server put me in the cell (a plaza/state answer)
     if (plaza.controller?.space?.() === 'jail') return;
     closeIslandWindows(); plaza.controller?.setSpace?.('jail', where.x, where.z); document.body.classList.add('townhallRoom');
-    plaza.controller?.setJail?.(where.jail); await refreshJail(); if (jailState?.inmate === true) openWarden();
+    plaza.controller?.setJail?.(where.jail); await refreshJail();
+    await new Promise((r) => { setTimeout(r, 400); }); /* (#636 review: the short cover comes 0.3 s after the place change -- past it first) */
+    for (let k = 0; k < 300 && (!(byId('loadingCover')?.classList.contains('hidden') ?? true) || window.PlazaReady?.()?.shaped === false || window.PlazaReady?.()?.groundReady === false); k += 1) await new Promise((r) => { setTimeout(r, 200); }); /* (482 문제 기록 1372eb2e: his talk after the loading cover -- not under it) */
+    if (jailState?.inmate === true && plaza.controller?.space?.() === 'jail') openWarden();
   }
   // (대화창 새 단장: the warden speaks in the talk bubble too -- his words, then his buttons)
   const wardenCard = document.createElement('div'); wardenCard.className = 'talkActions'; wardenCard.id = 'wardenCard';
@@ -15035,7 +15038,7 @@
       if (!short) api('/api/island/loading-tips').then((d) => { let last = null; try { last = sessionStorage.getItem('gc.lastTip'); } catch {} const tip = L.pickTip(d.tips || [], last); byId('loadingTip').textContent = tip ? `💡 ${tip}` : ''; try { sessionStorage.setItem('gc.lastTip', tip); } catch {} }).catch(() => {});
       const tick = (now) => {
         frames.push(now - prev); prev = now; if (frames.length > need) frames.shift();
-        const r = window.PlazaReady?.(); const ok = short ? Boolean(r?.groundReady) : Boolean(r?.ready); /* (CI #519: the short one waits for the ground only) */
+        const r = window.PlazaReady?.(); const ok = short ? Boolean(r?.groundReady) && r?.shaped !== false /* (482) */ : Boolean(r?.ready); /* (CI #519: the short one waits for the ground only) */
         const waiting = r ? r.textures + (short ? 0 : r.files) : 0; most = Math.max(most, waiting); readySince = ok ? readySince || now : 0;
         mostFiles = Math.max(mostFiles, r?.files || 0); mostTextures = Math.max(mostTextures, r?.textures || 0);
         if (!short && !(ok && !r?.files && !r?.textures)) frames.length = 0; /* (475 Codex 461-470 b-9: the smooth frames counted from when all is in -- not fast ones from before the last model came) */
@@ -15052,7 +15055,8 @@
       requestAnimationFrame(tick);
     };
     if (want && inGame()) show(false);
-    window.addEventListener('gc:place', () => { if (active || !inGame()) return; requestAnimationFrame(() => requestAnimationFrame(() => { const r = window.PlazaReady?.(); if (r && !r.groundReady && !active) show(true); })); }); /* (CI #519: only when the ground is not in -- the user's bare pink ground; models stream in as before) */
+    window.addEventListener('gc:place', () => { if (active || !inGame()) return; setTimeout(() => { const r = window.PlazaReady?.(); if (r && (!r.groundReady || r.shaped === false) && !active) show(true); }, 300); }); /* (482: or this place's shapes not made in 0.3 s -- no flash when they are) */
+    window.addEventListener('gc:shape-slow', (e) => reportError(`[충돌 준비 8초] ${e.detail?.space || ''}`)); /* (CI #519: only when the ground is not in -- the user's bare pink ground; models stream in as before) */
   }
   { // v1.10.258 (총괄, 폴드) 「앱으로 설치」 on the first screen and in ☰ -- the messenger's: shown only when Chrome offers the
     // install (Chrome's own menu won't put a second app of one site on a phone that has the messenger's), never in the app
