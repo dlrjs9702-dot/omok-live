@@ -53,8 +53,9 @@
     // X2 (사용자 2026-10-27 「둘로 나눠」, 「모을 수 있는 도장 50개로 넉넉하게」): seven days, 50 stamps to be had for the stall's 37
     // 1.10.338 (사용자 127A·128A, notes christmas-boost 끝): 12-1 to 12-25 -- its mood, play and tasks from the first; the stall's
     // prices doubled and six pieces more (assets 149); the 24th and 25th's own (the white days, the sleigh, the stockings, the gathering) as they were
+    // (결정 234 · 271 A: a month -- to 12-30; 성탄 저녁 모임 and the stockings stay on the 25th, `feastDay`, not the festival's last day)
     Object.freeze({
-      id: 'christmas-2026', name: '크리스마스', start: '2026-12-01', end: '2026-12-25',
+      id: 'christmas-2026', name: '크리스마스', start: '2026-12-01', end: '2026-12-30', feastDay: '2026-12-25',
       host: '크리스마스 주민', say: '메리 크리스마스! 이웃들에게 선물을 배달하고, 눈사람도 만들고, 성탄 저녁엔 트리 곁에 모여요.',
       tasks: Object.freeze({
         gift: { name: '선물 배달', stamps: 1, perDay: 3 }, // (a gift from the host's sack to the islander named on it)
@@ -154,7 +155,7 @@ market: Object.freeze([['cocoa', '핫초코', 27], ['sweetpotato', '군고구마
     if (task === 'contest' && !CONTEST.on) return false; /* (381: the weekend contests off -- their line can not be done) */
     if (t.midnight) { const z = kstAt(fest.end); return ms >= z && ms < z + 10 * 60 * 1000; } // (X2: the new year's first ten minutes)
     if (t.lastDayFrom === undefined) return true;
-    const h = hourOf(ms); return dayOf(ms) === fest.end && h >= t.lastDayFrom && h < t.lastDayTo;
+    const h = hourOf(ms); return dayOf(ms) === (fest.feastDay || fest.end) && h >= t.lastDayFrom && h < t.lastDayTo; /* (결정 234: 크리스마스's on its 25th) */
   }
   // X2 카운트다운: the board's words -- before 23:00 the years, from 23:00 the minutes and seconds to midnight, the last ten
   // seconds one big number, from midnight the new year

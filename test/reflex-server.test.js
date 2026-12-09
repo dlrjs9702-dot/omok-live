@@ -136,3 +136,15 @@ test('순발력 API: 판을 열고 한 번만 보고, 포인트 없이 기록만
   assert.equal(await balance(), start);
   assert.deepEqual(after.records.whack, { hard: { best: 500, clears: 1 } });
 });
+// 490 ①: an account keeps at most 20 open runs -- a 21st start lets its oldest go (its finish: the 「다시 켜져서」 answer), the rest still finish
+test('순발력 API: 한 계정 판은 20개까지(490)', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'reflex-cap-'));
+  rmAtExit(dir);
+  const server = await boot(t, dir); const { req } = server;
+  const sa = await server.enter(await server.issue('판정리')); assert.ok(sa, server.logs());
+  const ids = []; for (let i = 0; i < 21; i += 1) ids.push((await req('/api/solo/reflex/start', sa, { game: 'reaction', level: 'normal' })).data.id);
+  for (const id of [ids[0], ids[1]]) await req('/api/test/reflex/age', sa, { id, ageMs: 20000 });
+  const gone = await req('/api/solo/reflex/finish', sa, { id: ids[0], score: 250 });
+  assert.equal(gone.status, 409); assert.match(JSON.stringify(gone.data), /다시 켜져서/);
+  assert.equal((await req('/api/solo/reflex/finish', sa, { id: ids[1], score: 250 })).status, 200, '두 번째 판은 남음');
+});
