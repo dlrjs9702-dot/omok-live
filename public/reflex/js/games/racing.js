@@ -339,6 +339,7 @@ export default {
   /* ---------- 진행 ---------- */
   /* (465 Codex 452~460 #15: the race on the real time -- a slow frame (15 FPS) was cut to 1/30 s and the record clock ran at half speed;
      now the time since the last frame (a pause or a hidden tab: the engine's own step) is run in steps of 1/30 s at most) */
+  resume() { s.lastNow = null; }, /* (485 Codex B9: a pause's time is no driving -- the first frame after it is the engine's step) */
   update(dt) {
     const now = performance.now(); const gap = s.lastNow == null ? dt : (now - s.lastNow) / 1000; s.lastNow = now;
     let left = gap > 0 && gap <= 1 ? gap : dt; /* (475 Codex 461-470 b-8: a slow phone's 0.3 s frames are real time too -- only a pause or a hidden tab, seconds long, the engine's step) */

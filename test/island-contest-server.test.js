@@ -114,7 +114,7 @@ test('479 섬 대회: 혼자 참가하면 격려금, 인기 종목 4개', async 
     const g = await req('/api/solo/reflex/start', a, { game: 'bullets', level: 'normal' }); await req('/api/test/reflex/age', a, { id: g.data.id, ageMs: 31000 });
     const gf = await req('/api/solo/reflex/finish', a, { id: g.data.id, score: 600 }); assert.equal(gf.status, 200, JSON.stringify(gf.data)); assert.equal(gf.data.best, 600);
     const before = (await req('/api/points', a)).data.balance;
-    await req('/api/test/contest/clock', a, { to: 'end' });
+    await req('/api/test/contest/clock', a, { to: 'end', forget: true }); /* (485 Codex A1: a restart before the settling -- the entrant read back from the store) */
     const last = (await req('/api/island/contest', a)).data.last;
     assert.equal(last.rewarded, false); assert.equal(last.winner, null); assert.equal(last.entrants, 1); assert.equal(last.solo, IslandContest.REWARDS.join);
     assert.equal((await req('/api/points', a)).data.balance, before + IslandContest.REWARDS.join);
