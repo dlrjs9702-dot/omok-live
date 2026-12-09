@@ -19,7 +19,7 @@ test('시점: 밖 3인칭 기본 → 1인칭, 실내 1인칭 기본, 밖·안 �
   await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
   const view = () => page.evaluate(() => window.PlazaDebug().view());
   const shot = async (name) => { if (process.env.SHOT_DIR) { await page.waitForTimeout(1500); await page.screenshot({ path: `${process.env.SHOT_DIR}/${test.info().project.name}-view-${name}.png` }); } };
-  await expect(page.locator('#plazaDialogTitle')).toHaveText('📢 섬 소식', { timeout: 15000 }); await shot('notice');
+  await expect(page.locator('#plazaDialogTitle')).toHaveText('섬 소식', { timeout: 15000 }); /* (277 B ①: 📢 drawn) */ await shot('notice');
   await page.locator('#plazaDialog').getByRole('button', { name: '알겠어요' }).click(); await expect(page.locator('#plazaDialog')).toBeHidden();
   if (isMobile) { // (297 사용자 「핸드폰에서 시점 버튼이 안보여」: 360 · 412 · a fold open × 메신저 × 대회 띠 -- 「시점」 over nothing, pressed itself)
     const size = page.viewportSize(); const bad = [];

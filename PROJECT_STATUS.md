@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.492 277 B 이모지 → 그린 SVG 아이콘 1차 (결정 277 B ①, #650)
+- index.html 스프라이트 26개(reflex 아이콘 15 재사용 + 새로 11), HUD 이모지 → `<svg class="ico">`, 알림 · 섬 창 제목 · 행사 제목 · 설치 안내의 맨 앞 이모지 중 그린 것이 있는 것만 아이콘으로(이름 · 남의 말 · 게임 기호 그대로). 채팅 감정 이모지는 그대로.
+- 남은 것(줄 가운데 · 끝 이모지, 게임 결과 카드, 로딩 카드, 섬 표시)은 다음 PR.
+
 ## v1.10.491 277 B 한글 본문 글꼴 + 섬 창 종이 표면 (결정 277 B ②⑤, #649)
 - ② Pretendard 1.3.9(OFL) 나눈 woff2 92조각 `public/fonts/pretendard-1.3.9/`, swap, 1년 immutable 캐시, Inter 뺌. ⑤ 섬 창 scrollbar-color · ::selection · caret-color 종이 · 먹색.
 - 시험: 로컬 서버 글꼴 적용 · 받은 조각(로그인 6조각 158 KB), 유닛 전체. 실제 폰 확인 없음.

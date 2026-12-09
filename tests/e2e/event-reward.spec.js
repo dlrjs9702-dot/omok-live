@@ -39,7 +39,7 @@ test('미수령 사용자는 로비 진입 시 이벤트 모달이 자동으로 
   const { context, page, event } = await enterLobby({ browser, request });
   const dialog = page.locator('#eventDialog');
   await expect(dialog).toBeVisible();
-  await expect(page.locator('#eventDialogTitle')).toHaveText('🎉 관리자 연가 기념 이벤트 🎉');
+  await expect(page.locator('#eventDialogTitle')).toHaveText('관리자 연가 기념 이벤트'); await expect(page.locator('#eventDialogTitle use')).toHaveAttribute('href', '#i-sparkle'); /* (277 B ①: the drawn icon, no 🎉) */
   await expect(page.locator('#eventDialogHeadline')).toHaveText('오늘은 관리자가 연가입니다!');
   await expect(page.locator('#eventDialogMessage')).toContainText('모든 이용자에게 100,000P를 드립니다.');
   await expect(page.locator('#eventDialogReward')).toHaveText('+100,000P');
@@ -219,7 +219,7 @@ test('안내 이벤트: 접속하면 열리고 포인트 표시 없이 확인으
     notice: true, rewardPoints: 0, title: '섬 제초 요청', headline: '섬에 풀이 너무 많이 자랐습니다!', message: '뽑은 잡초를 관공서로 가져와 주세요.', buttonLabel: '확인', note: '오늘 하루 · 잡초 개당 900P', teaser: undefined } });
   const dialog = page.locator('#eventDialog');
   await expect(dialog).toBeVisible();
-  await expect(page.locator('#eventDialogTitle')).toHaveText('📢 섬 제초 요청');
+  await expect(page.locator('#eventDialogTitle')).toHaveText('섬 제초 요청'); /* (277 B ①: 📢 drawn) */
   await expect(page.locator('#eventDialogReward')).toBeHidden();
   await expect(page.locator('#eventDialogCloseBtn')).toBeHidden();
   await page.locator('#eventDialogClaimBtn').click();

@@ -4013,6 +4013,8 @@ body.islandMining .quickBar,body.islandMining #toast{visibility:hidden}
 /* 277 B ⑤: the island windows' own scrollbar, chosen text and caret -- paper and ink, not the browser's grey and blue */
 body.plazaMode :is(.isle-sheet,.isle-paper,.recordsDialog){scrollbar-color:var(--isle-line) transparent;caret-color:var(--isle-btn)}
 body.plazaMode :is(.isle-sheet,.isle-paper,.recordsDialog) ::selection{background:var(--isle-select);color:var(--isle-ink)}
+/* 277 B ①: the drawn icons (index.html #i-…) -- one line weight, the text's own colour */
+.icoSprite{position:absolute;width:0;height:0;overflow:hidden}.ico{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em;margin-right:.3em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}:is(button,a)[aria-label]>.ico:only-child,.chatFloatBtn>.ico{margin-right:0}
 /* A1 옷가게 거르기 칸: paper, its tags paper pills; B14 its count; B3 the points; A9 (사용자 결정 43 ⑥ A) one brown 「구매」, the rest paper */
 body.plazaMode .dressing>.skinShopBody .skinFilterBar{background:var(--isle-paper)}
 body.plazaMode .dressTags i{background:#f2e3c4;color:var(--isle-ink)}

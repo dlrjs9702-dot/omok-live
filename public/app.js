@@ -1308,8 +1308,19 @@
   function measuredVh() { try { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:100vh;visibility:hidden;pointer-events:none'; document.body.append(d); const h = d.offsetHeight; d.remove(); return h; } catch { return null; } }
   addEventListener('scroll', () => { if (document.body.classList.contains('plazaMode') && document.body.classList.contains('touchIsland') && (scrollY || scrollX)) scrollTo(0, 0); }, { passive: true });
 
+  // 277 B ①: a line's leading emoji drawn as the sprite's icon (index.html #i-…) -- only one that has its icon (and not the start of a joined
+  // emoji); anything else -- a name, someone's words, a game's mark -- left as it is. The closing 🎉 only of a 「🎉 … 🎉」 pair (#650 review)
+  const ICON_OF = { '🎁': 'gift', '🏆': 'trophy', '🥇': 'trophy', '⭐': 'star', '🌠': 'sparkle', '✨': 'sparkle', '🎉': 'sparkle', '✉': 'mail', '📈': 'chart', '🔒': 'lock', '🌐': 'globe', '🔊': 'sound', '🔇': 'mute', '🎮': 'gamepad', '🛍': 'bag', '🗑': 'trash', '📖': 'doc', '📜': 'doc', '📸': 'camera', '🌱': 'sprout', '⛴': 'boat', '🚕': 'taxi', '🎲': 'dice', '🔔': 'bell', '💬': 'chat', '📢': 'megaphone', '📲': 'install', '🔎': 'search', '🔍': 'search', '🎄': 'tree' };
+  function iconLine(el, text) {
+    let t = String(text ?? ''); const m = t.match(/^(\p{Extended_Pictographic})(\uFE0F)?(?!\u200D)\s*/u); const id = m && ICON_OF[m[1]];
+    if (id) { t = t.slice(m[0].length); if (m[1] === '🎉') t = t.replace(/\s*🎉$/u, ''); }
+    el.textContent = t;
+    if (!id) return;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'ico'); svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', `#i-${id}`); svg.append(use); el.prepend(svg);
+  }
   function showToast(message, ms = 2800, onTap = null) { // (v1.10.257 onTap: a note that opens something -- a catch's 설명)
-    toast.textContent = message;
+    iconLine(toast, message);
     const home = document.body.classList.contains('plazaMode') ? document.getElementById('islandNoteLine') : document.body; if (toast.parentElement !== home) home.append(toast); /* (1.10.422 U7 D2: on the island the note line's one slot, under the 대회 띠) */
     toast.classList.toggle('tappable', Boolean(onTap)); toast.onclick = onTap ? () => { toast.classList.add('hidden'); onTap(); } : null;
     toast.classList.remove('hidden');
@@ -1738,7 +1749,7 @@
     plazaWindowGen += 1;
     plazaDialog.classList.remove('talkMode', 'editMode', 'folded', 'mapMode', 'stampMode', 'boardMode', 'mailMode', 'shopMode', 'adminMode', 'winS', 'winM'); plaza.controller?.talkCamera?.(false); // openTalk puts both back for a resident's words
     if (size === 's') plazaDialog.classList.add('winS'); else if (size === 'm') plazaDialog.classList.add('winM');
-    plazaDialogTitle.textContent = title;
+    iconLine(plazaDialogTitle, title);
     // (3-1, 사용자 2026-10-19 성형외과 창에 변신 목록: a window opened over another one -- the window still open -- left
     // the earlier one's content in it; whatever is not part of this window goes back home first)
     for (const node of [...plazaHomes.keys()]) if (!nodes.includes(node)) sendPlazaHome(node);
@@ -2659,7 +2670,7 @@
   byId('gamehallMenuBtn').addEventListener('click', () => openGameMenu());
   function paintSoundBtn() { // the 한판마당 screens' own sound setting (public/reflex/js/store.js)
     const on = hallIcons?.Settings?.get('sound') !== false;
-    const b = byId('gamehallSoundBtn'); b.textContent = on ? '🔊 효과음' : '🔇 효과음'; b.setAttribute('aria-pressed', String(on));
+    const b = byId('gamehallSoundBtn'); iconLine(b, on ? '🔊 효과음' : '🔇 효과음'); b.setAttribute('aria-pressed', String(on));
   }
   byId('gamehallSoundBtn').addEventListener('click', () => { hallIcons?.Settings?.toggle('sound'); paintSoundBtn(); });
   // Esc on the game hall: the sheet closes itself (a dialog); with nothing open, back to the island
@@ -9453,7 +9464,7 @@
     eventCurrent = event;
     eventHideToday.checked = false;
     eventPrompted.add(`${sessionToken}:${event.id}`);
-    eventDialogTitle.textContent = event.notice ? `📢 ${event.title}` : `🎉 ${event.title} 🎉`; // v1.10.33: a notice
+    iconLine(eventDialogTitle, event.notice ? `📢 ${event.title}` : `🎉 ${event.title}`); // v1.10.33: a notice
     eventDialogHeadline.textContent = event.headline;
     eventDialogMessage.textContent = event.message;
     eventDialogTeaser.textContent = event.teaser || '';
@@ -15140,7 +15151,7 @@
     const mine = /SamsungBrowser/.test(ua) ? 'samsung' : ios ? 'ios' : /Android/.test(ua) ? 'android' : 'pc';
     const guide = () => {
       const d = byId('installGuideDialog'); const [, name, steps] = WAYS.find(([k]) => k === mine);
-      byId('installGuideTitle').textContent = `📲 게임 설치 · ${name}`; byId('installGuideMine').replaceChildren(...steps.map((s) => Object.assign(document.createElement('li'), { textContent: s })));
+      iconLine(byId('installGuideTitle'), `📲 게임 설치 · ${name}`); byId('installGuideMine').replaceChildren(...steps.map((s) => Object.assign(document.createElement('li'), { textContent: s })));
       byId('installGuideOthers').querySelector('dl').replaceChildren(...WAYS.filter(([k]) => k !== mine).flatMap(([, n, s]) => [Object.assign(document.createElement('dt'), { textContent: n }), Object.assign(document.createElement('dd'), { textContent: s.join(' ') })]));
       if (d.showModal) d.showModal(); else d.setAttribute('open', '');
     };
