@@ -535,7 +535,7 @@ test('메신저 B: 안 읽은 곳 줄·새 메시지 ↓·Shift+Enter 줄 바꿈
   const tall = (k) => `읽은 글 ${k}\n둘째 줄\n셋째 줄\n넷째 줄`;
   for (let k = 1; k <= 6; k += 1) await say(tall(k));
   await api(request, `/api/messenger/rooms/${room.id}/messages?after=0`, { account: me.account }); // (read up to here)
-  for (let k = 1; k <= 8; k += 1) await say(k === 1 ? '여기부터 새 글' : `새 글 ${k}\n둘째 줄\n셋째 줄`);
+  for (let k = 1; k <= 11; k += 1) await say(k === 1 ? '여기부터 새 글' : `새 글 ${k}\n둘째 줄\n셋째 줄`);
   const context = await browser.newContext({ ...(info.project.use || {}), permissions: ['clipboard-read', 'clipboard-write'], extraHTTPHeaders: { 'X-Forwarded-For': ip() } });
   const m = await context.newPage(); await m.goto('/messenger');
   await m.locator('#mLoginId').fill(me.loginId); await m.locator('#mLoginPw').fill('secret123');
