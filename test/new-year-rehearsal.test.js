@@ -73,7 +73,8 @@ test(`해 넘김 ${YEAR} → ${NEXT}: 출석 · 세금 · 오늘의 물건 · �
   await clock(`${NEW}T01:00:00`); await look('01:00'); assert.equal((await festival()).festival, null, '1시에 행사 끝'); assert.equal(await market(), 'CLOSED', '1시: 마켓 닫힘');
 
   // after Christmas: the festival over (no stall), the winter decor while it is December, gone in January
-  await clock(`${YEAR}-12-26T12:00:00`); assert.equal((await festival()).festival, null, '크리스마스 끝');
+  await clock(`${YEAR}-12-30T12:00:00`); assert.equal((await festival()).festival?.id, `christmas-${YEAR}`, '크리스마스는 12-30까지 (결정 234)');
+  await clock(`${YEAR}-12-31T12:00:00`); assert.equal((await festival()).festival, null, '크리스마스 끝');
   assert.equal(Terrain.isWinterFest(at(`${YEAR}-12-26T12:00:00`)), true); assert.equal(Terrain.isWinterFest(at(`${EVE}T23:59:59`)), true); assert.equal(Terrain.isWinterFest(at(`${NEW}T00:00:00`)), true, '1/1 0시 카운트다운 중에도 겨울 장식 (결정 189 A)');
   assert.equal(Terrain.isWinterFest(at(`${NEXT}-01-15T12:00:00`)), true, '1/15 겨울 장식 켜짐'); assert.equal(Terrain.isWinterFest(at(`${NEXT}-02-28T23:59:59`)), true, '2월 말까지');
   assert.equal(Terrain.isWinterFest(at(`${NEXT}-03-01T00:00:00`)), false, '3/1 0시 꺼짐'); assert.equal(Terrain.isWinterFest(at(`${YEAR}-11-30T23:59:59`)), false, '12월 전에는 없음');

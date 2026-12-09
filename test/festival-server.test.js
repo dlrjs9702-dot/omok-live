@@ -180,6 +180,7 @@ test('크리스마스: 선물 배달(받는 이웃 곁에서만), 눈사람(서�
   // the stall (1.10.338 사용자 128A: its prices doubled, six pieces more): the title now 20 -- not for ten; the new rug for ten
   await stand(P.stall); assert.equal((await req('/api/island/festival/buy', a, { id: 'title_christmas' })).data.error, 'NOT_ENOUGH');
   const rug = await req('/api/island/festival/buy', a, { id: 'xmas_rug_snowflake' }); assert.equal(rug.status, 200, JSON.stringify(rug.data)); assert.equal(rug.data.festival.stamps, 0); assert.equal(rug.data.good.kind, 'furniture');
-  await clock('2026-12-26T09:00:00'); assert.equal((await req('/api/island/festival', a)).data.festival, null);
+  await clock('2026-12-30T09:00:00'); assert.equal((await req('/api/island/festival', a)).data.festival?.id, 'christmas-2026'); /* (결정 234: to 12-30) */
+  await clock('2026-12-31T09:00:00'); assert.equal((await req('/api/island/festival', a)).data.festival, null);
   await clock(0);
 });

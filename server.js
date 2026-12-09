@@ -1453,7 +1453,7 @@ async function residentLetter(account, label, now) {
 // account and festival); a full bag waits for the next look
 async function stockingGift(account, now) {
   const t = festivalNow(); const fest = IslandCalendar.festivalAt(t, await calendarOverride());
-  if (!fest?.id?.startsWith('christmas') || IslandCalendar.dayOf(t) !== fest.end || IslandCalendar.hourOf(t) < 6) return;
+  if (!fest?.id?.startsWith('christmas') || IslandCalendar.dayOf(t) !== (fest.feastDay || fest.end) || IslandCalendar.hourOf(t) < 6) return; /* (결정 234: the 25th -- the festival runs to 12-30) */
   const h = await homeOf(account); if (!(h?.pieces || []).some((p) => String(p.id).startsWith('xmas_stocking'))) return;
   const id = `stocking-${fest.id}`; if (((await pointStore.questDoc(account, 'mail')).doc.letters || []).some((l) => l.id === id)) return;
   const got = await pointStore.islandGive({ userId: account, claimId: `stocking:${account}:${fest.id}`, itemId: 'candy', qty: 2 }, now).catch(() => null);
