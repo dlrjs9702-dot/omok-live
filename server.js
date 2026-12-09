@@ -339,6 +339,7 @@ const MIME = {
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
   '.avif': 'image/avif',
+  '.woff2': 'font/woff2', // (277 B: the Korean body font, public/fonts)
   // v1.10.61 두 세계 영웅전: only for a local copy of the big files (public/herosurv, gitignored); the live ones are on R2
   '.wasm': 'application/wasm',
   '.pck': 'application/octet-stream',
@@ -638,7 +639,7 @@ async function serveStatic(res, pathname, req = null) {
     if (!stat.isFile()) return false;
     const ext = path.extname(filePath).toLowerCase();
     if (!MIME[ext]) return false;
-    const cache = codeHeaders(req, pathname) || { 'Cache-Control': 'no-cache' }; // v1.10.24: code by hash
+    const cache = codeHeaders(req, pathname) || (relative.startsWith('fonts/') && ext === '.woff2' ? { 'Cache-Control': 'public, max-age=31536000, immutable' } : { 'Cache-Control': 'no-cache' }); // v1.10.24: code by hash; (277 B: a font slice never changes under its name -- a new font version gets a new folder)
     if (notModified(req, res, cache)) return true;
     res.writeHead(200, securityHeaders({
       'Content-Type': MIME[ext],
