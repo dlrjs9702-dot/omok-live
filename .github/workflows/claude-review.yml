@@ -1,8 +1,7 @@
 # Claude 자동 검토 (결정 268 A · 274, 2026-12-09): PR을 ready로 바꿀 때 한 번, Claude가 읽기만 하고 PR에 댓글로 지적을 남긴다.
-# 인증(사용자 12-09: API 프로모션 크레딧 먼저, 떨어지면 구독): ① 워크로드 ID 연결(Workload Identity Federation) — 저장소 변수
-# ANTHROPIC_FEDERATION_RULE_ID · ANTHROPIC_ORGANIZATION_ID(+ 선택 ANTHROPIC_SERVICE_ACCOUNT_ID · ANTHROPIC_WORKSPACE_ID)가 있으면
-# GitHub OIDC 토큰을 짧은 API 토큰으로 바꿔 씀(저장된 비밀 키 없음). ② 그게 없거나 실패하면(크레딧 소진 등) secret
-# CLAUDE_CODE_OAUTH_TOKEN(`claude setup-token`, 구독)으로 한 번 더. 둘 다 없으면 아무 일도 하지 않고 통과.
+# 인증: secret CLAUDE_CODE_OAUTH_TOKEN(`claude setup-token`, 구독). 없으면 아무 일도 하지 않고 통과.
+# (결정 284 A, 12-10: 워크로드 ID 연결로 API 프로모션 크레딧을 먼저 쓰던 단계는 뺌 -- 이 action은 Claude Code라서 프로모션 크레딧
+#  (적용 대상 Agent SDK · API · 배치 · Playground · 관리형 에이전트)을 못 쓰고 구매 잔액 $0으로 「Credit balance is too low」, #653 진단)
 # 필수 검사가 아니고, 실패해도 병합을 막지 않는다(continue-on-error).
 name: Claude review (ready)
 on:
@@ -20,9 +19,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-      id-token: write # GitHub OIDC token for workload identity federation
     env:
-      HAS_WIF: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID != '' && vars.ANTHROPIC_ORGANIZATION_ID != '' }}
       HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
       REVIEW_PROMPT: |
         REPO: ${{ github.repository }}
@@ -39,32 +36,11 @@ jobs:
         Never quote secrets, tokens, player names or chat text in comments. Do not push commits or change files.
       REVIEW_TOOLS: --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Read,Grep,Glob" --max-turns 40
     steps:
-      - if: ${{ env.HAS_WIF == 'true' || env.HAS_TOKEN == 'true' }}
+      - if: ${{ env.HAS_TOKEN == 'true' }}
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
-      # API (promo credit) first, through workload identity federation -- no stored key
-      - if: ${{ env.HAS_WIF == 'true' }}
-        id: api
-        continue-on-error: true
-        uses: anthropics/claude-code-action@v1
-        with:
-          anthropic_federation_rule_id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
-          anthropic_organization_id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
-          anthropic_service_account_id: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
-          anthropic_workspace_id: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          prompt: ${{ env.REVIEW_PROMPT }}
-          claude_args: --model claude-opus-5-5 ${{ env.REVIEW_TOOLS }}
-      # why the API step failed (12-10: the token exchange succeeds, the first call ends in 0.6 s) -- only the final result text, cut to 600 chars
-      - if: ${{ steps.api.outcome == 'failure' }}
-        run: |
-          f="$EXEC_FILE"; [ -f "$f" ] || f="$RUNNER_TEMP/claude-execution-output.json"
-          if [ -f "$f" ]; then jq -r '[.[] | select(.type == "result")] | last | (.result // .error // "no result text") | tostring' "$f" | head -c 600; else echo "no execution file"; ls "$RUNNER_TEMP"; fi
-        env:
-          EXEC_FILE: ${{ steps.api.outputs.execution_file }}
-      # no federation, or the API step failed (credit used up): the subscription token
-      - if: ${{ env.HAS_TOKEN == 'true' && (env.HAS_WIF != 'true' || steps.api.outcome == 'failure') }}
+      - if: ${{ env.HAS_TOKEN == 'true' }}
         continue-on-error: true
         uses: anthropics/claude-code-action@v1
         with:
