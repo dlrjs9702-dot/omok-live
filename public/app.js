@@ -3720,26 +3720,26 @@
   let storeBusy = false; let storeGoods = [];
   const GOOD_USE = { bike: '가방에 있으면 섬에서 B로 타고 내려요(휴대폰은 「빠른 칸에」 넣고 그 칸을 눌러요). 걷기보다 빨라요(실내·계단·다리·사람 많은 곳에서는 내려요).', bait: '가방에 있으면 낚시할 때 자동으로 써요. 입질이 빨라져요.', show: '가방에서 「쓰기」를 누르면 그 자리에서 모두가 볼 수 있어요.', gift: '다른 사람에게 가방 물건을 선물할 때 하나 써요.', errand: '주민이 사다 달라고 부탁하는 물건이에요.', keep: '기념으로 간직하는 물건이에요.' };
   async function storeDoor(entering) {
-    if (storeBusy) return; storeBusy = true;
+    if (storeBusy) return; storeBusy = true; plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       if (entering) await loadStoreGoods();
       const r = await api(entering ? '/api/island/store/enter' : '/api/island/store/leave', { method: 'POST', body: '{}' });
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space !== 'island');
-    } catch (error) { showToast(error.message); } finally { storeBusy = false; }
+    } catch (error) { showToast(error.message); } finally { storeBusy = false; plaza.controller?.holdInput?.(false); }
   }
   // R4 구치소 반성문: in and out at its doors; one owing the tax is put in its cell by the server (the first pose of a visit:
   // jailedBy). The warden's talk: [시작] (his sentence over his head, 20 s a ring; typed into the island chat, his answer
   // comes back with the chat -- jailAnswer) -- the only way out (293: no paying from the cell); to an onlooker, how many passed today. The board: the day's.
   let jailBusy = false; let jailState = null; let essayTimer = null; let essayGen = 0;
   async function jailDoor(entering) {
-    if (jailBusy) return; jailBusy = true;
+    if (jailBusy) return; jailBusy = true; plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api(entering ? '/api/island/jail/enter' : '/api/island/jail/leave', { method: 'POST', body: '{}' });
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space !== 'island');
       if (r.space === 'jail') await refreshJail(); else { stopEssay(); jailState = null; }
-    } catch (error) { showToast(error.message); } finally { jailBusy = false; }
+    } catch (error) { showToast(error.message); } finally { jailBusy = false; plaza.controller?.holdInput?.(false); }
   }
   async function refreshJail() {
     try { jailState = await api('/api/island/jail'); plaza.controller?.setJail?.(jailState); } catch {}
@@ -4218,24 +4218,24 @@
   }
   function showHome(inside, pets = false) { homeInside = inside; plaza.controller?.setHome?.(inside ? (pets ? inside : { ...inside, pets: null }) : null); homeEditBtn.classList.toggle('hidden', !inside?.mine); }
   async function homeDoor(lot) {
-    if (homeBusy) return; homeBusy = true;
+    if (homeBusy) return; homeBusy = true; plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api(lot ? '/api/home/enter' : '/api/home/leave', { method: 'POST', body: JSON.stringify({ lot }) });
       closeIslandWindows();
       showHome(r.space === 'home' ? await api('/api/home/inside') : null, true);
       plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space !== 'island');
-    } catch (error) { showToast(error.message); } finally { homeBusy = false; }
+    } catch (error) { showToast(error.message); } finally { homeBusy = false; plaza.controller?.holdInput?.(false); }
   }
   // R8 2층 큰 집: up the stairs (SPACE by their foot) or down (by the hole up there) -- the room laid out for that floor
   async function homeStairs() {
-    if (homeBusy) return; homeBusy = true;
+    if (homeBusy) return; homeBusy = true; plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api('/api/home/stairs', { method: 'POST', body: '{}' });
       showHome(await api('/api/home/inside'), true);
       plaza.controller?.setSpace?.('home', r.x, r.z);
-    } catch (error) { showToast(error.message); } finally { homeBusy = false; }
+    } catch (error) { showToast(error.message); } finally { homeBusy = false; plaza.controller?.holdInput?.(false); }
   }
   // the 민원 창구's 「내 집 신청」: a free lot on 툇마루섬 (on its little map and in the list), the roof, paid at once
   const homeCard = document.createElement('div'); homeCard.className = 'goodCard homeCard'; homeCard.id = 'homeCard';
@@ -4803,12 +4803,12 @@
   // where I stand now; the island's map is put away inside (body.townhallRoom)
   let townhallBusy = false;
   async function townhallDoor(entering) {
-    if (townhallBusy) return; townhallBusy = true;
+    if (townhallBusy) return; townhallBusy = true; plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api(entering ? '/api/island/townhall/enter' : '/api/island/townhall/leave', { method: 'POST', body: '{}' });
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space === 'townhall');
-    } catch (error) { showToast(error.message); } finally { townhallBusy = false; }
+    } catch (error) { showToast(error.message); } finally { townhallBusy = false; plaza.controller?.holdInput?.(false); }
   }
   // v1.10.85 관공서 예금 창구 (사용자 2026-10-17): the wallet and the deposit, interest by tiers added at each Seoul midnight;
   // anything in or out at any time (the server checks I am at the window, and pays each request once)
@@ -5822,13 +5822,13 @@
   const sEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   let exchangeBusy = false; let stocksTab = 'board'; let stocksView = null;
   async function exchangeDoor(entering) {
-    if (exchangeBusy) return; exchangeBusy = true;
+    if (exchangeBusy) return; exchangeBusy = true; plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api(entering ? '/api/island/exchange/enter' : '/api/island/exchange/leave', { method: 'POST', body: '{}' });
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space !== 'island');
       if (r.space === 'exchange') refreshStocksBoard(); else stocksView = null;
-    } catch (error) { showToast(error.message); } finally { exchangeBusy = false; }
+    } catch (error) { showToast(error.message); } finally { exchangeBusy = false; plaza.controller?.holdInput?.(false); }
   }
   const stockWon = (n) => `${Math.round(Number(n) || 0).toLocaleString('ko-KR')}P`;
   const stockPct = (a, b) => (b ? ((a - b) / b) * 100 : 0);
@@ -6063,13 +6063,13 @@
     card.append(note); openPlazaWindow('바 카운터', [card], 'm');
   }
   async function denDoor(entering) {
-    if (denBusy) return; denBusy = true;
+    if (denBusy) return; denBusy = true; plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api(entering ? '/api/island/den/enter' : '/api/island/den/leave', { method: 'POST', body: '{}' });
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.add('townhallRoom'); if (r.raid !== undefined) denRaidSeen(r.raid);
       if (r.cashed > 0) { loadPoints(); showToast(`남은 칩 ${denWon(r.cashed)}개를 포인트로 돌려받았어요.`); } /* (1.10.350: up the stairs) */
-    } catch (error) { showToast(error.message); } finally { denBusy = false; }
+    } catch (error) { showToast(error.message); } finally { denBusy = false; plaza.controller?.holdInput?.(false); }
   }
   async function openDenNote() {
     let r; try { r = await api('/api/island/den/note', { method: 'POST', body: '{}' }); } catch (error) { showToast(error.message); return; }
@@ -6109,13 +6109,13 @@
   }
   async function tedTalk() { const d = stocksView || (await refreshStocksBoard()); plaza.controller?.tedSay?.(window.IslandExchange?.lineOf(d, Math.floor(Math.random() * 12)) || '…네.'); }
   async function museumDoor(entering) {
-    if (museumBusy) return; museumBusy = true;
+    if (museumBusy) return; museumBusy = true; plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api(entering ? '/api/island/museum/enter' : '/api/island/museum/leave', { method: 'POST', body: '{}' });
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space !== 'island');
       if (r.space === 'museum') await refreshMuseum(); else museumState = null;
-    } catch (error) { showToast(error.message); } finally { museumBusy = false; }
+    } catch (error) { showToast(error.message); } finally { museumBusy = false; plaza.controller?.holdInput?.(false); }
   }
   // v1.10.254 박물관 나누기: through a doorway between the hall and the aquarium or the insect hall (the server checks I am by it)
   async function museumGo(to) {
@@ -15095,14 +15095,14 @@
     const cover = byId('loadingCover'); const L = window.LoadingCover; let active = false;
     const inGame = () => Boolean(document.body.dataset.session && !/^__/.test(document.body.dataset.session)) && !classic();
     const show = (short) => {
-      if (active || !cover || !L) return; active = true;
+      if (active || !cover || !L) return; active = true; plaza.controller?.holdInput?.(true); /* (488: nothing pressed under the cover) */
       const t0 = performance.now(); const frames = []; let prev = performance.now(); let most = 0; let mostFiles = 0; let mostTextures = 0; let readySince = 0; let stepWas = -1; const need = short ? L.SHORT.FRAMES : L.FRAMES;
       if (!short) { window.LoadingTimes = { shown: Math.round(t0) }; loadingCards.start(byId('loadingCards')); }
       cover.classList.toggle('short', short); cover.classList.remove('hidden', 'lifting'); cover.querySelector('.loadingTitle').textContent = short ? '불러오는 중…' : '섬으로 가는 중…';
       if (!short) api('/api/island/loading-tips').then((d) => { let last = null; try { last = sessionStorage.getItem('gc.lastTip'); } catch {} const tip = L.pickTip(d.tips || [], last); byId('loadingTip').textContent = tip ? `💡 ${tip}` : ''; try { sessionStorage.setItem('gc.lastTip', tip); } catch {} }).catch(() => {});
       const tick = (now) => {
         frames.push(now - prev); prev = now; if (frames.length > need) frames.shift();
-        const r = window.PlazaReady?.(); const ok = short ? Boolean(r?.groundReady) && r?.shaped !== false /* (482) */ : Boolean(r?.ready); /* (CI #519: the short one waits for the ground only) */
+        const r = window.PlazaReady?.(); const ok = short ? Boolean(r?.groundReady) && r?.shaped !== false /* (482) */ && !r?.held /* (488: till the place is in) */ : Boolean(r?.ready); /* (CI #519: the short one waits for the ground only) */
         const waiting = r ? r.textures + (short ? 0 : r.files) : 0; most = Math.max(most, waiting); readySince = ok ? readySince || now : 0;
         mostFiles = Math.max(mostFiles, r?.files || 0); mostTextures = Math.max(mostTextures, r?.textures || 0);
         if (!short && !(ok && !r?.files && !r?.textures)) frames.length = 0; /* (475 Codex 461-470 b-9: the smooth frames counted from when all is in -- not fast ones from before the last model came) */
@@ -15113,12 +15113,13 @@
         cover.dataset.step = String(s.step); /* (tests: where it is) */
         if (!short && s.step !== stepWas) { for (let k = Math.max(0, stepWas); k < s.step; k += 1) window.LoadingTimes[L.STEPS[k]] = Math.round(performance.now()); /* (CI 정리 네온: the clock 'shown' reads -- a frame's own time is when it began, up to 16 ms before) */ stepWas = s.step; }
         if (s.lift) {
-          if (!short) { loadingCards.stop(); window.LoadingTimes.lifted = Math.round(performance.now()); if (s.timedOut) { window.LoadingTimes.timedOut = s.step; sendReport({ kind: 'error', text: `[로딩 ${L.CAP_MS / 1000}초] ${L.STEPS[s.step]}에서 멈춤` }); } } cover.classList.add('lifting'); setTimeout(() => { cover.classList.add('hidden'); cover.classList.remove('lifting', 'short'); active = false; }, short ? 350 : 700); return; }
+          if (!short) { loadingCards.stop(); window.LoadingTimes.lifted = Math.round(performance.now()); if (s.timedOut) { window.LoadingTimes.timedOut = s.step; sendReport({ kind: 'error', text: `[로딩 ${L.CAP_MS / 1000}초] ${L.STEPS[s.step]}에서 멈춤` }); } } cover.classList.add('lifting'); setTimeout(() => { cover.classList.add('hidden'); cover.classList.remove('lifting', 'short'); active = false; plaza.controller?.holdInput?.(false); }, short ? 350 : 700); return; }
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
     };
     if (want && inGame()) show(false);
+    window.addEventListener('gc:held', () => { if (active || !inGame()) return; setTimeout(() => { if (window.PlazaReady?.()?.held && !active) show(true); }, 300); }); /* (488: held 0.3 s -- a door's wait, a room's models: the short cover; a quick one no flash) */
     window.addEventListener('gc:place', () => { if (active || !inGame()) return; setTimeout(() => { const r = window.PlazaReady?.(); if (r && (!r.groundReady || r.shaped === false) && !active) show(true); }, 300); }); /* (482: or this place's shapes not made in 0.3 s -- no flash when they are) */
     window.addEventListener('gc:shape-slow', (e) => reportError(`[충돌 준비 8초] ${e.detail?.space || ''}`)); /* (CI #519: only when the ground is not in -- the user's bare pink ground; models stream in as before) */
   }
