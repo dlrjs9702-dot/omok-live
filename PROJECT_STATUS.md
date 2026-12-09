@@ -13,6 +13,13 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.489 크리스마스 12-30 연장 + 490 검토 고침 (결정 234 · 271 A, 총괄 줄 #645)
+
+- 크리스마스 `end` 12-30, 새 `feastDay` 12-25: 성탄 저녁 모임(`lastDayFrom`) · 양말 선물은 25일 그대로.
+- 490 검토 고침: ① 순발력 · 카드 판 시작 때 지난 판 정리(끝난 판 10분, 안 끝난 판 하루) + 계정당 20판까지(오래된 것부터) ② 판 끝 처리에서 대회 · 내기를 이야기 단계보다 먼저, 한 번만.
+- 488 API 검토 P3: 문마다 `holdInput` 시작 시각을 다시 적음(문 두 개가 겹쳐도 각자 10초).
+- 시험: island-calendar · festival-server · new-year-rehearsal · reflex-server 유닛, 유닛 전체. 실제 폰 확인 없음(화면 변화 없음).
+
 ## v1.10.488 방 드나들 때 조작 막기 + 로딩창 (사용자 12-09, 총괄 488 주문)
 
 - 문 7곳(백화점 · 구치소 · 집 · 집 계단 · 관공서 · 거래소 · 도박장 · 박물관) 요청 중, 공간이 바뀐 뒤 새 공간 모양 · 모델 준비 + 2프레임까지(최대 8초), 로딩창이 떠 있는 동안 키 · 스틱 · 스페이스 · 클릭을 막음. 막는 동안 누른 키는 버림.
