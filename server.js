@@ -2720,6 +2720,14 @@ async function settleNow(b, result, me) {
 const betSweep = () => { const t = nowMs(); for (const b of residentBets.values()) { const room = b.kind === 'match' && b.room ? rooms.get(b.room) : null; const live = room && room.game?.status !== 'finished'; /* (총괄 #428: a slow match still being played -- its loss waits, up to 40 minutes) */ if (!b.done && t - b.at > (live ? 40 * 60000 : IslandBets.HOLD_MS)) settleBet(b, b.want || 'lose').catch((error) => console.error('주민 내기 정리 실패:', error.message)); if (b.done && !b.done.pending && t - b.at > 2 * IslandBets.HOLD_MS) residentBets.delete(b.id); } }; setInterval(betSweep, 30000).unref?.(); // (left mid-bet: lost, let go; Codex #5: never dropped while it settles -- a forgotten one would be refunded; #6: a failed settle tried again with its own result)
 const puzzleStarts = new Map(); // v1.10.69 오늘의 문제: 'account|game|level|date' -> when it was first opened (memory only)
 const cardRuns = new Map(); // v1.10.70 카드 게임: round id -> { account, game, level, seed, at } (memory only)
+// 490 ①: a start clears what is past -- a done run 10 min after its limit, an open one a day after it (so a late finish still says 「시간이 너무 지나」) --
+// and keeps an account's runs to RUNS_PER_ACCOUNT (its oldest go): a start loop no longer grows the map for a day
+const RUNS_PER_ACCOUNT = 20;
+function pruneRuns(runs, account, now, limitOf) {
+  const mine = [];
+  for (const [id, run] of runs) { const past = now - run.at - limitOf(run); if (past > (run.done ? 10 * 60 * 1000 : 24 * 60 * 60 * 1000)) runs.delete(id); else if (run.account === account) mine.push(id); }
+  while (mine.length >= RUNS_PER_ACCOUNT) runs.delete(mine.shift()); /* (a Map keeps the order they were set in: the oldest first) */
+}
 // v1.10.61 두 세계 영웅전: runs started and not yet reported (memory only; a restart just loses runs in progress)
 const herosurvRuns = new Map(); // runId -> { account, board, at }
 let herosurvLatest = null; // the board the game last started a run on (kept in the world values)
@@ -8814,7 +8822,7 @@ async function requestHandler(req, res) {
       if (body.bet && (!bet || bet.account !== account || bet.kind !== 'score' || bet.game !== body.game || bet.run || bet.done)) return sendError(res, 409, 'BET_GONE', '이미 끝난 내기예요.');
       const level = bet ? bet.level : entry ? entry.contest.level : Reflex.levelOf(body.game, body.level);
       if (!level) return sendError(res, 400, 'BAD_LEVEL', '고를 수 없는 게임이에요.');
-      for (const [id, run] of reflexRuns) if (now - run.at > Reflex.runMsOf(run.game) + 24 * 60 * 60 * 1000) reflexRuns.delete(id); /* (484 review: a day past its limit -- so a run not found means the server restarted, and a late one still says 「시간이 너무 지나」) */
+      pruneRuns(reflexRuns, account, now, (run) => Reflex.runMsOf(run.game)); /* (484 review: a day past its limit -- so a run not found means the server restarted, and a late one still says 「시간이 너무 지나」; 490 ①) */
       const id = crypto.randomUUID();
       reflexRuns.set(id, { account, game: body.game, level, at: now, contest: entry?.contest.id || null, bet: bet?.id || null }); if (bet) bet.run = id;
       return sendJson(res, 200, { ok: true, id });
@@ -8862,10 +8870,10 @@ async function requestHandler(req, res) {
     /* (443 Codex 433~440 #8: what follows the saved score -- the contest, the bet, the week's rank -- failing once no longer leaves the run 「saving」 for
        good: unlocked whatever happens; its retry finds the score saved (by the run's id) and does the rest again) */
     try {
+      if (!run.contested) { run.contestOut = verdict === 'ok' && run.contest ? await contestNote(account, session, run.contest, run.game, score) : null; run.contested = true; } /* (490 ②: before the story step, once) */
+      if (!run.betDone) { const bet = run.bet && residentBets.get(run.bet); run.betOut = bet ? await settleBet(bet, (verdict === 'ok' || verdict === 'low') && IslandBets.beat(bet.game, bet.skill, score, bet.target) ? 'win' : 'lose', String(session.label || '')) : null; run.betDone = true; } /* (v1.10.278: won if the server's check passed and it beat the islander's mark -- 'low' or 'fast': lost; v1.10.291: the mark it started with) */
       if (verdict === 'ok' && !run.progressed) { if ((await islandProgress(`minigame:${run.game}`, account, score, run.level ? { level: run.level } : null, `reflex:${runId}`)) === false) throw new Error('story progress'); run.progressed = true; } /* (485 Codex A10: its story step saved before the round is done -- failed, the retry does it again) */ /* (481 네온: a step's level -- the shield's whack at 보통) */ // v1.10.80 농부 부탁: a round good enough counts
-      const contest = verdict === 'ok' && run.contest ? await contestNote(account, session, run.contest, run.game, score) : null; // (A4: a round opened at the tent)
-      const bet = run.bet && residentBets.get(run.bet); /* (v1.10.278: won if the server's check passed and it beat the islander's mark -- 'low' or 'fast': lost) */
-      const betOut = bet ? await settleBet(bet, (verdict === 'ok' || verdict === 'low') && IslandBets.beat(bet.game, bet.skill, score, bet.target) /* (v1.10.291: the mark it started with) */ ? 'win' : 'lose', String(session.label || '')) : null;
+      const contest = run.contestOut; const betOut = run.betOut; // (A4: a round opened at the tent)
       const response = { ok: true, verdict, best: out.best, newBest: out.newBest, contest, weekRank: await soloWeekRank(account, run.game, run.level, endAt), ...(betOut ? { bet: betOut } : {}) };
       run.done = { score, response };
       return sendJson(res, 200, response);
@@ -8936,7 +8944,7 @@ async function requestHandler(req, res) {
       const G = Cards.GAMES[body.game]; const entry = body.contest && G ? await contestRunOf(session, body.game) : null; if (entry?.error) return sendError(res, ...entry.error); // (v1.10.238 대회 천막)
       const level = entry ? entry.contest.level : body.level;
       if (!G || !Object.hasOwn(G.levels, level)) return sendError(res, 400, 'BAD_LEVEL', '고를 수 없는 게임이에요.');
-      for (const [id, run] of cardRuns) if (now - run.at > Cards.RUN_MS + 24 * 60 * 60 * 1000) cardRuns.delete(id); /* (484 review: as the reflex runs) */
+      pruneRuns(cardRuns, account, now, () => Cards.RUN_MS); /* (484 review: as the reflex runs; 490 ①) */
       const id = crypto.randomUUID(); const seed = entry ? IslandContest.seedOf(entry.contest.id) : crypto.randomBytes(4).readUInt32LE(0); // (a contest: one deal for everyone)
       cardRuns.set(id, { account, game: body.game, level, seed, at: now, contest: entry?.contest.id || null });
       return sendJson(res, 200, { ok: true, id, seed });
