@@ -1308,11 +1308,12 @@
   function measuredVh() { try { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:100vh;visibility:hidden;pointer-events:none'; document.body.append(d); const h = d.offsetHeight; d.remove(); return h; } catch { return null; } }
   addEventListener('scroll', () => { if (document.body.classList.contains('plazaMode') && document.body.classList.contains('touchIsland') && (scrollY || scrollX)) scrollTo(0, 0); }, { passive: true });
 
-  // 277 B ①: a line's leading emoji drawn as the sprite's icon (index.html #i-…); one not drawn is left out, and no 🎉 at the end
+  // 277 B ①: a line's leading emoji drawn as the sprite's icon (index.html #i-…) -- only one that has its icon (and not the start of a joined
+  // emoji); anything else -- a name, someone's words, a game's mark -- left as it is. The closing 🎉 only of a 「🎉 … 🎉」 pair (#650 review)
   const ICON_OF = { '🎁': 'gift', '🏆': 'trophy', '🥇': 'trophy', '⭐': 'star', '🌠': 'sparkle', '✨': 'sparkle', '🎉': 'sparkle', '✉': 'mail', '📈': 'chart', '🔒': 'lock', '🌐': 'globe', '🔊': 'sound', '🔇': 'mute', '🎮': 'gamepad', '🛍': 'bag', '🗑': 'trash', '📖': 'doc', '📜': 'doc', '📸': 'camera', '🌱': 'sprout', '⛴': 'boat', '🚕': 'taxi', '🎲': 'dice', '🔔': 'bell', '💬': 'chat', '📢': 'megaphone', '📲': 'install', '🔎': 'search', '🔍': 'search', '🎄': 'tree' };
   function iconLine(el, text) {
-    let t = String(text ?? '').replace(/\s*🎉$/u, ''); const m = t.match(/^(\p{Extended_Pictographic})\uFE0F?\s*/u); const id = m && ICON_OF[m[1]];
-    if (m) t = t.slice(m[0].length);
+    let t = String(text ?? ''); const m = t.match(/^(\p{Extended_Pictographic})(\uFE0F)?(?!\u200D)\s*/u); const id = m && ICON_OF[m[1]];
+    if (id) { t = t.slice(m[0].length); if (m[1] === '🎉') t = t.replace(/\s*🎉$/u, ''); }
     el.textContent = t;
     if (!id) return;
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'ico'); svg.setAttribute('aria-hidden', 'true');
