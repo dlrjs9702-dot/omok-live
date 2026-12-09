@@ -495,7 +495,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       const put = (file, x, y, z, ry = 0, parent = group, s = 1) => { const root = new THREE.Group(); root.position.set(x, y, z); root.rotation.y = ry; root.scale.setScalar(s); parent.add(root); const stand = new THREE.Group(); root.add(stand); assets.attach(`winter.${file}`, root, stand); return root; };
       put('landmark_winter_base', 0, 0, 0); const tree = put('landmark_winter_tree', 0, 0.12, 0);
       for (const [f, x, y, z, ry] of [['snowman_classic', -8, 0, -6, 0], ['snowman_little', -9.7, 0, -6.5, 0], ['sleigh', 8, 0, 5.5, -0.6], ['candy_cane', -9, 0, 5.8, 0], ['candy_cane', 9, 0, -6, 0], ['snow_pile_round', -9, 0, -7.8, 0], ['snow_pile_long', 9, 0, 7, 0], ['gift_box_red', 8, 0, 4, 0], ['gift_box_green', 9.1, 0, 4.2, 0.3], ['gift_box_blue', 7.4, 0, 5.3, -0.2]]) put(f, x, y, z, ry); // (the pack's garland, wreath and string lights hang on a rail this plaza does not have: left out -- the lamps' own ribbons say it)
-      for (const h of benchHolders) overlays.push(put('bench_snow', 0, 0.625 * 0.85 + 0.052, -0.04 * 0.85, 0, h, 0.85));
+      /* (491 확인: fitted to 111's bench_path -- its back at -z, the seat's top 0.5 m, the back's 1.18; the snow's back at its +z, turned round, taller) */
+      for (const h of benchHolders) { const o = put('bench_snow', 0, 0.5, 0.085, Math.PI, h, 0.85); o.scale.y = 1.13; overlays.push(o); }
       for (const h of lampHolders) overlays.push(put('lamp_winter', 0, 1.5025 * 0.85, -0.14 * 0.85, 0, h, 0.85));
       /* 1.10.483 광장 크리스마스 (assets 192 xmas-v4, 결정 242 A+): six more pieces off the ways in and the walk round the fountain (r 10.4~16.9: out past it, diagonal); what
          blocks: the gift tower, the big snowman, the two deer, the arch's two posts (the garland hangs between two ring lamps; the snow bank on the west long garden --
@@ -832,7 +833,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     let spot = ''; let near = 14;
     for (const lot of HOME?.LOTS || []) { const d = Math.hypot(lot.x - p.x, lot.z - p.z); if (d < Math.min(near, 9)) { near = d; spot = `${String(lot.id).replace(/^lot/, '')}번지`; } }
     for (const [id, d] of Object.entries(doors)) { const name = d.mapName || (SPOTS[id] ? d.name : ''); if (!name || id.startsWith('home:') || name === area) continue; const k = Math.hypot(d.x - p.x, d.z - p.z); if (k < near) { near = k; spot = `${name.replace(/ 들어가기$/, '').replace(/^\p{Extended_Pictographic}\s*/u, '')} 곁`; } }
-    return spot ? `${area} · ${spot}` : area;
+    if (spot && `${area} · ${spot}`.length > 12) spot = spot.replace(/^섬 /, '').replace(/ 곁$/, ''); /* (491 ②: the chip one short line) */
+    return spot && `${area} · ${spot}`.length <= 14 ? `${area} · ${spot}` : area || spot;
   }
   // (v1.10.267 대화 나무: a hint's place on the minimap for 3 s -- the 📍 under their words)
   let pinMark = null; let pinLast = null; /* (tests: the last one, after its 3 s) */

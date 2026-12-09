@@ -13,6 +13,11 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.490 491 화면 점검 고침 5건 + 벤치 눈 (총괄 491 주문, #644)
+
+- ① 세로 폰: 행사 띠 폭을 지도 왼쪽까지, 두 줄까지 ② 폰 미니맵: 원 안 · 안 겹치는 지명만, 이름표 14자 ③ 별마루섬 가까운 잎 빼기를 화면 가운데 원 밖까지 ④ 택시 정류장 이름판을 지붕 위에 눕힘 ⑤ 거울호수 위는 깊은 물 파랑. 확인: 광장 벤치 눈 판을 111 벤치에 맞춤.
+- 시험: island-view-modes PC · 폰 + island-taxi-stops e2e, 같은 자리 사진 8곳. 실제 폰 확인 없음.
+
 ## v1.10.489 크리스마스 12-30 연장 + 490 검토 고침 (결정 234 · 271 A, 총괄 줄 #645)
 
 - 크리스마스 `end` 12-30, 새 `feastDay` 12-25: 성탄 저녁 모임(`lastDayFrom`) · 양말 선물은 25일 그대로.

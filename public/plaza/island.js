@@ -569,14 +569,15 @@ diffuseColor.rgb *= 1.0 - 0.26 * uRain; gWet = max(gWet, 0.6 * uRain); // (땅·
   if (maps) {
     sea.material = keep(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, transparent: true })); // (its own: mat() hands out shared ones)
     sea.material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { tShore: { value: maps.shore }, uPathBox: { value: new THREE.Vector3(-SIZE / 2, -SIZE / 2, SIZE) }, uShallowSea: seaShallow, uDeepSea: seaDeep, uGlow: seaGlow, uSunDir: sunDir, uShoreTime: shoreTime, uSelfLit: seaSelf, uLines: seaLines, uRipple: seaRipple, uNight: groundNight, uClear: seaClear, tNoise: { value: groundTex.grass },
+      Object.assign(shader.uniforms, { tShore: { value: maps.shore }, uPathBox: { value: new THREE.Vector3(-SIZE / 2, -SIZE / 2, SIZE) }, uShallowSea: seaShallow, uDeepSea: seaDeep, uGlow: seaGlow, uSunDir: sunDir, uShoreTime: shoreTime, uSelfLit: seaSelf, uLines: seaLines, uRipple: seaRipple, uNight: groundNight, uLake: { value: T.dalmaru?.LAKE ? new THREE.Vector4(T.dalmaru.LAKE.x, T.dalmaru.LAKE.z, T.dalmaru.LAKE.rx, T.dalmaru.LAKE.rz) : new THREE.Vector4(0, 0, 0, 0) }, uClear: seaClear, tNoise: { value: groundTex.grass },
         ...(maps2 ? { tShore2: { value: maps2.shore }, uPathBox2: { value: new THREE.Vector3(G2.x0, G2.z0, G2.size) } } : {}) });
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSeaXZ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeaXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${maps2 ? '\nuniform sampler2D tShore2; uniform vec3 uPathBox2;' : ''}\nuniform sampler2D tShore; uniform vec3 uPathBox; uniform vec3 uShallowSea; uniform vec3 uDeepSea; uniform vec3 uGlow; uniform vec3 uSunDir; uniform float uShoreTime; uniform float uSelfLit; uniform float uLines; uniform float uRipple; uniform float uClear; uniform float uNight; uniform sampler2D tNoise; varying vec2 vSeaXZ;`)
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${maps2 ? '\nuniform sampler2D tShore2; uniform vec3 uPathBox2;' : ''}\nuniform sampler2D tShore; uniform vec3 uPathBox; uniform vec3 uShallowSea; uniform vec3 uDeepSea; uniform vec3 uGlow; uniform vec3 uSunDir; uniform float uShoreTime; uniform float uSelfLit; uniform float uLines; uniform float uRipple; uniform float uClear; uniform float uNight; uniform vec4 uLake; uniform sampler2D tNoise; varying vec2 vSeaXZ;`)
         .replace('#include <color_fragment>', `#include <color_fragment>
 vec2 suv = (vSeaXZ - uPathBox.xy) / uPathBox.z; vec3 sh = (suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0) ? texture2D(tShore, suv).rgb : vec3(0.0, 1.0, 0.0);
 ${maps2 ? `vec2 suv2 = (vSeaXZ - uPathBox2.xy) / uPathBox2.z; if (!(suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0) && suv2.x > 0.0 && suv2.x < 1.0 && suv2.y > 0.0 && suv2.y < 1.0) sh = texture2D(tShore2, suv2).rgb; // (N1 새 섬's shore, past the ground's square)` : ''}
 float sd = (sh.r * 2.0 - 1.0) * ${SHORE_RANGE.toFixed(1)}; float shallow = 1.0 - smoothstep(0.0, 0.7, sh.g); // (0..2.1 m)
+if (uLake.z > 0.0) shallow = mix(shallow, 0.2, 1.0 - smoothstep(0.85, 1.15, length((vSeaXZ - uLake.xy) / uLake.zw))); // (491 ⑤ 거울호수: deep water's blue, not the shallows' see-through teal over its green bed -- as the minimap)
 diffuseColor.rgb = mix(uDeepSea, uShallowSea, shallow); diffuseColor.a = mix(1.0, uClear, shallow);
 float ln = texture2D(tNoise, vSeaXZ / 7.0 + vec2(uShoreTime * 0.004, 0.0)).r / 0.611; float ln2 = texture2D(tNoise, vSeaXZ / 2.9).r / 0.611; // (검토 2차 6: broken, of changing width, fewer, fainter further out)
 float lines = pow(0.5 + 0.5 * sin(sd * 1.3 + uShoreTime * 1.5 + 0.8 * sin(vSeaXZ.x * 0.11 + vSeaXZ.y * 0.07)), mix(7.0, 18.0, clamp(ln2 - 0.6, 0.0, 1.0))) * smoothstep(0.7, 1.15, ln) /* (1.10.438 C2 ⑤: on more of the shore, still broken -- was 0.95 ~ 1.2, a few patches cut short) */ * pow(smoothstep(-9.0, -1.5, sd), 1.5) * (1.0 - smoothstep(-1.2, 0.0, sd)) * uLines;
@@ -1461,12 +1462,18 @@ totalEmissiveRadiance += uGlow * pow(max(dot(r, s), 0.0), 60.0) * 1.4 + diffuseC
     ctx.restore();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `800 ${Math.round(size / 15)}px Pretendard, "Malgun Gothic", system-ui, sans-serif`;
     const labels = [];
+    /* (491 ②: a name only inside the round map, clear of the N and of the 「!」s -- else the dot alone) */
+    const nAt = [c + Math.cos(-Math.PI / 2 + turn) * (c - 13), c + Math.sin(-Math.PI / 2 + turn) * (c - 13)];
+    const marks = markers.filter((m) => Math.hypot(m.x - me.x, m.z - me.z) <= MINI_RANGE - 2).map((m) => at(m.x, m.z));
+    const fits = (lx, ly, lw, lh) => [[lx - lw / 2, ly - lh / 2], [lx + lw / 2, ly - lh / 2], [lx - lw / 2, ly + lh / 2], [lx + lw / 2, ly + lh / 2]].every(([x, y]) => Math.hypot(x - c, y - c) < c - 7)
+      && [nAt, ...marks].every(([x, y]) => Math.abs(x - lx) > lw / 2 + size / 18 || Math.abs(y - ly) > lh / 2 + size / 18);
     for (const p of places) {
       if (Math.hypot(p.x - me.x, p.z - me.z) > MINI_RANGE * 1.1) continue;
       const [px, pz] = at(p.x, p.z);
       ctx.beginPath(); ctx.arc(px, pz, size / 45, 0, TAU); ctx.fillStyle = '#5b4632'; ctx.fill();
       const lw = ctx.measureText(p.name).width; const lh = (size / 15) * 2; // (묶음 1: by each name's own width and a stroked line's height -- 「관공서」 and 「말 걸기」 touched)
       if (labels.some(([lx, lz, w]) => Math.abs(lx - px) < (w + lw) / 2 + 4 && Math.abs(lz - pz) < lh)) continue; // the dot only when names would overlap
+      if (!fits(px, pz - size / 18, lw + 4, size / 15 + 4)) continue;
       labels.push([px, pz, lw]);
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.strokeText(p.name, px, pz - size / 18); ctx.fillStyle = '#3d2f22'; ctx.fillText(p.name, px, pz - size / 18);
     }
