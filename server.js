@@ -299,7 +299,7 @@ const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 // v1.10.14: the game center is Google Chrome only. Tests also admit Playwright's unbranded Chromium and plain HTTP
 // clients ('other'); Edge is never admitted. ALLOWED_BROWSERS (space separated) overrides, e.g. for the gate test.
 const ALLOWED_BROWSERS = String(process.env.ALLOWED_BROWSERS || (process.env.NODE_ENV === 'test' ? 'chrome chromium other' : 'chrome ios')).split(/\s+/).filter(Boolean);
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || (IS_PRODUCTION ? '' : 'dev-admin');
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || (process.env.NODE_ENV === 'test' ? 'dev-admin' : ''); /* (487 보안 고침 #1: only tests run without one) */
 const MAX_BODY = 48 * 1024;
 const SESSION_IDLE_MS = Math.max(10, Number(process.env.SESSION_IDLE_MINUTES || 60)) * 60 * 1000;
 const SESSION_MAX_MS = Math.max(1, Number(process.env.SESSION_MAX_HOURS || 8)) * 60 * 60 * 1000;
@@ -407,9 +407,14 @@ function acceptsGzip(req) {
   const q = {}; for (const part of String(req?.headers?.['accept-encoding'] || '').split(',')) { const [name, ...params] = part.trim().split(';'); const m = params.map((p) => /^\s*q=([\d.]+)\s*$/.exec(p)).find(Boolean); if (name) q[name.trim().toLowerCase()] = m ? Number(m[1]) : 1; }
   return ('gzip' in q ? q.gzip : q['*'] ?? 0) > 0; // (gzip named wins over *)
 }
+/* (487 보안 고침 #2: whose address -- from the tunnel on this machine, the one it names; a forwarded header only where a proxy of ours sets it) */
+const TRUST_FORWARDED = process.env.NODE_ENV === 'test' || Boolean(process.env.RENDER) || process.env.TRUST_FORWARDED === '1';
 function clientIp(req) {
-  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-  return forwarded || req.socket.remoteAddress || 'unknown';
+  const sock = req.socket?.remoteAddress || 'unknown';
+  const cf = String(req.headers['cf-connecting-ip'] || '').trim();
+  if (cf && /^(127\.|::1$|::ffff:127\.)/.test(sock)) return cf;
+  if (TRUST_FORWARDED) { const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim(); if (forwarded) return forwarded; }
+  return sock;
 }
 
 function publicBaseUrl(req) {
@@ -455,6 +460,7 @@ function escapeAttr(value) {
   return String(value || '')
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;') /* (487 보안 고침 #41) */
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 }
@@ -878,7 +884,7 @@ const setupTickets = new Map(); // ticket -> { keyId, exp }
 const setupNotRequired = process.env.NODE_ENV === 'test'; // tests enter by files straight in; a test turns a key to the live way
 // v1.10.268 입장 파일 없애기 (notes docs/login-keep-no-entry-file-20261107.md 1절): files are made only under tests and a local run
 // (not on Render, or ALLOW_ENTRY_KEYS=1) -- on the live server the issuing APIs are 404 and an old file only shows the way to log in
-const entryKeysOn = process.env.NODE_ENV === 'test' || process.env.ALLOW_ENTRY_KEYS === '1' || !process.env.RENDER;
+const entryKeysOn = process.env.NODE_ENV === 'test' || process.env.ALLOW_ENTRY_KEYS === '1'; /* (487 보안 고침 #3: asked for by name -- a server off Render is not a local one) */
 const maskLoginId = (id) => `${String(id).slice(0, 3)}***`;
 const liveEntryKeys = new Set(); // (tests: keys whose file goes as on the live server -- the setup first, then login only)
 function issueTicket(map, keyId, ttl) {
@@ -4421,12 +4427,14 @@ function findRoomByCode(code) {
   return [...rooms.values()].find((r) => r.code === normalized) || null;
 }
 
-function invalidateGuestSessions(guestKeyId, message = '이 입장 파일의 권한이 취소되었습니다.') {
+/* (487 보안 고침 #16: a session's open streams -- its newest few; an older one closed as another opens) */
+function trimStreams(set, token, keep = 3) { const mine = [...set].filter((e) => e.sessionToken === token); for (const old of mine.slice(0, Math.max(0, mine.length - keep + 1))) { set.delete(old); try { old.res.end(); } catch { /* gone */ } } }
+function invalidateGuestSessions(guestKeyId, message = '이 입장 파일의 권한이 취소되었습니다.', keep = '') {
   for (const [token, session] of [...sessions]) {
-    if (session.guestKeyId !== guestKeyId) continue;
+    if (session.guestKeyId !== guestKeyId || (keep && token === keep)) continue;
     releaseSessionToken(token, { message });
   }
-  activeGuestSessions.delete(guestKeyId);
+  if (!(keep && sessions.get(keep)?.guestKeyId === guestKeyId)) activeGuestSessions.delete(guestKeyId);
   for (const [ticket, row] of setupTickets) if (row.keyId === guestKeyId) setupTickets.delete(ticket); // v1.10.63: a setup begun with the old file ends too (Codex)
 }
 
@@ -5355,6 +5363,7 @@ async function handleRoomAction(req, res, action, session) {
   }
 
   if (action === 'next-round' || action === 'rematch') {
+    if (!findSeat(room, session.token) && !isRoomHost(room, session)) return sendError(res, 403, 'NOT_PLAYER', '참가자만 다음 판을 열 수 있어요.'); /* (487 보안 고침 #30) */
     if (!['finished', 'draw'].includes(room.game.status)) {
       return sendError(res, 409, 'NOT_FINISHED', '대국이 끝난 뒤 다음 판을 열 수 있습니다.');
     }
@@ -5397,7 +5406,7 @@ async function handleRoomAction(req, res, action, session) {
 
 async function requestHandler(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const pathname = decodeURIComponent(url.pathname);
+  let pathname; try { pathname = decodeURIComponent(url.pathname); } catch { return sendError(res, 400, 'BAD_REQUEST', '요청 형식이 올바르지 않습니다.'); } /* (487 보안 고침 #23) */
   { const feature = UsageCount.routeFeature(req.method, pathname); /* (1.10.469: a counted route, once it answered well -- the person: the session's account, else (a login) the address, held only to count once) */
     if (feature) res.on('finish', () => { if (res.statusCode < 400) usage.hit(feature, res.usageWho || usageOf(getSession(req, { touch: false })) || clientIp(req)); }); }
   // World actions keep their existing classic/room entry paths; while on the island, the server checks the door too.
@@ -5421,7 +5430,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.485' });
+    return sendJson(res, 200, { ok: true, version: '1.10.486' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -5461,7 +5470,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/account/login' && req.method === 'POST') {
     const body = await parseJson(req);
     const loginId = normalizeLoginId(body.loginId);
-    if (!checkRateLimit(`account-login:${clientIp(req)}`, 10, 15 * 60 * 1000) || !checkRateLimit(`account-login-id:${loginId}`, 10, 15 * 60 * 1000)) {
+    if (!checkRateLimit(`account-login:${clientIp(req)}`, 10, 15 * 60 * 1000) || !checkRateLimit(`account-login-pair:${clientIp(req)}:${loginId}`, 10, 15 * 60 * 1000) || !checkRateLimit(`account-login-id:${loginId}`, 40, 15 * 60 * 1000)) { /* (487 보안 고침 #29: an id kept from others by a few tries -- by address and id; the id alone a wide net) */
       return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '로그인 시도가 너무 많습니다. 15분 후 다시 시도해 주세요.');
     }
     const key = loginIdOk(loginId) ? await accessStore.findLogin(loginId) : null;
@@ -5518,6 +5527,7 @@ async function requestHandler(req, res) {
       if (!passwordOk(body.next)) return sendError(res, 400, 'BAD_PASSWORD', `새 비밀번호는 ${PASSWORD_MIN}~${PASSWORD_MAX}자입니다.`);
       await accessStore.setPassword(key.id, await hashPassword(body.next));
       dropAccountTokens(key.id, String(req.headers['x-account-token'])); // other logins of it end
+      invalidateGuestSessions(key.id, '비밀번호가 바뀌어 이 접속은 종료되었습니다.', String(req.headers['x-session-token'] || '')); /* (487 보안 고침 #15: and its games -- not the one asking) */
       await dropDevices((d) => d.keyId !== key.id); // (메신저 ④: and every device kept logged in)
       return sendJson(res, 200, { ok: true });
     }
@@ -5579,7 +5589,7 @@ async function requestHandler(req, res) {
     // most, 3 changes in 5 minutes) or back to the letter circle
     const avatar = pathname.match(/^\/api\/messenger\/avatars\/([^/]{1,80})$/);
     if (avatar && req.method === 'GET') {
-      const id = decodeURIComponent(avatar[1]); if (!allowed.has(id)) return sendError(res, 404, 'AVATAR_NOT_FOUND', '사진이 없어요.');
+      const id = avatar[1]; if (!allowed.has(id)) /* (487 #23: the path is decoded once, above) */ return sendError(res, 404, 'AVATAR_NOT_FOUND', '사진이 없어요.');
       const a = await messengerStore.avatarOf(id); if (!a) return sendError(res, 404, 'AVATAR_NOT_FOUND', '사진이 없어요.');
       res.writeHead(200, { 'Content-Type': a.type, 'Content-Length': a.bytes.length, 'Cache-Control': 'private, max-age=31536000, immutable', ETag: `"${a.v}"`, 'X-Content-Type-Options': 'nosniff' }); return res.end(a.bytes);
     }
@@ -6483,7 +6493,7 @@ async function requestHandler(req, res) {
     }));
     res.write(': connected\n\n');
     const entry = { res, sessionToken: session.token };
-    lobbyStreams.add(entry);
+    trimStreams(lobbyStreams, session.token); lobbyStreams.add(entry);
     broadcastLobby();
     sseWrite(res, 'announcements', { items: await announcementStore.list() });
     sseWrite(res, 'plaza', plazaSnapshot()); // who is already in the plaza (v1.9.3)
@@ -7092,12 +7102,14 @@ async function requestHandler(req, res) {
     return worldEdit(async () => {
       if (await homeOf(account)) return sendError(res, 409, 'HAS_HOME', '집은 한 사람에 한 채예요.');
       const lots = await homeLots(); if (lots[lot.id]) return sendError(res, 409, 'LOT_TAKEN', '방금 다른 분이 신청한 집터예요.');
-      const out = await pointStore.charge({ userId: account, claimId: `home:${lot.id}:${account}`, price: Economy.value('home:price_1'), title: '내 집(오두막)' }).catch(() => null);
+      let tries = Number(await pointStore.worldValue(`homeApplied:${account}`)) || 0; /* (487 보안 고침 #14: a house again after one was lost -- paid again; a paid one never built is still built) */
+      const homeCharge = (n) => pointStore.charge({ userId: account, claimId: `home:${lot.id}:${account}${n ? `:${n}` : ''}`, price: Economy.value('home:price_1'), title: '내 집(오두막)' }).catch(() => null);
+      let out = await homeCharge(tries); if (out && !out.applied && !out.reason && !(nowMs() - Date.parse(out.at || 0) < 3600000)) { tries += 1; out = await homeCharge(tries); } /* (a house built before the count began: its record old -- paid again) */
       if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
       if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
       await pointStore.setWorldValue('homeLots', { ...lots, [lot.id]: account });
       const home = { lot: lot.id, stage: 1, roomV: 2, villageV: 1, roof, floor: IslandHome.FLOORS[0], wall: IslandHome.WALLS[0], visit: 'anyone', pieces: [], tanks: {}, at: nowMs() }; // (묶음 4-2: a 오두막 first)
-      await saveHome(account, home); notifyPointsChanged([account]); broadcastIsland('homes', { lot: lot.id });
+      await saveHome(account, home); await pointStore.setWorldValue(`homeApplied:${account}`, tries + 1); notifyPointsChanged([account]); broadcastIsland('homes', { lot: lot.id });
       return sendJson(res, 200, { ok: true, home });
     });
   }
@@ -7333,6 +7345,7 @@ async function requestHandler(req, res) {
     if (!at || (at.space && at.space !== 'island') || Math.hypot(at.x - buy.x, at.z - buy.z) > IslandCalendar.PLACES.MARKET_REACH) return sendError(res, 409, 'TOO_FAR', '가판대 앞에서 다시 시도해 주세요.');
     const out = await pointStore.charge({ userId: account, claimId: `market:${crypto.createHash('sha1').update(account).digest('hex').slice(0, 16)}:${requestId}`, price: stall.price, title: `크리스마스 마켓 ${stall.name}` }).catch(() => null);
     if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
+    if (!out.applied) return sendJson(res, 200, { ok: true, snack: at.snack || null, name: stall.name, balance: out.balanceAfter ?? null }); /* (487 보안 고침 #14: a request again -- no second snack) */
     at.snack = { id: stall.id, at: now, until: now + IslandCalendar.PLACES.SNACK_MS }; plazaDirty = true; notifyPointsChanged([account]);
     return sendJson(res, 200, { ok: true, snack: at.snack, name: stall.name, balance: out.balance ?? null });
   }
@@ -8004,12 +8017,16 @@ async function requestHandler(req, res) {
       if (body.roof != null && body.roof !== h.roof && h.ext?.work) return sendError(res, 409, 'PAINTING', `공사 중이에요. ${Math.max(1, Math.ceil((h.ext.work.until - nowMs()) / 60000))}분 뒤에 바꿔 주세요.`);
       const next = { ...h };
       if (body.visit != null) { if (!IslandHome.VISITS.includes(body.visit)) return sendError(res, 400, 'BAD_STYLE', '방문 허용을 확인해 주세요.'); next.visit = body.visit; }
-      for (const [k, list] of [['floor', IslandHome.FLOORS], ['wall', IslandHome.WALLS], ['roof', IslandHome.ROOFS]]) {
-        if (body[k] == null || body[k] === h[k]) continue; if (!list.includes(body[k])) return sendError(res, 400, 'BAD_STYLE', '고른 것을 확인해 주세요.');
-        if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
-        const out = await pointStore.charge({ userId: account, claimId: `home:style:${body.requestId}`, price: Economy.value('home:style'), title: '내 집 꾸미기' }).catch(() => null);
-        if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
-        if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
+      const looks = [['floor', IslandHome.FLOORS], ['wall', IslandHome.WALLS], ['roof', IslandHome.ROOFS]].filter(([k]) => body[k] != null && body[k] !== h[k]); /* (487: all checked before anything is paid) */
+      if (looks.some(([k, list]) => !list.includes(body[k]))) return sendError(res, 400, 'BAD_STYLE', '고른 것을 확인해 주세요.');
+      if (looks.length && (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId))) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
+      const keepPaid = () => (next.floor !== h.floor || next.wall !== h.wall || next.roof !== h.roof ? saveHome(account, next) : null);
+      for (const [k] of looks) {
+        const who = crypto.createHash('sha1').update(account).digest('hex').slice(0, 16); /* (487 보안 고침 #5: each change its own charge, mine alone -- the request again: what was paid, no more) */
+        const out = await pointStore.charge({ userId: account, claimId: `home:style:${who}:${body.requestId}:${k}:${body[k]}`, price: Economy.value('home:style'), title: '내 집 꾸미기' }).catch(() => null);
+        if (!out) { await keepPaid(); return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
+        if (out.reason === 'insufficient') { await keepPaid(); return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.'); } /* (what was paid before it, kept) */
+        if (!out.applied) continue; /* (a paid one again: nothing more) */
         next[k] = body[k]; notifyPointsChanged([account]);
       }
       await saveHome(account, next); if (next.roof !== h.roof || next.visit !== h.visit) broadcastIsland('homes', { lot: h.lot }); // (the door says who may come in)
@@ -8192,9 +8209,11 @@ async function requestHandler(req, res) {
       const owned = (await pointStore.worldValue(`furniture:${account}`)) || [];
       if (owned.length >= 300) return sendError(res, 409, 'STORAGE_FULL', '가구 창고가 가득 찼어요.');
       const price = Economy.value(g.yard ? `yard:${g.yardShape}` : base ? 'furniture:base' : `furniture:${g.rarity}`); // (v1.10.225: a yard piece its own price)
-      const claimId = base ? `furniture:base:${body.requestId}` : weekly ? `furniture:week:${body.requestId}` : `furniture:${st.day}:${place.id}:${account}`;
+      const who = crypto.createHash('sha1').update(account).digest('hex').slice(0, 16); /* (487 보안 고침 #4: a request's claim mine alone) */
+      const claimId = base ? `furniture:base:${who}:${body.requestId}` : weekly ? `furniture:week:${who}:${body.requestId}` : `furniture:${st.day}:${place.id}:${account}`;
       let out; try { out = await pointStore.charge({ userId: account, claimId, price, title: `가구점 · ${g.name}` }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
       if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
+      if (!out.applied) { const had = owned.find((p) => p.claim === claimId); if (had) return sendJson(res, 200, { ok: true, piece: had, name: g.name, balance: out.balanceAfter ?? null }); if (base || weekly) return sendError(res, 409, 'ALREADY_DONE', '이미 처리된 주문이에요.'); } /* (487 #4: a paid request again -- what it gave, never a second piece) */
       if (!base && out.applied) await pointStore.setWorldValue('furniture', { day: st.day, sold: weekly ? st.sold : { ...st.sold, [place.id]: account }, buys: { ...st.buys, [account]: (st.buys[account] || 0) + 1 } });
       const piece = { uid: crypto.randomUUID(), id, at: nowMs(), price, claim: claimId };
       if (!owned.some((p) => p.claim === claimId)) await pointStore.setWorldValue(`furniture:${account}`, [...owned, piece]); // (a paid one tried again: kept once)
@@ -11616,7 +11635,7 @@ async function requestHandler(req, res) {
     res.write(': connected\n\n');
     if (!streams.has(room.id)) streams.set(room.id, new Set());
     const entry = { res, sessionToken: session.token };
-    streams.get(room.id).add(entry);
+    trimStreams(streams.get(room.id), session.token); streams.get(room.id).add(entry);
     broadcast(room);
 
     const heartbeat = setInterval(() => {
@@ -11864,7 +11883,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.485 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.486 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

@@ -123,7 +123,7 @@ test('Connect Four server supports public join, spectators, turn enforcement, re
   const challenger = await login();
   const watcher = await login();
   const health = await req('/health', null, undefined, 'GET');
-  assert.equal(health.data.version, '1.10.485');
+  assert.equal(health.data.version, '1.10.486');
   const entry = await req('/api/admin/keys', host, { label: '사목손님' });
   assert.equal(entry.status, 201);
   assert.match(entry.data.html, /사목손님/);
@@ -171,7 +171,8 @@ test('Connect Four server supports public join, spectators, turn enforcement, re
   assert.equal(watchState.data.state.game.winner, 'black');
   assert.equal(watchState.data.state.me.seat, null);
   assert.ok(watchState.data.state.handClock?.finishedAt); // (a watcher sees the same clock)
-  const reset = await req('/api/room/next-round', watcher, {});
+  assert.equal((await req('/api/room/next-round', watcher, {})).status, 403, '관전자는 다음 판을 못 열어요 (487 #30)');
+  const reset = await req('/api/room/next-round', challenger, {});
   assert.equal(reset.status, 200);
   assert.equal(reset.data.state.game.round, 2);
   assert.equal(reset.data.state.game.status, 'selecting');
