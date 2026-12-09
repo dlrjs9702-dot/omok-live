@@ -4144,10 +4144,10 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       }
       const fbb = new THREE.Group(); mesh(new THREE.SphereGeometry(0.5, 12, 8), mat(0xf4f6f8), 0, 0.5, 0, fbb); ball.add(fbb); assets.attach('snow.ball', ball, fbb); ball.visible = false;
       xmas = { dress, sack, sackAt, field, mine, mineKey: '', mineAt: null, ball, rollFrom: 0, men: new Map(), gift: '', snow: null, snowOpen: false, play: makeXmasPlay(scene) }; /* (1.10.334: the sled hill and the forts) */
-      setGridSolids('xmas:sack', [{ x: sackAt.x, z: sackAt.z, r: 0.45, festival: true }]); /* (272 A: made after the grid -- tagged, so the circles' grid and Rapier both have it) */
+      xmas.sackRing = { x: sackAt.x, z: sackAt.z, r: 0, on: 0.45, festival: true }; setGridSolids('xmas:sack', [xmas.sackRing]); /* (272 A: made after the grid -- tagged, so the circles' grid and Rapier both have it) */
     }
     if (!xmas) return;
-    for (const g of [xmas.dress, xmas.sack, xmas.field, xmas.mine, xmas.play.root]) g.visible = on; for (const s of xmas.play.rings) s.r = on ? s.on : 0; festMarks = on ? [{ x: P.snow.x, z: P.snow.z }, { x: XP.HILL.at.x, z: XP.HILL.at.z }] : []; minimapAt = 0;
+    for (const g of [xmas.dress, xmas.sack, xmas.field, xmas.mine, xmas.play.root]) g.visible = on; for (const s of [...xmas.play.rings, xmas.sackRing]) s.r = on ? s.on : 0; /* (#652 review: the sack's ring too -- gone with it) */ festMarks = on ? [{ x: P.snow.x, z: P.snow.z }, { x: XP.HILL.at.x, z: XP.HILL.at.z }] : []; minimapAt = 0;
     const fight = on ? fest.tasks.find((t) => t.id === 'snowfight') : null; snowRound.open = Boolean(fight && fight.today < fight.perDay); if (!snowRound.open) snowRound.n = 0;
     const box = on && fest.gift ? fest.gift.box : ''; // (my gift: in my hand till it is handed over)
     if (box !== xmas.gift) { xmas.gift = box; if (box) assets.hold(me, `xmas.gift_hand_${box}`, 0, { key: 'gift', at: [0, -0.05, 0.12] }); else assets.letGo(me, 'gift'); }
