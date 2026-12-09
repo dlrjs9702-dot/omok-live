@@ -3731,26 +3731,26 @@
   let storeBusy = false; let storeGoods = [];
   const GOOD_USE = { bike: '가방에 있으면 섬에서 B로 타고 내려요(휴대폰은 「빠른 칸에」 넣고 그 칸을 눌러요). 걷기보다 빨라요(실내·계단·다리·사람 많은 곳에서는 내려요).', bait: '가방에 있으면 낚시할 때 자동으로 써요. 입질이 빨라져요.', show: '가방에서 「쓰기」를 누르면 그 자리에서 모두가 볼 수 있어요.', gift: '다른 사람에게 가방 물건을 선물할 때 하나 써요.', errand: '주민이 사다 달라고 부탁하는 물건이에요.', keep: '기념으로 간직하는 물건이에요.' };
   async function storeDoor(entering) {
-    if (storeBusy) return; storeBusy = true; plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
+    if (storeBusy) return; storeBusy = true; const held488 = plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       if (entering) await loadStoreGoods();
       const r = await api(entering ? '/api/island/store/enter' : '/api/island/store/leave', { method: 'POST', body: '{}' });
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space !== 'island');
-    } catch (error) { showToast(error.message); } finally { storeBusy = false; plaza.controller?.holdInput?.(false); }
+    } catch (error) { showToast(error.message); } finally { storeBusy = false; plaza.controller?.holdInput?.(false, held488); }
   }
   // R4 구치소 반성문: in and out at its doors; one owing the tax is put in its cell by the server (the first pose of a visit:
   // jailedBy). The warden's talk: [시작] (his sentence over his head, 20 s a ring; typed into the island chat, his answer
   // comes back with the chat -- jailAnswer) -- the only way out (293: no paying from the cell); to an onlooker, how many passed today. The board: the day's.
   let jailBusy = false; let jailState = null; let essayTimer = null; let essayGen = 0;
   async function jailDoor(entering) {
-    if (jailBusy) return; jailBusy = true; plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
+    if (jailBusy) return; jailBusy = true; const held488 = plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api(entering ? '/api/island/jail/enter' : '/api/island/jail/leave', { method: 'POST', body: '{}' });
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space !== 'island');
       if (r.space === 'jail') await refreshJail(); else { stopEssay(); jailState = null; }
-    } catch (error) { showToast(error.message); } finally { jailBusy = false; plaza.controller?.holdInput?.(false); }
+    } catch (error) { showToast(error.message); } finally { jailBusy = false; plaza.controller?.holdInput?.(false, held488); }
   }
   async function refreshJail() {
     try { jailState = await api('/api/island/jail'); plaza.controller?.setJail?.(jailState); } catch {}
@@ -3819,13 +3819,13 @@
     liftCard.replaceChildren(note, row); openPlazaWindow('승강기', [liftCard], 's'); /* (1.10.418 U4 C4) */
   }
   async function liftTo(to) {
-    if (furnitureBusy) return; furnitureBusy = true; plaza.controller?.holdInput?.(true); /* (488) */
+    if (furnitureBusy) return; furnitureBusy = true; const held488 = plaza.controller?.holdInput?.(true); /* (488) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       if (to === 3) await refreshFurniture(); if (to === 4) await refreshPetshop();
       const r = await api('/api/island/lift', { method: 'POST', body: JSON.stringify({ to }) });
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z);
-    } catch (error) { showToast(error.message); } finally { furnitureBusy = false; plaza.controller?.holdInput?.(false); }
+    } catch (error) { showToast(error.message); } finally { furnitureBusy = false; plaza.controller?.holdInput?.(false, held488); }
   }
   // 묶음 2-2 펫샵: the day's ten from the server (again when one is taken anywhere: SSE 'petshop'); SPACE by one opens
   // its window -- a name, 「데려가기」, and it walks with me at once
@@ -4229,24 +4229,24 @@
   }
   function showHome(inside, pets = false) { homeInside = inside; plaza.controller?.setHome?.(inside ? (pets ? inside : { ...inside, pets: null }) : null); homeEditBtn.classList.toggle('hidden', !inside?.mine); }
   async function homeDoor(lot) {
-    if (homeBusy) return; homeBusy = true; plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
+    if (homeBusy) return; homeBusy = true; const held488 = plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api(lot ? '/api/home/enter' : '/api/home/leave', { method: 'POST', body: JSON.stringify({ lot }) });
       closeIslandWindows();
       showHome(r.space === 'home' ? await api('/api/home/inside') : null, true);
       plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space !== 'island');
-    } catch (error) { showToast(error.message); } finally { homeBusy = false; plaza.controller?.holdInput?.(false); }
+    } catch (error) { showToast(error.message); } finally { homeBusy = false; plaza.controller?.holdInput?.(false, held488); }
   }
   // R8 2층 큰 집: up the stairs (SPACE by their foot) or down (by the hole up there) -- the room laid out for that floor
   async function homeStairs() {
-    if (homeBusy) return; homeBusy = true; plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
+    if (homeBusy) return; homeBusy = true; const held488 = plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api('/api/home/stairs', { method: 'POST', body: '{}' });
       showHome(await api('/api/home/inside'), true);
       plaza.controller?.setSpace?.('home', r.x, r.z);
-    } catch (error) { showToast(error.message); } finally { homeBusy = false; plaza.controller?.holdInput?.(false); }
+    } catch (error) { showToast(error.message); } finally { homeBusy = false; plaza.controller?.holdInput?.(false, held488); }
   }
   // the 민원 창구's 「내 집 신청」: a free lot on 툇마루섬 (on its little map and in the list), the roof, paid at once
   const homeCard = document.createElement('div'); homeCard.className = 'goodCard homeCard'; homeCard.id = 'homeCard';
@@ -4814,12 +4814,12 @@
   // where I stand now; the island's map is put away inside (body.townhallRoom)
   let townhallBusy = false;
   async function townhallDoor(entering) {
-    if (townhallBusy) return; townhallBusy = true; plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
+    if (townhallBusy) return; townhallBusy = true; const held488 = plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api(entering ? '/api/island/townhall/enter' : '/api/island/townhall/leave', { method: 'POST', body: '{}' });
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space === 'townhall');
-    } catch (error) { showToast(error.message); } finally { townhallBusy = false; plaza.controller?.holdInput?.(false); }
+    } catch (error) { showToast(error.message); } finally { townhallBusy = false; plaza.controller?.holdInput?.(false, held488); }
   }
   // v1.10.85 관공서 예금 창구 (사용자 2026-10-17): the wallet and the deposit, interest by tiers added at each Seoul midnight;
   // anything in or out at any time (the server checks I am at the window, and pays each request once)
@@ -5833,13 +5833,13 @@
   const sEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   let exchangeBusy = false; let stocksTab = 'board'; let stocksView = null;
   async function exchangeDoor(entering) {
-    if (exchangeBusy) return; exchangeBusy = true; plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
+    if (exchangeBusy) return; exchangeBusy = true; const held488 = plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api(entering ? '/api/island/exchange/enter' : '/api/island/exchange/leave', { method: 'POST', body: '{}' });
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space !== 'island');
       if (r.space === 'exchange') refreshStocksBoard(); else stocksView = null;
-    } catch (error) { showToast(error.message); } finally { exchangeBusy = false; plaza.controller?.holdInput?.(false); }
+    } catch (error) { showToast(error.message); } finally { exchangeBusy = false; plaza.controller?.holdInput?.(false, held488); }
   }
   const stockWon = (n) => `${Math.round(Number(n) || 0).toLocaleString('ko-KR')}P`;
   const stockPct = (a, b) => (b ? ((a - b) / b) * 100 : 0);
@@ -6074,13 +6074,13 @@
     card.append(note); openPlazaWindow('바 카운터', [card], 'm');
   }
   async function denDoor(entering) {
-    if (denBusy) return; denBusy = true; plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
+    if (denBusy) return; denBusy = true; const held488 = plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api(entering ? '/api/island/den/enter' : '/api/island/den/leave', { method: 'POST', body: '{}' });
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.add('townhallRoom'); if (r.raid !== undefined) denRaidSeen(r.raid);
       if (r.cashed > 0) { loadPoints(); showToast(`남은 칩 ${denWon(r.cashed)}개를 포인트로 돌려받았어요.`); } /* (1.10.350: up the stairs) */
-    } catch (error) { showToast(error.message); } finally { denBusy = false; plaza.controller?.holdInput?.(false); }
+    } catch (error) { showToast(error.message); } finally { denBusy = false; plaza.controller?.holdInput?.(false, held488); }
   }
   async function openDenNote() {
     let r; try { r = await api('/api/island/den/note', { method: 'POST', body: '{}' }); } catch (error) { showToast(error.message); return; }
@@ -6120,22 +6120,22 @@
   }
   async function tedTalk() { const d = stocksView || (await refreshStocksBoard()); plaza.controller?.tedSay?.(window.IslandExchange?.lineOf(d, Math.floor(Math.random() * 12)) || '…네.'); }
   async function museumDoor(entering) {
-    if (museumBusy) return; museumBusy = true; plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
+    if (museumBusy) return; museumBusy = true; const held488 = plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api(entering ? '/api/island/museum/enter' : '/api/island/museum/leave', { method: 'POST', body: '{}' });
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space !== 'island');
       if (r.space === 'museum') await refreshMuseum(); else museumState = null;
-    } catch (error) { showToast(error.message); } finally { museumBusy = false; plaza.controller?.holdInput?.(false); }
+    } catch (error) { showToast(error.message); } finally { museumBusy = false; plaza.controller?.holdInput?.(false, held488); }
   }
   // v1.10.254 박물관 나누기: through a doorway between the hall and the aquarium or the insect hall (the server checks I am by it)
   async function museumGo(to) {
-    if (museumBusy) return; museumBusy = true; plaza.controller?.holdInput?.(true); /* (488) */
+    if (museumBusy) return; museumBusy = true; const held488 = plaza.controller?.holdInput?.(true); /* (488) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api('/api/island/museum/go', { method: 'POST', body: JSON.stringify({ to }) });
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z);
-    } catch (error) { showToast(error.message); } finally { museumBusy = false; plaza.controller?.holdInput?.(false); }
+    } catch (error) { showToast(error.message); } finally { museumBusy = false; plaza.controller?.holdInput?.(false, held488); }
   }
   async function refreshMuseum() {
     try { museumState = await api('/api/island/museum'); plaza.controller?.setMuseum?.(museumState); } catch {}
