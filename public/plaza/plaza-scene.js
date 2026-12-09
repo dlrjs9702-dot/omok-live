@@ -2117,7 +2117,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       const keeper = makeCharacter({ shirt: 0x6a8a3a, hair: 0xc9b26a, skin: 0xe9cfa0 }); keeper.root.position.set(P.keeper.x, heightAt(P.keeper.x, P.keeper.z), P.keeper.z); keeper.root.rotation.y = P.keeper.yaw; scene.add(keeper.root);
       if (look) { assets.dress([look.model, 'character.npc'], keeper); keeper.headTop = look.headTop; keeper.resident = look.resident; keeper.root.userData.resident = look.resident; }
       keeper.tag = makeStarMark(); keeper.root.add(keeper.tag); fitTag(keeper); keeper.home = { x: P.keeper.x, z: P.keeper.z, yaw: P.keeper.yaw, id: 'contest:tent' }; npcs.push(keeper);
-      const rings = [[P.tent.x, P.tent.z, 2.3], [P.keeper.x, P.keeper.z, 0.45], [sw.x, sw.z, 0.6]].map(([x, z, r]) => ({ x, z, r: 0, on: r })); solids.push(...rings); /* (none under the roof: the 4 m tent's edge) */
+      const rings = [[P.tent.x, P.tent.z, 2.3], [P.keeper.x, P.keeper.z, 0.45], [sw.x, sw.z, 0.6]].map(([x, z, r]) => ({ x, z, r: 0, on: r })); setGridSolids('contest:tent', rings); /* (272 A: made after the grid -- tagged, so the circles' grid and Rapier both have it) */ /* (none under the roof: the 4 m tent's edge) */
       contestTent = { root, stand, signBoard, signCanvas, signTex, plate: () => plate, flags: () => flags, glows, keeper, rings, sign: null, on: null, n, name: n >= 0 ? globalThis.IslandCast.RESIDENTS[n].name : '가락', busker: null };
     }
     if (!contestTent) return;
@@ -4072,7 +4072,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(CD_CAP * 6), 3)); sg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(CD_CAP * 6), 3)); sg.setDrawRange(0, 0);
       const streaks = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); streaks.frustumCulled = false; root.add(streaks); // (each spark's tail -- the way it came)
       const glows = Array.from({ length: 8 }, () => { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 })); g.visible = false; root.add(g); return g; }); // (a burst's light, spread soft)
-      const rings = [{ x: P.board.x, z: P.board.z, r: 0, on: 1.2 }, ...P.launchers.map((l) => ({ x: l.x, z: l.z, r: 0, on: 0.55 }))]; solids.push(...rings);
+      const rings = [{ x: P.board.x, z: P.board.z, r: 0, on: 1.2 }, ...P.launchers.map((l) => ({ x: l.x, z: l.z, r: 0, on: 0.55 }))]; setGridSolids('fest:countdown', rings); /* (272 A: made after the grid -- tagged, so the circles' grid and Rapier both have it) */
       countdown = { root, board, face, canvas, tex, text: null, launchers, sparks, streaks, glows, parts: [], rockets: [], flashes: [], nextBurst: 0, volley: 0, side: 0, rings };
     }
     countdown.root.visible = true; countdown.fest = fest; for (const r of countdown.rings) r.r = r.on;
@@ -4144,7 +4144,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       }
       const fbb = new THREE.Group(); mesh(new THREE.SphereGeometry(0.5, 12, 8), mat(0xf4f6f8), 0, 0.5, 0, fbb); ball.add(fbb); assets.attach('snow.ball', ball, fbb); ball.visible = false;
       xmas = { dress, sack, sackAt, field, mine, mineKey: '', mineAt: null, ball, rollFrom: 0, men: new Map(), gift: '', snow: null, snowOpen: false, play: makeXmasPlay(scene) }; /* (1.10.334: the sled hill and the forts) */
-      solids.push({ x: sackAt.x, z: sackAt.z, r: 0.45, festival: true });
+      setGridSolids('xmas:sack', [{ x: sackAt.x, z: sackAt.z, r: 0.45, festival: true }]); /* (272 A: made after the grid -- tagged, so the circles' grid and Rapier both have it) */
     }
     if (!xmas) return;
     for (const g of [xmas.dress, xmas.sack, xmas.field, xmas.mine, xmas.play.root]) g.visible = on; for (const s of xmas.play.rings) s.r = on ? s.on : 0; festMarks = on ? [{ x: P.snow.x, z: P.snow.z }, { x: XP.HILL.at.x, z: XP.HILL.at.z }] : []; minimapAt = 0;
@@ -4349,7 +4349,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       put(corner ? 'xmas.snow_fort_corner' : 'xmas.snow_fort_wall', c, f.yaw + pc.yaw, fb);
     }
     const rings = XP.solids().map((s) => ({ ...s, r: 0, on: s.r, festival: true })); for (const p of [-0.42, 0.12]) { const q = XP.turn({ ...parkAt, yaw: H.at.yaw + Math.PI }, 0, p); rings.push({ x: q.x, z: q.z, r: 0, on: 0.26, festival: true }); }
-    solids.push(...rings); return { root: play, rings, base, walls: rings.filter((s) => s.kind === 'fort') };
+    setGridSolids('xmas:play', rings); /* (272 A: made after the grid -- tagged, so the circles' grid and Rapier both have it) */ return { root: play, rings, base, walls: rings.filter((s) => s.kind === 'fort') };
   }
   function sledOf(c, on) { // a rider's sled under them (its front -Z, as the bike's), or none
     if (!on) { if (c.sled) { c.sled.removeFromParent(); assets.detach(c.sled); disposeOwn(c.sled); c.sled = null; } return; } /* (1.10.344 Codex 331~340 P2-7: its loader record and LOD let go -- a new one each ride) */
