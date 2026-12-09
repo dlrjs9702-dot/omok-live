@@ -2,14 +2,13 @@ name: Playwright E2E
 
 # A pull request runs once it is ready (pull_request; a draft runs nothing -- 「준비될 때 한 번」); a PR of only words (*.md,
 # docs/) runs nothing. No run on main after a merge: the PR's was the one (CI A안, notes docs/ci-cost-review-20261104.md
-# §5, 사용자 2026-11-04); by hand (workflow_dispatch) and once a week (a green run for tools/ci-timings.js).
+# §5, 사용자 2026-11-04); by hand (workflow_dispatch). (CI 정리 결정 254 A: no weekly run -- tools/ci-timings.js reads a
+# green run every ten releases, at the Codex review)
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
-  schedule:
-    - cron: '0 18 * * 6' # (Sunday 03:00 KST)
 
 permissions:
   contents: read
@@ -39,11 +38,10 @@ jobs:
         # long, two runners fewer)
         # (1.10.469 결정 198 A: 22 jobs were over GitHub's 20 at once -- #622's chromium-13 queued 27 min, the run 56. PC in eleven (~25 min
         # a part by the table, the phone's as long): 16 parts + the 4 gates = 20)
-        group: [unit, chromium-1, chromium-2, chromium-3, chromium-4, chromium-5, chromium-6, chromium-7, chromium-8, chromium-9, chromium-10, chromium-11, mobile-1, mobile-2, mobile-3, mobile-4]
+        # (CI 정리 결정 251 A: the phone keeps its touch parts only -- in three; the PC in fifteen, ~15 min a part by the table:
+        # 19 parts at once, the gates after them)
+        group: [unit, chromium-1, chromium-2, chromium-3, chromium-4, chromium-5, chromium-6, chromium-7, chromium-8, chromium-9, chromium-10, chromium-11, chromium-12, chromium-13, chromium-14, chromium-15, mobile-1, mobile-2, mobile-3]
     env:
-      # (the island's 3D specs on PC: since 2차 단축 every spec runs on PC, kept for reference until the next tidy)
-      PLAZA_PC: >-
-        tests/e2e/plaza.spec.js tests/e2e/river-fishing.spec.js tests/e2e/weed-board.spec.js tests/e2e/island-time.spec.js tests/e2e/island-weather.spec.js tests/e2e/island-stars.spec.js tests/e2e/island-contest.spec.js tests/e2e/island-admin-look.spec.js tests/e2e/island-plants.spec.js tests/e2e/island-together.spec.js tests/e2e/island-guide.spec.js tests/e2e/island-insects.spec.js tests/e2e/island-pets.spec.js tests/e2e/asset-inspector.spec.js tests/e2e/shop-browse.spec.js tests/e2e/title-hall.spec.js tests/e2e/action-lock.spec.js tests/e2e/resident-talk.spec.js tests/e2e/transform-shop.spec.js tests/e2e/general-store.spec.js tests/e2e/mayor-gait.spec.js tests/e2e/island-solids.spec.js tests/e2e/dalmaru-walk.spec.js tests/e2e/dress-room.spec.js
       PLAZA_MOBILE: >-
         tests/e2e/river-fishing.spec.js tests/e2e/weed-board.spec.js tests/e2e/island-time.spec.js tests/e2e/island-weather.spec.js tests/e2e/island-stars.spec.js tests/e2e/island-contest.spec.js tests/e2e/island-admin-look.spec.js tests/e2e/island-plants.spec.js tests/e2e/island-together.spec.js tests/e2e/island-guide.spec.js tests/e2e/island-insects.spec.js tests/e2e/island-pets.spec.js tests/e2e/shop-browse.spec.js tests/e2e/title-hall.spec.js tests/e2e/resident-talk.spec.js tests/e2e/transform-shop.spec.js tests/e2e/general-store.spec.js tests/e2e/dress-room.spec.js
 
@@ -57,14 +55,7 @@ jobs:
         if: ${{ matrix.group == 'unit' }}
         run: |
           git diff --check origin/main...HEAD
-          node --check server.js
-          node --check public/app.js
-          node --check public/gostop-ui.js
-          node --check lib/point-store.js
-          node --check lib/release-announcements.js
-          node --check test/point-store.test.js
-          node --check test/gostop-server.test.js
-          node --check tests/e2e/gostop-rules-settlement.spec.js
+          # (CI 정리 결정 250 A: no node --check list -- test/syntax.test.js reads server.js, lib and public whole)
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -121,12 +112,24 @@ jobs:
           GROUP: ${{ matrix.group }}
         run: |
           case "$GROUP" in
-            chromium-*) PROJECT=chromium; LIST=$(node tools/ci-split.js chromium 11 ${GROUP#chromium-}) || exit 1 ;;
-            mobile-*) PROJECT=mobile-chromium; LIST=$(node tools/ci-split.js mobile 4 ${GROUP#mobile-}) || exit 1 ;;
+            chromium-*) PROJECT=chromium; LIST=$(node tools/ci-split.js chromium 15 ${GROUP#chromium-}) || exit 1 ;;
+            mobile-*) PROJECT=mobile-chromium; LIST=$(node tools/ci-split.js mobile 3 ${GROUP#mobile-}) || exit 1 ;;
             *) echo "unknown part $GROUP"; exit 1 ;;
           esac
           test -n "$LIST" || exit 1
-          npm run test:e2e -- --project=$PROJECT --max-failures=10 $LIST
+          set -o pipefail
+          npm run test:e2e -- --project=$PROJECT --max-failures=10 $LIST 2>&1 | tee e2e-first.log && exit 0
+          # (CI 정리 결정 252 A, 네온: a part with 1~3 failed tests runs just those once more, on a fresh server and with no retries --
+          # 4 or more is a real break, failed at once; still failing, the run fails and rerun-once.yml goes on as before)
+          N=$(node -e "try { const r = require('./test-results/.last-run.json'); console.log(r.status === 'failed' ? (r.failedTests || []).length : 0) } catch { console.log(0) }")
+          if [ "$N" -lt 1 ] || [ "$N" -gt 3 ]; then echo "::error::$N failed -- no second try in this part"; exit 1; fi
+          grep -aE '^\s+[0-9]+\) \[' e2e-first.log | sort -u | head -3 | while read -r line; do echo "::warning title=first try failed (tried again)::$line"; done || true
+          grep -aE '^\s+[A-Za-z]*Error: ' e2e-first.log | awk '!seen[$0]++' | head -3 | while read -r line; do echo "::warning title=first try error::$line"; done || true
+          # (네온 P2: the first try's shots, traces and report kept -- the second run clears test-results/ and playwright-report/)
+          rm -rf ../first-try && mkdir ../first-try && cp -r test-results ../first-try/results && { cp -r playwright-report ../first-try/report 2>/dev/null || true; }
+          rc=0; npm run test:e2e -- --project=$PROJECT --last-failed --retries=0 || rc=$?
+          mkdir -p test-results && mv ../first-try test-results/first-try
+          exit $rc
 
       - name: Upload Playwright report
         if: ${{ !cancelled() && matrix.group != 'unit' }}

@@ -39,6 +39,9 @@ test('마당 꾸미기: 3층 마당 진열대 → 내 마당(울타리 잇기·�
   try {
     await time('day'); { const th = await b.page.evaluate(() => window.PlazaDebug().doors.townhall); await standAt(request, b, th.x, th.z + 3); } /* (not at the spawn with me: the server never lets one through another -- both stuck there) */
     // 3층 「마당」 진열대: the arch, at its price, into the 가구 창고's 「마당」 tab
+    const phoneShort = isMobile && !process.env.SHOT_DIR; /* (CI 정리 결정 251 A, 네온: the phone keeps its touch part -- the rest of the flow once, on PC) */ // (the phone: the arch given, not bought; the edit button and the pad, then stops)
+    if (phoneShort) expect((await post(request, '/api/test/home/furniture', a.token, { ids: [Y.goodId('arch')] })).status).toBe(200);
+    else {
     await intoMall(page, null, isMobile);
     await expect.poll(async () => { await page.evaluate(() => { const d = window.PlazaDebug(); const l = d.doors['lift:1']; d.teleport(l.x, l.z); }); await page.waitForTimeout(500); return page.locator('#plazaHint').textContent(); }, { timeout: 20000 }).toContain('승강기');
     await press(); await page.locator('#liftCard button[data-floor="3"]').click();
@@ -55,6 +58,7 @@ test('마당 꾸미기: 3층 마당 진열대 → 내 마당(울타리 잇기·�
     await expect.poll(async () => { await page.evaluate(() => { const d = window.PlazaDebug(); const l = d.doors['lift:3']; d.teleport(l.x, l.z); }); await page.waitForTimeout(500); return page.locator('#plazaHint').textContent(); }, { timeout: 20000 }).toContain('승강기');
     await press(); await page.locator('#liftCard button[data-floor="1"]').click(); await expect.poll(() => page.evaluate(() => window.PlazaDebug().space), { timeout: 15000 }).toBe('store');
     await outOfMall(page);
+    }
     // a house from the 민원 창구 (a free lot); 「마당 넓히기」 shows once there is one
     await toDesk(); await expect(page.locator('#yardGrowBtn')).toBeHidden();
     await page.locator('#homeApplyBtn').click(); const open = page.locator(`#homeCard .homeLots button[data-lot="${isMobile ? 'lot8' : 'lot7'}"]:not([disabled])`); /* (총괄 225 검토: an open lot for the photos, not lot 1 under the station) */ const free = (await open.count()) ? open : page.locator('#homeCard .homeLots button:not([disabled])').first(); lot = await free.getAttribute('data-lot'); await free.click();
@@ -96,6 +100,7 @@ test('마당 꾸미기: 3층 마당 진열대 → 내 마당(울타리 잇기·�
     // rest at the same spots by the yard's own API, as the trophy and the 60 below -- 9 placings by taps were minutes on CI)
     const put = async (p, x, z, rot = 0) => { const r = await post(request, '/api/home/yard', a.token, { uid: p.uid, id: p.id, x, z, rot }); expect(r.status, JSON.stringify(r.data)).toBe(200); };
     const fences = by('fence_wood'); await placeAt(fences[0].uid, -4.25, -0.5, 1); for (const [k, f] of fences.entries()) if (k) await put(f, -4.25, -0.5 + k, 1); // (end to end along the side: their posts shared)
+    if (phoneShort) { await expectNoScriptError(page); await a.context.close(); await b.context.close(); return; } /* (CI 정리 결정 251 A, 네온: the phone keeps its touch part -- the rest of the flow once, on PC) */ // (the clock and the lot put back in finally)
     await put(by('bench')[0], -3, -3.75, 0); /* (in the front yard, facing the walk) */ await put(by('lantern_stone')[0], 1.5, 4); await put(by('garden_light')[0], -2.5, 4.25);
     const arch = (await get(request, '/api/island/furniture/mine', a.token)).data.pieces.find((p) => p.id === Y.goodId('arch')); await placeAt(arch.uid, 4.25, 0, 1);
     await page.locator('#plazaCloseBtn').click();
@@ -187,6 +192,7 @@ test('마당 꾸미기: 3층 마당 진열대 → 내 마당(울타리 잇기·�
 // (its mound drawn), grown (the server's clock moved on), 거두기 into the bag; the 「손보기 상자」 by the door: a kind put in;
 // a week missed: the house weathered; the yard's weeds: one pulled with SPACE. PC and phone; SHOT_DIR photos.
 test('마당 농사·집 손보기: 텃밭 칸 SPACE → 심기 → 다 자라면 거두기 · 손보기 상자 넣기 · 허름함 · 마당 잡초 뽑기', async ({ browser, request, isMobile }) => {
+  test.skip(isMobile && !process.env.SHOT_DIR, 'PC 한 번 -- 폰에서는 같은 흐름 (CI 정리 결정 251 A, 네온)'); /* (CI 정리 결정 251 A, 네온: the phone keeps its touch part -- the rest of the flow once, on PC) */
   test.setTimeout(420000);
   const T = require('../../public/plaza/island-terrain.js'); const H = require('../../public/plaza/island-home.js');
   const tag = isMobile ? 'm' : 'p'; const a = await shopper(browser, request, `농부${tag}`, 300000, 'female'); const { page, token } = a;
@@ -260,6 +266,7 @@ test('마당 농사·집 손보기: 텃밭 칸 SPACE → 심기 → 다 자라�
 // 1.10.386 마당 창고 (사용자 결정 19~21·24·32, assets 160): built at the 관공서 (its button), placed in my yard, its door's SPACE opens it -- my bag's
 // carrots in, some back out, a tool not offered; everyone's screen draws it (its roof the house's colour)
 test('마당 창고: 관공서에서 짓기 → 마당에 놓기 → 문 앞 SPACE → 넣기·하나만 꺼내기 · 도구는 안 보임', async ({ browser, request, isMobile }) => {
+  test.skip(isMobile, 'PC 한 번 -- 폰에서는 같은 흐름 (CI 정리 결정 251 A, 네온)'); /* (CI 정리 결정 251 A, 네온: the phone keeps its touch part -- the rest of the flow once, on PC) */
   test.setTimeout(300000);
   const T = require('../../public/plaza/island-terrain.js');
   const tag = isMobile ? 'm' : 'p'; const a = await shopper(browser, request, `창고${tag}`, 300000, 'female'); const { page, token } = a;

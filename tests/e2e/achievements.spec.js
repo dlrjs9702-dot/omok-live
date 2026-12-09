@@ -45,9 +45,12 @@ test('업적 탭: 달성 요약과 게임별 접기 목록(여러 게임 그룹�
   await page.getByRole('tab', { name: '업적' }).click();
   await expect(page.getByRole('tab', { name: '업적' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#missionPanelToday')).toBeHidden();
-  await expect(page.locator('#achievementSummary')).toHaveText('달성 0/70 · 받은 업적 보상 0P'); /* (477: 랜드킹 숨김 -- 70) */
+  /* (CI 정리 결정 250 A: not a number written here -- a new game's achievements broke it; at least 70, the line's shape) */
+  await expect(page.locator('#achievementSummary')).toHaveText(/^달성 0\/\d+ · 받은 업적 보상 0P$/);
+  expect(Number((await page.locator('#achievementSummary').textContent()).match(/0\/(\d+)/)[1])).toBeGreaterThanOrEqual(70);
   const groups = page.locator('#achievementList .achGroup');
-  await expect(groups).toHaveCount(18); // 17개 게임(477: 랜드킹 숨김) + 여러 게임
+  await expect.poll(() => groups.count()).toBeGreaterThanOrEqual(18); // 17개 게임(477: 랜드킹 숨김) + 여러 게임, and more as games come
+  for (const name of ['여러 게임', '오델로']) await expect(groups.filter({ hasText: name })).toHaveCount(1); /* (the ones this test opens) */
   await expect(groups.first()).toHaveJSProperty('open', false);
   await expect(page.locator('#achievementList .achGroup[open] summary')).toContainText('여러 게임');
   await groups.filter({ hasText: '오델로' }).locator('summary').click();

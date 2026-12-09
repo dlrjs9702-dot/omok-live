@@ -37,7 +37,7 @@ test('435 걸어 타기: 탄 사람이 걸어 올 시간만큼 배가 기다림(
 test('435 화면: 승무원 없음 · 걸어 타기(문 안부터 배와 함께) · 모자 넣기 · 펫은 뒤 갑판', () => {
   assert.doesNotMatch(scene, /CAPTAIN_SHIRTS|o\.cap\.root|captain: o\.cap/, 'no captains');
   assert.match(scene, /const WALK_ON = BT\?\.WALK_ON \?\? 3\.36;/);
-  assert.match(scene, /if \(!w\.on && w\.pts\[i\]\.gate\) \{ w\.on = true; w\.pts = w\.pts\.slice\(i\); w\.d = left; assets\.hat\?\.\(c, true\);/);
+  assert.match(scene, /if \(!w\.on && w\.pts\[i\]\.gate\) \{ w\.on = true; if \(c === me\) meWalkedOn \+= 1; w\.pts = w\.pts\.slice\(i\); w\.d = left; assets\.hat\?\.\(c, true\);/);
   assert.match(scene, /if \(!o\?\.pose \|\| \(!w\.on && !\['hold', 'docked', 'back'\]\.includes\(b0\?\.phase\)\)\) return done\(\);/);
   assert.match(scene, /if \(!next && myBoat\) \{ walkOns\.delete\(me\); assets\.hat\?\.\(me, false\);/);
   assert.match(scene, /if \(!bs && o\.boatSeat\) \{ walkOns\.delete\(o\.c\); assets\.hat\?\.\(o\.c, false\);/);

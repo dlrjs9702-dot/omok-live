@@ -58,6 +58,27 @@ test('강 낚시: 개울가에서 던지면 찌가 개울에, 강 물고기를 �
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().showOff()?.clip || null), { timeout: 5000 }).toMatch(/^ShowCatchBig(Hold)?$/); // (259: every fish in both hands)
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().showOff()?.across || false), { timeout: 5000 }).toBe(true);
   if (isMobile) await expect(page.locator('#islandStick')).toBeVisible(); // (the stick back once the arrows are gone)
+  // (CI #409: a cast by the server's answer -- the scene's bobber alone was no proof there was one there)
+  const castNow = async () => {
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().fishing()), { timeout: 10000 }).toBe(null);
+    const started = page.waitForResponse((r) => r.url().includes('/api/island/fish/start'), { timeout: 15000 });
+    await page.locator('#plazaStage').focus(); await page.keyboard.press('Space');
+    const r = await started; expect(r.status(), await r.text().catch(() => '')).toBe(200);
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().fishing()?.bobber || false), { timeout: 15000 }).toBe(true);
+  };
+  const bigBite = async (species) => {
+    await castNow();
+    const pageBite = Date.now(); await page.evaluate(() => window.PlazaDebug().fishBiteNow(14)); await expect(page.locator('#plazaHint')).toHaveText(/순서대로( \(WASD도 돼요\))?$/);
+    expect((await post(request, '/api/test/fish/bite', token, { species, size: 150, slack: 20000, biteAgo: Date.now() - pageBite + 2000 })).data.ok).toBe(true); await pressFishArrows(page, isMobile);
+    await expect(page.locator('#fishTug')).toBeVisible({ timeout: 10000 }); await expect(page.locator('#fishTug .fishTugTitle')).toContainText('대어다!');
+    expect(await page.evaluate(() => window.PlazaDebug().fishing()?.phase)).toBe('tug');
+  };
+  if (isMobile && !process.env.SHOT_DIR) { /* (CI 정리 결정 251 A, 네온: the phone keeps its touch part -- the rest of the flow once, on PC) */
+    // (the arrows · stick · no SPACE checked above; the card closed, then a big one for the 「감기」 reel button -- and the phone stops)
+    await page.locator('#catchCard #catchCloseBtn').click(); await expect.poll(() => page.evaluate(() => window.PlazaDebug().fishing()), { timeout: 10000 }).toBe(null);
+    await bigBite('sturgeon'); await expect(page.locator('#fishTug .fishTugReel')).toBeVisible();
+    await expectNoScriptError(page); await who.context.close(); return;
+  }
   // v1.10.257 잡기 카드 (docs/catch-card-20261103.md): the first catfish -- 「새 친구!」 on its card; 더보기 its 설명 (one line,
   // the island's two, where and when, its size and mine); 닫기 -- the note, tapped its 설명 again
   const N = require('../../lib/island-dex-notes').DEX_NOTES; const shot = async (n) => { if (process.env.SHOT_DIR) { await page.waitForTimeout(700); await page.screenshot({ path: `${process.env.SHOT_DIR}/${isMobile ? 'phone' : 'pc'}-${n}.png` }); } };
@@ -94,14 +115,6 @@ test('강 낚시: 개울가에서 던지면 찌가 개울에, 강 물고기를 �
   await page.keyboard.press('Space'); await expect.poll(() => page.evaluate(() => window.PlazaDebug().fishing()), { timeout: 10000 }).toBe(null); // (pulled early: gone)
   // v1.10.259 타이밍 막대 (fishing-minigames 2절): the bar asked for the next cast -- a miss shakes it (「틀렸어요!」), a player in the
   // page presses while the needle is in the zone: a 붕어 pulled in; then back to the arrows
-  // (CI #409: a cast by the server's answer -- the scene's bobber alone was no proof there was one there)
-  const castNow = async () => {
-    await expect.poll(() => page.evaluate(() => window.PlazaDebug().fishing()), { timeout: 10000 }).toBe(null);
-    const started = page.waitForResponse((r) => r.url().includes('/api/island/fish/start'), { timeout: 15000 });
-    await page.locator('#plazaStage').focus(); await page.keyboard.press('Space');
-    const r = await started; expect(r.status(), await r.text().catch(() => '')).toBe(200);
-    await expect.poll(() => page.evaluate(() => window.PlazaDebug().fishing()?.bobber || false), { timeout: 15000 }).toBe(true);
-  };
   expect((await post(request, '/api/test/fish/mode', token, { mode: 'timing' })).data.ok).toBe(true);
   await castNow();
   if (!isMobile) { await page.keyboard.press('t'); await expect(page.locator('#toast')).toContainText('지금은 할 수 없어요'); await expect(page.locator('#emoteWheel')).toBeHidden(); } /* (v1.10.263: no wheel while fishing) */
@@ -121,14 +134,7 @@ test('강 낚시: 개울가에서 던지면 찌가 개울에, 강 물고기를 �
   expect((await post(request, '/api/test/fish/mode', token, { mode: null })).data.ok).toBe(true);
   // v1.10.259 대어 줄다리기 (docs/fishing-minigames-20261104.md 3절): a big one's arrows bring 「대어다!」 -- not in the bag yet; a
   // player in the page holds (SPACE / 「감기」) and lets go while it fights or the tension runs high: caught, held out in both
-  // hands; then one held throughout -- the line snaps, nothing caught
-  const bigBite = async (species) => {
-    await castNow();
-    const pageBite = Date.now(); await page.evaluate(() => window.PlazaDebug().fishBiteNow(14)); await expect(page.locator('#plazaHint')).toHaveText(/순서대로( \(WASD도 돼요\))?$/);
-    expect((await post(request, '/api/test/fish/bite', token, { species, size: 150, slack: 20000, biteAgo: Date.now() - pageBite + 2000 })).data.ok).toBe(true); await pressFishArrows(page, isMobile);
-    await expect(page.locator('#fishTug')).toBeVisible({ timeout: 10000 }); await expect(page.locator('#fishTug .fishTugTitle')).toContainText('대어다!');
-    expect(await page.evaluate(() => window.PlazaDebug().fishing()?.phase)).toBe('tug');
-  };
+  // hands; then one held throughout -- the line snaps, nothing caught (castNow · bigBite: defined above, before the phone's stop)
   const space = (type) => page.evaluate((t) => window.dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ', bubbles: true })), type);
   await bigBite('sturgeon'); if (isMobile) await expect(page.locator('#fishTug .fishTugReel')).toBeVisible();
   await shot('tug-start');

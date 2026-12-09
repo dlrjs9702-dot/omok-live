@@ -15,6 +15,7 @@ const Errands = require('../../lib/island-errands');
 // this test, off again after. With SHOT_DIR: photos. (v1.10.237, 문제 기록 1103 9 「일하는 자리는 모두 근무표 주민이」: the guide's
 // work at the 출석대 -- its 「섬 안내」 under the keeper's name; 느티 at the 정자 every day; the 박물관's 관장 the day's)
 test('주민 근무표: 자리마다 그날 주민, 계산대에서 이야기·부탁, 게시판 근무표, 관공서 쉬는 창구', async ({ browser, request, isMobile }) => {
+  test.skip(isMobile, 'PC 한 번 -- 폰에서는 같은 흐름 (CI 정리 결정 251 A, 네온)');
   test.setTimeout(process.env.SHOT_DIR ? 600000 : 300000);
   // (CI #389·#392: the day's errands go by the pinned day too now (server errandDay) -- a day 꽃님 asks or is sought in one is skipped:
   // her talk would open with the errand's offer, not her 부탁)

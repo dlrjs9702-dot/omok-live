@@ -11,11 +11,12 @@ async function apiGuest(request, label) { // a player without a browser (for a c
   return (await res.text()).match(/data-session="([^"]+)"/)[1];
 }
 test('자전거: B·빠른 칸(폰)으로 타고 내리기, 다른 사람에게 보임, 실내·계단·사람 많은 곳에서 저절로 내림', async ({ browser, request, isMobile }) => {
-  test.setTimeout(300000);
+  test.setTimeout(isMobile ? 420000 : 300000); /* (CI 정리 네온: the phone reloads the whole island four times with two WebGL pages -- just over 300 s on a slow runner) */
   const a = await shopper(browser, request, '자전거A', 0, 'female'); const b = await shopper(browser, request, '자전거B', 0, 'male');
   const ready = async (who) => { await who.page.evaluate(() => localStorage.removeItem('gc.testClassic')); await who.page.reload(); await expect.poll(() => who.page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true); };
   /* (461: a festival day's once-a-day toast takes the one-time tip's place -- a plain November day here, put back at the end) */
   await post(request, '/api/test/festival/clock', null, { at: Date.parse('2026-11-12T12:00:00+09:00') });
+  try { /* (CI 정리 네온: the clocks put back even when it times out) */
   // no bike: nothing to ride (no 🚲 button any more -- v1.10.281 문제 기록 4)
   await ready(a);
   await expect(a.page.locator('#islandBikeBtn')).toHaveCount(0);
@@ -86,7 +87,7 @@ test('자전거: B·빠른 칸(폰)으로 타고 내리기, 다른 사람에게 
   await toggle(); expect(await page.evaluate(() => window.PlazaDebug().cycling)).toBe(null); // (not inside)
   for (const who of [a, b]) await expectNoScriptError(who.page);
   for (const who of [a, b]) await who.context.close();
-  if (isMobile) await post(request, '/api/test/contest/clock', a.token, { to: 'reset' }); await post(request, '/api/test/festival/clock', null, { at: 0 });
+  } finally { if (isMobile) await post(request, '/api/test/contest/clock', a.token, { to: 'reset' }).catch(() => {}); await post(request, '/api/test/festival/clock', null, { at: 0 }).catch(() => {}); } /* (네온: a time-out's closed request -- not over the real failure) */
 });
 
 // v1.10.271 섬 택시 (gamecenter-notes docs/taxi-20261104.md 5절, B7: with the island's other ride): at 대청마당's stop SPACE (the
@@ -94,6 +95,7 @@ test('자전거: B·빠른 칸(폰)으로 타고 내리기, 다른 사람에게 
 // nothing, the other screen sees it go), out at 툇마루섬 마을 (v1.10.285; the tests' road 3 s) and back the same way. PC and phone.
 // v1.10.285: the hat away in the car, the stops and the car block, walking islanders step aside.
 test('섬 택시: 대청마당 정류장에서 타기(1,000P) → 툇마루섬 마을에서 내림 → 자유이용권(5,000P)으로 돌아오기, 다른 화면에도 택시', async ({ browser, request, isMobile }) => {
+  test.skip(isMobile, 'PC 한 번 -- 폰에서는 같은 흐름 (CI 정리 결정 251 A, 네온)');
   test.setTimeout(360000);
   const a = await shopper(browser, request, isMobile ? '택시타m' : '택시타', 0, 'female'); const b = await shopper(browser, request, isMobile ? '택시보m' : '택시보', 0, 'male');
   await post(request, '/api/test/contest/clock', a.token, { to: 'after' }); /* (461: at 14:00 / 21:00 the contest's 「시작!」 toast would take the arrival's place -- put back at the end) */
