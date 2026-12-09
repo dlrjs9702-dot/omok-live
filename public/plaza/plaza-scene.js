@@ -1577,7 +1577,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const e = BT.exitOf(b.at, b.berth); if (!BT.nearDock(b.at, s.x, s.z)) return false; /* (461 Codex P2-16: the server's own boarding region -- the far berth ~17 m off the landing side's pier is walked, not jumped) */
     const N = BT.NODES; const seat = N.seats[bs.seat]; const near = [-1, 1].map((k) => { const p = BT.worldOf(o.pose, [k * N.beam / 2, 0, N.gateZ]); return Math.hypot(p.x - e.x, p.z - e.z); });
     const k = near[0] < near[1] ? -1 : 1; const stand = seat[2] - 0.45; /* (in front of the seat -- the bow -Z) */
-    walkOns.set(c, { id: bs.id, d: 0, on: false, pts: [{ w: [s.x, s.z] }, { w: [e.x, e.z] }, { m: [k * (N.beam / 2 - 0.2), N.gateZ], gate: true }, { m: [0, N.gateZ] }, { m: [0, stand] }, { m: [seat[0], stand] }] });
+    walkOns.set(c, { id: bs.id, d: 0, t: performance.now(), on: false, pts: [{ w: [s.x, s.z] }, { w: [e.x, e.z] }, { m: [k * (N.beam / 2 - 0.2), N.gateZ], gate: true }, { m: [0, N.gateZ] }, { m: [0, stand] }, { m: [seat[0], stand] }] });
     return true;
   }
   /* (one frame on: true while still walking; at the end sat, false) */
@@ -1586,7 +1586,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const done = () => { walkOns.delete(c); seatOnBoat(c, c === me); return false; };
     if (!o?.pose || (!w.on && !['hold', 'docked', 'back'].includes(b0?.phase))) return done(); /* (the boat off before they were through its gate: sat) */
     const P = w.pts.map((q) => (q.w ? { x: q.w[0], y: heightAt(q.w[0], q.w[1]), z: q.w[1] } : BT.worldOf(o.pose, [q.m[0], BT.NODES.deck, q.m[1]])));
-    const t = performance.now(); w.d += WALK_ON * Math.min(1, (t - (w.t ?? t)) / 1000); w.t = t; let left = w.d; /* (CI 정리 네온: by the clock, not the frame's dt capped at 50 ms -- the server holds the boat by the clock; at 3 fps one never reached the gate and was put on the seat when it sailed) */
+    const t = performance.now(); w.d += WALK_ON * Math.min(6, (t - (w.t ?? t)) / 1000); /* (#650 CI 네온: the clock from SPACE, and a slow frame's whole time -- up to past the server's walkMs) */ w.t = t; let left = w.d; /* (CI 정리 네온: by the clock, not the frame's dt capped at 50 ms -- the server holds the boat by the clock; at 3 fps one never reached the gate and was put on the seat when it sailed) */
     for (let i = 1; i < P.length; i += 1) { const a = P[i - 1]; const b = P[i]; const L = Math.hypot(b.x - a.x, b.z - a.z);
       if (left <= L && L > 1e-3) { const t = left / L; c.root.position.set(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t); w.yaw = Math.atan2(b.x - a.x, b.z - a.z); c.targetYaw = w.yaw; return true; }
       left -= L;
