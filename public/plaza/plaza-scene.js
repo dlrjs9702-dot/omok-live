@@ -7530,7 +7530,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (grab) { eventDoors['grab:hold'] = { x: me.root.position.x, z: me.root.position.z, name: grab.blocked ? `${grab.blocked} · 놓기` : '가구 놓기 · R 돌리기' }; best = 'grab:hold'; } else delete eventDoors['grab:hold'];
     // (문제 기록 3회차 공통 오류 「reading 'name' at step」: best may still be last frame's grab:hold or fish:spot, taken
     // away just above when the piece was let go or the line pulled in)
-    if (best && !doorOf(best)) best = null;
+    if (best && !doorOf(best)) best = null; if (held()) best = null; /* (488 CI: no prompt while a press would be let go -- the place still coming in) */
     if (best !== near || (best && doorOf(best)?.name !== nearName)) { near = best; nearName = near ? doorOf(near).name : null; onNear?.(near ? { id: near, name: nearName, short: doorOf(near).short || null, plain: Boolean(doorOf(near).plain) } : null); }
     stepTargetRing(); /* (v1.10.218 B6) */
     me.lookAt = near && !talkView ? Math.atan2(doorOf(near).x - me.root.position.x, doorOf(near).z - me.root.position.z) : null;

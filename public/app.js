@@ -15095,7 +15095,7 @@
     const cover = byId('loadingCover'); const L = window.LoadingCover; let active = false;
     const inGame = () => Boolean(document.body.dataset.session && !/^__/.test(document.body.dataset.session)) && !classic();
     const show = (short) => {
-      if (active || !cover || !L) return; active = true; plaza.controller?.coverHold?.(true); /* (488: nothing pressed under the cover) */
+      if (active || !cover || !L) return; active = true; if (!short) plaza.controller?.coverHold?.(true); /* (488: nothing pressed under the first cover -- the short one stands only while the place itself holds) */
       const t0 = performance.now(); const frames = []; let prev = performance.now(); let most = 0; let mostFiles = 0; let mostTextures = 0; let readySince = 0; let stepWas = -1; const need = short ? L.SHORT.FRAMES : L.FRAMES;
       if (!short) { window.LoadingTimes = { shown: Math.round(t0) }; loadingCards.start(byId('loadingCards')); }
       cover.classList.toggle('short', short); cover.classList.remove('hidden', 'lifting'); cover.querySelector('.loadingTitle').textContent = short ? '불러오는 중…' : '섬으로 가는 중…';
@@ -15113,7 +15113,7 @@
         cover.dataset.step = String(s.step); /* (tests: where it is) */
         if (!short && s.step !== stepWas) { for (let k = Math.max(0, stepWas); k < s.step; k += 1) window.LoadingTimes[L.STEPS[k]] = Math.round(performance.now()); /* (CI 정리 네온: the clock 'shown' reads -- a frame's own time is when it began, up to 16 ms before) */ stepWas = s.step; }
         if (s.lift) {
-          if (!short) { loadingCards.stop(); window.LoadingTimes.lifted = Math.round(performance.now()); if (s.timedOut) { window.LoadingTimes.timedOut = s.step; sendReport({ kind: 'error', text: `[로딩 ${L.CAP_MS / 1000}초] ${L.STEPS[s.step]}에서 멈춤` }); } } cover.classList.add('lifting'); setTimeout(() => { cover.classList.add('hidden'); cover.classList.remove('lifting', 'short'); active = false; plaza.controller?.coverHold?.(false); }, short ? 350 : 700); return; }
+          if (!short) { loadingCards.stop(); window.LoadingTimes.lifted = Math.round(performance.now()); if (s.timedOut) { window.LoadingTimes.timedOut = s.step; sendReport({ kind: 'error', text: `[로딩 ${L.CAP_MS / 1000}초] ${L.STEPS[s.step]}에서 멈춤` }); } } cover.classList.add('lifting'); plaza.controller?.coverHold?.(false); /* (488 CI: free as it lifts, not after the fade) */ setTimeout(() => { cover.classList.add('hidden'); cover.classList.remove('lifting', 'short'); active = false; }, short ? 350 : 700); return; }
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
