@@ -17,28 +17,32 @@ test('이동 3단계(Shift 탭·홀드)와 운동복 전용 몸', async ({ brows
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().bodyUrl), { timeout: 30000 }).toMatch(/body_sports\.glb$/); // its own body under it
   await page.locator('#plazaStage').focus();
 
+  // (흔들림 2차: the speed by the frames drawn -- each frame's time and place, the first 0.3 s (the start) left out; a fixed
+  // wait on a runner drawing ~3 frames a second was 2~3 steps, one more or less half the distance)
   const walkFor = async (ms, shift = false) => {
-    const a = await page.evaluate(() => ({ x: window.PlazaDebug().x, z: window.PlazaDebug().z }));
     if (shift) await page.keyboard.down('Shift');
     await page.keyboard.down('KeyW');
-    let clip = null; await page.waitForTimeout(ms * 0.7); clip = await page.evaluate(() => window.PlazaDebug().gait);
-    await page.waitForTimeout(ms * 0.3);
+    const r = await page.evaluate((ms) => new Promise((done) => {
+      const s = []; const t0 = performance.now();
+      const tick = () => { const d = window.PlazaDebug(); const t = performance.now(); if (t - t0 >= 300) s.push([t, d.x, d.z, d.gait]);
+        if (t - t0 < ms || s.length < 2) { requestAnimationFrame(tick); return; }
+        const a = s[0]; const b = s[s.length - 1]; done({ v: Math.hypot(b[1] - a[1], b[2] - a[2]) / ((b[0] - a[0]) / 1000), clip: b[3], frames: s.length }); };
+      requestAnimationFrame(tick); }), ms);
     await page.keyboard.up('KeyW'); if (shift) await page.keyboard.up('Shift');
-    const b = await page.evaluate(() => ({ x: window.PlazaDebug().x, z: window.PlazaDebug().z }));
     await page.keyboard.press('KeyS'); // turn back so the next walk has room
-    return { d: Math.hypot(b.x - a.x, b.z - a.z), clip };
+    return r;
   };
-  expect(await page.evaluate(() => window.PlazaDebug().pace)).toBe('walk');
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().pace)).toBe('walk');
   const walk = await walkFor(800);
   expect(walk.clip).toBe('walk');
   await page.keyboard.press('Shift'); // a tap: 느리게
-  expect(await page.evaluate(() => window.PlazaDebug().pace)).toBe('slow');
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().pace)).toBe('slow');
   const slow = await walkFor(800);
   expect(slow.clip).toBe('slow');
-  expect(slow.d).toBeLessThan(walk.d * 0.5);
+  expect(slow.v, JSON.stringify({ walk, slow })).toBeLessThan(walk.v * 0.5);
   const run = await walkFor(1200, true); // held: 뛰기, then back to 느리게
   expect(run.clip).toBe('run');
-  expect(await page.evaluate(() => window.PlazaDebug().pace)).toBe('slow');
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().pace)).toBe('slow');
 
   await expectNoScriptError(page);
   await who.context.close();

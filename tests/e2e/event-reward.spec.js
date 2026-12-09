@@ -112,14 +112,15 @@ test('오늘 하루 보지 않기(449): 오른쪽 아래 체크 상자 → 닫�
   await expect(page.locator('#eventHideToday')).toBeChecked();
   await expect(dialog).toBeVisible(); // 체크만으로는 안 닫힘
   await page.locator('#eventDialogCloseBtn').click();
-  await expect(dialog).toBeHidden();
+  await expect(dialog, '닫기 뒤').toBeHidden();
 
   const eventsChecked = page.waitForResponse(res => new URL(res.url()).pathname === '/api/events');
   await page.reload();
   await eventsChecked;
   await expect(page.locator('#lobbyView')).toBeVisible();
   await page.waitForTimeout(500);
-  await expect(dialog).toBeHidden(); // 이 계정에서는 오늘 다시 안 뜬다
+  if (await dialog.isVisible()) console.log('EVENTDIALOG', new Date().toISOString(), await page.locator('#eventDialogTitle').textContent().catch(() => ''), JSON.stringify(await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('eventHide:')).map((k) => [k, localStorage.getItem(k)]))))); /* (흔들림 2차, 고치지 않음: which window, and the kept day) */
+  await expect(dialog, '새로고침 뒤 (오늘 하루 보지 않기)').toBeHidden(); // 이 계정에서는 오늘 다시 안 뜬다
   expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('eventHide:')).length)).toBe(1);
   await context.close();
 });

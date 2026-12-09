@@ -254,7 +254,7 @@ test('섬 이벤트 칩: 누르면 그 공지 카드가 뜨고 닫기로 닫힘'
   const id = opened.data.list.find((e) => e.target === 'weed' && !e.closedAt).id;
   try {
     const chip = page.locator('#islandEventLine .islandEventItem').first(); await expect(chip).toContainText('잡초', { timeout: 30000 });
-    await page.waitForTimeout(7500); /* (the opening band gone first) */ await chip.click();
+    await expect(page.locator('#islandEventBand')).toBeHidden({ timeout: 15000 }); /* (흔들림 2차, 원인 모름: the opening band gone first -- waited for, not 7.5 s) */ await chip.click();
     const band = page.locator('#islandEventBand'); await expect(band).toBeVisible(); await expect(band).toContainText('잡초 값이 3배예요!'); await expect(band).toContainText(/\d{2}:\d{2} ~ \d{2}:\d{2}/);
     if (isMobile) expect((await chip.boundingBox()).height).toBeGreaterThanOrEqual(43);
     await band.locator('.islandEventClose').click(); await expect(band).toBeHidden();

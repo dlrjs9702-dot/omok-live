@@ -35,7 +35,7 @@ test('자전거: B·빠른 칸(폰)으로 타고 내리기, 다른 사람에게 
   const toggle = async () => { if (isMobile) await page.locator('#quickBar .quickSlot[data-k="3"]').tap(); else { await page.locator('#plazaStage').focus(); await page.keyboard.press('KeyB'); } };
   const spot = await page.evaluate(() => { const T = window.IslandTerrain; return { x: T.PLAZA_C.x + 12, z: T.PLAZA_C.z + 12 }; });
   for (const who of [a, b]) await who.page.evaluate(([x, z]) => window.PlazaDebug().teleport(x, z), [spot.x + (who === b ? -3 : 0), spot.z]); /* (483: the other one west of me -- east, the December plaza's reindeer lights stand at (15, 13)) */
-  await expect.poll(() => page.evaluate(() => window.PlazaDebug().bikes()), { timeout: 15000 }).toEqual(['red']);
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().bikes()), { timeout: 30000 }).toEqual(['red']); /* (흔들림 2차: two WebGL tabs on a slow runner) */
   // on: mine, and the other screen sees me on a red one
   await toggle();
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().cycling)).toBe('red');
