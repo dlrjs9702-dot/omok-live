@@ -86,7 +86,8 @@ test('two-player baseball API keeps secrets private, validates roles and resets 
   assert.equal(victory.data.state.game.status, 'finished');
   assert.equal(victory.data.state.game.winner, 'black');
   assert.equal((await req('/api/room/guess', challenger, { guess: '123' })).status, 409);
-  const reset = await req('/api/room/next-round', spectator, {});
+  assert.equal((await req('/api/room/next-round', spectator, {})).status, 403, '관전자는 다음 판을 못 열어요 (487 #30)');
+  const reset = await req('/api/room/next-round', challenger, {});
   assert.equal(reset.status, 200);
   assert.equal(reset.data.state.game.status, 'selecting');
   assert.equal(reset.data.state.game.round, 2);

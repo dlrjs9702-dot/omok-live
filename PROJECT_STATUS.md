@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.486 보안 고침 (총괄 487 주문, 271 A로 먼저)
+
+- 보안 고침 #1 #2 #3 #4 #5 #13 #14 #15 #16 #18 #22 #23 #29 #30 #41
+
 ## v1.10.485 471~481 Codex 검토 고침 (결정 258 A · 259 A · 260 C)
 
 - 지시: notes docs/codex-review-471-481.md 표를 줄마다 확인해 맞는 것만 고치기. A2(대회 점수 기록 확인)는 결정 259 A로 따로, A8은 결정 260 C로 그대로.

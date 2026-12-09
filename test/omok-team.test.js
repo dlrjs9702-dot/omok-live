@@ -162,7 +162,8 @@ test('team room accepts four distinct seats, pauses, resumes and protects turns'
   const finished = (await req('/api/room', spectator.session, undefined, 'GET')).data.state;
   assert.equal(finished.game.status, 'finished');
   assert.equal(finished.game.winner, 'black');
-  assert.equal((await req('/api/room/next-round', spectator.session, {})).status, 200);
+  assert.equal((await req('/api/room/next-round', spectator.session, {})).status, 403, '관전자는 다음 판을 못 열어요 (487 #30)');
+  assert.equal((await req('/api/room/next-round', b.session, {})).status, 200);
   const reset = (await req('/api/room', a.session, undefined, 'GET')).data.state;
   assert.equal(reset.game.status, 'selecting');
   assert.equal(reset.game.nextSeat, null);
