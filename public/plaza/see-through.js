@@ -20,7 +20,9 @@ const copies = new WeakMap(); const cliffCopies = new WeakMap();
    view, is what looked like a screen) */
 const CHUNK = 'uniform vec2 uSeeC; uniform float uSeeR; uniform float uSeeD; uniform float uSeeOn; uniform float uSeeNear;\nfloat seeBayer(vec2 p) { return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715)))); }';
 /* (three's vViewPosition is -mvPosition: its z the distance in front of the camera) */
-const HOLE = '\n  { float seeZ = vViewPosition.z; float seeK = uSeeOn > 0.0 ? uSeeOn * (1.0 - smoothstep(uSeeR * 0.55, uSeeR, length(gl_FragCoord.xy - uSeeC))) * step(seeZ, uSeeD) : 0.0; seeK = max(seeK, uSeeNear * step(seeZ, 3.5) * step(length(gl_FragCoord.xy - uSeeC), uSeeR * 2.0)); if (seeK > 0.0 && seeK > seeBayer(gl_FragCoord.xy)) discard; }';
+/* (491 ③ 화면점검 「카메라가 큰 나무·덤불 안으로」: the near fade over the whole screen -- round me only, its circle's edge stood as a wall of
+   leaves over half the screen; still cut clean, no half way) */
+const HOLE = '\n  { float seeZ = vViewPosition.z; float seeK = uSeeOn > 0.0 ? uSeeOn * (1.0 - smoothstep(uSeeR * 0.55, uSeeR, length(gl_FragCoord.xy - uSeeC))) * step(seeZ, uSeeD) : 0.0; seeK = max(seeK, uSeeNear * step(seeZ, 3.5)); if (seeK > 0.0 && seeK > seeBayer(gl_FragCoord.xy)) discard; }';
 // the hole put into a shader being compiled (`cliff`: on by SEE.cliff, without the near fade)
 function seePatch(sh, cliff = false) {
   Object.assign(sh.uniforms, { uSeeC: SEE.center, uSeeR: SEE.radius, uSeeD: SEE.depth, uSeeOn: cliff ? SEE.cliff : SEE.on, uSeeNear: cliff ? NO_NEAR : SEE.near });

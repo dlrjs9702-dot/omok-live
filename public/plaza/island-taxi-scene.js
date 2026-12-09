@@ -21,7 +21,7 @@ export function taxiScene({ scene, assets, mark = null, tag = null }) { /* (294 
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; made.push(tex); const m = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }); made.push(m);
     let shown = null; const say = (t) => { if (t === shown) return; shown = t; x.fillStyle = '#fff6e3'; x.fillRect(0, 0, 512, 96); x.strokeStyle = '#8a6b45'; x.lineWidth = 6; x.strokeRect(3, 3, 506, 90);
       x.fillStyle = '#4a3828'; let px = 40; do { x.font = `700 ${px}px sans-serif`; px -= 2; } while (x.measureText(t).width > 480 && px > 14); /* (294: the seconds too -- shrunk to fit the board) */ x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 256, 50); tex.needsUpdate = true; };
-    say(text); const plane = new THREE.PlaneGeometry(2.6, 0.49); made.push(plane); const o = new THREE.Mesh(plane, m); o.position.y = 2.75; o.userData.say = say; return o;
+    say(text); const plane = new THREE.PlaneGeometry(2.2, 0.415); made.push(plane); const o = new THREE.Mesh(plane, m); o.position.y = 2.81; /* (491 ④: standing on the roof (its top 2.6 m, 2.4 m long), not through it nor past its ends) */ o.userData.say = say; return o;
   }
   const groundY = (x, z) => T.heightAt(x, z);
   function car() {
