@@ -1,0 +1,47 @@
+# Claude 자동 검토 (결정 268 A, 2026-12-09): PR을 ready로 바꿀 때 한 번, Claude가 읽기만 하고 PR에 댓글로 지적을 남긴다.
+# 인증은 사용자의 Claude 구독 토큰(secret CLAUDE_CODE_OAUTH_TOKEN, `claude setup-token`으로 사용자가 만들어 넣음).
+# 그 secret이 없으면 아무 일도 하지 않고 통과한다. 필수 검사가 아니라 병합을 막지 않는다.
+name: Claude review (ready)
+on:
+  pull_request:
+    types: [ready_for_review]
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  review:
+    # forks never get the token (public repo)
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+    steps:
+      - if: ${{ env.HAS_TOKEN == 'true' }}
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - if: ${{ env.HAS_TOKEN == 'true' }}
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            You review one pull request of a browser multiplayer island game (Node server.js + lib/, Three.js + Rapier client in public/, Playwright tests in tests/).
+            The PR branch is checked out in the working directory. Read the diff with `gh pr diff` and the surrounding code as needed.
+            Report only real defects this change introduces or makes reachable: wrong logic, crashes, data loss, duplication or economy exploits,
+            race conditions, security holes, the server trusting client values, broken or meaningless tests. Each one needs a concrete failing scenario.
+            Ignore style, naming, comments, formatting and speculative "might" issues. Do not suggest raising timeouts or adding retries.
+            Write in easy Korean (해요체).
+            Post inline comments (mcp__github_inline_comment__create_inline_comment with confirmed: true) only for confirmed defects,
+            then exactly one summary comment with `gh pr comment`: a table 등급(P1/P2/P3) · 위치 · 문제 · 깨지는 경우, or 「지적 없음」 if there are none.
+            Never quote secrets, tokens, player names or chat text in comments. Do not push commits or change files.
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Read,Grep,Glob"
+            --max-turns 40
