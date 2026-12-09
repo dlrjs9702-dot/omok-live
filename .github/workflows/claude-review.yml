@@ -57,8 +57,10 @@ jobs:
           prompt: ${{ env.REVIEW_PROMPT }}
           claude_args: --model claude-opus-5-5 ${{ env.REVIEW_TOOLS }}
       # why the API step failed (12-10: the token exchange succeeds, the first call ends in 0.6 s) -- only the final result text, cut to 600 chars
-      - if: ${{ steps.api.outcome == 'failure' && steps.api.outputs.execution_file != '' }}
-        run: jq -r '[.[] | select(.type == "result")] | last | (.result // .error // "no result text") | tostring' "$EXEC_FILE" | head -c 600
+      - if: ${{ steps.api.outcome == 'failure' }}
+        run: |
+          f="$EXEC_FILE"; [ -f "$f" ] || f="$RUNNER_TEMP/claude-execution-output.json"
+          if [ -f "$f" ]; then jq -r '[.[] | select(.type == "result")] | last | (.result // .error // "no result text") | tostring' "$f" | head -c 600; else echo "no execution file"; ls "$RUNNER_TEMP"; fi
         env:
           EXEC_FILE: ${{ steps.api.outputs.execution_file }}
       # no federation, or the API step failed (credit used up): the subscription token
