@@ -1766,6 +1766,7 @@ html[data-theme="light"].sidePipLayout,html[data-theme="light"].sidePipLayout bo
 :root[data-theme="light"] #tigerWarn span{background:#2a0b0bcc;color:#ffe1d6}
 :root[data-theme="light"] #tigerTransfer{background:radial-gradient(circle at 50% 45%,#2a0707f2,#050101fa);color:#ffe6df}
 :root[data-theme="light"] .tigerTransferGo{color:#ff3b30}
+:root[data-theme="light"] body.plazaMode :is(.isle-sheet,.isle-paper,.recordsDialog) ::selection{background:var(--isle-select);color:var(--isle-ink)}
 :root[data-theme="light"] body.plazaMode .dressing>.skinShopBody .skinFilterBar{background:var(--isle-paper)}
 :root[data-theme="light"] body.plazaMode .dressTags i{background:#f2e3c4;color:var(--isle-ink)}
 :root[data-theme="light"] body.plazaMode .skinCount{color:var(--isle-soft)}

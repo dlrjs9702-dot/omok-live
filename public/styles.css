@@ -4010,6 +4010,9 @@ body.islandMining .quickBar,body.islandMining #toast{visibility:hidden}
    dark palette inside the island's paper windows, and the words faded by opacity -- the softest ink is --isle-soft (4.9:1 on paper),
    never paler, never see-through. The names below are the review's (A·B·P). The token step itself is U3. */
 :root{--isle-select:#f0dcb6;--isle-value:#8a4b00;--isle-danger:#9b2c1f}
+/* 277 B ⑤: the island windows' own scrollbar, chosen text and caret -- paper and ink, not the browser's grey and blue */
+body.plazaMode :is(.isle-sheet,.isle-paper,.recordsDialog){scrollbar-color:var(--isle-line) transparent;caret-color:var(--isle-btn)}
+body.plazaMode :is(.isle-sheet,.isle-paper,.recordsDialog) ::selection{background:var(--isle-select);color:var(--isle-ink)}
 /* A1 옷가게 거르기 칸: paper, its tags paper pills; B14 its count; B3 the points; A9 (사용자 결정 43 ⑥ A) one brown 「구매」, the rest paper */
 body.plazaMode .dressing>.skinShopBody .skinFilterBar{background:var(--isle-paper)}
 body.plazaMode .dressTags i{background:#f2e3c4;color:var(--isle-ink)}
