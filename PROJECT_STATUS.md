@@ -13,6 +13,12 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.488 방 드나들 때 조작 막기 + 로딩창 (사용자 12-09, 총괄 488 주문)
+
+- 문 7곳(백화점 · 구치소 · 집 · 집 계단 · 관공서 · 거래소 · 도박장 · 박물관) 요청 중, 공간이 바뀐 뒤 새 공간 모양 · 모델 준비 + 2프레임까지(최대 8초), 로딩창이 떠 있는 동안 키 · 스틱 · 스페이스 · 클릭을 막음. 막는 동안 누른 키는 버림.
+- 0.3초를 넘으면 짧은 로딩창. 로딩창은 `coverHold`, 문 · 가구 · 박물관은 `holdInput` 세기(겹쳐도 풀림이 맞음).
+- 시험: doorway.spec(다섯 방 들어갈 때 스페이스 연타해도 다시 안 나감, PC · 폰), loading-cover 유닛. 실제 폰 확인은 아직.
+
 ## v1.10.487 사용자 문제 기록 고침 (총괄 486 주문)
 
 - ① 1facb261 구치소 문 · ② 1372eb2e 김우성 대화창: 1.10.478 기록, 482(#636)에서 이미 고침 — 코드 변경 없음.
