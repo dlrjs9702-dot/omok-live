@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.493 272 A Rapier 카메라 + 행사 고리 (#652)
+- 3인칭 카메라: 나와 카메라 사이 1.6 m 수평 광선(Rapier castWall)에 걸리면 그 앞으로 당김. 행사 가판대 · 대회 천막 · 카운트다운 판 · 선물 자루 · 썰매 · 요새 고리를 setGridSolids로 등록(전엔 늦게 넣어 원 걷기 격자에 없어 통과).
+- 함께: #650 CI 탐방선 흔들림 고침(걸어 타기 시계를 SPACE부터, 느린 프레임 6 s까지; 시험 다리 밑 판정 20 m · 걷는 중에도).
+
 ## v1.10.492 277 B 이모지 → 그린 SVG 아이콘 1차 (결정 277 B ①, #650)
 - index.html 스프라이트 26개(reflex 아이콘 15 재사용 + 새로 11), HUD 이모지 → `<svg class="ico">`, 알림 · 섬 창 제목 · 행사 제목 · 설치 안내의 맨 앞 이모지 중 그린 것이 있는 것만 아이콘으로(이름 · 남의 말 · 게임 기호 그대로). 채팅 감정 이모지는 그대로.
 - 남은 것(줄 가운데 · 끝 이모지, 게임 결과 카드, 로딩 카드, 섬 표시)은 다음 PR.
