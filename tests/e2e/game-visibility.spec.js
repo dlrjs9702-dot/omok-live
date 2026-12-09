@@ -104,6 +104,7 @@ test('윷놀이: 시스템 채팅이 있어도 「방금」은 게임 상태로�
   await expect(recent(a)).toBeHidden();
   await expect(recent(b)).toBeHidden();
 
+  await expect(b.page.locator('#statusText')).toContainText('파랑이님'); // (흔들림 2차: b's screen on the live state too -- a throw before its first state came as its first show, kept only)
   expect((await api(request, '/api/room/throw-yut', a.token, {})).status).toBe(200);
   // 빽도가 나오고 놓인 말이 없으면 서버가 바로 차례를 넘기므로, 그 경우의 문구도 게임 상태(lastPass)에서 나온다.
   await expect(recent(b)).toHaveText(/^방금파랑이님(의 윷 던지기 → (빽도|도|개|걸|윷|모)|이 이동할 말이 없어 차례를 넘겼습니다)$/);
