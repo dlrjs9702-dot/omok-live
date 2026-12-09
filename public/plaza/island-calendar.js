@@ -112,7 +112,7 @@
   // read from its -Z, turned to face the disc), its host beside it -- the festival's and the contests' -- and the feast table
   const PLACES = Object.freeze({ stall: Object.freeze({ x: 12, z: -104, yaw: Math.PI }), host: Object.freeze({ x: 9.4, z: -102.6, yaw: -0.47 }) /* (toward the disc) */, feast: Object.freeze({ x: 0, z: -98, yaw: 0 }), REACH: 2.6, FEAST_R: 6,
     // (v1.10.238 문제 기록 1103 7) the 섬 대회 tent beside the stall, its keeper 가락 before it, toward the disc
-    tent: Object.freeze({ x: 20.5, z: -104.2, yaw: Math.PI - 0.47 }), keeper: Object.freeze({ x: 19.46, z: -102.15, yaw: -0.47 }), /* (총괄 238 검토 3: the tent's front to the disc, 가락 before it; v1.10.241: at the model's `keeper`, 2.3 m before its middle) */
+    tent: Object.freeze({ x: 20.5, z: -104.2, yaw: Math.PI }), keeper: Object.freeze({ x: 20.5, z: -101.9, yaw: 0 }), /* (486 문제 기록 3a2e4dbf: square to 대청마당's paving, its front +z into the yard -- not turned to the disc) */ /* (총괄 238 검토 3: the tent's front to the disc, 가락 before it; v1.10.241: at the model's `keeper`, 2.3 m before its middle) */
     // X2 크리스마스: the plaza's tree (B 46, on the disc) for the evening gathering, and the snow field (its south-west paving,
     // clear of the gardens and seats) where the snowmen are rolled and the day's stand
     tree: Object.freeze({ x: 0, z: -84 }), GATHER_R: 9, snow: Object.freeze({ x: -18, z: -99, w: 10, d: 7 }),
@@ -121,7 +121,7 @@
 // 1.10.325 크리스마스 마켓 (notes christmas-boost-20261115 P1, plaza-relayout 54A, assets 124): three stalls east of the contest tent,
 // their fronts (the model's -Z) to the fountain; while the winter decor is up a snack is bought at each (its `buy` spot 1.13 m
 // before it) and held a while -- price 사용자 확인 필요
-market: Object.freeze([['cocoa', '핫초코', 27], ['sweetpotato', '군고구마', 31], ['fishbread', '붕어빵', 35]].map(([id, name, x]) => Object.freeze({ id, name, x, z: -104.5, yaw: Math.atan2(x, -104.5 + 84), price: 300 }))), MARKET_REACH: 2.2, SNACK_MS: 5 * 60000 });
+market: Object.freeze([['cocoa', '핫초코', 27], ['sweetpotato', '군고구마', 31], ['fishbread', '붕어빵', 35]].map(([id, name, x]) => Object.freeze({ id, name, x, z: -104.5, yaw: Math.PI /* (486 3a2e4dbf: square to the paving, fronts +z -- not each to the fountain) */, price: 300 }))), MARKET_REACH: 2.2, SNACK_MS: 5 * 60000 });
   // a festival's days with the administrator's override ({ [id]: { off, start, end } })
   function festivalDays(f, override = {}) { const o = override[f.id] || {}; return { start: o.start || f.start, end: o.end || f.end, off: Boolean(o.off) }; }
   const kstAt = (day, h = 0) => Date.parse(`${day}T${String(h).padStart(2, '0')}:00:00+09:00`);

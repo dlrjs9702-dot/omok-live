@@ -116,3 +116,15 @@ test('474 Rapier (#629 검토): one model for two circles covers both middles --
   let x = -3; for (let k = 0; k < 60; k += 1) [x] = w.move(x, -1, x + 0.12, -1); assert.ok(x > 2.9, `walked past along the open side: ${x}`);
   w.free();
 });
+
+// 486 문제 기록 7cc5ed3a: a ring shown now and then (r 0, its size in `on`: the sled hill, the snow forts) -- made at its `on`, off while r is 0
+test('486 Rapier: a now-and-then ring blocks once shown', async () => {
+  const { createRapierWalk } = await load();
+  const ring = { x: 0, z: 5, r: 0, on: 1 };
+  const w = await createRapierWalk({ load: () => import('@dimforge/rapier3d-compat'), radius: 0.45, solids: [ring], blocks: (o) => !(o.on && !(o.r > 0)) });
+  const [, z0] = w.move(0, 0, 0, 5); assert.equal(Math.round(z0 * 100) / 100, 5, 'hidden: walked through');
+  ring.r = ring.on; const [, z1] = w.move(0, 0, 0, 5); assert.ok(z1 < 5 - 1.4 && z1 > 3, `shown: stopped before it: ${z1}`);
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'plaza', 'plaza-scene.js'), 'utf8');
+  assert.match(src, /const blocksNow = \(o\) => !\(.*\|\| \(o\.on && !\(o\.r > 0\)\)\);/, 'the game asks the same');
+  w.free();
+});

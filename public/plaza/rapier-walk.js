@@ -26,7 +26,8 @@ export async function createRapierWalk({ load, radius, doorRadius = radius, soli
     const t0 = now(); const mod = await load(); const RAPIER = mod?.default?.World ? mod.default : mod; if (!RAPIER?.World) return null; await RAPIER.init?.();
     const t1 = now(); const world = new RAPIER.World({ x: 0, y: 0, z: 0 }); const owner = new Map(); const tagged = new Map();
     const add = (desc, o) => { const c = world.createCollider(desc); owner.set(c.handle, o); return c; };
-    const cyl = (o) => add(RAPIER.ColliderDesc.cylinder(TALL, o.r).setTranslation(o.x, 0, o.z), o);
+    /* (486 문제 기록 7cc5ed3a: a ring shown only now and then -- r 0 until then, its size in `on` -- made at that size: made at 0 it never grew, the sled hill and the snow forts walked through; off, `blocks` lets it be) */
+    const cyl = (o) => add(RAPIER.ColliderDesc.cylinder(TALL, Math.max(o.r, o.on || 0)).setTranslation(o.x, 0, o.z), o);
     const box = (o) => add(RAPIER.ColliderDesc.cuboid(o.hx, TALL, o.hz).setTranslation(o.x, 0, o.z).setRotation(yawQ(o.yaw || 0)), o);
     const columns = new Map(); /* (471: circle -> its column, taken away once its model stands for it) */
     const cylOwned = (o) => { const c = cyl(o); columns.set(o, c); return c; };

@@ -13,6 +13,16 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.487 사용자 문제 기록 고침 (총괄 486 주문)
+
+- ① 1facb261 구치소 문 · ② 1372eb2e 김우성 대화창: 1.10.478 기록, 482(#636)에서 이미 고침 — 코드 변경 없음.
+- ③ 7cc5ed3a 눈썰매 언덕 · 눈 요새 통과: 축제 때만 보이는 원(r 0, 크기는 `on`)이 Rapier에 크기 0 기둥으로 만들어져 커지지 않았음. rapier-walk는 `max(r, on)`로 만들고, plaza-scene `blocksNow`는 r 0인 동안 통과. 같은 꼴(대회 천막 · 카운트다운 원)도 함께. 시험: rapier-walk-464 「486」.
+- ④ 0a67c726 🔔 단추: `.islandTopRow .islandNewsTab{position:relative}`가 `.islandChatTab`의 top/left 14px를 밀림으로 받아 14 px 아래 · 오른쪽. `top:auto;left:auto`. 878x955 재현 → 같은 줄 확인.
+- ⑤ 3a2e4dbf 대각선 배치: 섬 대회 천막 · 가락 · 크리스마스 마켓 노점 셋을 대청마당 축(yaw π, 앞 +z)으로. 배치 규칙 notes docs/placement-rules.md.
+- ⑥ 00ed207f 방 그리기 느림: 백화점 1층 들어갈 때 새 파일 101개 · 약 2 MB를 문을 지나는 순간 한꺼번에 받음(로컬 0.5초, 배포에선 연결 따라 몇 초). 고치려면 문에 다가갈 때 미리 받기 — 따로 묶음으로 제안.
+- ⑦ e9b6c4e8 · b7d82baf Rapier 느림/미적용: 조사만. b7d82baf 사진은 관공서 대기실 — 482에서 방 모양 준비(로딩창) 고침. e9b6c4e8 광장 게시판 화단 둘레: 오르막으로 판정돼 미끄러지듯 느려지는 규칙(474)으로 추정.
+- 시험: issues-486(🔔 CSS · 천막/노점 축), rapier-walk-464, 전체 unit.
+
 ## v1.10.486 보안 고침 (총괄 487 주문, 271 A로 먼저)
 
 - 보안 고침 #1 #2 #3 #4 #5 #13 #14 #15 #16 #18 #22 #23 #29 #30 #41
@@ -36,12 +46,3 @@
 - `app.js api()`: fetch 자체가 실패하면 「인터넷 연결이 끊겼어요. 잠시 뒤 다시 해 주세요.」.
 - 서버: `lib/reflex.js` `runMsOf` — 슬라이드 · 블록 퍼즐 · 수박은 한 판 3시간, 나머지는 그대로. 기록 못 받는 이유를 나눠 알림(서버 다시 켜짐 / 시간 지남). 혼자 게임 안내 문구 해요체.
 - 시험: gamehall-catalog(칸 · AI · 카드놀이 · 등반), solo-records-484(새), e2e plaza(AI 칸 5개 · 칸 이동 · 등반 카드), e2e reflex(퍼즐 끊김 두 번 → 다시 보내기 + 토스트, 카드놀이 503 두 번 → 다시 보내기 → 최고 기록).
-
-## v1.10.483 광장 크리스마스 · 트리 장식 · 오늘 알림 위 두 칸 (결정 242 A+, 246~248, assets 192)
-
-- 지시: 광장 장식 6종 + 트리 장식 6종(500/1,000/2,000P, 하루 3개, 80자리, 단 사람 보임, 행사 끝까지, [economy] 한 줄). 장식 1.8배, 밤에 같은 색 은은한 빛, 별 빛남, 길 · 택시 길 · 기존 막힘 피하기(아치는 기둥 둘만). 「오늘 알림」 위에 🎉 지금 행사 · ✨ 새로 생겼어요, 언제나 다시 여는 버튼과 안 본 점.
-- 서버: `GET /api/island/tree`, `POST /api/island/tree/hang`(트리 9 m 안, requestId, 줄 세움). 자리 먼저 잡고(pending) → 포인트 빼기(claim `xmas_tree:<계정>:<requestId>`) → 확정. 실패면 자리 되돌림. 서버가 그 사이 꺼지면 60초 지난 pending은 claim이 있으면 남기고 없으면 지움. 같은 요청은 같은 결과(한 번만 빠짐).
-- 화면: `public/plaza/island-tree.js`(종류 · 값 · 자리 80곳 표, 규칙), 트리 모델 틀에 자리 표대로 1.8배로 붙임(`orn_color` 복제 색). 「트리 꾸미기」 창: 종류 · 색 · 앞에서 본 자리 지도(찬 자리는 누가 달았는지).
-- 광장: 조명 줄은 분수 둘레 북쪽 가로등 둘 사이, 아치는 북쪽 입구(택시 길 중심에서 4.7 m), 선물 더미 · 큰 눈사람 · 사슴은 분수 둘레 길 바깥 대각선, 눈 덮개는 서쪽 긴 화단. 막힘은 `xmas:plaza` 원(아치 기둥 둘, 선물 더미, 눈사람, 사슴 둘).
-- 오늘 알림: `public/plaza/island-news.js` 목록(7일, 최대 3), 「가 보기」는 화살표 안내(택시 자동 이동은 안 함). 🔔 버튼은 채팅 줄 끝, 폰 세로에서는 ☰ 아래.
-- 시험: island-tree-483(규칙 · 서버: 멀리서 · 한 번만 빠짐 · 같은 자리 · 하루 3개 · 31일 닫힘), island-xmas-festival 마켓 시험에 창으로 달기(500P, 자리 표시), asset-pipeline, dalmaru-walk.
