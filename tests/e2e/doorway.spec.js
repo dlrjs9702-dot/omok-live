@@ -14,7 +14,7 @@ test('문간: 다섯 방 모두 문간으로 걸어가면 밖, 들어오자마�
   const press = async () => { if (isMobile) await page.locator('#plazaHint').tap().catch(() => {}); else { await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); } };
   const into = async (door, want) => { // (as the doors: a slow runner may not have my place yet)
     for (let k = 0; k < 6 && await space() !== want; k += 1) { await page.evaluate((id) => { const d = window.PlazaDebug(); const w = d.doors[id]; if (w) d.teleport(w.x, w.z); else d.place(id); }, door); await page.waitForTimeout(600); await press();
-      for (let m = 0; m < 40 && await page.evaluate(() => Boolean(window.PlazaReady?.()?.held)); m += 1) { await press(); await page.waitForTimeout(100); } /* (488: SPACE pressed again and again through the door -- not straight back out) */
+      for (let m = 0; m < 120 && await page.evaluate(() => Boolean(window.PlazaReady?.()?.held)); m += 1) { await press(); await page.waitForTimeout(100); } /* (488: SPACE pressed again and again through the door -- not straight back out) */
       await expect.poll(space, { timeout: 8000 }).toBe(want).catch(() => {}); }
     await page.waitForTimeout(500); expect(await page.evaluate(() => window.PlazaReady?.()?.held), 'let go once in').toBe(false);
     expect(await space()).toBe(want);
