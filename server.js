@@ -9963,7 +9963,7 @@ async function requestHandler(req, res) {
     const at = plazaPresence.get(session.token) || plazaLastPos.get(session.token); const T = IslandCalendar.PLACES.tree;
     if (!at || (at.space || 'island') !== 'island' || Math.hypot(at.x - T.x, at.z - T.z) > 9) return sendError(res, 409, 'TOO_FAR', '광장 트리 곁에서 달 수 있어요.');
     const fail = { BAD_KIND: '그런 장식은 없어요.', BAD_COLOR: '그 색은 없어요.', BAD_SLOT: '그 자리는 없어요.', SLOT_TAKEN: '이미 누가 단 자리예요.', TREE_FULL: '트리가 가득 찼어요.', DAILY_LIMIT: `오늘은 ${IslandTree.DAILY}개까지 달 수 있어요.`, NOT_ENOUGH: '포인트가 모자라요.' };
-    const claimId = `xmas_tree:${account}:${requestId}`; const day = IslandCalendar.dayOf(now); const key = IslandTree.keyOf(fest); const K = IslandTree.KINDS[ask.kind];
+    const claimId = `xmas_tree:${fest.id.replace(/^christmas-/, '')}:${account}:${requestId}`; /* (482~490 검토 A1: the year in it -- next Christmas an old id is a new order) */ const day = IslandCalendar.dayOf(now); const key = IslandTree.keyOf(fest); const K = IslandTree.KINDS[ask.kind];
     const out = await treeLocked(async () => {
       let tree = await treeSettle(fest, now);
       const mine = Object.entries(tree.slots).find(([, x]) => x.claim === claimId);

@@ -3414,15 +3414,15 @@
     const EMOJI = { ball: '🔴', ribbon: '🎀', bell: '🔔', candy: '🍭', bulb: '💡', star_small: '⭐' };
     const draw = () => {
       const v = treeView; if (!v) { card.replaceChildren(el('p', 'emptyState', '지금은 트리를 꾸밀 수 없어요.')); return; }
-      const kinds = el('div', 'treeKinds'); for (const [id, K] of Object.entries(TR.KINDS)) { const b = el('button', id === kind ? 'primary tiny' : 'secondary tiny', `${EMOJI[id]} ${K.name} · ${K.price.toLocaleString()}P`); b.type = 'button'; b.addEventListener('click', () => { kind = id; color = K.colors[0] || null; draw(); }); kinds.append(b); }
-      const colors = el('div', 'treeColors'); for (const c of TR.KINDS[kind].colors) { const b = el('button', `treeColor${c === color ? ' on' : ''}`); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', c); b.addEventListener('click', () => { color = c; draw(); }); colors.append(b); }
+      const kinds = el('div', 'treeKinds'); for (const [id, K] of Object.entries(TR.KINDS)) { const b = el('button', id === kind ? 'primary tiny' : 'secondary tiny', `${EMOJI[id]} ${K.name} · ${K.price.toLocaleString()}P`); b.type = 'button'; b.addEventListener('click', () => { if (busy) return; /* (482~490 검토 B3: the choice held while it hangs) */ kind = id; color = K.colors[0] || null; draw(); }); kinds.append(b); }
+      const colors = el('div', 'treeColors'); for (const c of TR.KINDS[kind].colors) { const b = el('button', `treeColor${c === color ? ' on' : ''}`); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', c); b.addEventListener('click', () => { if (busy) return; color = c; draw(); }); colors.append(b); }
       /* (the places: round the tree left to right, low to high -- a front-on map of the 80; a taken one shows who) */
       const map = el('div', 'treeMap'); const P = TR.PLACES;
       for (let n = 0; n < TR.SLOTS; n += 1) {
         const x = P[n * 7]; const y = P[n * 7 + 1]; const z = P[n * 7 + 2]; const a = Math.atan2(x, z); const taken = v.slots[n];
         const b = el('button', `treeSpot${taken ? ' taken' : ''}${slot === n ? ' on' : ''}`, taken ? EMOJI[taken.kind] : ''); b.type = 'button';
         b.style.left = `${(((a + Math.PI) / (Math.PI * 2)) * 92 + 4).toFixed(1)}%`; b.style.bottom = `${(((y - 1.1) / 5.3) * 88 + 4).toFixed(1)}%`; if (taken?.color) b.style.borderColor = taken.color;
-        b.addEventListener('click', () => { if (taken) { showToast(`${taken.name}님이 달았어요`, 2000); return; } slot = n; draw(); }); map.append(b);
+        b.addEventListener('click', () => { if (taken) { showToast(`${taken.name}님이 달았어요`, 2000); return; } if (busy) return; slot = n; draw(); }); map.append(b);
       }
       const left = Math.max(0, v.daily - v.mine); const full = Object.keys(v.slots).length >= v.slotsAll;
       const go = el('button', 'primary', full ? '트리가 가득 찼어요' : left ? `달기 · ${TR.KINDS[kind].price.toLocaleString()}P (오늘 ${left}개 더)` : '오늘은 다 달았어요'); go.type = 'button'; go.disabled = busy || full || !left || slot == null;
@@ -3430,7 +3430,7 @@
         if (busy || slot == null) return; busy = true; draw();
         const k = `${kind}|${color}|${slot}`; if (ask?.k !== k) ask = { k, id: crypto.randomUUID() };
         try { const r = await api('/api/island/tree/hang', { method: 'POST', body: JSON.stringify({ kind, color, slot, requestId: ask.id }) }); ask = null; treeView = r.tree; plaza.controller?.setTreeOrnaments?.(treeView); showToast(`🎄 ${TR.KINDS[kind].name}을 달았어요`); loadPoints(); slot = null; }
-        catch (error) { showToast(error.message); refreshTree(); } finally { busy = false; draw(); }
+        catch (error) { showToast(error.message); await refreshTree().catch(() => {}); if (treeView?.slots?.[slot]) slot = null; /* (482~490 검토 B2: drawn from the tree as it is now -- a place someone took let go) */ } finally { busy = false; draw(); }
       });
       card.replaceChildren(kinds, colors, map, go);
     };
@@ -4801,7 +4801,7 @@
     const once = ['tool', 'bike'].includes(g.use); // (5회차 10-①: a tool is bought once -- one, and 「가지고 있어요」 while one is in the bag; v1.10.221 a rod or a net: three of a kind)
     for (const qty of once ? [1] : [1, 5, 10].filter((q) => !g.today || q <= g.left)) { const b = document.createElement('button'); b.type = 'button'; b.className = qty === 1 ? 'primary' : 'secondary'; b.textContent = `${qty}개 · ${Number(g.price * qty).toLocaleString('ko-KR')}P`; b.dataset.qty = qty;
       b.addEventListener('click', async () => {
-        if (goodBusy) return; goodBusy = true; const key = `${id}:${qty}:${g.itemId || ''}`; goodRequest = goodReq.get(key); if (!goodRequest) { goodRequest = { key, id: crypto.randomUUID() }; goodReq.set(key, goodRequest); }
+        if (goodBusy) return; goodBusy = true; const key = `${id}:${qty}:${g.itemId || ''}`; goodRequest = goodReq.get(key) || (goodRequest?.key === key ? goodRequest : null); /* (482~490 검토 B1: no storage -- the same order keeps its id in memory) */ if (!goodRequest) { goodRequest = { key, id: crypto.randomUUID() }; goodReq.set(key, goodRequest); }
         try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/store/buy', { method: 'POST', body: JSON.stringify({ itemId: id, qty, requestId: goodRequest.id, ...(g.today ? { todayId: g.itemId, unit: g.price } : {}) }) }); /* (465 #3: what I saw) */ goodRequest = null; goodReq.set(key, null); showToast(`🛍️ ${g.name} ${qty}개를 가방에 넣었어요.`); loadPoints(); if (id.startsWith('bike_')) refreshBikes(); if (id.startsWith('fishing_rod')) guideDone('rod'); /* (458) */ if (g.today) { await loadStoreGoods().catch(() => {}); openGood(id); } }
         catch (error) { if (error.status >= 400 && error.status < 500 && error.status !== 429) { goodRequest = null; goodReq.set(key, null); } /* (485 네온: too many -- the same request again) */ showToast(error.message, 4000); if (error.data?.error === 'TODAY_CHANGED') loadStoreGoods().then(() => openGood(id)).catch(() => {}); } finally { goodBusy = false; }
       }); row.append(b); }
