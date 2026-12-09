@@ -48,3 +48,18 @@ test('487 #5 · #14: a house style change charged once each, a request again cha
   await new Promise((r) => setTimeout(r, 30)); const s2 = await req('/api/island/market/buy', a, { stall: m.id, requestId: mid });
   assert.equal(s2.status, 200); assert.equal(s2.data.snack.at, s1.data.snack.at, '#14: the same snack, not a fresh one');
 });
+
+test('487 #13: one failed save does not stop the next ones', async () => {
+  const { JsonAccessStore } = require('../lib/access-store');
+  const dir = await tmp('sec487c-'); const s = new JsonAccessStore(path.join(dir, 'keys.json')); await s.init();
+  const realWrite = fs.writeFile; let fail = true;
+  fs.writeFile = async (...a) => { if (fail) { fail = false; throw new Error('disk'); } return realWrite(...a); };
+  try { await assert.rejects(s.create('하나', 'a'.repeat(40))); await s.create('둘', 'b'.repeat(40)); } finally { fs.writeFile = realWrite; }
+  const saved = JSON.parse(await fs.readFile(path.join(dir, 'keys.json'), 'utf8')); assert.ok(saved.keys.some((k) => k.label === '둘'));
+});
+
+test('487 #23 · #41: a bad % in the path is a 400; a quote in an attribute escaped', async (t) => {
+  const server = await boot(t, await tmp('sec487d-'));
+  assert.equal((await fetch(server.base + '/api/%E0%A4%A')).status, 400);
+  assert.match(require('node:fs').readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8'), /\.replace\(\/'\/g, '&#39;'\)/);
+});

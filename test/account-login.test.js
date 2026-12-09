@@ -117,10 +117,12 @@ test('계정 API: 가입 신청 → 승인 대기 → 승인 → 로그인 → �
 
   // 비밀번호 변경: the current one first; other logins of the account end
   const other = (await call('/api/account/login', { loginId: 'player_1', password: 'secret123' })).data.accountToken;
+  const game = (await entry({ account })).session; assert.ok(game); /* (487 #15: a game open elsewhere ends too) */
   assert.equal((await call('/api/account/password', { current: 'nope-nope', next: 'newsecret1' }, account)).status, 403);
   assert.equal((await call('/api/account/password', { current: 'secret123', next: 'newsecret1' }, account)).status, 200);
   assert.equal((await call('/api/account/me', undefined, other)).status, 401);
   assert.equal((await call('/api/account/me', undefined, account)).status, 200);
+  assert.equal((await req('/api/session', game)).data.authenticated, false, '487 #15');
   assert.equal((await call('/api/account/login', { loginId: 'player_1', password: 'newsecret1' })).status, 200);
 
   // 관리자 비밀번호 초기화

@@ -460,6 +460,7 @@ function escapeAttr(value) {
   return String(value || '')
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;') /* (487 보안 고침 #41) */
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 }
@@ -4426,12 +4427,14 @@ function findRoomByCode(code) {
   return [...rooms.values()].find((r) => r.code === normalized) || null;
 }
 
-function invalidateGuestSessions(guestKeyId, message = '이 입장 파일의 권한이 취소되었습니다.') {
+/* (487 보안 고침 #16: a session's open streams -- its newest few; an older one closed as another opens) */
+function trimStreams(set, token, keep = 3) { const mine = [...set].filter((e) => e.sessionToken === token); for (const old of mine.slice(0, Math.max(0, mine.length - keep + 1))) { set.delete(old); try { old.res.end(); } catch { /* gone */ } } }
+function invalidateGuestSessions(guestKeyId, message = '이 입장 파일의 권한이 취소되었습니다.', keep = '') {
   for (const [token, session] of [...sessions]) {
-    if (session.guestKeyId !== guestKeyId) continue;
+    if (session.guestKeyId !== guestKeyId || (keep && token === keep)) continue;
     releaseSessionToken(token, { message });
   }
-  activeGuestSessions.delete(guestKeyId);
+  if (!(keep && sessions.get(keep)?.guestKeyId === guestKeyId)) activeGuestSessions.delete(guestKeyId);
   for (const [ticket, row] of setupTickets) if (row.keyId === guestKeyId) setupTickets.delete(ticket); // v1.10.63: a setup begun with the old file ends too (Codex)
 }
 
@@ -5360,6 +5363,7 @@ async function handleRoomAction(req, res, action, session) {
   }
 
   if (action === 'next-round' || action === 'rematch') {
+    if (!findSeat(room, session.token) && !isRoomHost(room, session)) return sendError(res, 403, 'NOT_PLAYER', '참가자만 다음 판을 열 수 있어요.'); /* (487 보안 고침 #30) */
     if (!['finished', 'draw'].includes(room.game.status)) {
       return sendError(res, 409, 'NOT_FINISHED', '대국이 끝난 뒤 다음 판을 열 수 있습니다.');
     }
@@ -5402,7 +5406,7 @@ async function handleRoomAction(req, res, action, session) {
 
 async function requestHandler(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const pathname = decodeURIComponent(url.pathname);
+  let pathname; try { pathname = decodeURIComponent(url.pathname); } catch { return sendError(res, 400, 'BAD_REQUEST', '요청 형식이 올바르지 않습니다.'); } /* (487 보안 고침 #23) */
   { const feature = UsageCount.routeFeature(req.method, pathname); /* (1.10.469: a counted route, once it answered well -- the person: the session's account, else (a login) the address, held only to count once) */
     if (feature) res.on('finish', () => { if (res.statusCode < 400) usage.hit(feature, res.usageWho || usageOf(getSession(req, { touch: false })) || clientIp(req)); }); }
   // World actions keep their existing classic/room entry paths; while on the island, the server checks the door too.
@@ -5466,7 +5470,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/account/login' && req.method === 'POST') {
     const body = await parseJson(req);
     const loginId = normalizeLoginId(body.loginId);
-    if (!checkRateLimit(`account-login:${clientIp(req)}`, 10, 15 * 60 * 1000) || !checkRateLimit(`account-login-id:${loginId}`, 10, 15 * 60 * 1000)) {
+    if (!checkRateLimit(`account-login:${clientIp(req)}`, 10, 15 * 60 * 1000) || !checkRateLimit(`account-login-pair:${clientIp(req)}:${loginId}`, 10, 15 * 60 * 1000) || !checkRateLimit(`account-login-id:${loginId}`, 40, 15 * 60 * 1000)) { /* (487 보안 고침 #29: an id kept from others by a few tries -- by address and id; the id alone a wide net) */
       return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '로그인 시도가 너무 많습니다. 15분 후 다시 시도해 주세요.');
     }
     const key = loginIdOk(loginId) ? await accessStore.findLogin(loginId) : null;
@@ -5523,6 +5527,7 @@ async function requestHandler(req, res) {
       if (!passwordOk(body.next)) return sendError(res, 400, 'BAD_PASSWORD', `새 비밀번호는 ${PASSWORD_MIN}~${PASSWORD_MAX}자입니다.`);
       await accessStore.setPassword(key.id, await hashPassword(body.next));
       dropAccountTokens(key.id, String(req.headers['x-account-token'])); // other logins of it end
+      invalidateGuestSessions(key.id, '비밀번호가 바뀌어 이 접속은 종료되었습니다.', String(req.headers['x-session-token'] || '')); /* (487 보안 고침 #15: and its games -- not the one asking) */
       await dropDevices((d) => d.keyId !== key.id); // (메신저 ④: and every device kept logged in)
       return sendJson(res, 200, { ok: true });
     }
@@ -5584,7 +5589,7 @@ async function requestHandler(req, res) {
     // most, 3 changes in 5 minutes) or back to the letter circle
     const avatar = pathname.match(/^\/api\/messenger\/avatars\/([^/]{1,80})$/);
     if (avatar && req.method === 'GET') {
-      const id = decodeURIComponent(avatar[1]); if (!allowed.has(id)) return sendError(res, 404, 'AVATAR_NOT_FOUND', '사진이 없어요.');
+      const id = avatar[1]; if (!allowed.has(id)) /* (487 #23: the path is decoded once, above) */ return sendError(res, 404, 'AVATAR_NOT_FOUND', '사진이 없어요.');
       const a = await messengerStore.avatarOf(id); if (!a) return sendError(res, 404, 'AVATAR_NOT_FOUND', '사진이 없어요.');
       res.writeHead(200, { 'Content-Type': a.type, 'Content-Length': a.bytes.length, 'Cache-Control': 'private, max-age=31536000, immutable', ETag: `"${a.v}"`, 'X-Content-Type-Options': 'nosniff' }); return res.end(a.bytes);
     }
@@ -6488,7 +6493,7 @@ async function requestHandler(req, res) {
     }));
     res.write(': connected\n\n');
     const entry = { res, sessionToken: session.token };
-    lobbyStreams.add(entry);
+    trimStreams(lobbyStreams, session.token); lobbyStreams.add(entry);
     broadcastLobby();
     sseWrite(res, 'announcements', { items: await announcementStore.list() });
     sseWrite(res, 'plaza', plazaSnapshot()); // who is already in the plaza (v1.9.3)
@@ -11627,7 +11632,7 @@ async function requestHandler(req, res) {
     res.write(': connected\n\n');
     if (!streams.has(room.id)) streams.set(room.id, new Set());
     const entry = { res, sessionToken: session.token };
-    streams.get(room.id).add(entry);
+    trimStreams(streams.get(room.id), session.token); streams.get(room.id).add(entry);
     broadcast(room);
 
     const heartbeat = setInterval(() => {
