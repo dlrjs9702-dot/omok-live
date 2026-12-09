@@ -6716,7 +6716,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     for (const o of list) { const reach = o.r + 0.5; for (let gx = Math.floor((o.x - reach) / GRID); gx <= Math.floor((o.x + reach) / GRID); gx += 1) for (let gz = Math.floor((o.z - reach) / GRID); gz <= Math.floor((o.z + reach) / GRID); gz += 1) { const key = `${gx},${gz}`; if (!grid.has(key)) grid.set(key, []); grid.get(key).push(o); added.push({ key, s: o }); } }
     gridTagged.set(tag, added);
   }
-  const blocksNow = (o) => !((o.hw && !decorOn) || (o.gate && yard.isOpen()) || o.off?.());
+  const blocksNow = (o) => !((o.hw && !decorOn) || (o.gate && yard.isOpen()) || o.off?.() || (o.on && !(o.r > 0))); /* (486: a ring shown now and then, off while its r is 0 -- Rapier's column is made at its `on`) */
   /* 1.10.481 던지고 맞히기 (throw-hit.js): a throw's path from (x, z) toward yaw at chest height -- Rapier's ray when on, the circles when not */
   const throwPath = (kind = 'shield', yaw = me.root.rotation.y, x = me.root.position.x, z = me.root.position.z) => { const y = heightAt(x, z) + 1.1; const cast = physics?.castWall ? (px, pz, dx, dz, max) => physics.castWall(px, y, pz, dx, dz, max) : window.ThrowHit.castCircles(solids, blocksNow); return { ...window.ThrowHit.fly({ x, z }, yaw, kind, cast), rapier: Boolean(physics?.castWall) }; };
   const solidsNear = (x, z) => { const list = grid.get(`${Math.floor(x / GRID)},${Math.floor(z / GRID)}`) || []; return list.every(blocksNow) ? list : list.filter(blocksNow); };
