@@ -11,9 +11,12 @@ test('문간: 다섯 방 모두 문간으로 걸어가면 밖, 들어오자마�
   await page.evaluate((shots) => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.in', 'third'); if (shots) localStorage.setItem('gc.testRealView', '1'); else localStorage.setItem('gc.testIslandAssets', JSON.stringify(Object.fromEntries(Object.keys(window.IslandAssets.REGISTRY).map((id) => [id, null])))); }, Boolean(process.env.SHOT_DIR));
   await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
   const space = () => page.evaluate(() => window.PlazaDebug().space);
-  const press = async () => { if (isMobile) await page.locator('#plazaHint').tap().catch(() => {}); else { await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); } };
+  const press = async (ms) => { if (isMobile) await page.locator('#plazaHint').tap(ms ? { timeout: ms } : {}).catch(() => {}); else { await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); } };
   const into = async (door, want) => { // (as the doors: a slow runner may not have my place yet)
-    for (let k = 0; k < 6 && await space() !== want; k += 1) { await page.evaluate((id) => { const d = window.PlazaDebug(); const w = d.doors[id]; if (w) d.teleport(w.x, w.z); else d.place(id); }, door); await page.waitForTimeout(600); await press(); await expect.poll(space, { timeout: 8000 }).toBe(want).catch(() => {}); }
+    for (let k = 0; k < 6 && await space() !== want; k += 1) { await page.evaluate((id) => { const d = window.PlazaDebug(); const w = d.doors[id]; if (w) d.teleport(w.x, w.z); else d.place(id); }, door); await page.waitForTimeout(600); await press();
+      for (let m = 0; m < 120 && await page.evaluate(() => Boolean(window.PlazaReady?.()?.held)); m += 1) { await press(300); await page.waitForTimeout(100); } /* (488: no prompt to tap while held -- a short try) */ /* (488: SPACE pressed again and again through the door -- not straight back out) */
+      await expect.poll(space, { timeout: 8000 }).toBe(want).catch(() => {}); }
+    await page.waitForTimeout(500); expect(await page.evaluate(() => window.PlazaReady?.()?.held), 'let go once in').toBe(false);
     expect(await space()).toBe(want);
   };
   const way = () => page.evaluate(() => window.PlazaDebug().doorway());
