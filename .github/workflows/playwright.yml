@@ -124,8 +124,12 @@ jobs:
           N=$(node -e "try { const r = require('./test-results/.last-run.json'); console.log(r.status === 'failed' ? (r.failedTests || []).length : 0) } catch { console.log(0) }")
           if [ "$N" -lt 1 ] || [ "$N" -gt 3 ]; then echo "::error::$N failed -- no second try in this part"; exit 1; fi
           grep -aE '^\s+[0-9]+\) \[' e2e-first.log | sort -u | head -3 | while read -r line; do echo "::warning title=first try failed (tried again)::$line"; done || true
-          grep -aE '^\s+Error: ' e2e-first.log | head -3 | while read -r line; do echo "::warning title=first try error::$line"; done || true
-          npm run test:e2e -- --project=$PROJECT --last-failed --retries=0
+          grep -aE '^\s+[A-Za-z]*Error: ' e2e-first.log | awk '!seen[$0]++' | head -3 | while read -r line; do echo "::warning title=first try error::$line"; done || true
+          # (네온 P2: the first try's shots, traces and report kept -- the second run clears test-results/ and playwright-report/)
+          rm -rf ../first-try && mkdir ../first-try && cp -r test-results ../first-try/results && { cp -r playwright-report ../first-try/report 2>/dev/null || true; }
+          rc=0; npm run test:e2e -- --project=$PROJECT --last-failed --retries=0 || rc=$?
+          mkdir -p test-results && mv ../first-try test-results/first-try
+          exit $rc
 
       - name: Upload Playwright report
         if: ${{ !cancelled() && matrix.group != 'unit' }}

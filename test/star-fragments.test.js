@@ -49,7 +49,7 @@ test('소원: 다음 날 별 조각 한 번(다시 봐도 더 안 줌), 바꾸�
   // A: the next day (36 h on) -- a fragment, once
   await req('/api/test/island/star-now', a, { plusMs: 36 * 3600000 });
   /* (Codex 361~370 #5: the old claim's record not read -- held, nothing paid under a new claim; the next look pays it) */
-  await req('/api/test/store/fail', null, { method: 'settlementOf' }); const held = (await req('/api/island/stars', a)).data; assert.deepEqual(held.fragments, [], '읽지 못하면 보류');
+  await req('/api/test/store/fail', null, { method: 'settlementOf', key: `island_give:star_gift_${Stars.slotOfId(star)}` }); /* (CI 정리 네온: the star's own record -- settleWeeklyTitles() still running after boot took a trap with no key first) */ const held = (await req('/api/island/stars', a)).data; assert.deepEqual(held.fragments, [], '읽지 못하면 보류');
   const got = (await req('/api/island/stars', a)).data; assert.equal(got.gift, 0); assert.equal(got.fragments.length, 1); assert.equal(got.fragments[0].n, 1);
   const bag = (await req('/api/island/bag', a)).data.items; assert.equal(bag.filter((e) => /^star_fragment/.test(e.itemId)).reduce((n, e) => n + e.qty, 0), 1);
   assert.deepEqual((await req('/api/island/stars', a)).data.fragments, [], '한 번만');

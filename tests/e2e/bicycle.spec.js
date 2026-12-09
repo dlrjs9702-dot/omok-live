@@ -87,7 +87,7 @@ test('자전거: B·빠른 칸(폰)으로 타고 내리기, 다른 사람에게 
   await toggle(); expect(await page.evaluate(() => window.PlazaDebug().cycling)).toBe(null); // (not inside)
   for (const who of [a, b]) await expectNoScriptError(who.page);
   for (const who of [a, b]) await who.context.close();
-  } finally { if (isMobile) await post(request, '/api/test/contest/clock', a.token, { to: 'reset' }); await post(request, '/api/test/festival/clock', null, { at: 0 }); }
+  } finally { if (isMobile) await post(request, '/api/test/contest/clock', a.token, { to: 'reset' }).catch(() => {}); await post(request, '/api/test/festival/clock', null, { at: 0 }).catch(() => {}); } /* (네온: a time-out's closed request -- not over the real failure) */
 });
 
 // v1.10.271 섬 택시 (gamecenter-notes docs/taxi-20261104.md 5절, B7: with the island's other ride): at 대청마당's stop SPACE (the
