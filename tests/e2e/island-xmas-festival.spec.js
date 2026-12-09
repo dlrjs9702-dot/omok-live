@@ -33,6 +33,9 @@ test('크리스마스 행사: 가판대 덧씌움·선물 자루, 선물 받아 
     expect(await page.evaluate(() => window.PlazaDebug().festival().doors.includes('fest:harvest'))).toBe(false);
     const front = (p, d, turn = 0) => ({ x: p.x - Math.sin(p.yaw + turn) * d, z: p.z - Math.cos(p.yaw + turn) * d }); // (the stall's front is its -Z)
     await look(page, front(P.stall, 6), P.stall); await page.waitForTimeout(2500); await shoot(page, 'stall-front', 900, 700);
+    /* (272 A 행사 가판대 Rapier: the stall stands as its model's shape, not its 1.3 m column (Rapier shape types 6 triangles, 9 hull) -- its front, where SPACE is, open) */
+    const standsAt = (x, z) => page.evaluate(([x, z]) => window.PlazaDebug().whoAt(x, z, window.IslandTerrain.heightAt(x, z), 0.3)?.shape ?? null, [x, z]);
+    await expect.poll(() => standsAt(P.stall.x, P.stall.z), { timeout: 30000 }).not.toBeNull(); expect([6, 9]).toContain(await standsAt(P.stall.x, P.stall.z)); { const f = front(P.stall, 1.6); expect(await standsAt(f.x, f.z)).toBeNull(); }
     await look(page, front(P.stall, 6, Math.PI / 4), P.stall); await page.waitForTimeout(1500); await shoot(page, 'stall-45', 900, 700);
 
     // 선물 배달: SPACE by the sack -> a gift in my hands for an islander; in their talk, 「선물 배달 왔어요」 -> a stamp

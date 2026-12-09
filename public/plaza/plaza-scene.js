@@ -6617,23 +6617,26 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     ROOM, STORE.ROOM, FASH.ROOM, FURN.ROOM, PETS.ROOM, JAIL.ROOM, ...Object.values(MUS.ROOMS), EX.ROOM, DEN.ROOM,
     ...HOME.LOTS.flatMap((lot) => [HOME.roomOf(lot), HOME.roomOf({ ...lot, upper: true })].map((q) => ({ ...q, w: 16, d: 13 }))),
   ].map((q) => ({ room: true, x: q.x, z: q.z, hx: q.w / 2 + 1, hz: q.d / 2 + 1, r: Math.hypot(q.w / 2 + 1, q.d / 2 + 1), floor: q.y }));
-  const groundSpan = (o) => { if (o.room) return [o.floor, o.floor]; const h = [heightAt(o.x, o.z), heightAt(o.x + o.r, o.z), heightAt(o.x - o.r, o.z), heightAt(o.x, o.z + o.r), heightAt(o.x, o.z - o.r)]; return [Math.min(...h), Math.max(...h)]; };
+  const groundSpan = (o) => { if (o.room) return [o.floor, o.floor]; const h = [heightAt(o.x, o.z), heightAt(o.x + rr(o), o.z), heightAt(o.x - rr(o), o.z), heightAt(o.x, o.z + rr(o)), heightAt(o.x, o.z - rr(o))]; return [Math.min(...h), Math.max(...h)]; };
   const OCT = Array.from({ length: 8 }, (_, e) => [Math.cos(e * Math.PI / 4), Math.sin(e * Math.PI / 4)]);
-  const PHYS_SKIP = (o) => !(o.r > 0) || o.on || o.taxi || o.festival || o.shaped;
+  /* (272 A 행사 가판대: a festival's rings -- shown now and then, r 0 when off -- shaped from their models at their shown size `on` (only ever smaller than
+     the ring: the SPACE spot in front stays open); whether one blocks now is still blocksNow's, so a festival over lets them go with its rings) */
+  const rr = (o) => Math.max(o.r || 0, o.on || 0);
+  const PHYS_SKIP = (o) => !(rr(o) > 0) || o.taxi || o.shaped;
   /* (474 결정 214 A: a generator -- it stops every few hundred triangles and after each shape made, and the scan picks it up in its next slice: one big mesh came in whole, 71 ms on the phone) */
   function* physicsShapeOne(geo, mw, into) {
     if (!geo.boundingBox) geo.computeBoundingBox(); shapeBox.copy(geo.boundingBox).applyMatrix4(mw);
     if (shapeBox.max.x - shapeBox.min.x > 60 || shapeBox.max.z - shapeBox.min.z > 60) return into; /* (the ground, the sea) */
     const owners = [];
     for (let gx = Math.floor(shapeBox.min.x / GRID); gx <= Math.floor(shapeBox.max.x / GRID); gx += 1) for (let gz = Math.floor(shapeBox.min.z / GRID); gz <= Math.floor(shapeBox.max.z / GRID); gz += 1) for (const o of grid.get(`${gx},${gz}`) || []) {
-      if (PHYS_SKIP(o) || owners.includes(o) || o.x < shapeBox.min.x - o.r || o.x > shapeBox.max.x + o.r || o.z < shapeBox.min.z - o.r || o.z > shapeBox.max.z + o.r) continue; /* (#626 검토: any mesh over the circle -- a shop's walls each their own mesh -- not only the one over its middle) */
+      if (PHYS_SKIP(o) || owners.includes(o) || o.x < shapeBox.min.x - rr(o) || o.x > shapeBox.max.x + rr(o) || o.z < shapeBox.min.z - rr(o) || o.z > shapeBox.max.z + rr(o)) continue; /* (#626 검토: any mesh over the circle -- a shop's walls each their own mesh -- not only the one over its middle) */
       const g = groundSpan(o); if (shapeBox.max.y > g[0] + BAND[0] && shapeBox.min.y < g[1] + BAND[1]) owners.push(o);
     }
     for (const o of PHYS_ROOMS()) if (shapeBox.max.x > o.x - o.hx && shapeBox.min.x < o.x + o.hx && shapeBox.max.z > o.z - o.hz && shapeBox.min.z < o.z + o.hz && shapeBox.max.y > o.floor + BAND[0] && shapeBox.min.y < o.floor + BAND[1]) owners.push(o); /* (473) */
     if (!owners.length) return into;
     const pos = geo.attributes.position; const idx = geo.index; const n = idx ? idx.count : pos.count; const outs = owners.map(() => []); const grounds = owners.map(groundSpan);
     /* (the circles by 2 m cell: a triangle asks only the few round it, not all of a big cell's hundreds) */
-    const cells = new Map(); owners.forEach((o, oi) => { for (let cx = Math.floor((o.x - o.r) / 2); cx <= Math.floor((o.x + o.r) / 2); cx += 1) for (let cz = Math.floor((o.z - o.r) / 2); cz <= Math.floor((o.z + o.r) / 2); cz += 1) { const key = cx * 100003 + cz; let l = cells.get(key); if (!l) cells.set(key, (l = [])); l.push(oi); } }); const asked = new Set(); const t = [0, 0, 0, 0, 0, 0, 0, 0, 0]; /* (each circle its own shape: one hull round two circles would fill the way between) */
+    const cells = new Map(); owners.forEach((o, oi) => { for (let cx = Math.floor((o.x - rr(o)) / 2); cx <= Math.floor((o.x + rr(o)) / 2); cx += 1) for (let cz = Math.floor((o.z - rr(o)) / 2); cz <= Math.floor((o.z + rr(o)) / 2); cz += 1) { const key = cx * 100003 + cz; let l = cells.get(key); if (!l) cells.set(key, (l = [])); l.push(oi); } }); const asked = new Set(); const t = [0, 0, 0, 0, 0, 0, 0, 0, 0]; /* (each circle its own shape: one hull round two circles would fill the way between) */
     for (let k = 0; k + 2 < n; k += 3) {
       if (k && k % 768 === 0) yield;
       for (let j = 0; j < 3; j += 1) { shapeV.fromBufferAttribute(pos, idx ? idx.getX(k + j) : k + j).applyMatrix4(mw); t[j * 3] = shapeV.x; t[j * 3 + 1] = shapeV.y; t[j * 3 + 2] = shapeV.z; }
@@ -6641,7 +6644,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       const tx0 = Math.min(t[0], t[3], t[6]); const tx1 = Math.max(t[0], t[3], t[6]); const tz0 = Math.min(t[2], t[5], t[8]); const tz1 = Math.max(t[2], t[5], t[8]); const ty0 = Math.min(t[1], t[4], t[7]); const ty1 = Math.max(t[1], t[4], t[7]);
       asked.clear(); for (let cx = Math.floor(tx0 / 2); cx <= Math.floor(tx1 / 2); cx += 1) for (let cz = Math.floor(tz0 / 2); cz <= Math.floor(tz1 / 2); cz += 1) for (const oi of cells.get(cx * 100003 + cz) || []) asked.add(oi);
       for (const oi of asked) {
-        const o = owners[oi]; if (tx1 < o.x - o.r || tx0 > o.x + o.r || tz1 < o.z - o.r || tz0 > o.z + o.r) continue; /* (not near this circle) */
+        const o = owners[oi]; if (tx1 < o.x - rr(o) || tx0 > o.x + rr(o) || tz1 < o.z - rr(o) || tz0 > o.z + rr(o)) continue; /* (not near this circle) */
         const lo = grounds[oi][0] + BAND[0]; const hi = grounds[oi][1] + BAND[1]; if (ty1 <= lo || ty0 >= hi) continue; /* (the band over this circle's ground) */
         /* (only the part in the band -- a canopy dipping to 1.6 m is not its whole width at my chest: cut at both planes; and only inside
            the circle -- an octagon round it: what the circles left open (under a tent, a path past a rock drawn wider than its circle)
@@ -6650,7 +6653,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         const cut = (side) => { const next = []; for (let k2 = 0; k2 < q.length; k2 += 1) { const p0 = q[k2]; const p1 = q[(k2 + 1) % q.length]; const sa = side(p0); const sb = side(p1); if (sa <= 0) next.push(p0); if ((sa <= 0) !== (sb <= 0)) { const u = sa / (sa - sb); next.push([p0[0] + (p1[0] - p0[0]) * u, p0[1] + (p1[1] - p0[1]) * u, p0[2] + (p1[2] - p0[2]) * u]); } } q = next; };
         cut((p) => lo - p[1]); if (q.length >= 3) cut((p) => p[1] - hi);
         if (o.room) { cut((p) => p[0] - o.x - o.hx); if (q.length >= 3) cut((p) => o.x - o.hx - p[0]); if (q.length >= 3) cut((p) => p[2] - o.z - o.hz); if (q.length >= 3) cut((p) => o.z - o.hz - p[2]); } /* (473: a room -- its rectangle) */
-        else for (let e = 0; e < 8 && q.length >= 3; e += 1) { const nx = OCT[e][0]; const nz = OCT[e][1]; cut((p) => (p[0] - o.x) * nx + (p[2] - o.z) * nz - o.r); }
+        else for (let e = 0; e < 8 && q.length >= 3; e += 1) { const nx = OCT[e][0]; const nz = OCT[e][1]; cut((p) => (p[0] - o.x) * nx + (p[2] - o.z) * nz - rr(o)); }
         const out = outs[oi]; for (let k2 = 1; k2 + 1 < q.length; k2 += 1) out.push(...q[0], ...q[k2], ...q[k2 + 1]);
       }
     }
