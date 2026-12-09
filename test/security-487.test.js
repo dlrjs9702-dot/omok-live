@@ -39,8 +39,9 @@ test('487 #5 · #14: a house style change charged once each, a request again cha
   let b0 = await bal(); const one = await req('/api/home/style', a, { floor: H.FLOORS[1], requestId: crypto.randomUUID() }); assert.equal(one.status, 200, JSON.stringify(one.data)); const price = b0 - await bal(); assert.ok(price > 0);
   b0 = await bal(); const rid = crypto.randomUUID(); assert.equal((await req('/api/home/style', a, { floor: H.FLOORS[2], wall: H.WALLS[1], requestId: rid })).status, 200);
   assert.equal(b0 - await bal(), 2 * price, '#5: two changes, two charges');
-  b0 = await bal(); const again = await req('/api/home/style', a, { floor: H.FLOORS[3], requestId: rid });
-  assert.equal(again.status, 200); assert.equal(await bal(), b0, 'not charged again'); assert.equal(again.data.home.floor, H.FLOORS[2], '#5: and not changed for free');
+  b0 = await bal(); const again = await req('/api/home/style', a, { floor: H.FLOORS[2], wall: H.WALLS[1], requestId: rid });
+  assert.equal(again.status, 200); assert.equal(await bal(), b0, 'not charged again');
+  const other = await req('/api/home/style', a, { floor: H.FLOORS[3], requestId: rid }); assert.equal(other.data.home.floor, H.FLOORS[3]); assert.equal(b0 - await bal(), price, '#5: another change in the same request paid for');
   // #14 the market: a request again -- no second snack
   assert.equal((await req('/api/admin/island/decor', server.admin, { mode: 'winter' })).status, 200);
   const m = C.PLACES.market[0]; const buy = { x: m.x - Math.sin(m.yaw) * 1.13, z: m.z - Math.cos(m.yaw) * 1.13 }; await stand(a, buy.x, buy.z);
