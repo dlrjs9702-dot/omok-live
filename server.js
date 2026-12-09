@@ -299,7 +299,7 @@ const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 // v1.10.14: the game center is Google Chrome only. Tests also admit Playwright's unbranded Chromium and plain HTTP
 // clients ('other'); Edge is never admitted. ALLOWED_BROWSERS (space separated) overrides, e.g. for the gate test.
 const ALLOWED_BROWSERS = String(process.env.ALLOWED_BROWSERS || (process.env.NODE_ENV === 'test' ? 'chrome chromium other' : 'chrome ios')).split(/\s+/).filter(Boolean);
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || (IS_PRODUCTION ? '' : 'dev-admin');
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || (process.env.NODE_ENV === 'test' ? 'dev-admin' : ''); /* (487 보안 고침 #1: only tests run without one) */
 const MAX_BODY = 48 * 1024;
 const SESSION_IDLE_MS = Math.max(10, Number(process.env.SESSION_IDLE_MINUTES || 60)) * 60 * 1000;
 const SESSION_MAX_MS = Math.max(1, Number(process.env.SESSION_MAX_HOURS || 8)) * 60 * 60 * 1000;
@@ -407,9 +407,14 @@ function acceptsGzip(req) {
   const q = {}; for (const part of String(req?.headers?.['accept-encoding'] || '').split(',')) { const [name, ...params] = part.trim().split(';'); const m = params.map((p) => /^\s*q=([\d.]+)\s*$/.exec(p)).find(Boolean); if (name) q[name.trim().toLowerCase()] = m ? Number(m[1]) : 1; }
   return ('gzip' in q ? q.gzip : q['*'] ?? 0) > 0; // (gzip named wins over *)
 }
+/* (487 보안 고침 #2: whose address -- from the tunnel on this machine, the one it names; a forwarded header only where a proxy of ours sets it) */
+const TRUST_FORWARDED = process.env.NODE_ENV === 'test' || Boolean(process.env.RENDER) || process.env.TRUST_FORWARDED === '1';
 function clientIp(req) {
-  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-  return forwarded || req.socket.remoteAddress || 'unknown';
+  const sock = req.socket?.remoteAddress || 'unknown';
+  const cf = String(req.headers['cf-connecting-ip'] || '').trim();
+  if (cf && /^(127\.|::1$|::ffff:127\.)/.test(sock)) return cf;
+  if (TRUST_FORWARDED) { const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim(); if (forwarded) return forwarded; }
+  return sock;
 }
 
 function publicBaseUrl(req) {
@@ -878,7 +883,7 @@ const setupTickets = new Map(); // ticket -> { keyId, exp }
 const setupNotRequired = process.env.NODE_ENV === 'test'; // tests enter by files straight in; a test turns a key to the live way
 // v1.10.268 입장 파일 없애기 (notes docs/login-keep-no-entry-file-20261107.md 1절): files are made only under tests and a local run
 // (not on Render, or ALLOW_ENTRY_KEYS=1) -- on the live server the issuing APIs are 404 and an old file only shows the way to log in
-const entryKeysOn = process.env.NODE_ENV === 'test' || process.env.ALLOW_ENTRY_KEYS === '1' || !process.env.RENDER;
+const entryKeysOn = process.env.NODE_ENV === 'test' || process.env.ALLOW_ENTRY_KEYS === '1'; /* (487 보안 고침 #3: asked for by name -- a server off Render is not a local one) */
 const maskLoginId = (id) => `${String(id).slice(0, 3)}***`;
 const liveEntryKeys = new Set(); // (tests: keys whose file goes as on the live server -- the setup first, then login only)
 function issueTicket(map, keyId, ttl) {
@@ -7092,12 +7097,13 @@ async function requestHandler(req, res) {
     return worldEdit(async () => {
       if (await homeOf(account)) return sendError(res, 409, 'HAS_HOME', '집은 한 사람에 한 채예요.');
       const lots = await homeLots(); if (lots[lot.id]) return sendError(res, 409, 'LOT_TAKEN', '방금 다른 분이 신청한 집터예요.');
-      const out = await pointStore.charge({ userId: account, claimId: `home:${lot.id}:${account}`, price: Economy.value('home:price_1'), title: '내 집(오두막)' }).catch(() => null);
+      const tries = Number(await pointStore.worldValue(`homeApplied:${account}`)) || 0; /* (487 보안 고침 #14: a house again after one was lost -- paid again; a paid one never built is still built) */
+      const out = await pointStore.charge({ userId: account, claimId: `home:${lot.id}:${account}${tries ? `:${tries}` : ''}`, price: Economy.value('home:price_1'), title: '내 집(오두막)' }).catch(() => null);
       if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
       if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
       await pointStore.setWorldValue('homeLots', { ...lots, [lot.id]: account });
       const home = { lot: lot.id, stage: 1, roomV: 2, villageV: 1, roof, floor: IslandHome.FLOORS[0], wall: IslandHome.WALLS[0], visit: 'anyone', pieces: [], tanks: {}, at: nowMs() }; // (묶음 4-2: a 오두막 first)
-      await saveHome(account, home); notifyPointsChanged([account]); broadcastIsland('homes', { lot: lot.id });
+      await saveHome(account, home); await pointStore.setWorldValue(`homeApplied:${account}`, tries + 1); notifyPointsChanged([account]); broadcastIsland('homes', { lot: lot.id });
       return sendJson(res, 200, { ok: true, home });
     });
   }
@@ -7333,6 +7339,7 @@ async function requestHandler(req, res) {
     if (!at || (at.space && at.space !== 'island') || Math.hypot(at.x - buy.x, at.z - buy.z) > IslandCalendar.PLACES.MARKET_REACH) return sendError(res, 409, 'TOO_FAR', '가판대 앞에서 다시 시도해 주세요.');
     const out = await pointStore.charge({ userId: account, claimId: `market:${crypto.createHash('sha1').update(account).digest('hex').slice(0, 16)}:${requestId}`, price: stall.price, title: `크리스마스 마켓 ${stall.name}` }).catch(() => null);
     if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
+    if (!out.applied) return sendJson(res, 200, { ok: true, snack: at.snack || null, name: stall.name, balance: out.balanceAfter ?? null }); /* (487 보안 고침 #14: a request again -- no second snack) */
     at.snack = { id: stall.id, at: now, until: now + IslandCalendar.PLACES.SNACK_MS }; plazaDirty = true; notifyPointsChanged([account]);
     return sendJson(res, 200, { ok: true, snack: at.snack, name: stall.name, balance: out.balance ?? null });
   }
@@ -8007,9 +8014,11 @@ async function requestHandler(req, res) {
       for (const [k, list] of [['floor', IslandHome.FLOORS], ['wall', IslandHome.WALLS], ['roof', IslandHome.ROOFS]]) {
         if (body[k] == null || body[k] === h[k]) continue; if (!list.includes(body[k])) return sendError(res, 400, 'BAD_STYLE', '고른 것을 확인해 주세요.');
         if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
-        const out = await pointStore.charge({ userId: account, claimId: `home:style:${body.requestId}`, price: Economy.value('home:style'), title: '내 집 꾸미기' }).catch(() => null);
+        const who = crypto.createHash('sha1').update(account).digest('hex').slice(0, 16); /* (487 보안 고침 #5: each change its own charge, mine alone; a request again changes nothing more) */
+        const out = await pointStore.charge({ userId: account, claimId: `home:style:${who}:${body.requestId}:${k}`, price: Economy.value('home:style'), title: '내 집 꾸미기' }).catch(() => null);
         if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
         if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
+        if (!out.applied) continue;
         next[k] = body[k]; notifyPointsChanged([account]);
       }
       await saveHome(account, next); if (next.roof !== h.roof || next.visit !== h.visit) broadcastIsland('homes', { lot: h.lot }); // (the door says who may come in)
@@ -8192,9 +8201,11 @@ async function requestHandler(req, res) {
       const owned = (await pointStore.worldValue(`furniture:${account}`)) || [];
       if (owned.length >= 300) return sendError(res, 409, 'STORAGE_FULL', '가구 창고가 가득 찼어요.');
       const price = Economy.value(g.yard ? `yard:${g.yardShape}` : base ? 'furniture:base' : `furniture:${g.rarity}`); // (v1.10.225: a yard piece its own price)
-      const claimId = base ? `furniture:base:${body.requestId}` : weekly ? `furniture:week:${body.requestId}` : `furniture:${st.day}:${place.id}:${account}`;
+      const who = crypto.createHash('sha1').update(account).digest('hex').slice(0, 16); /* (487 보안 고침 #4: a request's claim mine alone) */
+      const claimId = base ? `furniture:base:${who}:${body.requestId}` : weekly ? `furniture:week:${who}:${body.requestId}` : `furniture:${st.day}:${place.id}:${account}`;
       let out; try { out = await pointStore.charge({ userId: account, claimId, price, title: `가구점 · ${g.name}` }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
       if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
+      if (!out.applied) { const had = owned.find((p) => p.claim === claimId); if (had) return sendJson(res, 200, { ok: true, piece: had, name: g.name, balance: out.balanceAfter ?? null }); if (base || weekly) return sendError(res, 409, 'ALREADY_DONE', '이미 처리된 주문이에요.'); } /* (487 #4: a paid request again -- what it gave, never a second piece) */
       if (!base && out.applied) await pointStore.setWorldValue('furniture', { day: st.day, sold: weekly ? st.sold : { ...st.sold, [place.id]: account }, buys: { ...st.buys, [account]: (st.buys[account] || 0) + 1 } });
       const piece = { uid: crypto.randomUUID(), id, at: nowMs(), price, claim: claimId };
       if (!owned.some((p) => p.claim === claimId)) await pointStore.setWorldValue(`furniture:${account}`, [...owned, piece]); // (a paid one tried again: kept once)
