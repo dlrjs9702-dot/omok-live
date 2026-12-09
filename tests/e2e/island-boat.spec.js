@@ -27,7 +27,7 @@ test('탐방선: 배 타는 곳에서 타기 → 곧 출발 → 다리 밑으로
   let under = false; let far = 0; let sailed = 0; let hatOff = 0;
   await expect.poll(async () => { const s = await page.evaluate(() => { const d = window.PlazaDebug(); return { ...d.boats(), me: { x: d.x, z: d.z } }; }); const b = s.shown.find((x) => x.id === mine.id); /* (one look: the boat and me in the same frame) */
     if (s.hatOff) hatOff += 1;
-    if (b?.x != null && s.mine && !s.walking) { if (Math.hypot(b.x - 59.35, b.z - 140) < 12) under = true; far = Math.max(far, Math.hypot(s.me.x - b.x, s.me.z - b.z)); if (s.state.boats.find((x) => x.id === mine.id)?.phase === 'sail') sailed += 1; }
+    if (b?.x != null && s.mine && Math.hypot(b.x - 59.35, b.z - 140) < 20) under = true; /* (#650 CI: seen walking or not, within island-boat.js BRIDGE.r -- 12 m was 0.73 s) */ if (b?.x != null && s.mine && !s.walking) { far = Math.max(far, Math.hypot(s.me.x - b.x, s.me.z - b.z)); if (s.state.boats.find((x) => x.id === mine.id)?.phase === 'sail') sailed += 1; }
     return s.mine; }, { timeout: 60000, intervals: [100] }).toBeNull();
   expect((await shown()).walkedOn - walked0, 'walked on through the gate').toBe(1); /* (CI 정리 결정 250 A: the game's own count -- a slow runner looked 3 times) */ expect(hatOff, 'the hat away aboard').toBeGreaterThan(0); expect((await shown()).hatOff, 'the hat back once off').toBe(false);
   expect(sailed, 'seen crossing').toBeGreaterThan(3);
