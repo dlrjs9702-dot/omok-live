@@ -35,6 +35,12 @@ test('크리스마스 행사: 가판대 덧씌움·선물 자루, 선물 받아 
     await look(page, front(P.stall, 6), P.stall); await page.waitForTimeout(2500); await shoot(page, 'stall-front', 900, 700);
     /* (272 A 행사 가판대 Rapier: the stall stands as its model's shape, not its 1.3 m column (Rapier shape types 6 triangles, 9 hull) -- its front, where SPACE is, open) */
     const standsAt = (x, z) => page.evaluate(([x, z]) => window.PlazaDebug().whoAt(x, z, window.IslandTerrain.heightAt(x, z), 0.3)?.shape ?? null, [x, z]);
+    const along = async () => { const out = []; for (let d = 1.3; d >= 0; d -= 0.1) { const q = front(P.stall, d); out.push(await standsAt(q.x, q.z)); } return out; }; /* (a big model is its triangles -- hollow: met on the way in from its front) */
+    expect((await page.evaluate(() => window.PlazaDebug().physics('rapier'))).on).toBe(true); await page.evaluate(() => window.PlazaDebug().physics('scan')); /* (Rapier is off in this spec: on for this look, off again after) */
+    await expect.poll(async () => (await along()).find((v) => v != null) ?? null, { timeout: 30000 }).not.toBeNull();
+    { const met = (await along()).filter((v) => v != null); expect(met.every((v) => v === 6 || v === 9), JSON.stringify(met)).toBe(true); }
+    { const f = front(P.stall, 1.6); expect(await standsAt(f.x, f.z)).toBeNull(); }
+    await page.evaluate(() => window.PlazaDebug().physics('circles'));
     await look(page, front(P.stall, 6, Math.PI / 4), P.stall); await page.waitForTimeout(1500); await shoot(page, 'stall-45', 900, 700);
 
     // 선물 배달: SPACE by the sack -> a gift in my hands for an islander; in their talk, 「선물 배달 왔어요」 -> a stamp

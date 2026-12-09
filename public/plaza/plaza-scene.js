@@ -6960,7 +6960,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     camDist = snap ? dist : camDist + (dist - camDist) * cameraEase(0.2, camDt);
     /* (272 A Rapier 카메라: a building, wall, rock or trunk between me and the camera -- the camera in front of it at once, out again eased as ever; a level ray at
        1.6 m over my feet, near the body band's top: a bench or a low fence never pulls it in; the ground's tiles (a hill) left to camFloor; leaves are 491 ③'s) */
-    camWall = null; if (camWallOn && physics?.castWall && !fpNow()) { const hd = Math.cos(elev) * camDist; const hit = hd > 1.2 ? physics.castWall(p.x, p.y + 1.6, p.z, sin, cos, hd) : null; if (hit && !hit.stop) { camWall = Math.round(hit.d * 100) / 100; camDist = Math.max(1.2, (hit.d - 0.35) / Math.cos(elev)); } }
+    camWall = null; if (camWallOn && physics?.castWall && !fpNow()) { const hd = Math.cos(elev) * dist; /* (#652 review: the ray as long as the zoom wants -- not the pulled-in distance, which would miss the wall next frame and ease out through it) */ const hit = hd > 1.2 ? physics.castWall(p.x, p.y + 1.6, p.z, sin, cos, hd) : null; if (hit && !hit.stop) { camWall = Math.round(hit.d * 100) / 100; camDist = Math.min(camDist, Math.max(1.2, (hit.d - 0.35) / Math.cos(elev))); } }
     const c = at(camDist); c.x += cos * 2.2 * bridgeK; c.z -= sin * 2.2 * bridgeK;
     const orbitY = p.y + Math.sin(elev) * camDist;
     const want = new THREE.Vector3(c.x, camFloor(c.x, c.z, p.y, orbitY), c.z); // v1.10.0: follow the player across the island
