@@ -3808,13 +3808,13 @@
     liftCard.replaceChildren(note, row); openPlazaWindow('승강기', [liftCard], 's'); /* (1.10.418 U4 C4) */
   }
   async function liftTo(to) {
-    if (furnitureBusy) return; furnitureBusy = true;
+    if (furnitureBusy) return; furnitureBusy = true; plaza.controller?.holdInput?.(true); /* (488) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       if (to === 3) await refreshFurniture(); if (to === 4) await refreshPetshop();
       const r = await api('/api/island/lift', { method: 'POST', body: JSON.stringify({ to }) });
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z);
-    } catch (error) { showToast(error.message); } finally { furnitureBusy = false; }
+    } catch (error) { showToast(error.message); } finally { furnitureBusy = false; plaza.controller?.holdInput?.(false); }
   }
   // 묶음 2-2 펫샵: the day's ten from the server (again when one is taken anywhere: SSE 'petshop'); SPACE by one opens
   // its window -- a name, 「데려가기」, and it walks with me at once
@@ -6119,12 +6119,12 @@
   }
   // v1.10.254 박물관 나누기: through a doorway between the hall and the aquarium or the insect hall (the server checks I am by it)
   async function museumGo(to) {
-    if (museumBusy) return; museumBusy = true;
+    if (museumBusy) return; museumBusy = true; plaza.controller?.holdInput?.(true); /* (488) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api('/api/island/museum/go', { method: 'POST', body: JSON.stringify({ to }) });
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z);
-    } catch (error) { showToast(error.message); } finally { museumBusy = false; }
+    } catch (error) { showToast(error.message); } finally { museumBusy = false; plaza.controller?.holdInput?.(false); }
   }
   async function refreshMuseum() {
     try { museumState = await api('/api/island/museum'); plaza.controller?.setMuseum?.(museumState); } catch {}
@@ -15095,7 +15095,7 @@
     const cover = byId('loadingCover'); const L = window.LoadingCover; let active = false;
     const inGame = () => Boolean(document.body.dataset.session && !/^__/.test(document.body.dataset.session)) && !classic();
     const show = (short) => {
-      if (active || !cover || !L) return; active = true; plaza.controller?.holdInput?.(true); /* (488: nothing pressed under the cover) */
+      if (active || !cover || !L) return; active = true; plaza.controller?.coverHold?.(true); /* (488: nothing pressed under the cover) */
       const t0 = performance.now(); const frames = []; let prev = performance.now(); let most = 0; let mostFiles = 0; let mostTextures = 0; let readySince = 0; let stepWas = -1; const need = short ? L.SHORT.FRAMES : L.FRAMES;
       if (!short) { window.LoadingTimes = { shown: Math.round(t0) }; loadingCards.start(byId('loadingCards')); }
       cover.classList.toggle('short', short); cover.classList.remove('hidden', 'lifting'); cover.querySelector('.loadingTitle').textContent = short ? '불러오는 중…' : '섬으로 가는 중…';
@@ -15113,7 +15113,7 @@
         cover.dataset.step = String(s.step); /* (tests: where it is) */
         if (!short && s.step !== stepWas) { for (let k = Math.max(0, stepWas); k < s.step; k += 1) window.LoadingTimes[L.STEPS[k]] = Math.round(performance.now()); /* (CI 정리 네온: the clock 'shown' reads -- a frame's own time is when it began, up to 16 ms before) */ stepWas = s.step; }
         if (s.lift) {
-          if (!short) { loadingCards.stop(); window.LoadingTimes.lifted = Math.round(performance.now()); if (s.timedOut) { window.LoadingTimes.timedOut = s.step; sendReport({ kind: 'error', text: `[로딩 ${L.CAP_MS / 1000}초] ${L.STEPS[s.step]}에서 멈춤` }); } } cover.classList.add('lifting'); setTimeout(() => { cover.classList.add('hidden'); cover.classList.remove('lifting', 'short'); active = false; plaza.controller?.holdInput?.(false); }, short ? 350 : 700); return; }
+          if (!short) { loadingCards.stop(); window.LoadingTimes.lifted = Math.round(performance.now()); if (s.timedOut) { window.LoadingTimes.timedOut = s.step; sendReport({ kind: 'error', text: `[로딩 ${L.CAP_MS / 1000}초] ${L.STEPS[s.step]}에서 멈춤` }); } } cover.classList.add('lifting'); setTimeout(() => { cover.classList.add('hidden'); cover.classList.remove('lifting', 'short'); active = false; plaza.controller?.coverHold?.(false); }, short ? 350 : 700); return; }
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
