@@ -78,11 +78,11 @@ test('대화 자리 잡기: 나무 피하는 대화 카메라, 먼 주민에게 
     const talking = () => page.evaluate(() => /talkMode/.test(document.getElementById('plazaDialog').className));
     let gaps = [];
     for (const n of [11, 14]) {
-      await expect.poll(async () => { if (await talking()) return true; await post(request, '/api/test/island/free-residents', who.token, {}); /* (v1.10.231, 230 CI: an island NPC event held 11 -- RESIDENT_BUSY) */ if (await page.evaluate((n) => (window.PlazaDebug().wanderers.find((o) => o.n === n)?.speed ?? 0) >= 0.2, n)) { await page.waitForTimeout(500); return false; } /* (흔들림 2차: standing, not mid-walk) */ await d('talkResident', n); await page.waitForTimeout(1500); return talking(); }, { timeout: 30000 }).toBe(true);
+      await expect.poll(async () => { if (await talking()) { if ((await page.evaluate(() => window.PlazaDebug().talkView?.id)) === `resident:${n}`) return true; await page.evaluate(() => document.getElementById('plazaDialog').close()); return false; } /* (흔들림 3차: a late answer from the one before opened it -- not this one's talk) */ await post(request, '/api/test/island/free-residents', who.token, {}); /* (v1.10.231, 230 CI: an island NPC event held 11 -- RESIDENT_BUSY) */ if (await page.evaluate((n) => (window.PlazaDebug().wanderers.find((o) => o.n === n)?.speed ?? 0) >= 0.2, n)) { await page.waitForTimeout(500); return false; } /* (흔들림 2차: standing, not mid-walk) */ await d('talkResident', n); await page.waitForTimeout(1500); return talking(); }, { timeout: 30000 }).toBe(true);
       await expect.poll(async () => (await page.evaluate(() => window.PlazaDebug().talkView))?.gap ?? 9, { timeout: 25000 }).toBeLessThan(2.0); /* (1.10.326 흔들림 §6: the walk over at CI's 2.7 fps) */
       await page.waitForTimeout(1500); gaps.push((await page.evaluate(() => window.PlazaDebug().talkView)).gap); /* (settled) */ const fr = await page.evaluate(() => window.PlazaDebug().talkFrame3()); if (n === 14) { expect(fr.head.y, '콩이 머리 화면 위쪽').toBeGreaterThan(0.35); expect(Math.abs(fr.waist.x)).toBeLessThan(0.6); }
       if (process.env.SHOT_DIR) { await page.waitForTimeout(1200); await page.screenshot({ path: `${process.env.SHOT_DIR}/${test.info().project.name}-talk-${n}.png` }); }
-      await page.keyboard.press('Escape'); await page.waitForTimeout(800);
+      await page.keyboard.press('Escape'); await expect.poll(async () => { if (await talking()) await page.evaluate(() => document.getElementById('plazaDialog').close()); await page.waitForTimeout(400); return talking(); }, { timeout: 30000 }).toBe(false); /* (흔들림 3차: shut and staying shut -- a late answer reopened it, and the next one's check passed on it) */
     }
     expect(Math.min(...gaps)).toBeGreaterThan(1.0);
     await expectNoScriptError(page);
