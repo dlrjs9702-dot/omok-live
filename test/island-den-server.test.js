@@ -79,6 +79,11 @@ test('도박장 서버: 쪽지 암호 → 테드에게 → 칩 → 지하 → �
   await stand(b, T.facilityDoor('townhall')); assert.equal((await req('/api/island/townhall/enter', b, {})).data.error, 'TOWNHALL_AWAY');
   await req('/api/test/den', a, { tick: true });
   assert.equal((await req('/api/island/den', a)).data.chips, 0, '칩 몰수');
+  // D4 걸어서 이송: on the island among the four -- where they bring me, not where I say; the cell when they are back
+  const walked = (await stand(a, DR.world(diceAt.lx, diceAt.lz))).data; assert.equal(walked.escort, true, JSON.stringify(walked));
+  const raid = (await req('/api/test/den', a, {})).data.raid; const want = DR.escortAt(raid, Date.now()); assert.ok(Math.hypot(walked.x - want.x, walked.z - want.z) < 0.5, `${walked.x},${walked.z} ~ ${want.x},${want.z}`);
+  assert.notEqual((await req('/api/island/jail', a)).data.inmate, true, '아직 구치소 아님');
+  await req('/api/test/den', a, { end: true });
   await stand(a, DR.world(diceAt.lx, diceAt.lz));
   const jail = (await req('/api/island/jail', a)).data; assert.equal(jail.inmate, true, JSON.stringify(jail)); assert.equal(jail.gamble, true);
   const essay = (await req('/api/island/jail/start', a, {})).data; assert.equal(essay.sentence, J.GAMBLE_FIRST); assert.equal(essay.count, 5);

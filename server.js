@@ -1545,7 +1545,7 @@ const denKey = () => (denKeyHeld ||= (async () => { let k = await pointStore.wor
 const denJailed = async (account, day = kstDate(nowMs())) => { const d = (await pointStore.questDoc(account, 'denJail')).doc; return d.day === day && !d.passed; };
 const DEN_NOTE_SPOTS = (() => { try { return (IslandTerrain.plazaProps?.().seats || []).filter((s) => Number.isFinite(s.x) && Number.isFinite(s.z) && s.z > -250 && !String(s.id).startsWith('c-')).map((s) => ({ x: Math.round(s.x * 100) / 100, z: Math.round(s.z * 100) / 100, id: s.id, yaw: Math.round((s.yaw || 0) * 1000) / 1000 })); } catch { return []; } })(); /* (1.10.342: its facing -- the page's SPACE spot before it) */
 const denToday = async (now = nowMs()) => { const day = kstDate(now); const key = await denKey(); return { day, word: IslandDen.wordOf(key, day), note: IslandDen.noteSpot(key, day, DEN_NOTE_SPOTS) }; };
-let denRaid = null; const denRaidDay = { day: null, n: 0 }; const denPlayAt = new Map(); let denRaidAuto = process.env.NODE_ENV !== 'test';
+let denRaid = null; const denEscort = new Set(); /* (D4: tokens walked to the 구치소 among the four -- IslandDenRoom.escortAt) */ const denRaidDay = { day: null, n: 0 }; const denPlayAt = new Map(); let denRaidAuto = process.env.NODE_ENV !== 'test';
 const denRaidView = (r = denRaid) => (r ? { start: r.start, arrive: r.arrive, hintAt: r.hintAt, searchEnd: r.searchEnd, end: r.end, path: r.path } : null);
 function denPath() {
   const a = IslandTerrain.facilityDoor('townhall'); const b = IslandTerrain.facilityDoor('stocks');
@@ -1569,13 +1569,15 @@ async function denCatch(now = nowMs()) {
     denBelow.delete(account);
     const out = await pointStore.questApply(account, 'den', (doc) => ({ doc: { ...doc, chips: 0, lost: (doc.lost || 0) + (doc.chips || 0), caught: (doc.caught || 0) + 1 }, taken: doc.chips || 0 })).catch(() => null);
     await pointStore.questApply(account, 'denJail', () => ({ doc: { day, at: now, passed: false } }));
-    for (const [token, s] of sessions) if (pointAccountForSession(s) === account) { denInside.delete(token); exchangeInside.delete(token); if (plazaPresence.has(token) && !trainRiders.has(token) && !taxiRides.has(token)) { jailPut(token); const acct = pointAccountForSession(sessions.get(token) || {}); if (acct) taxJailPenalty(acct).catch(() => {}); } }
-    notifyAccount(account, 'denCaught', { chips: out?.taken || 0 });
+    for (const [token, s] of sessions) if (pointAccountForSession(s) === account) { denInside.delete(token); exchangeInside.delete(token); if (plazaPresence.has(token) && !trainRiders.has(token) && !taxiRides.has(token)) { const at = denRaid && IslandDenRoom.escortAt(denRaidView(), now); if (at && !at.done) { freeSeat(token); denEscort.add(token); plazaPresence.set(token, { ...plazaPresence.get(token), x: at.x, z: at.z, space: 'island', moving: false, at: nowMs(), act: null, seat: null }); } else escortEnd(token); } } /* (D4: walked there with the four -- the cell when they are back) */
+    notifyAccount(account, 'denCaught', { chips: out?.taken || 0, escort: [...denEscort].some((t) => pointAccountForSession(sessions.get(t) || {}) === account) });
   }
   plazaDirty = true;
 }
+// D4: one walked there put in the cell (the raid's end, or its first pose after it); a session gone meanwhile -- the 구치소 at its next visit (denJailed)
+function escortEnd(token) { denEscort.delete(token); if (!sessions.has(token)) return; jailPut(token); const acct = pointAccountForSession(sessions.get(token) || {}); if (acct) taxJailPenalty(acct).catch(() => {}); }
 function denTick(now = nowMs()) {
-  if (denRaid) { const ph = IslandDen.raidPhase(denRaid, now); if (ph === 'search') denCatch(now).catch(() => {}); if (!ph) { denRaid = null; plazaDirty = true; broadcastIsland('den', { raid: null }); } return; }
+  if (denRaid) { const ph = IslandDen.raidPhase(denRaid, now); if (ph === 'search') denCatch(now).catch(() => {}); if (!ph) { for (const t of [...denEscort]) escortEnd(t); denRaid = null; plazaDirty = true; broadcastIsland('den', { raid: null }); } return; }
   const day = kstDate(now); if (denRaidDay.day !== day) Object.assign(denRaidDay, { day, n: 0 });
   if (!denRaidAuto || !denBelow.size || denRaidDay.n >= IslandDen.RAID.perDay) return;
   if (Math.random() < IslandDen.raidChance()) denRaidStart(now);
@@ -5853,7 +5855,7 @@ async function requestHandler(req, res) {
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/den' && req.method === 'POST') { // 1.10.341: the word and note; a raid now (walkM: its walk), its tick, its end
     const session = requireSession(req, res); if (!session) return; const body = await parseJson(req); const now = nowMs();
     if (body.pastDay) await pointStore.questApply(pointAccountForSession(session), 'denJail', (d) => ({ doc: { ...d, day: '2000-01-01' } })); /* (1.10.351 tests: my gambling stay's day over, as after Seoul midnight) */
-    if (body.raid) denRaidStart(now, Number(body.walkM) || 8); if (body.tick) await denCatch(now); if (body.end) { denRaid = null; broadcastIsland('den', { raid: null }); }
+    if (body.raid) denRaidStart(now, Number(body.walkM) || 8); if (body.tick) await denCatch(now); if (body.walkNow && denRaid) { const walk = denRaid.walk || (denRaid.arrive - denRaid.start); denRaid = { ...denRaid, searchEnd: now, end: now + walk }; broadcastIsland('den', { raid: denRaidView() }); } /* (D4 tests: the four set off back now) */ if (body.end) { denRaid = null; for (const t of [...denEscort]) escortEnd(t); broadcastIsland('den', { raid: null }); }
     return sendJson(res, 200, { ok: true, ...(await denToday(now)), raid: denRaidView(), below: denBelow.size });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/flea/expire' && req.method === 'POST') { // 1.10.339 섬 벼룩시장: everything up made 3 days old
@@ -6592,7 +6594,10 @@ async function requestHandler(req, res) {
       else if (IslandTerrain.inRoom(bx, bz, 0) && passesGate(session)) townhallInside.add(session.token);
     }
     let spot; let leapAt = plazaPresence.get(session.token)?.leapAt || 0; /* (395 Codex 7) */
-    if (boatSeat || boatOut) { // (1.10.390: cut off mid-crossing, the next visit begins on the float it left from)
+    if (denEscort.has(session.token) && (!denRaid || nowMs() >= denRaid.end)) escortEnd(session.token); /* (D4: they are back -- the cell) */
+    if (denEscort.has(session.token)) { // (D4 걸어서 이송: where the four bring me, not where I say)
+      const at = IslandDenRoom.escortAt(denRaidView(), nowMs()); spot = { x: at.x, z: at.z }; plazaLastPos.set(session.token, IslandTerrain.facilityDoor('jail'));
+    } else if (boatSeat || boatOut) { // (1.10.390: cut off mid-crossing, the next visit begins on the float it left from)
       const p = boatSeat ? IslandBoat.seatAt(IslandBoat.poseAt(boatSeat.boat, nowMs(), boatFleet.scale), boatSeat.seat) : boatOut; spot = { x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100 };
       const out = boatSeat ? IslandBoat.exitOf(boatSeat.boat.at || boatSeat.boat.from, boatSeat.boat.at ? boatSeat.boat.berth : boatSeat.boat.berthFrom) : boatOut; /* (395 Codex 19: its own berth) */ plazaLastPos.set(session.token, { x: out.x, z: out.z }); notePlazaSpot(account, out.x, out.z);
     } else if (taxi || taxiDone) { // (v1.10.271: cut off mid-ride, the next visit begins at the other stop)
@@ -6710,7 +6715,7 @@ async function requestHandler(req, res) {
     if ((plazaPresence.get(session.token)?.space || 'island') === 'island') storyArrive(account, spot); // (S1: a story's place)
     const taxNote = await taxNoteOf(account); // (주민세 고지서: a bill whose last day is tomorrow -- said once that day)
     const stockNews = await stockNewsFor(session.token, account).catch(() => null); /* (102A: my companies' news, its hour posted) */
-    return sendJson(res, 200, { ok: true, taxNote, ...(stockNews ? { stockNews } : {}), id: session.plazaId, x: spot.x, z: spot.z, corrected, taxiStops: taxiStopsView(), jail: jailInside.has(session.token) ? { inmate: jailMode(session.token) } : null, townhallPass: passesGate(session), ride: ride ? { id: ride.id, seat: ride.seat } : null, boat: boatSeat ? { id: boatSeat.boat.id, seat: boatSeat.seat, n: boatSeat.boat.n ?? 0 } : null, boatOut, boats: boatsView() /* (390: a page whose scene came after the stream's first `boats`) */, taxi: taxi || null /* (317: the ride itself -- its road clock, warp, and its wait, blockedAt, as the server moves them) */, ...(taxiDone ? { taxiDone } : {}), platform, trainShift, trainService: trainService(), events: [...islandEvents.nearby(spot.x, spot.z, account), ...quests.entries], residents: islandEvents.residents(), quests: quests.track, abilities: quests.abilities || [], now: nowMs() }); // v1.10.11: the events near me; v1.10.12: the server clock (islanders)
+    return sendJson(res, 200, { ok: true, taxNote, ...(stockNews ? { stockNews } : {}), ...(denEscort.has(session.token) ? { escort: true } : {}) /* (D4) */, id: session.plazaId, x: spot.x, z: spot.z, corrected, taxiStops: taxiStopsView(), jail: jailInside.has(session.token) ? { inmate: jailMode(session.token) } : null, townhallPass: passesGate(session), ride: ride ? { id: ride.id, seat: ride.seat } : null, boat: boatSeat ? { id: boatSeat.boat.id, seat: boatSeat.seat, n: boatSeat.boat.n ?? 0 } : null, boatOut, boats: boatsView() /* (390: a page whose scene came after the stream's first `boats`) */, taxi: taxi || null /* (317: the ride itself -- its road clock, warp, and its wait, blockedAt, as the server moves them) */, ...(taxiDone ? { taxiDone } : {}), platform, trainShift, trainService: trainService(), events: [...islandEvents.nearby(spot.x, spot.z, account), ...quests.entries], residents: islandEvents.residents(), quests: quests.track, abilities: quests.abilities || [], now: nowMs() }); // v1.10.11: the events near me; v1.10.12: the server clock (islanders)
   }
   // v1.9.4 상시 등반 도전 ------------------------------------------------------------------------------------
   if (pathname === '/api/climb' && req.method === 'GET') {

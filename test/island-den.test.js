@@ -32,3 +32,13 @@ test('오늘의 암호·쪽지 자리: 서버 열쇠와 날짜로 정해지고, 
   assert.ok(t.end - t.start < 5 * 60000, '5분 안');
   assert.equal(D.raidPhase(t, 2000), 'walk'); assert.equal(D.raidPhase(t, t.arrive + 1), 'search'); assert.equal(D.raidPhase(t, t.searchEnd + 1), 'back'); assert.equal(D.raidPhase(t, t.end), null);
 });
+
+test('D4 걸어서 이송: 거래소 문 앞에서 기다렸다가 넷 사이(둘째와 셋째 사이)로 관공서까지, 끝나면 done', () => {
+  const R = require('../public/plaza/island-den-room');
+  const r = { path: [{ x: 0, z: 0 }, { x: 10, z: 0 }, { x: 10, z: 10 }], start: 0, arrive: 20000, searchEnd: 30000, end: 50000 };
+  const wait = R.escortAt(r, 25000); assert.deepEqual([wait.x, wait.z, wait.walking, wait.done], [10, 10, false, false], '찾는 동안 거래소 문 앞(길 끝)');
+  const mid = R.escortAt(r, 40000); assert.equal(mid.walking, true); assert.deepEqual([mid.x, mid.z], [10 - R.ESCORT.gap, 0], '절반 + 앞으로 gap');
+  assert.equal(Math.round(mid.speed * 100), 100, '넷과 같은 빠르기 (20 m / 20 s)');
+  const end = R.escortAt(r, 50000); assert.deepEqual([end.x, end.z, end.walking, end.done], [0, 0, false, true], '관공서 앞, 끝');
+  assert.equal(R.escortAt(null, 0), null);
+});

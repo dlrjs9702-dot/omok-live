@@ -83,7 +83,16 @@ test('지하 도박장: 쪽지 → 테드에게 암호 → 지하 바에서 칩 
   await expect.poll(() => b.page.evaluate(() => { const d = window.PlazaDebug().den(); return d.crew > 0 && d.sign; }), { timeout: 20000 }).toBe(true);
   await hideShots;
   await post(request, '/api/test/den', a.token, { tick: true });
+  // D4 걸어서 이송: out on the island by the exchange, 「이송 중」 and a cuff on each wrist; among the four as they go back; the cell when they are back
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().escort?.()), { timeout: 20000 }).toMatchObject({ tag: '이송 중', cuffs: 2 });
+  expect(await space()).toBe('island');
+  if (process.env.DEN_SHOTS) { await page.waitForTimeout(3000); await page.evaluate(() => { const p = window.PlazaDebug().escort(); window.PlazaDebug().photoCam({ cam: [p.x + 1.6, p.y + 1.6, p.z + 1.6], at: [p.x, p.y + 0.8, p.z], fov: 45 }); }); await page.waitForTimeout(600); await page.screenshot({ path: '../den4-cuffs.png' }); await page.evaluate(() => window.PlazaDebug().photoCam(null)); }
+  await post(request, '/api/test/den', a.token, { walkNow: true });
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().escort()?.walking), { timeout: 15000 }).toBe(true);
+  if (process.env.DEN_SHOTS) { await page.waitForTimeout(2500); await page.screenshot({ path: '../den4-walk.png' }); }
+  await post(request, '/api/test/den', a.token, { end: true });
   await expect.poll(space, { timeout: 20000 }).toBe('jail');
+  expect(await page.evaluate(() => window.PlazaDebug().escort())).toBe(null);
   await post(request, '/api/test/den', a.token, { end: true });
   await b.context.close(); await a.context.close();
 });

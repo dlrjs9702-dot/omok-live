@@ -16484,6 +16484,14 @@
       "src": "den189:01. High/motions/ComeUp.glb",
       "sha256": "5219c78c81ba6f8bc282bb31a7d477e6cbc8d494430325979a10829dc6cda187",
       "precompressed": true
+    },
+    {
+      "out": "den-v2/handcuffs.glb",
+      "src": "den188:01. High/den-v2/handcuffs.glb",
+      "sha256": "fb31670d5696d23cae2ab0582a8653f2f8168acca7d410d00275bc9dc55bd312",
+      "lowSrc": "den188:02. Low/den-v2/handcuffs_low.glb",
+      "lowSha256": "09a820fdcb9333ba882f566450eb012ba95a20b2eb04e734a2e53a0055dd5cdc",
+      "precompressed": true
     }
   ],
   "sources": {

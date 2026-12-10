@@ -3756,6 +3756,12 @@
     try { jailState = await api('/api/island/jail'); plaza.controller?.setJail?.(jailState); } catch {}
     return jailState;
   }
+  // D4 걸어서 이송: caught below -- out on the island by the exchange, walked among the four (the scene keeps me on their way, no
+  // keys); the cell when the server says so (jailedBy). Again after a reload while it lasts (the plaza/state answer's `escort`)
+  function startEscort() {
+    if (plaza.controller?.escorting?.()) return; const at = plaza.controller?.escort?.(true); if (!at) return;
+    closeIslandWindows(); if (plaza.controller?.space?.() !== 'island') { plaza.controller?.setSpace?.('island', at.x, at.z); document.body.classList.remove('townhallRoom'); }
+  }
   async function jailedBy(where) { // the server put me in the cell (a plaza/state answer)
     if (plaza.controller?.space?.() === 'jail') return;
     closeIslandWindows(); plaza.controller?.setSpace?.('jail', where.x, where.z); document.body.classList.add('townhallRoom');
@@ -7047,6 +7053,7 @@
         if (data.boats) plaza.controller?.setBoats?.(data.boats);
         { const before = plaza.controller?.myBoat?.(); plaza.controller?.setMyBoat?.(data.boat || null); /* (1.10.390 탐방선: my seat -- or off at the other side) */
           if (!data.boat && data.boatOut && before !== undefined) showToast(`⛴ ${window.IslandBoat?.DOCKS?.[data.boatOut.dock]?.label || ''}에 내렸어요`, 2600); if (data.boat) plaza.controller?.setBoatPlace?.('dal', 0); if (data.boat) plaza.controller?.setBoatPlace?.('byeol', 0); }
+        if (data.escort && !data.jail) startEscort(); /* (D4) */
         if (data.jail) { jailedBy(data); if (jailState && data.jail.inmate !== jailState.inmate) refreshJail(); } // R4: put in the 구치소's cell (293: let out by the administrator -- seen at once)
         plaza.controller?.setTrainService?.(data.trainService); plaza.controller?.setTrainShift?.(data.trainShift || 0); // v1.10.47 관광열차 (moved only in tests)
         const riding = plaza.controller?.riding?.();
@@ -9778,7 +9785,7 @@
         if (!later) { seen(); return; }
         const back = () => { for (const ty of ['keydown', 'pointerdown', 'touchstart']) window.removeEventListener(ty, back, true); showToast(`자리를 비운 사이 ${word()}`, 9000); seen(); };
         for (const ty of ['keydown', 'pointerdown', 'touchstart']) window.addEventListener(ty, back, { capture: true }); }, 5000); return; }
-    if (event === 'denCaught') { showToast(`단속에 걸렸어요! 칩 ${Number(parsed.chips || 0).toLocaleString('ko-KR')}개를 빼앗기고 구치소로 가요.`, 7000); return; }
+    if (event === 'denCaught') { showToast(`단속에 걸렸어요! 칩 ${Number(parsed.chips || 0).toLocaleString('ko-KR')}개를 빼앗기고 구치소로 가요.`, 7000); if (parsed.escort) startEscort(); return; }
     if (event === 'flea') { if (parsed.owed) refreshFleaBadge(); if (fleaShown && fleaTab !== 'sell' && plazaDialog.open && document.querySelector('.fleaCard')) openFlea(fleaTab); return; } // (1.10.339 섬 벼룩시장: mine sold -- the badge; anything up or gone -- the open window)
     if (event === 'plants') { refreshPlants(); return; } // B 45 (someone planted or fertilized)
     if (event === 'islandWeeds') { loadWeeds(); return; } // a new day: the weeds pulled yesterday grew back elsewhere

@@ -559,6 +559,7 @@
   // parts kept), the bookcase (its `leaf`), the 관공서's 「잠시 자리 비움」, the day's note
   REGISTRY['den.room'] = { url: '/assets/island/den-v2/den_room.glb', keepNodes: true, shadows: false }; /* (D1 assets 188: den-v2) */
   for (const f of ['table_dice', 'table_cards', 'table_roulette', 'slot_machine']) REGISTRY[`den.${f}`] = { url: `/assets/island/den-v2/${f}.glb`, low: { url: `/assets/island/den-v2/${f}_low.glb` }, near: 20, keepNodes: true };
+  REGISTRY['den.handcuffs'] = { url: '/assets/island/den-v2/handcuffs.glb', low: { url: '/assets/island/den-v2/handcuffs_low.glb' }, near: 12, keepNodes: true, shadows: false }; /* (D4 assets 188: a cuff on each hand bone while walked to the 구치소) */
   REGISTRY['den.secret_door'] = { url: '/assets/island/den-v1/secret_door.glb', low: { url: '/assets/island/den-v1/secret_door_low.glb' }, near: 20, keepNodes: true };
   for (const f of ['sign_away', 'note_code']) REGISTRY[`den.${f}`] = { url: `/assets/island/den-v1/${f}.glb`, low: { url: `/assets/island/den-v1/${f}_low.glb` }, near: 30 };
   // 1.10.348 4b 집 낡음·부서짐 (assets 139 decay-v1): laid over the house at its own transform, the stage's one (it holds the ones
