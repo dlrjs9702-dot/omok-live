@@ -5681,6 +5681,7 @@
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       await api('/api/island/sit', { method: 'POST', body: JSON.stringify({ seat }) });
       plaza.controller?.sit?.(seat);
+      const denSeat = window.IslandDen?.SEATS_W.find((x) => x.id === seat); if (denSeat) { if (denSeat.table != null) { await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(plaza.controller?.pose?.()) }).catch(() => {}); openDenTable(denSeat.table); } return; } /* (D1 결정 160: a den chair -- its table's game) */
       if (globalThis.IslandFashion?.SEATS.some((x) => x.id === seat)) { await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(plaza.controller?.pose?.()) }).catch(() => {}); openMirror(); return; } // (v1.10.211: a 꾸미기 mirror's chair)
       const door = globalThis.IslandTerrain?.plazaProps().seats.find((x) => x.id === seat)?.door;
       if (door && COUNTER_OPEN[door]) {

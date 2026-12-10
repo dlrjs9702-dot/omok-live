@@ -14664,44 +14664,6 @@
       "precompressed": true
     },
     {
-      "out": "den-v1/den_room.glb",
-      "src": "den147:01. High/den-v1/den_room.glb",
-      "sha256": "4545b7d71e4a72e53d28ccb4b5be665875308b9e08f22c8d277ce8a7d24aed81",
-      "precompressed": true
-    },
-    {
-      "out": "den-v1/table_dice.glb",
-      "src": "den147:01. High/den-v1/table_dice.glb",
-      "sha256": "7d3c62fd9f34b02afc82b32660292b9ca66ba70b44cc6c55e270902dd67da755",
-      "lowSrc": "den147:02. Low/den-v1/table_dice_low.glb",
-      "lowSha256": "e4623eaa5c5c5fbc4db02406ef3b89d15b34e824d08e323fff8231d4e438b0c4",
-      "precompressed": true
-    },
-    {
-      "out": "den-v1/table_cards.glb",
-      "src": "den147:01. High/den-v1/table_cards.glb",
-      "sha256": "2619a990acef4a19b062e20714d6f856370690277e31dc50ff647895619ec3aa",
-      "lowSrc": "den147:02. Low/den-v1/table_cards_low.glb",
-      "lowSha256": "00ed7224311ed32b294f057e36c3566b37be2645bd255901d08e135f82ccee23",
-      "precompressed": true
-    },
-    {
-      "out": "den-v1/table_roulette.glb",
-      "src": "den147:01. High/den-v1/table_roulette.glb",
-      "sha256": "ae49814ac597fa0f48e36564347b4e2dd08782aaab1ee12ecd731f78ab6752b0",
-      "lowSrc": "den147:02. Low/den-v1/table_roulette_low.glb",
-      "lowSha256": "7ec2b7c1c9c2fd39ecf45b0b48a575b05031ac8b82e38ad131aa7a579a401056",
-      "precompressed": true
-    },
-    {
-      "out": "den-v1/slot_machine.glb",
-      "src": "den147:01. High/den-v1/slot_machine.glb",
-      "sha256": "163d8b189402fe40a074733ab5caf0e42aa188ddec0c7ecec5f184dd7a74adcc",
-      "lowSrc": "den147:02. Low/den-v1/slot_machine_low.glb",
-      "lowSha256": "3bc7f5387c2da5077be53296bbf6fe48c49f31267a75affca8af603e96f7b5bc",
-      "precompressed": true
-    },
-    {
       "out": "den-v1/secret_door.glb",
       "src": "den147:01. High/den-v1/secret_door.glb",
       "sha256": "f5316215d8b95302f3ba928128e8072a31e884c5a1ab9e6d877ad4cbb9a428db",
@@ -16434,6 +16396,44 @@
       "lowSrc": "plaza192:02. Low/xmas-v4/xmas_orn_star_small_low.glb",
       "lowSha256": "fe92e3c1b804403377af44d881047bc3b6355708e5bb4e3a708f731d5b0835c5",
       "precompressed": true
+    },
+    {
+      "out": "den-v2/den_room.glb",
+      "src": "den188:01. High/den-v2/den_room.glb",
+      "sha256": "877de4d3dac7716c7459fce2b0e142091b58486f43387d01f3403a5dc427a4f2",
+      "precompressed": true
+    },
+    {
+      "out": "den-v2/table_dice.glb",
+      "src": "den188:01. High/den-v2/table_dice.glb",
+      "sha256": "7e21d0983948cbc77e93f420d651b7974e1339efb4aa099e95b627c36fda9c6b",
+      "lowSrc": "den188:02. Low/den-v2/table_dice_low.glb",
+      "lowSha256": "e9c2af269a3244ce54be1cf65658297c20bab9ccf39e37a753a80a6ca9acb4ee",
+      "precompressed": true
+    },
+    {
+      "out": "den-v2/table_cards.glb",
+      "src": "den188:01. High/den-v2/table_cards.glb",
+      "sha256": "fa90fa92b18aaa4d82d85177afa3cccd513849feb1db6a619013d15dde92d988",
+      "lowSrc": "den188:02. Low/den-v2/table_cards_low.glb",
+      "lowSha256": "f1af52474e2655f0906f6ae9474b436ddbae8636993f1db06d311967637e76d0",
+      "precompressed": true
+    },
+    {
+      "out": "den-v2/table_roulette.glb",
+      "src": "den188:01. High/den-v2/table_roulette.glb",
+      "sha256": "32060d5cc5858e1dffdc005e54ef4c46855ac26ffd33f5008f12ee553d619bb9",
+      "lowSrc": "den188:02. Low/den-v2/table_roulette_low.glb",
+      "lowSha256": "6a43d6ce012cb358fc47ceef3b6bd8935870f3730e34a24597ae703a339ba605",
+      "precompressed": true
+    },
+    {
+      "out": "den-v2/slot_machine.glb",
+      "src": "den188:01. High/den-v2/slot_machine.glb",
+      "sha256": "9c03c4811d845288f7f580dea4758a5ab3f4a890638d15abf121e56a9177c378",
+      "lowSrc": "den188:02. Low/den-v2/slot_machine_low.glb",
+      "lowSha256": "461b724591ecbef7bb1b5a6db2ba585755d9218088bb7ce18b42f6a4c84e9093",
+      "precompressed": true
     }
   ],
   "sources": {
@@ -16589,6 +16589,7 @@
     "sacks185": "185. Game Island store material sacks 2026-11-30",
     "startier186": "186. Game Island star tier yard decor 2026-11-30",
     "trophies187": "187. Game Island H2 trophies 2026-11-30",
-    "plaza192": "192. Game Island plaza xmas 2026-12-08"
+    "plaza192": "192. Game Island plaza xmas 2026-12-08",
+    "den188": "188. Game Island den room v2 2026-11-30"
   }
 }
