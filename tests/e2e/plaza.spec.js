@@ -839,7 +839,7 @@ test('게임 아일랜드 카메라: WASD·마우스가 같은 시점을 돌리�
     for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
       await page.evaluate(([x, z, yaw]) => { const d = window.PlazaDebug(); d.setCamYaw(yaw); d.teleport(x, z); }, [x, z, yaw]);
       const c = (await cam()).camera;
-      expect(await page.evaluate(()=>window.PlazaDebug().camDist)).toBeGreaterThanOrEqual(4);
+      { const v = await page.evaluate(() => { const d = window.PlazaDebug(); return { dist: d.camDist, wall: d.camWall }; }); expect(v.dist >= 4 || v.wall != null, JSON.stringify(v)).toBe(true); } /* (272 A: or pulled in front of a wall) */
       expect((c.clear > 0.9 || c.rise > 3), `${x.toFixed(1)},${z.toFixed(1)} @${yaw} ${JSON.stringify(c)}`).toBe(true);
       expect(c.faded, `${x.toFixed(1)},${z.toFixed(1)} @${yaw}`).toBe(0); // (문제 기록 2회차 1: never see-through on the island)
     }
@@ -1448,11 +1448,11 @@ test('관공서 정문 시장: 허가 전에는 마당에 못 들어가고, 말�
       const view = await page.evaluate(([lx, lz, yaw]) => {
         const d = window.PlazaDebug(), p = window.IslandTerrain.townhallWorld(lx, lz);
         d.teleport(p.x, p.z); d.setCamPitch(-d.skyMax); d.setCamYaw(yaw);
-        const now = window.PlazaDebug(); return { camera: now.camera, distance: now.camDist };
+        const now = window.PlazaDebug(); return { camera: now.camera, distance: now.camDist, wall: now.camWall };
       }, [lx, lz, yaw]);
       const c = view.camera; // (문제 기록 7: no lift -- a wall or the hall the camera stands in fades instead)
       expect(c.faded, `${lx},${lz}@${yaw}`).toBe(0); // (문제 기록 2회차 1: never see-through on the island)
-      expect((c.clear > 0.9 || c.rise > 3), JSON.stringify(c)).toBe(true); expect(view.distance).toBeGreaterThanOrEqual(4);
+      expect((c.clear > 0.9 || c.rise > 3), JSON.stringify(c)).toBe(true); expect(view.distance >= 4 || view.wall != null, JSON.stringify(view)).toBe(true); /* (272 A: a wall behind pulls the camera in front of it) */
     }
   }
   // (달마루섬: the cliff front -- the walk straight at it, stopped within a body's half-width and its circles' scallop of the front)
