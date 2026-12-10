@@ -13,6 +13,12 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.509 — 변신 1차 PR1 시나모롤 귀 날기 (308 A, 310 A 꺼진 채)
+- 이야기 `cin_float` (마루 · 관공서 문, 고정 이야기, 변신 시나모롤 있어야 받음): 직접 딴 우산버섯 6 → 직접 캔 옥 3 → 비트 탭 쉬움 9,000점 → 툇마루 무대(반경 5 m)에서 「☁️ 떠 있기」 3초. 끝나면 능력 `float`.
+- 「☁️ 떠 있기」: 0.6초에 1.4 m 올라 4.2초까지 천천히 내려옴. 걷기 · 벽은 그대로. 다른 사람에게도 보임(act `float`). 꺼지는 곳: 실내 · 구치소, 별마루섬 울타리 안, 남의 마당.
+- 서버: `/api/island/quest/hover` (무대 위치는 서버가 봄, 4.5초 넘는 값은 거부, 두 번째는 VISIT_DONE). 스위치 `/api/admin/island/ability` {id:'float', on} — 기본 꺼짐(world `abilitySwitch`). 꺼져 있으면 부탁 안 보임 · 안 받음 · 능력 안 줌.
+- 대화: 한 주민의 📜 부탁이 여럿이면 각각 할 일. 「다음에요」 한 부탁은 다음 대화에 다른 부탁(받아서 하는 중인 것은 그대로).
+
 ## v1.10.508 — 기기 점검 (결정 312)
 - 문제 기록 창 「🔧 기기 점검」: 창을 닫고 10초 재기(게임은 그대로) → 문제 기록 kind `device` 하나. 이름 · 계정 · 하루 5개는 문제 기록과 같음.
 - 보내는 것(ctx.check): userAgent, 화면 크기 · dpr, 터치, GPU(WEBGL_debug_renderer_info, 없으면 「알 수 없음」), WebGL2, MAX_TEXTURE_IMAGE_UNITS · MAX_TEXTURE_SIZE, 코어, deviceMemory · performance.memory, 화질, Rapier, fps 평균 · 최저, 50ms 넘은 프레임 수, 로딩 단계 시간(LoadingTimes), 최근 오류 20개, 화면 사진. 버전은 서버가 붙임.

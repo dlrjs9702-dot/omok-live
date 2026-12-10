@@ -73,3 +73,25 @@ test('481 캡틴 방패 이야기: caught only, the big fish and its ease, the t
   assert.equal(Q.trialThrow(doc, id, via(t0), { x: me.x + 40, z: me.z }, NIGHT).error, 'VISIT_DONE');
   assert.deepEqual(Q.abilitiesOf(doc), []); const fin = Q.talk(doc, id, [], at, DAY); assert.equal(fin.done, true); assert.deepEqual(Q.abilitiesOf(fin.doc), ['shield']);
 });
+
+// 변신 1차 PR1 시나모롤 (notes ability-quests-20261207): 우산버섯 6 · 옥 3 (caught only), 비트 탭, then 3 s aloft on the stage --
+// the server's place, never longer than a float, the ability 'float' at the end
+test('시나모롤 귀 날기 이야기: 직접 구한 것만, 비트 탭, 무대에서 3초 떠 있기 → float', () => {
+  const Q = require('../lib/island-quests.js'); const id = 'cin_float'; const S = Q.STORIES[id]; const at = S.at; const DAY = Date.parse('2026-12-11T03:00:00Z');
+  assert.deepEqual([S.ability, S.transform, S.post, S.steps.map((s) => s.kind)], ['float', 'cinnamoroll', 'gate', ['give', 'give', 'minigame', 'trial_hover']]);
+  let doc = Q.talk({}, id, [], at, DAY, true).doc;
+  const bag = (item, n, bought) => ({ entryId: `${item}${bought ? 'b' : ''}`, itemId: item, qty: n, meta: bought ? { bought: true } : null });
+  assert.equal(Q.progress(id, doc[id], [bag('mushroom_parasol', 6, true)]).ready, false, '산 우산버섯은 안 셈');
+  doc = Q.talk(doc, id, [bag('mushroom_parasol', 6, false)], at, DAY).doc; assert.equal(doc[id].step, 1);
+  doc = Q.talk(doc, id, [bag('ore_jade', 3, false)], at, DAY).doc; assert.equal(doc[id].step, 2);
+  assert.equal(Q.note(doc, 'minigame:rhythm', { qty: Q.RHYTHM_NEED - 1, level: 'easy' }), null); doc = Q.note(doc, 'minigame:rhythm', { qty: Q.RHYTHM_NEED, level: 'easy' }) || doc;
+  doc = Q.talk(doc, id, [], at, DAY).doc; assert.equal(doc[id].step, 3);
+  const spot = S.steps[3].spot; const on = { x: spot.x, z: spot.z };
+  assert.equal(Q.trialHover(doc, id, 3500, { x: spot.x + 20, z: spot.z }, DAY).error, 'TOO_FAR');
+  assert.equal(Q.trialHover(doc, id, 2500, on, DAY).error, 'TOO_SHORT');
+  assert.equal(Q.trialHover(doc, id, Q.FLOAT_MS + 1000, on, DAY).error, 'BAD_HOVER', '떠 있는 시간보다 길면 거짓');
+  assert.equal(Q.trialHover(doc, id, 'x', on, DAY).error, 'BAD_HOVER');
+  const r = Q.trialHover(doc, id, 3600, on, DAY); assert.equal(r.done, true); doc = r.doc;
+  assert.equal(Q.trackOf(id, doc[id], []).ready, true); assert.equal(Q.trialHover(doc, id, 3600, on, DAY).error, 'VISIT_DONE', '두 번째는 아무것도 안 함');
+  doc = Q.talk(doc, id, [], at, DAY).doc; assert.equal(doc[id].done, true); assert.ok(Q.abilitiesOf(doc).includes('float'));
+});
