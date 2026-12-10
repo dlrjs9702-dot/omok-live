@@ -41,7 +41,7 @@ test('481 던지고 맞히기: a bounce off a wall, hits in order, the server ch
   assert.equal(T.check(a.path, 'rock', { x: 0, z: 0 }), 'BAD_KIND');
 });
 
-test('481 캡틴 방패 이야기: caught only, the big fish and its ease, the night trial after a bounce', () => {
+test('481 캡틴 방패 이야기: caught only, the big fish and its ease, the trial after a bounce (293 A: any time)', () => {
   const Q = require('../lib/island-quests.js'); const Items = require('../lib/island-items.js');
   const id = 'cap_shield'; const at = Q.STORIES[id].at; const NIGHT = Date.parse('2026-12-08T13:00:00Z'); const DAY = Date.parse('2026-12-08T03:00:00Z');
   let doc = Q.talk({}, id, [], at, DAY, true).doc; assert.equal(doc[id].taken, true);
@@ -65,7 +65,7 @@ test('481 캡틴 방패 이야기: caught only, the big fish and its ease, the n
   const st = Q.STORIES[id].steps[4].spot; const me = { x: st.x, z: st.z };
   const [t0, t1] = Q.TARGETS;
   const via = (t) => [{ x: me.x, z: me.z }, { x: t.x, z: t.z + 5 }, { x: t.x, z: t.z - 1 }]; /* (out, off a wall behind it, back through it) */
-  assert.equal(Q.trialThrow(doc, id, via(t0), me, DAY).error, 'NOT_NIGHT');
+  assert.notEqual(Q.trialThrow(doc, id, via(t0), me, DAY).error, 'NOT_NIGHT', '293 A: the trial any time');
   assert.equal(Q.trialThrow(doc, id, [{ x: me.x, z: me.z }, { x: t0.x, z: t0.z }], me, NIGHT).hit.length, 0, 'straight at it: no bounce, no count');
   let r = Q.trialThrow(doc, id, via(t0), me, NIGHT); assert.deepEqual(r.hit, ['t0']); doc = r.doc;
   r = Q.trialThrow(doc, id, via(t0), me, NIGHT); assert.equal(r.doc[id].count, 1, 'the same one again: still one');

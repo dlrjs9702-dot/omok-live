@@ -9550,7 +9550,7 @@ async function requestHandler(req, res) {
     const body = await parseJson(req);
     if (pathname.endsWith('/cancel')) { if ((!body.id || resourcePulls.get(session.token)?.id===body.id) && !resourcePulls.get(session.token)?.result) resourcePulls.delete(session.token); collectionPose(session.token); return sendJson(res, 200, { ok: true }); }
     if (pathname.endsWith('/start') && !gatherRestored) { await restoreGather(); if (!gatherRestored) return sendError(res, 503, 'TRY_AGAIN', '잠시 후 다시 시도해 주세요.'); } /* (Codex 301~310 #2: what was growing back known first -- else it was open to pick again) */
-    const id = typeof body.id === 'string' && /^[a-z0-9]{2,24}$/.test(body.id) ? body.id : null;
+    const id = typeof body.id === 'string' && /^[a-z0-9_]{2,24}$/.test(body.id) ? body.id : null; /* (293: 'questcap_shield' -- a story id with '_') */
     if (!id) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const account = pointAccountForSession(session);
     const resource = islandEvents.events.get(id);
@@ -10246,8 +10246,8 @@ async function requestHandler(req, res) {
     if (!checkRateLimit(`island-throw:${session.token}`, 40, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req); const id = String(body.story || ''); if (!IslandQuests.STORIES[id]) return sendError(res, 400, 'BAD_STORY', '잘못된 요청이에요.');
     const pos = plazaPresence.get(session.token); const at = pos && (pos.space || 'island') === 'island' ? pos : null;
-    const out = await questApply(account, (doc) => { const r = IslandQuests.trialThrow(doc, id, body.path, at, process.env.NODE_ENV === 'test' && body.testNight === true ? Math.floor(nowMs() / 86400000) * 86400000 + 13 * 3600000 : nowMs()); /* (tests: 22:00 Seoul that day) */ return r.error ? r : { ...r, reward: 0 }; }, IslandQuests.scopeOf(id));
-    const fail = { TOO_FAR: '역 앞에서 던져 봐요.', NOT_NIGHT: '밤 8시부터 새벽 5시까지예요.', TOO_LONG: '다시 던져 봐요.', BAD_PATH: '다시 던져 봐요.' };
+    const out = await questApply(account, (doc) => { const r = IslandQuests.trialThrow(doc, id, body.path, at, nowMs()); return r.error ? r : { ...r, reward: 0 }; }, IslandQuests.scopeOf(id));
+    const fail = { TOO_FAR: '역 앞에서 던져 봐요.', TOO_LONG: '다시 던져 봐요.', BAD_PATH: '다시 던져 봐요.' };
     if (!out || out.error) { const code = out?.error || 'NO_TASK'; return sendError(res, 409, code, fail[code] || '할 수 없어요.'); }
     const quests = questEntries(account);
     return sendJson(res, 200, { ok: true, hit: out.hit, fresh: out.fresh, done: Boolean(out.done), track: quests.track, events: quests.entries });
