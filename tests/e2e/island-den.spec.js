@@ -11,6 +11,7 @@ test('지하 도박장: 쪽지 → 테드에게 암호 → 지하 바에서 칩 
   const a = await shopper(browser, request, isMobile ? '지하손님m' : '지하손님', 100000, 'female'); const { page } = a;
   await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.view.in', 'third'); }); await page.reload();
   await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
+  const errs = []; page.on('pageerror', (e) => errs.push(e.message)); /* (D2: the 2D window's drawing must not throw) */
   const day = (await post(request, '/api/test/den', a.token, {})).data; expect(day.word).toBeTruthy();
   const space = () => page.evaluate(() => window.PlazaDebug().space);
   const at = async (door, want) => { await expect.poll(async () => { await page.evaluate((id) => { const d = window.PlazaDebug(); const w = d.doors[id]; if (w) d.teleport(w.x, w.z); }, door); await page.waitForTimeout(500); return page.evaluate(() => window.PlazaDebug().near); }, { timeout: 30000 }).toBe(want ?? door); };
@@ -42,6 +43,20 @@ test('지하 도박장: 쪽지 → 테드에게 암호 → 지하 바에서 칩 
   await sitAt('dice_0:0'); await expect(page.locator('#plazaDialog .denCard')).toBeVisible({ timeout: 15000 });
   await page.locator('#plazaDialog .denBet').fill('100'); await page.locator('#plazaDialog .denPicks button', { hasText: '크다' }).click();
   await expect(page.locator('#plazaDialog .denOut')).toContainText('주사위', { timeout: 10000 });
+  // D2 (190): the window's picture -- each game's canvas drawn, played, the result written under it
+  const drawn = () => page.evaluate(() => { const c = document.querySelector('#plazaDialog .denView'); if (!c) return 0;  const d = c.getContext('2d').getImageData(c.width / 2 - 40, c.height / 2 - 40, 80, 80).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 0; return n; });
+  await expect.poll(drawn, { timeout: 10000 }).toBeGreaterThan(5000);
+  if (process.env.DEN_SHOTS) { await page.waitForTimeout(1500); await page.locator('#plazaDialog').screenshot({ path: '../den2-dice.png' }); }
+  for (const [sid, game, pick, word] of [['slots_0:0', 'slots', '당기기', '받았어요|잃었어요'], ['roulette_0:0', 'roulette', '빨강', '빨강|검정|초록'], ['cards_0:0', 'hilo', '더 높다', '다음 카드']]) {
+    await page.evaluate(() => document.getElementById('plazaDialog').close());
+    await sitAt(sid); await expect(page.locator(`#plazaDialog .denCard[data-game="${game}"] .denView`)).toBeVisible({ timeout: 15000 });
+    await expect.poll(drawn, { timeout: 10000 }).toBeGreaterThan(5000);
+    await page.locator('#plazaDialog .denBet').fill('100'); await page.locator('#plazaDialog .denPicks button', { hasText: pick }).first().click();
+    if (process.env.DEN_SHOTS) { await page.waitForTimeout(700); await page.locator('#plazaDialog').screenshot({ path: `../den2-${game}-mid.png` }); }
+    await expect(page.locator('#plazaDialog .denOut')).toContainText(new RegExp(word), { timeout: 10000 });
+    if (process.env.DEN_SHOTS) await page.locator('#plazaDialog').screenshot({ path: `../den2-${game}.png` });
+  }
+  expect(errs).toEqual([]);
   await page.evaluate(() => document.getElementById('plazaDialog').close()); await page.evaluate(() => window.PlazaDebug().standUpNow?.());
   // 1.10.459 문제 기록 ff5b6754 「파묻혀 보여」: another below with me stands on the den's floor on my screen (it was drawn at the island's ground, 1 m down)
   { const c = await shopper(browser, request, '지하동행', 100000, 'male'); const cp = c.page; await cp.evaluate(() => { localStorage.removeItem('gc.testClassic'); }); await cp.reload();
