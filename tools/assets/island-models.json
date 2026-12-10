@@ -16434,6 +16434,56 @@
       "lowSrc": "den188:02. Low/den-v2/slot_machine_low.glb",
       "lowSha256": "461b724591ecbef7bb1b5a6db2ba585755d9218088bb7ce18b42f6a4c84e9093",
       "precompressed": true
+    },
+    {
+      "out": "characters/npc_walker_bamgyeol_work.glb",
+      "src": "den189:01. High/npc_walker_bamgyeol_work.glb",
+      "sha256": "904c84998679e4d0cf19d2a2cd0c97d836feaaf034d55141536f78aa7043c02e",
+      "lowSrc": "den189:02. Low/npc_walker_bamgyeol_work_low.glb",
+      "lowSha256": "18573081aa32117aa149e6b3b7839e5e9ed1e04dc7b2ea2f2be700f244f58272",
+      "precompressed": true
+    },
+    {
+      "out": "characters/npc_face_bamgyeol.glb",
+      "src": "den189:01. High/npc_face_bamgyeol.glb",
+      "sha256": "605443fd8eb268fb982a5243d527891df5b7b7b1db7aafba5548e93bbbd9a621",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/PolishGlass.glb",
+      "src": "den189:01. High/motions/PolishGlass.glb",
+      "sha256": "e3b8c1fd6a9d9686819200b628b68670462bbfbbfbfc8252418542537b64b990",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/GlanceGuest.glb",
+      "src": "den189:01. High/motions/GlanceGuest.glb",
+      "sha256": "b72a6df8830d75f32991f546e762968881bb21615a02af2d89227debeb0a40bf",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/ChipExchange.glb",
+      "src": "den189:01. High/motions/ChipExchange.glb",
+      "sha256": "7978a270a1294ca0bba427b8a800aac71270a35404e7e52cf40322109f966e9a",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/FixGramophone.glb",
+      "src": "den189:01. High/motions/FixGramophone.glb",
+      "sha256": "f7ef54d1a576e8cde27ca5d8c723558e119d7876c6ac849d574616a5042cc02e",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/HideDown.glb",
+      "src": "den189:01. High/motions/HideDown.glb",
+      "sha256": "ec7e8959b311497c8355b2cabd15f15fc260c68a7777d45a19a0319f9e262e95",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/ComeUp.glb",
+      "src": "den189:01. High/motions/ComeUp.glb",
+      "sha256": "5219c78c81ba6f8bc282bb31a7d477e6cbc8d494430325979a10829dc6cda187",
+      "precompressed": true
     }
   ],
   "sources": {
@@ -16590,6 +16640,7 @@
     "startier186": "186. Game Island star tier yard decor 2026-11-30",
     "trophies187": "187. Game Island H2 trophies 2026-11-30",
     "plaza192": "192. Game Island plaza xmas 2026-12-08",
-    "den188": "188. Game Island den room v2 2026-11-30"
+    "den188": "188. Game Island den room v2 2026-11-30",
+    "den189": "189. Game Island den bartender 2026-11-30"
   }
 }

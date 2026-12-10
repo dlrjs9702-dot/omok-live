@@ -65,7 +65,9 @@
   });
   // 1.10.350 칩 바꾸기 (사용자 「안쪽 바텐더에게」): the bar (188: the counter x 6.35, 0.76 x 7.4; `bar_stand` (4.92, -0.4) the guest's place,
   // `bartender` (7.05, -0.4) behind it); no bartender yet: its 안내 종이 (NOTE) on the counter's top
-  const BAR = Object.freeze({ lx: 6.35, lz: -0.6, stand: Object.freeze({ lx: 4.92, lz: -0.4 }), top: 1.05, NOTE: Object.freeze({ lx: 6.2, lz: -0.2 }) });
+  const BAR = Object.freeze({ lx: 6.35, lz: -0.6, stand: Object.freeze({ lx: 4.92, lz: -0.4 }), top: 0.93, NOTE: Object.freeze({ lx: 6.2, lz: -0.2 }) }); /* (189: the bar top 1.11 -> 0.93 m) */
+  // D3 assets 189 밤결: behind the bar (188 node `bartender`), and his hatch (`hide_in`: he goes down where he stands, facing the back wall)
+  const BARTENDER = Object.freeze({ post: Object.freeze({ lx: 7.05, lz: -0.4, yaw: -Math.PI / 2 }), hide: Object.freeze({ lx: 7.225, lz: 4.225, yaw: 0 }), walk: 1.4, downMs: 2800, upMs: 2400 });
   const atBar = (x, z) => { const { lx, lz } = local(x, z); return lx >= 4.2 && lx <= 6.0 && lz >= -4.3 && lz <= 3.1 && !tableAt(x, z); }; /* (review #662: not by the last roulette chair -- a table's place is not the bar's) */
-  return { ROOM, FIXTURES, TABLES, SEATS, SEATS_W, REACH, DOOR, SIGN, RESULTS, BAR, world, local, inRoom, tableAt, atBar, clamp };
+  return { ROOM, FIXTURES, TABLES, SEATS, SEATS_W, REACH, DOOR, SIGN, RESULTS, BAR, BARTENDER, world, local, inRoom, tableAt, atBar, clamp };
 }));

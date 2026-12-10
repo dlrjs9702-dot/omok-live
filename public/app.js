@@ -6069,7 +6069,7 @@
     const d = await refreshDen(); if (!d) return;
     const card = sEl('div', 'mirrorCard stocksCard denBarCard'); const note = line('', 'lookMeta stocksNote');
     card.append(line(`가진 칩 ${denWon(d.chips)}개 · 포인트와 칩은 1:1이에요.`, 'lookMeta stocksHead'));
-    const change = (side, amount) => async (ev) => { const b = ev.currentTarget; b.disabled = true; try { const r = await api('/api/island/den/chips', { method: 'POST', body: JSON.stringify({ side, amount, requestId: stockRid() }) }); loadPoints(); showToast(side === 'buy' ? `지갑 ${denWon(r.bought)}포인트를 모두 칩으로 바꿨어요. 탁자로 가 보세요.` : `칩 ${denWon(amount)}개를 포인트로 돌려받았어요.`); openDenBar(); } catch (error) { note.textContent = error.message; b.disabled = false; } };
+    const change = (side, amount) => async (ev) => { const b = ev.currentTarget; b.disabled = true; try { const r = await api('/api/island/den/chips', { method: 'POST', body: JSON.stringify({ side, amount, requestId: stockRid() }) }); loadPoints(); plaza.controller?.denChipsDone?.(); showToast(side === 'buy' ? `지갑 ${denWon(r.bought)}포인트를 모두 칩으로 바꿨어요. 탁자로 가 보세요.` : `칩 ${denWon(amount)}개를 포인트로 돌려받았어요.`); openDenBar(); } catch (error) { note.textContent = error.message; b.disabled = false; } };
     const min = d.rules?.entryMin || 50000; const enough = (d.wallet || 0) >= min;
     if (!d.entry) { card.append(line(enough ? `놀려면 지갑 포인트 ${denWon(d.wallet)}P를 모두 칩으로 바꿔요. (예금은 그대로예요)` : `…${denWon(min)} 포인트는 있어야 해요. 지금 지갑 ${denWon(d.wallet || 0)}P예요.`, 'lookMeta denBarEntry')); if (enough) card.append(btn(`지갑 전부 칩으로 (${denWon(d.wallet)}P)`, 'primary', change('buy'))); }
     else card.append(line('칩이 5,000개 아래가 되면 그 판이 끝난 뒤 나가셔야 해요. 계단으로 올라가면 남은 칩은 포인트로 돌아와요.', 'lookMeta denBarEntry'));
