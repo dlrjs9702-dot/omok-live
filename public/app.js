@@ -15113,7 +15113,7 @@
       if (!short) api('/api/island/loading-tips').then((d) => { let last = null; try { last = sessionStorage.getItem('gc.lastTip'); } catch {} const tip = L.pickTip(d.tips || [], last); byId('loadingTip').textContent = tip ? `💡 ${tip}` : ''; try { sessionStorage.setItem('gc.lastTip', tip); } catch {} }).catch(() => {});
       const tick = (now) => {
         frames.push(now - prev); prev = now; if (frames.length > need) frames.shift();
-        const r = window.PlazaReady?.(); const ok = short ? Boolean(r?.groundReady) && r?.shaped !== false /* (482) */ && !r?.held /* (488: till the place is in) */ : Boolean(r?.ready); /* (CI #519: the short one waits for the ground only) */
+        const r = window.PlazaReady?.(); const ok = short ? Boolean(r?.groundReady) && r?.shaped !== false /* (482) */ && !r?.held /* (488: till the place is in) */ && !(r?.textures > 0) /* (292 B: its pictures too) */ : Boolean(r?.ready); /* (CI #519: the short one waits for the ground only) */
         const waiting = r ? r.textures + (short ? 0 : r.files) : 0; most = Math.max(most, waiting); readySince = ok ? readySince || now : 0;
         mostFiles = Math.max(mostFiles, r?.files || 0); mostTextures = Math.max(mostTextures, r?.textures || 0);
         if (!short && !(ok && !r?.files && !r?.textures)) frames.length = 0; /* (475 Codex 461-470 b-9: the smooth frames counted from when all is in -- not fast ones from before the last model came) */

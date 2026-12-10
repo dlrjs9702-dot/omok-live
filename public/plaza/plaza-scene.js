@@ -3597,7 +3597,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
          169b: the small eight sit on it, so it stays) */
       if (owner.bike?.group) { const b = owner.bike; if (!b.cushions?.length || !b.cushions[0].parent) { b.cushions = []; b.group.traverse((o) => { if (o.name === 'basket_cushion') b.cushions.push(o); }); } for (const o of b.cushions) o.visible = role !== 'basket' || PET_SMALL.has(w.kind); } /* (High and Low each their own) */
       if (w.kind === 'tf_batman') capeSpread(p, role === 'glide', dt);
-      const r = p.c.root.position; const lift = (o) => Math.max(owner.root.position.y - 0.05, heightAt(o.x, o.z));
+      const r = p.c.root.position; const ow = owner.root.position; const onGround = Math.abs(ow.y - heightAt(ow.x, ow.z)) < 0.15; const lift = (o) => onGround ? heightAt(o.x, o.z) : Math.max(ow.y - 0.05, heightAt(o.x, o.z)); /* (292 B 7: on a slope by its own ground -- the owner's height only off the ground, a bridge or a deck) */
       const seat = (k) => { const s = PET_SEAT[`${w.kind}:${k}`] || PET_SEAT[w.kind] || [0, 0, 0]; const a = yaw + Math.PI; return [s[0] * Math.cos(a) + s[2] * Math.sin(a), s[1], -s[0] * Math.sin(a) + s[2] * Math.cos(a)]; }; /* (its own frame turned to the world) */
       if (role === 'basket') { // (riding in its owner's bike: placed there, facing as they do)
         owner.bike.group.updateWorldMatrix(true, false); const s = seat('basket');

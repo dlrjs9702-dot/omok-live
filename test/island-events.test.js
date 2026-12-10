@@ -240,6 +240,7 @@ test('사진 부탁은 주민이: 쉬는 주민을 잡아 명소로 걸어감(�
     const claim=ev.claim(e.id,'a',e,{shot:true}); assert.equal(claim.action,'points'); assert.equal(claim.points,6000);
     assert.equal(ev.claim(e.id,'b',e,{shot:true}).error,'GONE');
     ev.settle(claim,true,'a');
+    { const h=ev.residents()[e.resident]?.hold; assert.ok(h,'찍은 뒤 잠깐 그 자리 (292 B)'); t+=4100; assert.equal(ev.residents()[e.resident]?.hold?.eventId===e.id,false,'4초 뒤 다시 걸음'); t-=4100; }
     const restart=createIslandEvents({random:seeded(k+1),now});
     assert.ok(restart.residents().every(r=>r.hold?.eventId!==e.id));
     // the same islander not asked again today: photo requests made one after another never take them
