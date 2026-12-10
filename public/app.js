@@ -5500,7 +5500,7 @@
     boxPage = BOX_TITLE[on] ? on : null; /* (297: a box's page -- drawn from the bag's last answer, again on each) */
     byId('islandBagGrow').classList.toggle('hidden', Boolean(on)); /* (the bag's own line) */
     islandBagDialog.dataset.page = boxPage ? 'box' : ''; /* (총괄 #447: a box's page -- the bag's 빠른 칸 and foot buttons hidden, the box's own line) */
-    grid.classList.toggle('hidden', Boolean(on)); dex.classList.toggle('hidden', !on);
+    grid.classList.toggle('hidden', Boolean(on)); dex.classList.toggle('hidden', !on); applyBagTab(); /* (290 ②: the bag's kind chips off on the 도감 -- they stayed, 물고기 picked over the 도감's own 곤충) */
     byId('islandBagSort').classList.toggle('hidden', Boolean(on)); bagSortReset(); // (v1.10.233, 사용자: 「정리」 the bag's only -- in the 도감 it sorted the bag and the count went wrong)
     byId('islandDexTabs').classList.toggle('hidden', on !== 'dex');
     byId('islandBagBackBtn').classList.toggle('hidden', !on); /* (361 사용자 「통 들 보다가 다시 가방으로 나갈 수가 없어」: on any page, back to the bag first) */
