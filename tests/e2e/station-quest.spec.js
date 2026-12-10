@@ -117,6 +117,7 @@ test('시나모롤 귀 날기: 스위치 꺼짐이면 안 받음, 켜면 마루�
     await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
     let spot = null; await expect.poll(async () => (spot = await page.evaluate(() => window.PlazaDebug().floatInfo?.().trial?.spot || null)), { timeout: 30000 }).not.toBeNull();
     await expect.poll(async () => { await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [spot.x, spot.z]); await page.waitForTimeout(600); return page.evaluate(() => window.PlazaDebug().floatInfo().can); }, { timeout: 30000 }).toBe(true);
+    expect((await post(request, '/api/island/quest/hover', who.token, { story: 'cin_float', ms: 3500 })).data.error, '떠 있지 않고 보낸 값은 거절').toBe('BAD_HOVER');
     await page.locator('#plazaStage').focus(); await page.keyboard.press('Space');
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().floatInfo().lift), { timeout: 3000 }).toBeGreaterThan(0.8);
     await expect(page.locator('#toast')).toContainText('3초 성공', { timeout: 15000 });

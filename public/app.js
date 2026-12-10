@@ -3617,8 +3617,9 @@
   }
   // 변신 1차 시나모롤 「떠 있기」: on my screen at once; in the stage's trial the time aloft goes to the server
   async function floatUp() {
-    const f = await plaza.controller?.floatUp?.(); if (!f?.trial) return;
-    const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
+    const run = plaza.controller?.floatUp?.(); if (!run) return;
+    const sendPose = () => { const p = plaza.controller?.pose?.(); return p ? api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}) : null; };
+    sendPose(); /* (the server sees the float begin) */ const f = await run; if (!f?.trial) return; await sendPose();
     const r = await api('/api/island/quest/hover', { method: 'POST', body: JSON.stringify({ story: 'cin_float', ms: f.ms }) }).catch((error) => { showToast(error.message || '다시 해 봐요.'); return null; });
     if (!r) return; showQuestTracker(r.track); plaza.controller?.setShield?.({ track: r.track }); showToast('☁️ 3초 성공! 마루에게 알려 줘요', 4000);
   }

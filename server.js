@@ -2329,7 +2329,7 @@ function dropPlazaPresence(token) { const session = sessions.get(token); if (ses
   /* (1.10.395 Codex 10: off the island -- a room, gone -- one waiting on a boat that has not left lets their seat and their place in a queue go;
      one already crossing keeps their seat, as a taxi's rider: back, they are where it took them) */
   { const r = IslandBoat.riderOf(boatFleet, token); if (!r || ['hold', 'back'].includes(r.boat.phase)) IslandBoat.leave(boatFleet, token, nowMs()); }
-  if (plazaPresence.delete(token)) plazaDirty = true; }
+  floatSeen.delete(token); if (plazaPresence.delete(token)) plazaDirty = true; }
 // (사용자 제보 2026-10-25) a 「가까이」 refusal says, in the log, where the server had me: [near] what, my space and floor,
 // where I was and how far from the place, how old that pose was, and whether my lobby stream was open
 function nearLog(session, what, at, target) {
@@ -3215,7 +3215,7 @@ const contestRanksFor = (rows, account) => rows.map((r, i) => ({ rank: i + 1, na
 // hold it) and the titles an event gave (owned for good, worn like the others)
 /* 변신 1차 (310 A): an ability merged switched off -- on for everyone only after the phones' check; the admin's switch (world `abilitySwitch`) */
 const ABILITY_DEFAULT = Object.freeze({ shield: true, float: false }); let abilitySwitch = { ...ABILITY_DEFAULT };
-const abilityOpen = (a) => abilitySwitch[a] !== false;
+const abilityOpen = (a) => abilitySwitch[a] !== false; const floatSeen = new Map(); /* token -> { n, at }: the last float's start as the server saw it */
 let calendarCache = null; let festivalClock = null;
 let treeQueue = Promise.resolve(); /* (483: the tree's hangs one after another) */
 const treeLocked = (fn) => { const p = treeQueue.then(fn, fn); treeQueue = p.catch(() => {}); return p; };
@@ -6731,7 +6731,7 @@ async function requestHandler(req, res) {
       // v1.10.44: what they are doing (sitting on the seat they hold, a wave or a cheer -- actN tells a new one)
       ...(() => { if (collecting) return { act: collecting.anim, actN: collecting.at, actAt: collecting.at, actMs: collecting.ms, actTarget: collecting.target || null, seat: null };
         const fishing = fishActOf(session.token, body.act) || showActOf(session.token, body.act) || insectShowOf(session.token, body.act); if (fishing) return { ...fishing, actN: Number.isSafeInteger(body.actN) ? body.actN : 0, seat: null }; // v1.10.89, v1.10.92 show
-        const act = PLAZA_ACTS.has(body.act) ? body.act : null; const seat = act === 'sit' && seatTaken.get(body.seat) === session.token ? body.seat : null;
+        const act = PLAZA_ACTS.has(body.act) ? body.act : null; if (act === 'float' && floatSeen.get(session.token)?.n !== body.actN) floatSeen.set(session.token, { n: body.actN, at: nowMs() }); /* (변신 1차: when a float began, by the server) */ const seat = act === 'sit' && seatTaken.get(body.seat) === session.token ? body.seat : null;
         // (a seat is let go only by /api/island/stand, another seat or leaving: a pose sent just before the sit may arrive after it)
         return { act: act === 'sit' && !seat ? null : act, actN: Number.isSafeInteger(body.actN) && body.actN >= 0 ? body.actN : 0, seat }; })(),
     });
@@ -10313,6 +10313,8 @@ async function requestHandler(req, res) {
     if (!checkRateLimit(`island-hover:${session.token}`, 30, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req); const id = String(body.story || ''); const story = IslandQuests.STORIES[id]; if (!story) return sendError(res, 400, 'BAD_STORY', '잘못된 요청이에요.');
     if (story.ability && !abilityOpen(story.ability)) return sendError(res, 409, 'ABILITY_OFF', '아직 열리지 않았어요.');
+    const seen = floatSeen.get(session.token); const since = seen ? nowMs() - seen.at : -1; floatSeen.delete(session.token);
+    if (!(since >= Number(body.ms) - 1500 && since <= IslandQuests.FLOAT_MS + 10000)) return sendError(res, 409, 'BAD_HOVER', '다시 해 봐요.'); /* (a float the server saw begin, long enough ago) */
     const pos = plazaPresence.get(session.token); const at = pos && (pos.space || 'island') === 'island' ? pos : null;
     const out = await questApply(account, (doc) => { const r = IslandQuests.trialHover(doc, id, body.ms, at, nowMs()); return r.error ? r : { ...r, reward: 0 }; }, IslandQuests.scopeOf(id));
     const fail = { TOO_FAR: '무대 위에서 해 봐요.', TOO_SHORT: '조금 더 오래 떠 있어 봐요.', BAD_HOVER: '다시 해 봐요.' };
