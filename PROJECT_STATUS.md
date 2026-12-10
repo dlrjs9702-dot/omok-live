@@ -13,6 +13,11 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.497 방패 이야기 받기 고침 (293 A · 294 A)
+- 고침: 시장 마루의 📜 부탁 → 할게요가 「잘못된 요청이에요」(400). 이야기 id 'cap_shield'의 '_'를 /api/island/event의 id 검사가 막았음(481부터). '_' 허용.
+- 293 A: 캡틴 방패 5단계 역 앞 시험의 밤 조건 없앰(서버 NOT_NIGHT · 화면 nightNow · 단계 글).
+- 시험: station-quest에 마루에게 말 걸어 받기(변신 없으면 NEED_TRANSFORM, 있으면 받음) · 밤 시험 훅 없앰.
+
 ## v1.10.496 흔들림 3차 (285 A ① + 287 A ②)
 - 게임: 감정을 바꿀 때 앞 감정의 한 번 동작을 끊음(emotes:8: 춤이 웃음 동작 뒤로 밀림).
 - 시험: 고스톱 정산 fxBusy 기다림 · 주민 얼굴 감시 시각 · 대화 카메라 늦은 재열림 · 보기 모드 닫힘/의자 · 대화 뒤 카메라 복귀 poll · 반려동물 자전거는 빈 자리에서 B · 자리 비움 반투명 poll · 크리스마스 미리 보기 끈 뒤 11월 날짜. 시간 늘리기 · 재시도 없음.
