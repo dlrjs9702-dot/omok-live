@@ -6497,12 +6497,19 @@
   // buttons -- ✕ · Esc · walking off · 1 2 3)
   let talkWork = null; let talkWorkNext = null; let workOpening = false; /* { n, label, open, quest }: a seated islander's own window */
   const betAskedBy = new Map(); /* n -> when they asked for a bet */
+  const taskSeen = new Map(); let talkSeq = 0; /* n -> { talk, topic }: the 할 일 shown in which talk */
   const talkQuestOpen = (key) => { const e = islandEventsNear.find((x) => `ev:${x.kind}:${x.id}` === key); return e && !e.done ? e : null; };
   function talkSlots(data) {
     const t = data.today || {}; const k = data.talks || { topics: [], left: 0 }; const n = data.n;
     const qKey = [...(talkWork?.n === n && talkWork.quest ? [talkWork.quest] : []), ...(plaza.controller?.questsOf?.(n) || [])].find(talkQuestOpen); const q = qKey && talkQuestOpen(qKey);
-    const task = festivalView?.festival?.gift?.n === n ? ['xmasGift', '🎁 선물 배달 왔어요'] : n === 5 && t.final ? ['final', '📖 결론 듣기']
-      : t.story ? ['story', `📖 ${t.storyTitle || STORY_CHOICE[t.story] || '이야기'}`] : q ? ['quest', `📜 ${q.name || '섬 이야기'} 부탁`, qKey] : t.errand ? ['errand', '📮 심부름'] : null;
+    const tasks = [festivalView?.festival?.gift?.n === n && ['xmasGift', '🎁 선물 배달 왔어요'], n === 5 && t.final && ['final', '📖 결론 듣기'],
+      t.story && ['story', `📖 ${t.storyTitle || STORY_CHOICE[t.story] || '이야기'}`], q && ['quest', `📜 ${q.name || '섬 이야기'} 부탁`, qKey], t.errand && ['errand', '📮 심부름']].filter(Boolean);
+    const fromMark = Boolean(talkWork?.n === n && talkWork.quest); if (fromMark) tasks.sort((a) => (a[0] === 'quest' ? -1 : 0)); /* (their 📜 mark pressed: that first) */
+    // (several: the next one at the next talk -- the same one while this talk lasts)
+    const seen = taskSeen.get(n); let task = tasks[0] || null;
+    if (seen?.talk === talkSeq) task = tasks.find((x) => x[0] === seen.topic) || task;
+    else if (seen && !seen.used && !fromMark) { /* (left unpressed last time) */ const at = tasks.findIndex((x) => x[0] === seen.topic); if (at >= 0) task = tasks[(at + 1) % tasks.length]; }
+    if (task) taskSeen.set(n, { talk: talkSeq, topic: task[0] });
     const open = k.left > 0 ? k.topics.filter((x) => !x.done).sort((a, b) => Number(b.fresh) - Number(a.fresh)) : [];
     const chat = open[0] ? ['tree', open[0].label, open[0].id] : !t.asked ? ['ask', '이야기 나눠요'] : ['chat', '이야기 나눠요']; /* (their question of the day once the topics are done) */
     const work = talkWork?.n === n && talkWork.open ? ['work', talkWork.label] : n === 5 ? ['board', '수사판 보기'] : Date.now() - (betAskedBy.get(n) || 0) < 120000 ? ['bet', '🎲 내기해요'] : !t.gifted ? ['gift', '선물해요'] : null;
@@ -6757,7 +6764,7 @@
     const list = document.createElement('div'); list.className = 'talkChoices';
     const fill = (choices) => list.replaceChildren(...choices.map(([topic, label, choice]) => {
       const b = document.createElement('button'); b.type = 'button'; b.dataset.topic = topic; b.textContent = label; if (choice != null) b.dataset.choice = choice;
-      b.addEventListener('click', () => (talkPick = label, b.classList.add('picked'), topic === 'board' ? openStoryBook('lighthouse') : topic === 'bye' ? plazaDialog.close() : topic === 'chat' ? askResident(data.n, Math.random() < 0.5 ? 'how' : 'rumor') : topic === 'quest' ? solveIslandEvent(choice) : topic === 'xmasGift' ? giveXmasGift(data.n) : topic === 'bet' ? askBet(data.n) : topic === 'work' ? openWork()
+      b.addEventListener('click', () => (talkPick = label, b.classList.add('picked'), taskSeen.get(data.n)?.topic === topic && (taskSeen.get(data.n).used = true), topic === 'board' ? openStoryBook('lighthouse') : topic === 'bye' ? plazaDialog.close() : topic === 'chat' ? askResident(data.n, Math.random() < 0.5 ? 'how' : 'rumor') : topic === 'quest' ? solveIslandEvent(choice) : topic === 'xmasGift' ? giveXmasGift(data.n) : topic === 'bet' ? askBet(data.n) : topic === 'work' ? openWork()
         : topic === 'tree' ? askTree(data.n, choice) : topic === 'sreply' ? storyReply(data, Number(choice)) : topic === 'reply' ? askTree(data.n, data.talk.id, Number(choice), [data.say.at(-1), label], data.talk.node) : askResident(data.n, topic, choice)));
       return b;
     }));
@@ -6810,7 +6817,7 @@
   }
   async function talkResident(n, lead = null) { // (lead: a line of the place before their own words -- 바위 at the works)
     guideDone('talk'); // B 47 안내
-    talkWork = talkWorkNext; talkWorkNext = null;
+    talkWork = talkWorkNext; talkWorkNext = null; talkSeq += 1;
     if (residentBusy) return; residentBusy = true; lostCard.classList.add('talkWaiting');
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
