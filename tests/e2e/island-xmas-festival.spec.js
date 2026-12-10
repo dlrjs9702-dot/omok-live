@@ -258,7 +258,7 @@ test('크리스마스 미리 보기: 이 브라우저만 장식·눈·점등·�
     await a.page.evaluate(() => { const d = window.PlazaDebug(); const s = d.sleigh(); d.setCamYaw(Math.atan2(-(s.x - d.x), -(s.z - d.z))); d.setCamPitch(-Math.abs(d.skyMax ?? 0.6)); }); /* (up is negative) */ await a.page.waitForTimeout(300); await shoot(a.page, 'xmas-sleigh');
   }
   expect(await b.page.evaluate(() => window.PlazaDebug().sleigh())).toBe(null);
-  await a.page.evaluate(() => localStorage.removeItem('gc.xmasPreview')); await up(a);
+  await a.page.clock.setFixedTime(new Date('2026-11-20T12:00:00+09:00')); /* (흔들림 3차: in December this browser's own date lights the tree -- the preview off, a November day as the other screen's) */ await a.page.evaluate(() => localStorage.removeItem('gc.xmasPreview')); await up(a);
   await expect.poll(() => a.page.evaluate(() => window.PlazaDebug().treeLight().state), { timeout: 20000 }).toBe(null);
   await expectNoScriptError(a.page); await a.context.close(); await b.context.close();
   } finally { await post(request, '/api/test/festival/clock', null, { at: 0 }); await post(request, '/api/admin/island/decor', admin, { mode: 'auto' }); }

@@ -1241,9 +1241,7 @@ test('주민 대화: 아래 말풍선, Space로 다음 줄, 숫자로 답, 카�
   await page.keyboard.press('1'); // the first answer: 찾아볼게요
   await expect(dialog).toBeHidden();
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().talkView)).toBeNull(); // (474: cleared by the dialog's close event, a task after it hides)
-  await page.waitForTimeout(1200);
-  const after = await page.evaluate(() => window.PlazaDebug().camera);
-  expect(Math.hypot(after.x - before.x, after.y - before.y, after.z - before.z)).toBeLessThan(1.5);
+  await expect.poll(async () => { const after = await page.evaluate(() => window.PlazaDebug().camera); return Math.hypot(after.x - before.x, after.y - before.y, after.z - before.z); }, { timeout: 20000 }).toBeLessThan(1.5); /* (흔들림 3차: eased back by frames -- a fixed 1.2 s ran short at a long run's slow end) */
   await expectNoScriptError(page);
   await a.context.close();
 });
