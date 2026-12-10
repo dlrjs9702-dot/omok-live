@@ -3449,9 +3449,9 @@
     const rows = [['기간', `${mdOf(f.start)} ~ ${mdOf(f.end)}`], ['이번 주 할 일', f.tasks.filter((t) => t.open).map((t) => `${t.name}(도장 ${t.stamps})`).join(' · ') || '—'],
       ...(fresh.length ? [['이번 주 새 물건', fresh.join(' · ')]] : []), ...(soon ? [['곧 나올 물건', `${soon.name} · ${mdOf(soon.from)}부터`]] : []),
       ...(f.peak ? [['절정', `${mdOf(f.peak.from)} ~ ${mdOf(f.peak.to)}${f.peak.on ? ' · 지금 절정이에요!' : ''}`]] : [])];
-    const card = el('section', 'card noticeCard rosterCard monthFestival'); card.setAttribute('aria-label', '이달의 행사');
-    const list = el('ul', 'rosterList'); for (const [k, v] of rows) { const li = el('li', 'rosterRow'); li.append(el('span', '', k), el('strong', '', v)); list.append(li); }
-    card.append(el('p', 'rosterHead', `${festEmoji(f.id)} 이달의 행사 · ${f.name}`), list); return card;
+    const card = el('section', 'card noticeCard monthFestival'); /* (its own classes: the 근무표 card is the board's one .rosterCard) */ card.setAttribute('aria-label', '이달의 행사');
+    const list = el('ul', 'monthList'); for (const [k, v] of rows) { const li = el('li', 'monthRow'); li.append(el('span', '', k), el('strong', '', v)); list.append(li); }
+    card.append(el('p', 'monthHead', `${festEmoji(f.id)} 이달의 행사 · ${f.name}`), list); return card;
   }
   function festivalNote() {
     const f = festivalView?.festival; const c = weekView?.contest; if (!f && !c?.open) return;
