@@ -119,7 +119,7 @@ test('D5 밀고: 마루에게 제보 → 60초 채비 → 단속, 하루 한 번
   await req('/api/test/den', a, { end: true });
   // the tipper paid a tenth of what was taken (by letter, from the 관공서, no one's name); a tipper caught gets nothing
   const e = await server.enter(await server.issue('세번째제보')); await stand(e, gate);
-  const before = await bal(e); assert.equal((await tip(e)).status, 200); 
+  const before = await bal(e); assert.equal((await tip(e)).status, 200);
   assert.equal((await tip(e)).data.error, 'DEN_TIP_DAY');
   const other = await server.enter(await server.issue('네번째제보')); await stand(other, gate); assert.equal((await tip(other)).data.error, 'DEN_TIP_BUSY', '이미 채비 중이오');
   await req('/api/test/den', a, { belowChips: 30000 });
