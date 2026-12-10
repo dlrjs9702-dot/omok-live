@@ -149,6 +149,22 @@
       "materials": 12,
       "reason": "assets 102 / 177: an islander's 12 expression pieces, each its own named node (shown one at a time on the Head bone)"
     },
+    "characters/npc_walker_bamgyeol_work.glb": {
+      "triangles": 31159,
+      "sourceSha256": "904c84998679e4d0cf19d2a2cd0c97d836feaaf034d55141536f78aa7043c02e",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (as the other residents: High <= 32,000 / Low <= 10,000); assets 189 밤결, the den bartender"
+    },
+    "characters/npc_walker_bamgyeol_work_low.glb": {
+      "triangles": 9680,
+      "sourceSha256": "18573081aa32117aa149e6b3b7839e5e9ed1e04dc7b2ea2f2be700f244f58272",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (as the other residents: High <= 32,000 / Low <= 10,000); assets 189 밤결, the den bartender"
+    },
+    "characters/npc_face_bamgyeol.glb": {
+      "meshes": 12,
+      "nodes": 24,
+      "materials": 12,
+      "reason": "assets 102 / 189: an islander's 12 expression pieces, each its own named node (shown one at a time on the Head bone)"
+    },
     "characters/npc_face_ted.glb": {
       "meshes": 12,
       "nodes": 24,

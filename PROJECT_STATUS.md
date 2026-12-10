@@ -13,6 +13,11 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.503 도박장 D3 바텐더 밤결 (assets 189)
+- 새 주민 밤결(bamgyeol_work, 1.03, 표정 팩): 188 bartender 자리에서 PolishGlass 반복, 가끔 GlanceGuest.
+- 바 칩 바꾸기가 되면 ChipExchange + 「칩이오.」(서버 · 포인트 API는 그대로).
+- 단속 등불 깜빡임(hintAt~searchEnd): 「흠…」 → hide_in까지 걸어 뚜껑 열고 HideDown → 숨김, 끝나면 ComeUp → 바로 돌아감. 바 윗면 0.93 m(189).
+
 ## v1.10.502 도박장 D2 2D 게임 창 (assets 190)
 - 판 창 위에 캔버스 하나(den2d.js): 펠트 → 게임 그림 → 창 틀(9-slice 64). 결과는 서버 그대로, 그림만.
 - 슬롯 릴 차례로 멈춤 · 같은 그림 셋이면 빛 띠 · 반짝이 · 칩 쏟아짐 / 주사위 컵 흔들기 → 들기 → 구르는 주사위 / 룰렛 판 감속 · 공 248 → 175 px로 칸에 / 카드 뒤집기 5장.

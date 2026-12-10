@@ -39,6 +39,8 @@ test('지하 도박장: 쪽지 → 테드에게 암호 → 지하 바에서 칩 
   await page.evaluate(() => window.PlazaDebug().standUpNow?.()); await press('den:bar'); await expect(page.locator('#plazaDialog .denBarCard')).toBeVisible({ timeout: 15000 });
   await page.locator('#plazaDialog button', { hasText: '지갑 전부 칩으로' }).click(); /* (1.10.346: the whole wallet, 50,000P at least) */
   await expect(page.locator('#plazaDialog .denBarCard .denBarEntry')).toContainText('계단으로 올라가면', { timeout: 10000 });
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().denBartender?.()), { timeout: 20000 }).toMatchObject({ model: true, phase: 'post', said: 1 }); /* (D3 189: 밤결 behind the bar, the chips pushed over) */
+  if (process.env.DEN_SHOTS) { await page.evaluate(() => document.getElementById('plazaDialog').close()); await page.waitForTimeout(400); await page.screenshot({ path: '../den3-bar.png' }); }
   await page.evaluate(() => document.getElementById('plazaDialog').close());
   await sitAt('dice_0:0'); await expect(page.locator('#plazaDialog .denCard')).toBeVisible({ timeout: 15000 });
   await page.locator('#plazaDialog .denBet').fill('100'); await page.locator('#plazaDialog .denPicks button', { hasText: '크다' }).click();
@@ -74,8 +76,12 @@ test('지하 도박장: 쪽지 → 테드에게 암호 → 지하 바에서 칩 
   await expect.poll(() => b.page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
     await post(request, '/api/test/den', a.token, { raid: true, walkM: 60 });
   await expect.poll(() => page.evaluate(() => Boolean(window.PlazaDebug().den().raid)), { timeout: 15000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().denBartender?.().phase), { timeout: 30000 }).toMatch(/^(toHide|down|hidden)$/); /* (D3: the lamps flicker -- 밤결 to his hatch) */
+  const hideShots = process.env.DEN_SHOTS ? (async () => { await page.evaluate(() => { const D = window.IslandDen; const c = D.world(4.6, 2.2); const a = D.world(7.2, 4.2); window.PlazaDebug().photoCam({ cam: [c.x, D.ROOM.y + 2.4, c.z], at: [a.x, D.ROOM.y + 0.8, a.z], fov: 50 }); });
+    for (let k = 1; k <= 8; k += 1) { await page.waitForTimeout(600); await page.screenshot({ path: `../den3-hide-${k}.png` }); } await page.evaluate(() => window.PlazaDebug().photoCam(null)); })() : null;
   await b.page.evaluate(() => { const d = window.PlazaDebug(); const w = window.IslandTerrain.facilityDoor('townhall'); d.teleport(w.x + 3, w.z + 3); });
   await expect.poll(() => b.page.evaluate(() => { const d = window.PlazaDebug().den(); return d.crew > 0 && d.sign; }), { timeout: 20000 }).toBe(true);
+  await hideShots;
   await post(request, '/api/test/den', a.token, { tick: true });
   await expect.poll(space, { timeout: 20000 }).toBe('jail');
   await post(request, '/api/test/den', a.token, { end: true });
