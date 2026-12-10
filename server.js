@@ -5439,7 +5439,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.493' });
+    return sendJson(res, 200, { ok: true, version: '1.10.494' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -9963,7 +9963,7 @@ async function requestHandler(req, res) {
     const at = plazaPresence.get(session.token) || plazaLastPos.get(session.token); const T = IslandCalendar.PLACES.tree;
     if (!at || (at.space || 'island') !== 'island' || Math.hypot(at.x - T.x, at.z - T.z) > 9) return sendError(res, 409, 'TOO_FAR', '광장 트리 곁에서 달 수 있어요.');
     const fail = { BAD_KIND: '그런 장식은 없어요.', BAD_COLOR: '그 색은 없어요.', BAD_SLOT: '그 자리는 없어요.', SLOT_TAKEN: '이미 누가 단 자리예요.', TREE_FULL: '트리가 가득 찼어요.', DAILY_LIMIT: `오늘은 ${IslandTree.DAILY}개까지 달 수 있어요.`, NOT_ENOUGH: '포인트가 모자라요.' };
-    const claimId = `xmas_tree:${account}:${requestId}`; const day = IslandCalendar.dayOf(now); const key = IslandTree.keyOf(fest); const K = IslandTree.KINDS[ask.kind];
+    const claimId = `xmas_tree:${fest.id.replace(/^christmas-/, '')}:${account}:${requestId}`; /* (482~490 검토 A1: the year in it -- next Christmas an old id is a new order) */ const day = IslandCalendar.dayOf(now); const key = IslandTree.keyOf(fest); const K = IslandTree.KINDS[ask.kind];
     const out = await treeLocked(async () => {
       let tree = await treeSettle(fest, now);
       const mine = Object.entries(tree.slots).find(([, x]) => x.claim === claimId);
@@ -11892,7 +11892,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.493 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.494 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

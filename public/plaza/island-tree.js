@@ -25,11 +25,11 @@
 
   // a hang asked: the error code, or null
   function check(tree, { kind, color, slot }, account, day) {
-    const K = KINDS[kind]; if (!K) return 'BAD_KIND';
+    const K = Object.hasOwn(KINDS, kind) ? KINDS[kind] : null; if (!K) return 'BAD_KIND'; /* (482~490 검토 C5: not 'constructor') */
     if (K.colors.length ? !K.colors.includes(color) : color != null) return 'BAD_COLOR';
     if (!Number.isInteger(slot) || slot < 0 || slot >= SLOTS) return 'BAD_SLOT';
+    if (Object.keys(tree.slots).length >= SLOTS) return 'TREE_FULL'; /* (482~490 검토 C6: a full tree says so first) */
     if (tree.slots[slot]) return 'SLOT_TAKEN';
-    if (Object.keys(tree.slots).length >= SLOTS) return 'TREE_FULL';
     const d = tree.daily[account]; if (d && d.day === day && d.n >= DAILY) return 'DAILY_LIMIT';
     return null;
   }

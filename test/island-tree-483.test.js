@@ -17,13 +17,13 @@ test('483 트리 장식 규칙: 종류 · 색 · 자리 · 하루 3개 · 80자�
   assert.equal(Tree.check(t, { kind: 'nope', slot: 0 }, 'a', day), 'BAD_KIND');
   assert.equal(Tree.check(t, { kind: 'ball', color: '#000000', slot: 0 }, 'a', day), 'BAD_COLOR');
   assert.equal(Tree.check(t, { kind: 'candy', color: '#d8262c', slot: 0 }, 'a', day), 'BAD_COLOR', 'one look only');
-  assert.equal(Tree.check(t, { kind: 'ball', color: '#d8262c', slot: 80 }, 'a', day), 'BAD_SLOT');
+  assert.equal(Tree.check(t, { kind: 'ball', color: '#d8262c', slot: 80 }, 'a', day), 'BAD_SLOT'); assert.equal(Tree.check(t, { kind: 'constructor', color: null, slot: 0 }, 'a', day), 'BAD_KIND', 'C5');
   for (let k = 0; k < 3; k += 1) t = Tree.hang(t, { kind: 'ball', color: '#d8262c', slot: k }, 'a', '가', day, 1);
   assert.equal(Tree.check(t, { kind: 'ball', color: '#d8262c', slot: 9 }, 'a', day), 'DAILY_LIMIT');
   assert.equal(Tree.check(t, { kind: 'ball', color: '#d8262c', slot: 9 }, 'a', '2026-12-11'), null, 'a new day');
   assert.equal(Tree.check(t, { kind: 'candy', color: null, slot: 1 }, 'b', day), 'SLOT_TAKEN');
   for (let k = 3; k < 80; k += 1) t = Tree.hang(t, { kind: 'candy', slot: k }, `p${k}`, '나', day, 1);
-  assert.equal(Tree.check(t, { kind: 'candy', slot: 5 }, 'z', day), 'SLOT_TAKEN');
+  assert.equal(Tree.check(t, { kind: 'candy', slot: 5 }, 'z', day), 'TREE_FULL', '482~490 검토 C6: full first');
   assert.deepEqual(Tree.view(t, 'a', day).slots[0], { kind: 'ball', color: '#d8262c', name: '가' }); assert.equal(Tree.view(t, 'a', day).mine, 3);
   assert.equal(Tree.view(Tree.hang(Tree.empty(), { kind: 'bell', color: '#e6b13c', slot: 4 }, 'a', '가', day, 1, 'c1'), 'a', day).slots[4], undefined, 'pending not shown');
   t = Tree.unhang(t, 0, 'a', day); assert.equal(t.slots[0], undefined); assert.equal(t.daily.a.n, 2);
