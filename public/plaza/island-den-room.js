@@ -69,5 +69,17 @@
   // D3 assets 189 밤결: behind the bar (188 node `bartender`), and his hatch (`hide_in`: he goes down where he stands, facing the back wall)
   const BARTENDER = Object.freeze({ post: Object.freeze({ lx: 7.05, lz: -0.4, yaw: -Math.PI / 2 }), hide: Object.freeze({ lx: 7.225, lz: 4.225, yaw: 0 }), walk: 1.4, downMs: 2800, upMs: 2400 });
   const atBar = (x, z) => { const { lx, lz } = local(x, z); return lx >= 4.2 && lx <= 6.0 && lz >= -4.3 && lz <= 3.1 && !tableAt(x, z); }; /* (review #662: not by the last roulette chair -- a table's place is not the bar's) */
-  return { ROOM, FIXTURES, TABLES, SEATS, SEATS_W, REACH, DOOR, SIGN, RESULTS, BAR, BARTENDER, world, local, inRoom, tableAt, atBar, clamp };
+  // D4 걸어서 이송: one caught below walks to the 구치소 among the four -- where they come back along the raid's path (their way
+  // there, backwards, searchEnd -> end), ESCORT.gap m ahead of the last of them -- between the second and the third; before they set off, at the exchange's door (the path's
+  // end). The server and every screen the same: (raid view { path, arrive, start, searchEnd, end }, now) -> { x, z, yaw, walking, done }
+  const ESCORT = Object.freeze({ gap: 1.95 });
+  function escortAt(r, now) {
+    if (!r || !Array.isArray(r.path) || r.path.length < 2) return null;
+    const P = r.path; let len = 0; for (let i = 1; i < P.length; i += 1) len += Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z);
+    const walkMs = Math.max(1, r.arrive - r.start); const d = now < r.searchEnd ? len : Math.max(0, Math.min(len, len - ((now - r.searchEnd) / walkMs) * len - ESCORT.gap));
+    let left = d; let at = { x: P[0].x, z: P[0].z, yaw: 0 };
+    for (let i = 1; i < P.length; i += 1) { const a = P[i - 1]; const b = P[i]; const l = Math.hypot(b.x - a.x, b.z - a.z); if (left <= l || i === P.length - 1) { const k = l ? Math.min(1, Math.max(0, left / l)) : 1; at = { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, yaw: Math.atan2(a.x - b.x, a.z - b.z) }; break; } left -= l; }
+    return { x: Math.round(at.x * 100) / 100, z: Math.round(at.z * 100) / 100, yaw: at.yaw, walking: now >= r.searchEnd && now < r.end && d > 0, done: now >= r.end, speed: (len / walkMs) * 1000 };
+  }
+  return { ROOM, FIXTURES, TABLES, SEATS, SEATS_W, REACH, DOOR, SIGN, RESULTS, BAR, BARTENDER, ESCORT, escortAt, world, local, inRoom, tableAt, atBar, clamp };
 }));

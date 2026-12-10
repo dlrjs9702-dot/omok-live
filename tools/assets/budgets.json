@@ -74,6 +74,8 @@
     "textures": 0
   },
   "fileOverrides": {
+    "den-v2/handcuffs.glb": {"meshes": 3, "nodes": 3, "reason": "assets 188 / D4: two cuffs and the chain as named nodes -- each cuff on its own hand bone"},
+    "den-v2/handcuffs_low.glb": {"meshes": 3, "nodes": 3, "reason": "assets 188 / D4: two cuffs and the chain as named nodes -- each cuff on its own hand bone"},
     "den-v2/den_room.glb": {"meshes": 7, "nodes": 24, "triangles": 14564, "reason": "assets 188 도박장 v2: named nodes kept (-kn -km -ke) -- moving parts, seats/blocks extras, each chip pile its own node -- the 16 x 12 room in one file, drawn alone"},
     "den-v2/slot_machine.glb": {"meshes": 5, "nodes": 6, "reason": "assets 188 도박장 v2: named nodes kept (-kn -km -ke) -- moving parts, seats/blocks extras, each chip pile its own node"},
     "den-v2/slot_machine_low.glb": {"meshes": 5, "nodes": 6, "reason": "assets 188 도박장 v2: named nodes kept (-kn -km -ke) -- moving parts, seats/blocks extras, each chip pile its own node"},

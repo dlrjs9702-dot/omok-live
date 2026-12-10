@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.504 — 도박장 D4 걸어서 이송
+- 단속에 걸리면 섬의 증권거래소 문 앞으로 나와 「이송 중」 · 두 손목에 수갑(188). 단속반 넷이 돌아갈 때 그 사이에서 같이 걸어 관공서까지, 끝나면 구치소.
+- 서버가 같은 길로 자리를 정해요(다른 사람에게도 걷는 모습). 이송 중에 끊기거나 서버가 다시 켜지면 다음 접속 때 구치소.
+
 ## v1.10.503 도박장 D3 바텐더 밤결 (assets 189)
 - 새 주민 밤결(bamgyeol_work, 1.03, 표정 팩): 188 bartender 자리에서 PolishGlass 반복, 가끔 GlanceGuest.
 - 바 칩 바꾸기가 되면 ChipExchange + 「칩이오.」(서버 · 포인트 API는 그대로).
