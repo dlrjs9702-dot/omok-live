@@ -83,6 +83,7 @@ test('도박장 서버: 쪽지 암호 → 테드에게 → 칩 → 지하 → �
   const walked = (await stand(a, DR.world(diceAt.lx, diceAt.lz))).data; assert.equal(walked.escort, true, JSON.stringify(walked));
   const raid = (await req('/api/test/den', a, {})).data.raid; const want = DR.escortAt(raid, Date.now()); assert.ok(Math.hypot(walked.x - want.x, walked.z - want.z) < 0.5, `${walked.x},${walked.z} ~ ${want.x},${want.z}`);
   assert.notEqual((await req('/api/island/jail', a)).data.inmate, true, '아직 구치소 아님');
+  assert.equal((await req('/api/island/taxi/call', a, {})).data.error, 'ESCORTED', '이송 중엔 다른 섬 일 못 함');
   await req('/api/test/den', a, { end: true });
   await stand(a, DR.world(diceAt.lx, diceAt.lz));
   const jail = (await req('/api/island/jail', a)).data; assert.equal(jail.inmate, true, JSON.stringify(jail)); assert.equal(jail.gamble, true);

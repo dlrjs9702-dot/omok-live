@@ -1570,12 +1570,13 @@ async function denCatch(now = nowMs()) {
     const out = await pointStore.questApply(account, 'den', (doc) => ({ doc: { ...doc, chips: 0, lost: (doc.lost || 0) + (doc.chips || 0), caught: (doc.caught || 0) + 1 }, taken: doc.chips || 0 })).catch(() => null);
     await pointStore.questApply(account, 'denJail', () => ({ doc: { day, at: now, passed: false } }));
     for (const [token, s] of sessions) if (pointAccountForSession(s) === account) { denInside.delete(token); exchangeInside.delete(token); if (plazaPresence.has(token) && !trainRiders.has(token) && !taxiRides.has(token)) { const at = denRaid && IslandDenRoom.escortAt(denRaidView(), now); if (at && !at.done) { freeSeat(token); denEscort.add(token); plazaPresence.set(token, { ...plazaPresence.get(token), x: at.x, z: at.z, space: 'island', moving: false, at: nowMs(), act: null, seat: null }); } else escortEnd(token); } } /* (D4: walked there with the four -- the cell when they are back) */
+    if (out) taxJailPenalty(account).catch(() => {}); /* (D4 review: fined when caught, once) */
     notifyAccount(account, 'denCaught', { chips: out?.taken || 0, escort: [...denEscort].some((t) => pointAccountForSession(sessions.get(t) || {}) === account) });
   }
   plazaDirty = true;
 }
 // D4: one walked there put in the cell (the raid's end, or its first pose after it); a session gone meanwhile -- the 구치소 at its next visit (denJailed)
-function escortEnd(token) { denEscort.delete(token); if (!sessions.has(token)) return; jailPut(token); const acct = pointAccountForSession(sessions.get(token) || {}); if (acct) taxJailPenalty(acct).catch(() => {}); }
+function escortEnd(token, pay = false) { denEscort.delete(token); if (!sessions.has(token)) return; jailPut(token); const acct = pointAccountForSession(sessions.get(token) || {}); if (pay && acct) taxJailPenalty(acct).catch(() => {}); } /* (D4 review: the fine at the catch, not the walk's end -- one gone meanwhile still pays) */
 function denTick(now = nowMs()) {
   if (denRaid) { const ph = IslandDen.raidPhase(denRaid, now); if (ph === 'search') denCatch(now).catch(() => {}); if (!ph) { for (const t of [...denEscort]) escortEnd(t); denRaid = null; plazaDirty = true; broadcastIsland('den', { raid: null }); } return; }
   const day = kstDate(now); if (denRaidDay.day !== day) Object.assign(denRaidDay, { day, n: 0 });
@@ -6800,6 +6801,7 @@ async function requestHandler(req, res) {
   }
   // v1.10.10 이벤트 인벤토리: my island bag, and handing its things in at the central town hall or the shop-street
   // trader. The server holds the counts; selling needs me standing at that place (my last island position).
+  if (denEscort.size && req.method === 'POST' && pathname.startsWith('/api/island/')) { const s = getSession(req); if (s && denEscort.has(s.token)) return sendError(res, 409, 'ESCORTED', '이송 중이에요.'); } /* (D4 review: walked to the 구치소 -- no doors, rides or trades on the way) */
   if (pathname === '/api/island/bag' && req.method === 'GET') {
     const session = requireSession(req, res);
     if (!session) return;

@@ -9785,7 +9785,7 @@
         if (!later) { seen(); return; }
         const back = () => { for (const ty of ['keydown', 'pointerdown', 'touchstart']) window.removeEventListener(ty, back, true); showToast(`자리를 비운 사이 ${word()}`, 9000); seen(); };
         for (const ty of ['keydown', 'pointerdown', 'touchstart']) window.addEventListener(ty, back, { capture: true }); }, 5000); return; }
-    if (event === 'denCaught') { showToast(`단속에 걸렸어요! 칩 ${Number(parsed.chips || 0).toLocaleString('ko-KR')}개를 빼앗기고 구치소로 가요.`, 7000); if (parsed.escort) startEscort(); return; }
+    if (event === 'denCaught') { showToast(`단속에 걸렸어요! 칩 ${Number(parsed.chips || 0).toLocaleString('ko-KR')}개를 빼앗기고 구치소로 가요.`, 7000); return; } /* (D4 review: the walk from my own tab's pose answer -- `escort` is per tab) */
     if (event === 'flea') { if (parsed.owed) refreshFleaBadge(); if (fleaShown && fleaTab !== 'sell' && plazaDialog.open && document.querySelector('.fleaCard')) openFlea(fleaTab); return; } // (1.10.339 섬 벼룩시장: mine sold -- the badge; anything up or gone -- the open window)
     if (event === 'plants') { refreshPlants(); return; } // B 45 (someone planted or fertilized)
     if (event === 'islandWeeds') { loadWeeds(); return; } // a new day: the weeds pulled yesterday grew back elsewhere

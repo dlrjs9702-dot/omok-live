@@ -5867,7 +5867,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     return on && denRaidV ? DEN.escortAt(denRaidV, viewNow()) : null;
   }
   function stepEscort() {
-    escortWalk = false; if (!escortMine || mySpace !== 'island' || !denRaidV) return;
+    escortWalk = false; if (escortMine && !denRaidV) { setEscort(false); return; } /* (D4 review: the raid over and no cell for this tab -- let go) */ if (!escortMine || mySpace !== 'island') return;
     const at = DEN.escortAt(denRaidV, viewNow()); if (!at) return;
     me.root.position.set(at.x, heightAt(at.x, at.z), at.z); me.targetYaw = at.yaw; escortWalk = at.walking; escortSpeed = at.speed || 1.4;
     for (const key of ['cuffR', 'cuffL']) { const o = me.holding?.[key]?.object; if (!o || o.userData.cuffFixed) continue; o.userData.cuffFixed = true; const keep = key === 'cuffR' ? 'cuff_r' : 'cuff_l';
