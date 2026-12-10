@@ -13,6 +13,11 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.502 도박장 D2 2D 게임 창 (assets 190)
+- 판 창 위에 캔버스 하나(den2d.js): 펠트 → 게임 그림 → 창 틀(9-slice 64). 결과는 서버 그대로, 그림만.
+- 슬롯 릴 차례로 멈춤 · 같은 그림 셋이면 빛 띠 · 반짝이 · 칩 쏟아짐 / 주사위 컵 흔들기 → 들기 → 구르는 주사위 / 룰렛 판 감속 · 공 248 → 175 px로 칸에 / 카드 뒤집기 5장.
+- den e2e에 네 게임 창 그림 확인 + 페이지 오류 0 확인.
+
 ## v1.10.501 도박장 D1 방 v2 (assets 188)
 - 16 x 12 방, 판 열 개(슬롯 넷 · 룰렛 둘 · 주사위 둘 · 카드 둘), 막는 상자 40, 의자 22 + 소파.
 - 의자에 앉으면 그 판의 게임 창(결정 160). 서버 판 자리 확인도 의자 기준(0.6 m).
