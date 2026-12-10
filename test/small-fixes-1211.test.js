@@ -11,7 +11,7 @@ const { createAccessStore, JsonAccessStore } = require('../lib/access-store');
 
 test('#25 시험 서버는 로컬 · 시험 DB에서만 켜짐', () => {
   for (const u of ['', 'postgres://a:b@localhost:5432/x', 'postgres://a:b@127.0.0.1/x', 'postgres://a:b@db.example.com/omok_test']) assert.equal(testDbOk(u), true, u);
-  for (const u of ['postgres://a:b@db.example.com/live', 'not a url']) assert.equal(testDbOk(u), false, u);
+  for (const u of ['postgres://a:b@db.example.com/live', 'postgres://a:b@db.example.com/latest', 'postgres://a:b@db.example.com/contest', 'not a url']) assert.equal(testDbOk(u), false, u);
   const r = spawnSync(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, NODE_ENV: 'test', DATABASE_URL: 'postgres://a:b@db.example.com/live', PORT: '0' }, encoding: 'utf8', timeout: 60000 });
   assert.equal(r.status, 1); assert.match(r.stderr, /보안 #25/);
 });
