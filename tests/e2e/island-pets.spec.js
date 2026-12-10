@@ -26,7 +26,10 @@ test('반려동물: 서버가 기억해 섬에 들어오면 처음부터 같이 
   // 1.10.387 펫 태우기 (사용자 결정 26·34, assets 161): on the bike the kitten in its front crate -- its BasketSit -- on both screens; off, it walks again
   expect((await post(request, '/api/test/island/give', a.token, { itemId: 'bike_red', qty: 1 })).status).toBe(200);
   await a.page.reload(); /* (the bag's bikes as the page starts) */ await expect.poll(() => a.page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
-  await expect.poll(async () => { const c = await a.page.evaluate(() => window.PlazaDebug().cycling); if (c) return c; await a.page.locator('#plazaStage').focus(); await a.page.keyboard.press('KeyB'); await a.page.waitForTimeout(1500); return a.page.evaluate(() => window.PlazaDebug().cycling); }, { timeout: 30000, intervals: [200] }).toBe('red'); /* (흔들림 3차: one B right after the reload came before the bag's bikes -- B again while not riding) */
+  /* (#656 CI: B said no where 3 or more players stood within 5 m -- the start spot, earlier tests' players still on it: both of us to an open
+     spot first, 1.5 m apart, then B once) */
+  await a.page.evaluate(() => window.PlazaWarp(30, 0)); await b.page.evaluate(() => window.PlazaWarp(31.5, 0));
+  await a.page.locator('#plazaStage').focus(); await a.page.keyboard.press('KeyB'); await expect.poll(() => a.page.evaluate(() => window.PlazaDebug().cycling), { timeout: 15000 }).toBe('red');
   await expect.poll(() => a.page.evaluate(() => { const p = window.PlazaDebug().pets().find((x) => x.key === 'me'); return p && `${p.role} ${p.clip}`; }), { timeout: 20000 }).toBe('basket BasketSit');
   await expect.poll(() => b.page.evaluate((id) => window.PlazaDebug().pets().find((p) => p.key === id)?.role, aId), { timeout: 30000 }).toBe('basket');
   { const [me, pet] = await a.page.evaluate(() => { const d = window.PlazaDebug(); return [{ x: d.x, z: d.z }, d.pets().find((x) => x.key === 'me')]; }); expect(Math.hypot(pet.x - me.x, pet.z - me.z)).toBeLessThan(1.2); } /* (in the crate before the rider) */
