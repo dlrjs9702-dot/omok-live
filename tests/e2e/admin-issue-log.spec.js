@@ -35,6 +35,14 @@ test('문제 기록: 관리자 메뉴에서 적으면 화면 정보·사진과 �
   const shot = (await get(request, `/api/admin/issues/${mine.id}/shot`, admin)).data.shot;
   expect(shot).toMatch(/^data:image\/jpeg;base64,/); expect(shot.length).toBeLessThanOrEqual(60000);
   expect((await get(request, `/api/admin/issues/${mine.id}/shot`, guest.token)).status).toBe(403);
+  // 결정 312 기기 점검: from the same window -- it shuts, the game goes on 10 s (the island still running), then one record of kind device
+  await page.keyboard.press('Escape'); await page.locator('#issueLogBtn').click(); await page.locator('#deviceCheckBtn').click();
+  await expect(page.locator('#issueDialog')).toBeHidden(); expect(await page.evaluate(() => window.PlazaDebug().running)).toBe(true);
+  await expect.poll(async () => (await get(request, '/api/admin/issues', admin)).data.issues.some((i) => i.kind === 'device'), { timeout: 30000 }).toBe(true);
+  const dev = (await get(request, '/api/admin/issues', admin)).data.issues.find((i) => i.kind === 'device');
+  expect(dev).toMatchObject({ text: expect.stringMatching(/^기기 점검 · 평균 [\d.]+fps/), hasShot: true, version: expect.stringMatching(/^1\.10\./),
+    ctx: { check: { gpu: expect.any(String), webgl2: expect.any(Boolean), cores: expect.any(Number), touch: false, screen: { dpr: expect.any(Number) }, fpsAvg: expect.any(Number), over50: expect.any(Number), rapier: expect.any(Boolean), quality: expect.any(Number) } } });
+  expect(dev.ctx.check.frames).toBeGreaterThan(10); expect(dev.ctx.check.ms).toBeGreaterThanOrEqual(10000); expect(Array.isArray(dev.ctx.errors)).toBe(true);
   // the card: listed, its state changed, removed
   await page.keyboard.press('Escape'); await page.locator('#adminWindowBtn').click();
   // (v1.10.256) the 저장 공간 line: how full against its 1 GB, the biggest opened below
@@ -44,6 +52,8 @@ test('문제 기록: 관리자 메뉴에서 적으면 화면 정보·사진과 �
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/pc-admin-storage.png` });
   await page.locator('#adminStorage summary').click();
   await page.locator('#issueCard summary').first().click();
+  await page.locator('#issueKindFilter').selectOption('device'); await expect(page.locator('.issueItem')).toHaveCount(1); await expect(page.locator('.issueItem summary')).toContainText('[기기 점검]'); /* (312: the admin's list by kind) */
+  await page.locator('#issueKindFilter').selectOption('');
   const row = page.locator('.issueItem', { hasText: '광장 벤치가 공중에 떠 있음' });
   await expect(row).toBeVisible(); await row.locator('summary').click();
   await expect(row.locator('img.issueShot')).toBeVisible();

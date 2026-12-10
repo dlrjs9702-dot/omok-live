@@ -67,4 +67,11 @@ test('문제 기록 저장: 옛 기록 사진 옮기기, 해결 7일·30일 정�
   const big = `data:image/jpeg;base64,${'B'.repeat(59000 - 23)}`; const ctx = { screen: 'island', errors: Array.from({ length: 40 }, (_, k) => `오류 ${k} `.repeat(6)) };
   const r = await req('/api/admin/issues', admin, { action: 'add', kind: 'bug', text: '가'.repeat(1000), shot: big, ctx }); assert.equal(r.status, 201);
   assert.equal((await req('/api/admin/issues', admin)).data.issues.find((i) => i.id === r.data.id).hasShot, true);
+  // 결정 312 기기 점검: kind 'device' -- its numbers kept (more room: 20 errors), its log line with a bounded check; a bad kind still refused
+  const check = { gpu: 'ANGLE (Test GPU)', webgl2: true, maxTextureUnits: 16, maxTextureSize: 8192, cores: 8, deviceMemory: 8, jsHeapMb: 120, screen: { w: 1920, h: 1080, dpr: 1 }, touch: false, quality: 2, rapier: true, fpsAvg: 58.2, fpsMin: 41, over50: 3, loading: { 받기: 1200, 입장: 5400 } };
+  const dc = await req('/api/admin/issues', admin, { action: 'add', kind: 'device', text: '기기 점검 · 평균 58.2fps', ctx: { screen: 'island', check, errors: Array.from({ length: 20 }, (_, k) => ({ at: 1, text: `오류 ${k} `.repeat(15) })) } }); assert.equal(dc.status, 201);
+  const kept = (await req('/api/admin/issues', admin)).data.issues.find((i) => i.id === dc.data.id); assert.equal(kept.kind, 'device'); assert.equal(kept.ctx.check.gpu, 'ANGLE (Test GPU)'); assert.equal(kept.ctx.errors.length, 20);
+  await sleep(200); const dl = logs.split('\n').filter((l) => l.startsWith('[issue] ')).map((l) => JSON.parse(l.slice(8))).find((l) => l.id === dc.data.id);
+  assert.deepEqual([dl.kind, dl.check.gpu, dl.check.fpsMin, dl.check.over50, dl.check.screen, dl.check.rapier], ['device', 'ANGLE (Test GPU)', 41, 3, '1920x1080@1', true]);
+  assert.equal((await req('/api/admin/issues', admin, { action: 'add', kind: 'nope', text: 'x' })).status, 400);
 });

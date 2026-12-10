@@ -13,6 +13,11 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.508 — 기기 점검 (결정 312)
+- 문제 기록 창 「🔧 기기 점검」: 창을 닫고 10초 재기(게임은 그대로) → 문제 기록 kind `device` 하나. 이름 · 계정 · 하루 5개는 문제 기록과 같음.
+- 보내는 것(ctx.check): userAgent, 화면 크기 · dpr, 터치, GPU(WEBGL_debug_renderer_info, 없으면 「알 수 없음」), WebGL2, MAX_TEXTURE_IMAGE_UNITS · MAX_TEXTURE_SIZE, 코어, deviceMemory · performance.memory, 화질, Rapier, fps 평균 · 최저, 50ms 넘은 프레임 수, 로딩 단계 시간(LoadingTimes), 최근 오류 20개, 화면 사진. 버전은 서버가 붙임.
+- 서버: ISSUE_KINDS에 device, ctx 한도 12,000자, [issue] 로그 줄에 check 요약. 관리자 목록 「종류」 걸러 보기.
+
 ## v1.10.507 — 작은 고침 묶음 (G1 · 공지 날짜 · 보안 2차)
 - G1: talkResident가 busy면 먼저 돌아감(talkWork · talkSeq 안 건드림), seatedTalk는 'busy'면 옛 창 안 염.
 - 공지 publishedAt: git에 처음 들어간 시각보다 늦은 250개를 그 시각으로(1.10.388~505의 2027 포함). 앞날 금지 시험.

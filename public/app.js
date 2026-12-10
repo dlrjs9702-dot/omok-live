@@ -37,7 +37,7 @@
   const logoutBtn = document.getElementById('logoutBtn');
   const adminWindowBtn = document.getElementById('adminWindowBtn');
   // 관리자 「문제 기록」: the last few browser errors and the frame rate, kept quietly to go with a record
-  const recentErrors = []; const keepError = (text) => { recentErrors.push({ at: Date.now(), text: String(text).slice(0, 300) }); if (recentErrors.length > 8) recentErrors.shift(); };
+  const recentErrors = []; const keepError = (text) => { recentErrors.push({ at: Date.now(), text: String(text).slice(0, 300) }); if (recentErrors.length > 20) recentErrors.shift(); }; /* (결정 312 기기 점검: the last 20) */
   // (문제 기록 진단: where it broke too -- the file:line:column and the stack's first frame)
   const firstFrame = (err) => String(err?.stack || '').split('\n').map((l) => l.trim()).find((l) => l.startsWith('at ')) || '';
   // 1.10.324 스스로 알려 주는 섬 (notes direction-ideas-20261110 ②): each new page error (not the console's lines) sent to the server --
@@ -2208,6 +2208,41 @@
     byId('issueShot').src = issueShot || ''; byId('issueShot').classList.toggle('hidden', !issueShot); byId('issueShotOn').disabled = !issueShot; byId('issueShotOn').checked = Boolean(issueShot);
     byId('issueStatus').textContent = ''; issueDialog.dataset.ctx = ''; issueDialog.ctx = issueContext(); issueDialog.showModal(); byId('issueText').focus();
   }
+  // 결정 312 기기 점검: 10 s measured while the game goes on (the window shut), then one 문제 기록 of kind 기기 점검 -- what this device
+  // is and how it ran: the browser's GPU (else 「알 수 없음」), WebGL2 and its limits, cores, memory, the island's quality and Rapier,
+  // fps avg/min, frames over 50 ms, the loading steps' times, the last 20 errors, the screen's picture
+  function glInfo() {
+    const out = { gpu: '알 수 없음', webgl2: false, maxTextureUnits: null, maxTextureSize: null };
+    try {
+      const c = document.createElement('canvas'); const gl = c.getContext('webgl2') || c.getContext('webgl'); if (!gl) return out;
+      out.webgl2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+      const ext = gl.getExtension('WEBGL_debug_renderer_info'); const name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : null; if (name) out.gpu = String(name).slice(0, 120);
+      out.maxTextureUnits = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS); out.maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE); gl.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {}
+    return out;
+  }
+  const measureFrames = (ms) => new Promise((done) => {
+    const gaps = []; let prev = performance.now(); const t0 = prev; let sec = t0; let inSec = 0; let minFps = Infinity;
+    const tick = (now) => { gaps.push(now - prev); prev = now; inSec += 1; if (now - sec >= 1000) { minFps = Math.min(minFps, (inSec * 1000) / (now - sec)); sec = now; inSec = 0; }
+      if (now - t0 < ms) requestAnimationFrame(tick); else done({ ms: Math.round(now - t0), frames: gaps.length, fpsAvg: Math.round((gaps.length * 10000) / (now - t0)) / 10, fpsMin: Number.isFinite(minFps) ? Math.round(minFps * 10) / 10 : null, over50: gaps.filter((g) => g > 50).length }); };
+    requestAnimationFrame(tick);
+  });
+  let deviceChecking = false;
+  async function runDeviceCheck() {
+    if (deviceChecking || !canIssue()) return; deviceChecking = true; issueDialog.close(); showToast('🔧 기기 점검 중 · 10초', 4000);
+    try {
+      const frames = await measureFrames(10000); const d = plaza.controller?.debug?.(); const ctx = issueContext(); const shot = await plaza.controller?.snapshot?.() || null;
+      const mem = performance.memory; const lt = window.LoadingTimes || null;
+      ctx.check = { ua: navigator.userAgent.slice(0, 200), screen: { w: screen.width, h: screen.height, inner: `${innerWidth}x${innerHeight}`, dpr: devicePixelRatio }, touch: navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches,
+        ...glInfo(), cores: navigator.hardwareConcurrency || null, deviceMemory: navigator.deviceMemory || null, jsHeapMb: mem ? Math.round(mem.usedJSHeapSize / 1048576) : null, jsHeapLimitMb: mem ? Math.round(mem.jsHeapSizeLimit / 1048576) : null,
+        quality: d?.quality ?? null, rapier: (() => { try { const p = d?.physics?.(); return p ? Boolean(p.on) : null; } catch { return null; } })() /* (off the island: unknown, not off) */, ...frames,
+        loading: lt && lt.shown != null ? Object.fromEntries(Object.entries(lt).filter(([k, v]) => k !== 'shown' && Number.isFinite(v)).map(([k, v]) => [k, v - lt.shown])) : null };
+      ctx.errors = recentErrors.slice(-20).map((e) => ({ at: e.at, text: e.text.slice(0, 150) }));
+      await api(sessionRole === 'admin' ? '/api/admin/issues' : '/api/issues', { method: 'POST', body: JSON.stringify({ action: 'add', kind: 'device', text: `기기 점검 · 평균 ${frames.fpsAvg}fps · 최저 ${frames.fpsMin ?? '-'}fps · 50ms 넘은 ${frames.over50}번`, shot, ctx }) });
+      showToast('🔧 기기 점검을 보냈어요.'); if (issueCard.open) loadIssues();
+    } catch (error) { showToast(error.message); } finally { deviceChecking = false; }
+  }
+  byId('deviceCheckBtn').addEventListener('click', runDeviceCheck);
   byId('issueLogBtn').addEventListener('click', openIssue);
   byId('myPetsBtn').addEventListener('click', openMyPets); // 묶음 2-2
   byId('furnitureStorageBtn').addEventListener('click', () => { byId('gameMenuDialog').close(); openFurnitureStorage(); }); // 묶음 2 가구 창고
@@ -2223,9 +2258,9 @@
     } catch (error) { byId('issueStatus').textContent = error.message; }
   });
   // the 관리자 창's card: newest first, by state; a state changed, a record removed, the open ones copied as Markdown
-  const ISSUE_KIND = { bug: '버그', odd: '어색함', idea: '개선' }; const ISSUE_STATE = { open: '열림', doing: '고치는 중', done: '해결' };
+  const ISSUE_KIND = { bug: '버그', odd: '어색함', idea: '개선', device: '기기 점검' }; const ISSUE_STATE = { open: '열림', doing: '고치는 중', done: '해결' };
   const issueCard = document.createElement('details'); issueCard.id = 'issueCard'; issueCard.className = 'economyBox issueCard';
-  issueCard.innerHTML = '<summary>문제 기록</summary><div class="issueTools"><select id="issueWho" aria-label="쓴 사람"></select><select id="issueFilter" aria-label="상태"><option value="open">열림</option><option value="doing">고치는 중</option><option value="done">해결</option><option value="">전체</option></select><button id="issueNewBtn" type="button" class="ghost tiny">새로 적기</button><button id="issueCopyBtn" type="button" class="ghost tiny">열린 것 복사</button></div><div id="issueList" class="issueList" role="list"></div>';
+  issueCard.innerHTML = '<summary>문제 기록</summary><div class="issueTools"><select id="issueWho" aria-label="쓴 사람"></select><select id="issueFilter" aria-label="상태"><option value="open">열림</option><option value="doing">고치는 중</option><option value="done">해결</option><option value="">전체</option></select><select id="issueKindFilter" aria-label="종류"><option value="">종류 전체</option><option value="device">기기 점검</option><option value="bug">버그</option><option value="odd">어색함</option><option value="idea">개선</option></select><button id="issueNewBtn" type="button" class="ghost tiny">새로 적기</button><button id="issueCopyBtn" type="button" class="ghost tiny">열린 것 복사</button></div><div id="issueList" class="issueList" role="list"></div>';
   adminPanel.querySelector('.adminTab[data-tab="status"]').append(issueCard); /* (293: in the 현황 tab) */
   let issues = [];
   const issueBy = (i) => i.by?.label || '관리자';
@@ -2237,7 +2272,7 @@
     try { issues = (await api('/api/admin/issues')).issues; } catch (error) { byId('issueList').textContent = error.message; return; }
     const want = byId('issueFilter').value; const list = byId('issueList'); list.replaceChildren();
     const who = byId('issueWho'); const pick = who.value; const names = [...new Set(issues.map(issueBy))]; who.replaceChildren(new Option('쓴 사람 전체', ''), new Option('관리자 · 내 계정', '@owner'), new Option('이용자 전체', '@user'), ...names.map((n) => new Option(n, n))); who.value = names.includes(pick) || pick === '@owner' || pick === '@user' ? pick : '';
-    const shown = issues.filter((i) => (!want || i.status === want) && issueWhoOk(i, who.value)); if (!shown.length) list.textContent = '기록이 없어요.';
+    const kindWant = byId('issueKindFilter').value; const shown = issues.filter((i) => (!want || i.status === want) && (!kindWant || i.kind === kindWant) && issueWhoOk(i, who.value)); if (!shown.length) list.textContent = '기록이 없어요.';
     for (const i of shown) {
       const row = document.createElement('details'); row.className = 'issueItem'; row.setAttribute('role', 'listitem');
       const head = document.createElement('summary'); head.textContent = `[${ISSUE_KIND[i.kind]}] ${i.text.split('\n')[0].slice(0, 80)} · ${issueBy(i)} · ${issueWhere(i)} · ${new Date(i.at).toLocaleString('ko-KR')} · v${i.version}`;
@@ -2257,10 +2292,10 @@
     }
   }
   issueCard.addEventListener('toggle', () => { if (issueCard.open) loadIssues(); });
-  byId('issueFilter').addEventListener('change', loadIssues); byId('issueWho').addEventListener('change', loadIssues);
+  byId('issueFilter').addEventListener('change', loadIssues); byId('issueKindFilter').addEventListener('change', loadIssues); byId('issueWho').addEventListener('change', loadIssues);
   byId('issueNewBtn').addEventListener('click', () => { plazaDialog.open && plazaDialog.close(); openIssue(); });
   byId('issueCopyBtn').addEventListener('click', async () => {
-    const open = issues.filter((i) => i.status === 'open' && issueWhoOk(i, byId('issueWho').value)); /* (1.10.462: as the 쓴 사람 picker is set) */
+    const kindWant = byId('issueKindFilter').value; const open = issues.filter((i) => i.status === 'open' && (!kindWant || i.kind === kindWant) && issueWhoOk(i, byId('issueWho').value)); /* (312: the 종류 picker too) */ /* (1.10.462: as the 쓴 사람 picker is set) */
     const md = open.map((i) => `- [${ISSUE_KIND[i.kind]}] ${i.text.replace(/\n/g, ' ')} — ${issueWhere(i)}, ${new Date(i.at).toLocaleString('ko-KR')}, v${i.version}${i.ctx?.fps != null ? `, ${i.ctx.fps}fps` : ''}${i.hasShot ? ', 사진 있음(행을 펼치면 보여요)' : ''}${i.ctx?.errors?.length ? `, 오류: ${i.ctx.errors.map((e) => e.text).join(' / ')}` : ''}`).join('\n');
     try { await navigator.clipboard.writeText(md || '(열린 기록 없음)'); showToast(`열린 기록 ${open.length}개를 복사했어요.`); } catch { showToast('복사하지 못했어요.'); }
   });
