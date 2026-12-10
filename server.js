@@ -295,6 +295,7 @@ const HOST = process.env.HOST || '0.0.0.0';
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const DATABASE_URL = process.env.DATABASE_URL || '';
+if (process.env.NODE_ENV === 'test' && !require('./lib/boot-guard').testDbOk(DATABASE_URL)) { console.error('NODE_ENV=test에 라이브 DATABASE_URL -- 켜지 않음 (보안 #25)'); process.exit(1); }
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 // v1.10.14: the game center is Google Chrome only. Tests also admit Playwright's unbranded Chromium and plain HTTP
 // clients ('other'); Edge is never admitted. ALLOWED_BROWSERS (space separated) overrides, e.g. for the gate test.
@@ -873,6 +874,7 @@ function requestSessionRelease(token, page = '', sequence = 0) {
 const ACCOUNT_TTL_MS = 12 * 60 * 60 * 1000;
 const MESSENGER_ROOM_MAX = 30; const MESSENGER_ROOMS_MAX = 20; const MESSENGER_TEXT_MAX = 500; // v1.10.78 메신저
 let messengerSlowMs = 0; let messengerFailNext = false; // (tests: /api/test/messenger/slow)
+let MESSENGER_PHOTO_BYTES_DAY = 100 * 1024 * 1024; let MESSENGER_PHOTO_BYTES_ALL = 600 * 1024 * 1024; /* (보안 #31: a key's and everyone's bytes a Seoul day -- the phone server's disk) */
 let MESSENGER_PHOTOS_DAY = 200; /* v1.10.233 총괄: a key's photos a Seoul day at most (the test route lowers it) */
 const ISLAND_NOTICES = Object.freeze([ /* (문제 기록 1103 4) */ { id: 'trash-20261104', title: '📢 섬 소식', text: '섬에 이웃이 많이 늘어서 해안과 풀밭, 길가에 쓰레기가 부쩍 많아졌어요. 보이는 대로 주워 관공서 민원 창구에 가져가 주세요. 섬이 깨끗해지면 모두가 좋아해요!' }]);
 const testNotices = new Set(); /* (a tests' server: on per account, so a parallel test's first island has none) */
@@ -1484,7 +1486,9 @@ async function fleaHandOver(account, l, claim) {
 }
 // the board kept tidy (inside worldEdit): what has been up 3 days goes back to its seller (a full bag: kept for the next look, a
 // letter either way); `account` given -- its own kept things handed over as far as there is room -> { state, back: [names] }
-async function fleaTidy(now, account = null) {
+let fleaSweptAt = 0; const FLEA_SWEEP_MS = process.env.NODE_ENV === 'test' ? 0 : 30 * 1000; /* (보안 #32: a look sweeps the whole board at most once in 30 s -- buying, putting up and the 10 minutes' timer always do; tests' stops look at once) */
+async function fleaTidy(now, account = null, { look = false } = {}) {
+  const sweep = !look || now - fleaSweptAt >= FLEA_SWEEP_MS || now < fleaSweptAt; if (sweep) fleaSweptAt = now;
   let s = await fleaLoad(); let changed = false; const back = []; let pendingDone = null;
   if (account) { /* (1.10.344 Codex 331~340 P2-5: my listing whose board save stopped -- up now, once; a piece still in my 창고: dropped) */
     const p = (await pointStore.questDoc(account, 'flea')).doc.pending;
@@ -1496,16 +1500,16 @@ async function fleaTidy(now, account = null) {
       pendingDone = p.listing.id; /* (1.10.353 Codex 341-350 #4: let go only after the board is saved below -- a stop between kept both before) */
     }
   }
-  for (const l of IslandFlea.reserved(s)) { /* (1.10.343 Codex 331~340 P1-2: inside worldEdit every reservation seen here was left by a stop -- its buyer paid (the buyer's own flea doc says so: written with the charge) gets it, else it is let go) */
+  if (sweep) for (const l of IslandFlea.reserved(s)) { /* (1.10.343 Codex 331~340 P1-2: inside worldEdit every reservation seen here was left by a stop -- its buyer paid (the buyer's own flea doc says so: written with the charge) gets it, else it is let go) */
     const paid = ((await pointStore.questDoc(l.buyer, 'flea')).doc.paidFor || []).includes(l.unit ? IslandFlea.partTag(l) : l.id); /* (1.10.347: a bundle's part by its tag) */
     s = paid ? await fleaFinish(s, l, l.buyer, now) : IslandFlea.release(s, l.id); changed = true;
   }
-  for (const l of IslandFlea.expired(s, now)) {
+  if (sweep) for (const l of IslandFlea.expired(s, now)) {
     s = IslandFlea.without(s, l.id); changed = true; const ok = await fleaHandOver(l.seller, l, `flea:${l.id}:back`); if (!ok) s = IslandFlea.hold(s, l.seller, l);
     const where = l.kind === 'piece' ? '가구 창고' : '가방';
     await fleaLetter(l.seller, `flea-back-${l.id}`, ok ? `${IslandCast.josa(fleaWhat(l), '이가')} ${IslandFlea.DAYS}일 동안 팔리지 않아 돌려드렸어요. ${where}를 열어 보세요.` : `${IslandCast.josa(fleaWhat(l), '이가')} ${IslandFlea.DAYS}일 동안 팔리지 않았어요. ${where}에 자리가 없어서 맡아 두었어요. 섬 벼룩시장 게시판을 열면 돌려받아요.`, now);
   }
-  const od = IslandFlea.overdue(s, now); /* (review-plan §1-2: money not taken in 3 days -- into the wallet, a letter) */
+  const od = sweep ? IslandFlea.overdue(s, now) : { due: [] }; /* (review-plan §1-2: money not taken in 3 days -- into the wallet, a letter) */
   if (od.due.length) {
     s = od.state; changed = true;
     for (const x of od.due) {
@@ -2751,6 +2755,7 @@ function pruneRuns(runs, account, now, limitOf) {
 const herosurvRuns = new Map(); // runId -> { account, board, at }
 let herosurvLatest = null; // the board the game last started a run on (kept in the world values)
 const HEROSURV_RUN_MS = 5 * 60 * 60 * 1000;
+const HEROSURV_BOARDS = new Set(['heroes-r14']); // (보안 #26: only these move 게임별 랭킹's board -- a request names any heroes-rN; add the game's next one here)
 function herosurvPlayerId(account) { // stable, and reveals nothing about the account
   const h = crypto.createHash('sha256').update(`herosurv:${account}`).digest('hex');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
@@ -5458,7 +5463,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.506' });
+    return sendJson(res, 200, { ok: true, version: '1.10.507' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -5574,7 +5579,7 @@ async function requestHandler(req, res) {
   // call checks the login and the permission here (a hidden button is not the check); a room is reached only by its
   // members. The page asks again every few seconds while it is open (no stream on the start page).
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/messenger/pushes' && req.method === 'GET') return sendJson(res, 200, { ok: true, pushes: testPushes.splice(0) }); // (메신저 ③: what would have been sent)
-  if (process.env.NODE_ENV === 'test' && pathname === '/api/test/messenger/photo-day' && req.method === 'POST') { const body = await parseJson(req); MESSENGER_PHOTOS_DAY = Number(body.max) || 200; return sendJson(res, 200, { ok: true, max: MESSENGER_PHOTOS_DAY }); }
+  if (process.env.NODE_ENV === 'test' && pathname === '/api/test/messenger/photo-day' && req.method === 'POST') { const body = await parseJson(req); MESSENGER_PHOTOS_DAY = Number(body.max) || 200; MESSENGER_PHOTO_BYTES_DAY = Number(body.bytes) || 100 * 1024 * 1024; MESSENGER_PHOTO_BYTES_ALL = Number(body.allBytes) || 600 * 1024 * 1024; return sendJson(res, 200, { ok: true, max: MESSENGER_PHOTOS_DAY }); }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/messenger/purge' && req.method === 'POST') { const body = await parseJson(req); return sendJson(res, 200, { ok: true, n: await messengerStore.purgePhotos(Date.now() + (Number(body.days) || 0) * 86400000) }); } // (v1.10.233: as if days had gone by)
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/messenger/slow' && req.method === 'POST') { const body = await parseJson(req); messengerSlowMs = Math.max(0, Math.min(10000, Number(body.ms) || 0)); messengerFailNext = body.fail === true; return sendJson(res, 200, { ok: true }); } // (v1.10.233: a send held back, or the next one refused)
   if (pathname === '/api/messenger' || pathname.startsWith('/api/messenger/')) {
@@ -5739,6 +5744,7 @@ async function requestHandler(req, res) {
         if (await messengerStore.photosSince(key.id, dayStart) >= MESSENGER_PHOTOS_DAY) return sendError(res, 429, 'PHOTO_DAY_LIMIT', '오늘 올릴 수 있는 사진을 다 썼어요.');
         let bytes; try { bytes = await readRaw(req, PHOTO_MAX); } catch (error) { return sendError(res, error.status === 413 ? 413 : 400, 'PHOTO_TOO_BIG', '사진은 한 장에 2MB까지 올릴 수 있습니다.'); }
         if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return sendError(res, 415, 'PHOTO_TYPE', 'JPEG 사진만 올릴 수 있습니다.');
+        if (await messengerStore.photoBytesSince(key.id, dayStart) + bytes.length > MESSENGER_PHOTO_BYTES_DAY || await messengerStore.photoBytesSince(null, dayStart) + bytes.length > MESSENGER_PHOTO_BYTES_ALL) return sendError(res, 429, 'PHOTO_DAY_LIMIT', '오늘 올릴 수 있는 사진을 다 썼어요.'); /* (보안 #31) */
         const dim = (h) => Math.max(1, Math.min(4096, Math.floor(Number(req.headers[h]) || 1)));
         return sendJson(res, 201, { ok: true, id: await messengerStore.addPhoto(room.id, key.id, bytes, dim('x-photo-w'), dim('x-photo-h')) });
       } finally { done(); if (photoUploading.get(key.id) === turn) photoUploading.delete(key.id); }
@@ -7114,6 +7120,7 @@ async function requestHandler(req, res) {
   // the lots (whose house stands where, its roof and its owner's name), my house, the prices
   if (pathname === '/api/home' && req.method === 'GET') {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
+    if (!checkRateLimit(`home-get:${account}`, 120, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.'); /* (보안 #32) */
     const lots = await homeLots(); const names = new Map();
     for (const owner of new Set(Object.values(lots))) names.set(owner, await accountName(owner));
     /* (300 (다): the houses and yard levels not yet in memory read in one query -- after a start every lot's two reads at
@@ -7580,7 +7587,8 @@ async function requestHandler(req, res) {
   if (pathname === '/api/island/flea' || pathname.startsWith('/api/island/flea/')) {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const now = nowMs();
     const route = pathname.slice('/api/island/flea'.length);
-    if (route === '' && req.method === 'GET') return worldEdit(async () => { const t = await fleaTidy(now, account); return sendJson(res, 200, { ok: true, ...IslandFlea.view(t.state, account, now), back: t.back }); });
+    if (route === '' && req.method === 'GET' && !checkRateLimit(`flea-get:${account}`, 120, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.'); /* (보안 #32) */
+    if (route === '' && req.method === 'GET') return worldEdit(async () => { const t = await fleaTidy(now, account, { look: true }); return sendJson(res, 200, { ok: true, ...IslandFlea.view(t.state, account, now), back: t.back }); });
     if (route === '/stock' && req.method === 'GET') {
       const { bag } = await pointStore.questDoc(account, 'flea'); const owned = (await pointStore.worldValue(`furniture:${account}`)) || []; const h = await homeOf(account);
       const placed = new Set([...(h?.pieces || []), ...(h?.yard || [])].map((p) => p.uid));
@@ -8816,7 +8824,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/solo/awards' && req.method === 'GET') {
     const session = requireSession(req, res);
     if (!session) return;
-    const me = pointAccountForSession(session); const plz = url.searchParams.get('plaza'); const who = plz ? [...sessions.values()].find((s) => s.plazaId && s.plazaId === plz) : null; // (someone on the island: by their plaza id)
+    const me = pointAccountForSession(session); if (!checkRateLimit(`solo-awards:${me}`, 120, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.'); /* (보안 #32) */ const plz = url.searchParams.get('plaza'); const who = plz ? [...sessions.values()].find((s) => s.plazaId && s.plazaId === plz) : null; // (someone on the island: by their plaza id)
     if (plz && !who) return sendError(res, 404, 'NOT_HERE', '섬에 없는 사람이에요.'); const account = who ? pointAccountForSession(who) : me;
     const counts = await soloTrophyCounts(account);
     const medals = { gold: counts.star, silver: 0, bronze: 0 }; for (const c of Object.values(counts.byGame)) for (const m of SoloRanking.METALS) medals[m] += c[m]; /* (the star is gold) */
@@ -9044,7 +9052,7 @@ async function requestHandler(req, res) {
       for (const [id, run] of herosurvRuns) if (now - run.at > HEROSURV_RUN_MS) herosurvRuns.delete(id);
       const runId = crypto.randomUUID();
       herosurvRuns.set(runId, { account, board: m[1], at: now });
-      if (herosurvLatest !== m[1]) { herosurvLatest = m[1]; pointStore.setWorldValue('herosurvBoard', m[1]).catch(() => {}); } // (게임별 랭킹 follows the game's board)
+      if (HEROSURV_BOARDS.has(m[1]) && herosurvLatest !== m[1]) { herosurvLatest = m[1]; pointStore.setWorldValue('herosurvBoard', m[1]).catch(() => {}); } // (게임별 랭킹 follows the game's board)
       return sendJson(res, 201, { runId, expiresInSeconds: HEROSURV_RUN_MS / 1000, rulesVersion: m[1].slice(7), protocolVersion: 1 });
     }
     m = /^runs\/([0-9a-f-]{36})$/.exec(route);
@@ -11936,7 +11944,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.506 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.507 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

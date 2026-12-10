@@ -6552,7 +6552,7 @@
   function seatedTalk(n, label, open, quest = null) {
     if (workOpening || n == null || (plazaDialog.open && talkWork?.n === n)) return false; /* (their window opened again from inside it -- a vote's refresh) */
     talkWorkNext = { n, label, open, quest };
-    talkResident(n).then(() => { if (residentTalk?.n !== n) { if (quest) solveIslandEvent(quest); else if (open) { workOpening = true; try { open(); } finally { workOpening = false; } } } });
+    talkResident(n).then((r) => { if (r !== 'busy' && residentTalk?.n !== n) { if (quest) solveIslandEvent(quest); else if (open) { workOpening = true; try { open(); } finally { workOpening = false; } } } });
     return true;
   }
   function openWork() { const w = talkWork; if (!w?.open) return; workOpening = true; try { w.open(); } finally { workOpening = false; } }
@@ -6849,8 +6849,9 @@
   }
   async function talkResident(n, lead = null) { // (lead: a line of the place before their own words -- 바위 at the works)
     guideDone('talk'); // B 47 안내
+    if (residentBusy) { talkWorkNext = null; return 'busy'; } /* (G1 fable-story17: SPACE twice -- the second no longer takes the first's window or count) */
     talkWork = talkWorkNext; talkWorkNext = null; talkSeq += 1;
-    if (residentBusy) return; residentBusy = true; lostCard.classList.add('talkWaiting');
+    residentBusy = true; lostCard.classList.add('talkWaiting');
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       endResidentTalk(); await Promise.race([residentBye, new Promise((r) => { setTimeout(r, 1500); })]); // (C4 P3-8: a stuck bye -- not every talk shut)

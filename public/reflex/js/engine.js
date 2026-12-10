@@ -126,7 +126,7 @@ Object.assign(E, {
     }
   },
   banner(text, ic = 'check', ms = 1800) {
-    bannerEl.innerHTML = icon(ic) + text;
+    bannerEl.innerHTML = icon(ic); bannerEl.append(String(text)); /* (보안 #34: a nick in the text -- as text, never markup) */
     bannerEl.classList.add('show');
     clearTimeout(E._bt);
     E._bt = setTimeout(() => bannerEl.classList.remove('show'), ms);

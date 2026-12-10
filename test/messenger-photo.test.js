@@ -125,6 +125,8 @@ test('메신저 사진 API: JPEG만·2MB까지, 보낼 때 붙이기·사진만�
   const over = await up(JPEG()); assert.equal(over.status, 429); assert.equal(over.data.error, 'PHOTO_DAY_LIMIT', '하루 상한');
   await req('/api/test/messenger/photo-day', null, { max: 6 }); const three = await Promise.all([0, 1, 2].map(() => up(JPEG(400000))));
   assert.deepEqual(three.map((r) => r.status).sort(), [201, 201, 429], '(Codex 6차 P3) 동시에 올려도 하루 상한'); await req('/api/test/messenger/photo-day', null, { max: 200 });
+  /* (보안 #31: bytes a day too -- a key's, and everyone's) */ await req('/api/test/messenger/photo-day', null, { bytes: 1 }); const big = await up(JPEG()); assert.equal(big.status, 429); assert.equal(big.data.error, 'PHOTO_DAY_LIMIT', '하루 바이트 상한');
+  await req('/api/test/messenger/photo-day', null, { allBytes: 1 }); assert.equal((await up(JPEG())).status, 429, '모두의 하루 바이트 상한'); await req('/api/test/messenger/photo-day', null, {});
   await req('/api/test/messenger/purge', null, { days: 8 });
   assert.equal((await call(`/api/messenger/photos/${ids[1]}`, undefined, b.token)).status, 410, '7일 뒤');
   assert.deepEqual((await call(`/api/messenger/rooms/${room.id}/messages?after=0`, undefined, b.token)).data.messages.find((m) => m.seq === sent.seq).photos.map((p) => p.gone), [true, true, true]);

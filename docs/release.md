@@ -23,7 +23,7 @@
    - `test/*.test.js`의 고정 버전(`health.data.version` 등). 점을 이스케이프한 형태(`1\.7\.25`)가 생길 수 있으니 둘 다 찾는다.
    - 기능 주석(`// vX.Y.Z: …`), `PROJECT_STATUS.md`, 과거 공지는 바꾸지 않는다.
    - 확인(예: 이전 버전 1.7.25): `git grep -nF "1.7.25"`와 `git grep -nF '1\.7\.25'` 결과에 주석·공지·기록만 남아야 한다.
-4. **공지**: `lib/release-announcements.js` 끝에 새 항목 하나만 추가한다(`key: 'vX.Y.Z'`, `[개선]`/`[수정]` 제목, 실제로 바꾼 것만 쓴 짧은 본문, `publishedAt`). 목록은 `key`의 버전 순으로 정렬되므로 시각으로 순서를 맞출 필요는 없다(`lib/announcement-store.js` `compareAnnouncements`). 미래 시각도 숨겨지지 않는다.
+4. **공지**: `lib/release-announcements.js` 끝에 새 항목 하나만 추가한다(`key: 'vX.Y.Z'`, `[개선]`/`[수정]` 제목, 실제로 바꾼 것만 쓴 짧은 본문, `publishedAt`). 목록은 `key`의 버전 순으로 정렬되므로 시각으로 순서를 맞출 필요는 없다(`lib/announcement-store.js` `compareAnnouncements`). 미래 시각도 숨겨지지 않으니 `publishedAt`은 배포하는 날로 적고 앞날을 쓰지 않는다(`test/small-fixes-1211.test.js`가 막음).
 5. **기술 기록**: `PROJECT_STATUS.md`의 「코드 위치 참고」 아래에 `## vX.Y.Z 요약` 절을 추가한다(지시·원인·변경·제외·검증). 버전 절이 3개를 넘으면 가장 오래된 절을 비공개 `gamecenter-notes/archive/기술기록-PROJECT_STATUS.md` 맨 위(설명 아래)로 옮긴다. 문서 PR은 필요할 때만.
 6. **검증**(AGENTS §5):
    - 바꾼 JS `node --check`, `git diff --check`

@@ -13,6 +13,11 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.507 — 작은 고침 묶음 (G1 · 공지 날짜 · 보안 2차)
+- G1: talkResident가 busy면 먼저 돌아감(talkWork · talkSeq 안 건드림), seatedTalk는 'busy'면 옛 창 안 염.
+- 공지 publishedAt: git에 처음 들어간 시각보다 늦은 250개를 그 시각으로(1.10.388~505의 2027 포함). 앞날 금지 시험.
+- 보안 (notes sec-checklist-20261211): #12 DB 있으면 JSON 전환 없이 3번 뒤 멈춤(lib/boot-guard.js) · #17 lock_timeout 3s + 계정당 questApply 하나씩 · #32 flea/home/solo-awards GET 1분 120번, flea 정리 30초 1번 · #31 사진 하루 바이트(계정 100MB · 전체 600MB) · #25 NODE_ENV=test + 라이브 DB면 안 켜짐 · #10 데이터 파일 0o600 · #26 영웅 순위판 허용 목록 · #34 reflex 배너 글로.
+
 ## v1.10.506 — 겨울방학 + N1 · N2 · N8
 - 겨울방학 1-02~01-31(주최 가람): 눈사람 · 눈싸움 · 섬 대회 도장. 크리스마스 눈밭 · 요새 그대로, 선물 자루 없음.
 - N1 가판대 물건별 `from` 날짜(전에는 「○월 ○일부터」, 서버 NOT_YET). N2 1-29~31 절정 배수(관리자 섬 이벤트와 같은 catchMult, 큰 쪽). N8 게시판 첫 칸 「이달의 행사」.
