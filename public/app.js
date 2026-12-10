@@ -2235,7 +2235,7 @@
       const mem = performance.memory; const lt = window.LoadingTimes || null;
       ctx.check = { ua: navigator.userAgent.slice(0, 200), screen: { w: screen.width, h: screen.height, inner: `${innerWidth}x${innerHeight}`, dpr: devicePixelRatio }, touch: navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches,
         ...glInfo(), cores: navigator.hardwareConcurrency || null, deviceMemory: navigator.deviceMemory || null, jsHeapMb: mem ? Math.round(mem.usedJSHeapSize / 1048576) : null, jsHeapLimitMb: mem ? Math.round(mem.jsHeapSizeLimit / 1048576) : null,
-        quality: d?.quality ?? null, rapier: (() => { try { return Boolean(d?.physics?.()?.on); } catch { return null; } })(), ...frames,
+        quality: d?.quality ?? null, rapier: (() => { try { const p = d?.physics?.(); return p ? Boolean(p.on) : null; } catch { return null; } })() /* (off the island: unknown, not off) */, ...frames,
         loading: lt && lt.shown != null ? Object.fromEntries(Object.entries(lt).filter(([k, v]) => k !== 'shown' && Number.isFinite(v)).map(([k, v]) => [k, v - lt.shown])) : null };
       ctx.errors = recentErrors.slice(-20).map((e) => ({ at: e.at, text: e.text.slice(0, 150) }));
       await api(sessionRole === 'admin' ? '/api/admin/issues' : '/api/issues', { method: 'POST', body: JSON.stringify({ action: 'add', kind: 'device', text: `기기 점검 · 평균 ${frames.fpsAvg}fps · 최저 ${frames.fpsMin ?? '-'}fps · 50ms 넘은 ${frames.over50}번`, shot, ctx }) });
@@ -2295,7 +2295,7 @@
   byId('issueFilter').addEventListener('change', loadIssues); byId('issueKindFilter').addEventListener('change', loadIssues); byId('issueWho').addEventListener('change', loadIssues);
   byId('issueNewBtn').addEventListener('click', () => { plazaDialog.open && plazaDialog.close(); openIssue(); });
   byId('issueCopyBtn').addEventListener('click', async () => {
-    const open = issues.filter((i) => i.status === 'open' && issueWhoOk(i, byId('issueWho').value)); /* (1.10.462: as the 쓴 사람 picker is set) */
+    const kindWant = byId('issueKindFilter').value; const open = issues.filter((i) => i.status === 'open' && (!kindWant || i.kind === kindWant) && issueWhoOk(i, byId('issueWho').value)); /* (312: the 종류 picker too) */ /* (1.10.462: as the 쓴 사람 picker is set) */
     const md = open.map((i) => `- [${ISSUE_KIND[i.kind]}] ${i.text.replace(/\n/g, ' ')} — ${issueWhere(i)}, ${new Date(i.at).toLocaleString('ko-KR')}, v${i.version}${i.ctx?.fps != null ? `, ${i.ctx.fps}fps` : ''}${i.hasShot ? ', 사진 있음(행을 펼치면 보여요)' : ''}${i.ctx?.errors?.length ? `, 오류: ${i.ctx.errors.map((e) => e.text).join(' / ')}` : ''}`).join('\n');
     try { await navigator.clipboard.writeText(md || '(열린 기록 없음)'); showToast(`열린 기록 ${open.length}개를 복사했어요.`); } catch { showToast('복사하지 못했어요.'); }
   });
