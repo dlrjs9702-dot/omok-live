@@ -7432,7 +7432,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       // distance -- walking, not sliding)
       else if (d > gap + 0.3) { const s = Math.min(d - gap, 1.6 * dt) / d; tryMove(p.x + (talkView.x - p.x) * s, p.z + (talkView.z - p.z) * s); me.targetYaw = Math.atan2(talkView.x - p.x, talkView.z - p.z); talkWalk = true; }
     }
-    stepPlatform(); stepRide(); stepTaxi(); stepEscort(); stepQuestScenes(dt); stepGrabHold(); stepTool(); stepMarks(); stepBlink(); /* (v1.10.263) */
+    stepPlatform(); stepRide(); stepTaxi(); stepQuestScenes(dt); stepEscort(); stepGrabHold(); stepTool(); stepMarks(); stepBlink(); /* (v1.10.263) */
     if (farmLots.length && performance.now() > farmCheckAt) { farmCheckAt = performance.now() + 20000; drawFarm(); } /* (318: a crop's next stage, the prompts' times, a house model in since -- weathered too) */
     stepBugs(dt); /* (1.10.348 4b 바퀴벌레) */
     bikeCheck();
