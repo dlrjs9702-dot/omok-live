@@ -2858,8 +2858,9 @@ let adminEvents = []; const adminEventExtra = new Map(); let adminEventsShown = 
 const GATHERED = new Set(Object.values(IslandGather.TABLE).map((k) => k.item).filter((id) => id !== 'weed'));
 const gatherGroupOf = (itemId) => (GATHERED.has(itemId) ? 'gathered' : null);
 const itemNameOf = (id) => IslandItems.ITEMS[id]?.name || id;
-const adminEventsView = (now = nowMs()) => AdminEvents.view(adminEvents, now, itemNameOf);
-const catchMultNow = (target) => AdminEvents.catchMult(adminEvents, target, nowMs());
+const peakEventsNow = () => IslandCalendar.peakEvents(festivalNow(), calendarCache || {}); /* (N2: a festival's peak -- shown and applied like an admin's 섬 이벤트) */
+const adminEventsView = (now = nowMs()) => AdminEvents.view([...adminEvents, ...peakEventsNow()], now, itemNameOf);
+const catchMultNow = (target) => AdminEvents.catchMult([...adminEvents, ...peakEventsNow()], target, nowMs()); /* (N2: a festival's peak days as an event of its own) */
 // (364) each item's sell multiplier now ({ itemId: ×1.5~3 } -- 「산 것」 left out by the selling), or null with no sell event; 369 (사용자 잡초 3배 화면):
 // the bag's view carries it too, so the sell window's sum is what is paid
 const sellMultsNow = (now = nowMs()) => (AdminEvents.activeAt(adminEvents, now).some((e) => e.kind === 'sell') ? AdminEvents.sellTable(adminEvents, Object.keys(IslandItems.ITEMS), now, gatherGroupOf) : null);
@@ -5457,7 +5458,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.505' });
+    return sendJson(res, 200, { ok: true, version: '1.10.506' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -10039,7 +10040,7 @@ async function requestHandler(req, res) {
     const action = pathname.slice('/api/island/festival/'.length); const body = await parseJson(req); const key = `fest:${fest.id}`; const day = IslandCalendar.dayOf(now);
     const at = plazaPresence.get(session.token) || plazaLastPos.get(session.token); const P = IslandCalendar.PLACES;
     const near = (p, r) => Boolean(at) && (at.space || 'island') === 'island' && Math.hypot(at.x - p.x, at.z - p.z) <= r;
-    const fail = { BAD_TASK: '알 수 없는 할 일이에요.', TASK_CLOSED: '지금은 할 수 없는 일이에요.', TASK_DONE: '오늘은 이만큼이면 충분해요. 내일 또 와 주세요!', BAD_GOOD: '그런 물건은 없어요.', OWNED: '이미 받은 물건이에요.', NOT_ENOUGH: '도장이 모자라요.', GIFT_HELD: '들고 있는 선물부터 배달해 주세요.', NO_GIFT: '먼저 행사 주민에게서 선물을 받아 와요.', WRONG_RESIDENT: '이 선물은 다른 이웃 몫이에요.', NO_RESIDENT: '지금은 선물 받을 이웃이 없어요.', NOT_ROLLING: '먼저 눈덩이를 굴려 주세요.', TOO_SHORT: '조금 더 굴려 주세요.', SNOW_STACKED: '눈덩이 셋을 다 쌓았어요. 꾸며 주세요!', SNOW_NOT_STACKED: '눈덩이 셋을 먼저 굴려 쌓아 주세요.', NOT_ROLLED: '걸어 다니며 굴려요 — 3 m 넘게 굴려 주세요.', SNOW_BARE: '하나라도 붙여 꾸며 주세요.' };
+    const fail = { BAD_TASK: '알 수 없는 할 일이에요.', TASK_CLOSED: '지금은 할 수 없는 일이에요.', TASK_DONE: '오늘은 이만큼이면 충분해요. 내일 또 와 주세요!', BAD_GOOD: '그런 물건은 없어요.', NOT_YET: '아직 나오지 않은 물건이에요.', OWNED: '이미 받은 물건이에요.', NOT_ENOUGH: '도장이 모자라요.', GIFT_HELD: '들고 있는 선물부터 배달해 주세요.', NO_GIFT: '먼저 행사 주민에게서 선물을 받아 와요.', WRONG_RESIDENT: '이 선물은 다른 이웃 몫이에요.', NO_RESIDENT: '지금은 선물 받을 이웃이 없어요.', NOT_ROLLING: '먼저 눈덩이를 굴려 주세요.', TOO_SHORT: '조금 더 굴려 주세요.', SNOW_STACKED: '눈덩이 셋을 다 쌓았어요. 꾸며 주세요!', SNOW_NOT_STACKED: '눈덩이 셋을 먼저 굴려 쌓아 주세요.', NOT_ROLLED: '걸어 다니며 굴려요 — 3 m 넘게 굴려 주세요.', SNOW_BARE: '하나라도 붙여 꾸며 주세요.' };
     const stamp = async (task, n = null) => { const r = await pointStore.questApply(account, key, (doc) => { const a = IslandFestival.award(fest, doc, task, now, n); return a.error ? { error: a.error } : { doc: a.doc, added: a.added }; }); return r?.error ? { error: r.error } : { added: r.added, view: IslandFestival.view(fest, (await pointStore.questDoc(account, key)).doc, now) }; };
     const sendStamp = (r, extra = {}) => (r.error ? sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.') : sendJson(res, 200, { ok: true, added: r.added, festival: r.view, ...extra }));
     if (action === 'harvest') { // 밭 수확 · 1.10.434 Codex P2-11: vegetable grant, stamp, and daily count committed in one atomic questApply
@@ -10147,7 +10148,7 @@ async function requestHandler(req, res) {
         });
         await pointStore.questApply(account, key, (doc) => ((doc.handed || []).includes(g.id) ? null : { doc: { ...doc, handed: [...(doc.handed || []), g.id] } })).catch(() => null); return true; /* (the old mark too -- what earlier tries read) */
       };
-      const r = await pointStore.questApply(account, key, (doc) => { const b = IslandFestival.buy(fest, doc, id); return b.error ? { error: b.error } : { doc: { ...b.doc, boughtAt: { ...(doc.boughtAt || {}), [id]: nowMs() }, atomic: { ...(doc.atomic || {}), [id]: true } }, good: b.good }; });
+      const r = await pointStore.questApply(account, key, (doc) => { const b = IslandFestival.buy(fest, doc, id, now); return b.error ? { error: b.error } : { doc: { ...b.doc, boughtAt: { ...(doc.boughtAt || {}), [id]: nowMs() }, atomic: { ...(doc.atomic || {}), [id]: true } }, good: b.good }; });
       // (C3 ⑦: bought but never handed over -- the stamps spent and then a save failed -- a second try hands it over)
       let g = r?.good;
       if (r?.error) {
@@ -11935,7 +11936,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.505 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.506 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

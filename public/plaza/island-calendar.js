@@ -36,6 +36,7 @@
     xmas_snowman_lamp: { name: '눈사람 램프', kind: 'furniture', good: 'xmas_snowman_lamp__plain' },
     xmas_gingerbread_shelf: { name: '진저브레드 선반', kind: 'furniture', good: 'xmas_gingerbread_shelf__plain' },
     xmas_rug_snowflake: { name: '크리스마스 러그', kind: 'furniture', good: 'xmas_rug_snowflake__plain' },
+    title_winter: { name: '칭호 「겨울방학」', kind: 'title', title: 'title_event_winter' }, // (308 A 겨울방학: the year's own title)
   });
   const FESTIVAL_2026 = [
     Object.freeze({
@@ -86,6 +87,21 @@
       tasks: Object.freeze({ midnight: { name: '0시 대청마당', stamps: 1, perDay: 1, midnight: true, title: 'title_event_newyear' } }),
       shop: Object.freeze([]),
     }),
+    // 308 A 겨울방학 (결정 230 A · 231 A · 234, notes events-2027-framework): January -- the snow field, the forts and the market as
+    // Christmas left them; stamps for a snowman, a snowball round and the 섬 대회; some of Christmas's pieces again, a week's more at a
+    // time (N1 `from`), the title the last week; the last weekend its peak (N2: the rare catches x1.5, as an admin's 섬 이벤트)
+    Object.freeze({
+      id: 'winter-2027', name: '겨울방학', start: '2027-01-02', end: '2027-01-31',
+      host: '가람', say: '겨울방학이다! 눈사람 만들고, 눈싸움하고, 섬 대회도 나가 보자!',
+      tasks: Object.freeze({
+        snowman: { name: '눈사람 만들기', stamps: 3, perDay: 1 },
+        snowfight: { name: '눈싸움 한 판', stamps: 1, perDay: 1 },
+        islandContest: { name: '섬 대회 참가', stamps: 1, perDay: 1 },
+      }),
+      shop: Object.freeze([['xmas_snow_globe', 8], ['xmas_snowman_lamp', 8], ['xmas_rug_snowflake', 10], ['xmas_rocking_reindeer', 14, '2027-01-09'], ['xmas_check_sofa', 16, '2027-01-09'], ['title_winter', 20, '2027-01-23']]
+        .map(([id, stamps, from]) => Object.freeze({ id, stamps, ...(from ? { from } : {}), ...GOODS[id] }))),
+      peak: Object.freeze({ from: '2027-01-29', to: '2027-01-31', catch: Object.freeze([Object.freeze({ target: 'fish_rare', mult: 1.5 }), Object.freeze({ target: 'insect_rare', mult: 1.5 }), Object.freeze({ target: 'pick', mult: 1.5 })]) }),
+    }),
   ];
   // 478 2027 달력 (결정 224 · 226): the same three a year on -- every date of theirs (days, white days, the lighting, the sleigh)
   // one year later, their own ids (stamps are a festival's own)
@@ -96,6 +112,7 @@
   const TITLES = Object.freeze({
     title_event_harvest: { name: '풍년' },
     title_event_christmas: { name: '메리 크리스마스' },
+    title_event_winter: { name: '겨울방학' },
     title_event_newyear: { name: '해피 뉴 이어' }, // (X2 카운트다운: round the board at midnight)
     title_story_lighthouse: { name: '등대의 이웃' }, // (S2 섬 이야기: the last chapter's)
     title_star_1: { name: '별 줍는 사람' }, title_star_2: { name: '별을 모으는 사람' }, title_star_3: { name: '별빛 수집가' }, // (1.10.457 게임관 별 10 · 25 · 40)
@@ -152,10 +169,20 @@ market: Object.freeze([['cocoa', '핫초코', 27], ['sweetpotato', '군고구마
   // a festival task allowed now (the feast only on the last day's evening)
   function taskOpen(fest, task, ms) {
     const t = fest?.tasks?.[task]; if (!t) return false;
+    if (t.from && dayOf(ms) < t.from) return false; /* (N1: a task from its day on) */
     if (task === 'contest' && !CONTEST.on) return false; /* (381: the weekend contests off -- their line can not be done) */
     if (t.midnight) { const z = kstAt(fest.end); return ms >= z && ms < z + 10 * 60 * 1000; } // (X2: the new year's first ten minutes)
     if (t.lastDayFrom === undefined) return true;
     const h = hourOf(ms); return dayOf(ms) === (fest.feastDay || fest.end) && h >= t.lastDayFrom && h < t.lastDayTo; /* (결정 234: 크리스마스's on its 25th) */
+  }
+  // N1 주차별 열림: a stall's good from its day on (`from`, Seoul's date) -- before it shown with its day, not sold
+  const goodOpen = (g, ms) => !g?.from || dayOf(ms) >= g.from;
+  // N2 절정: the festival's peak days at `ms` (or null) and their catch multipliers as the admin's 섬 이벤트 would carry them (the
+  // server adds them to its own list -- the larger of the two counts, never their product)
+  function peakAt(ms, override = {}) { const f = festivalAt(ms, override); const p = f?.peak; const d = dayOf(ms); return p && d >= p.from && d <= p.to ? { ...p, fest: f } : null; }
+  function peakEvents(ms, override = {}) {
+    const p = peakAt(ms, override); if (!p) return [];
+    return (p.catch || []).map((c) => ({ id: `peak:${p.fest.id}:${c.target}`, kind: 'catch', target: c.target, mult: c.mult, text: `${p.fest.name} 절정`, startAt: kstAt(p.from), endAt: kstAt(addDays(p.to, 1)), createdAt: kstAt(p.from), peak: true }));
   }
   // X2 카운트다운: the board's words -- before 23:00 the years, from 23:00 the minutes and seconds to midnight, the last ten
   // seconds one big number, from midnight the new year
@@ -175,5 +202,5 @@ market: Object.freeze([['cocoa', '핫초코', 27], ['sweetpotato', '군고구마
   const lightingOf = (fest, ms) => { const L = fest?.lighting; if (!L) return null; const at = kstAt(L.day, L.hour); if (ms >= at) return { state: 'lit', at }; return ms >= kstAt(L.day, L.countFrom) ? { state: 'count', at, left: at - ms } : { state: 'dark', at }; };
   // the sleigh's flight at `ms`: { k } -- how far round this lap (0..1), the same on every screen -- or null
   const sleighOf = (fest, ms) => { const S = fest?.sleigh; if (!S) return null; const from = kstAt(S.day, S.from); if (ms < from || ms >= kstAt(S.day, S.to)) return null; return { k: ((ms - from) % S.lapMs) / S.lapMs }; };
-  return { snowOf, lightingOf, sleighOf, KST, DAY, dayOf, hourOf, weekdayOf, addDays, GOODS, FESTIVALS, TITLES, titleOf, CONTEST, TROPHY, PLACES, festivalDays, festivalAt, festivalOn, festivalOver, nextFestival, contestAt, taskOpen, rankOf, countdownText, kstAt };
+  return { snowOf, lightingOf, sleighOf, KST, DAY, dayOf, hourOf, weekdayOf, addDays, GOODS, FESTIVALS, TITLES, titleOf, CONTEST, TROPHY, PLACES, festivalDays, festivalAt, festivalOn, festivalOver, nextFestival, contestAt, taskOpen, goodOpen, peakAt, peakEvents, rankOf, countdownText, kstAt };
 }));

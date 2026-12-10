@@ -119,6 +119,20 @@ test('크리스마스 행사: 가판대 덧씌움·선물 자루, 선물 받아 
     const g = await page.evaluate(() => window.PlazaDebug().festival().at['fest:gather']);
     await expect.poll(async () => { await page.evaluate(([x, z]) => window.PlazaWarp(x, z), g); await page.waitForTimeout(400); return spaceOn(page, 'fest:gather', isMobile); }, { timeout: 30000 }).toBe(true);
     await expect(page.locator('#toast')).toContainText('도장 +6');
+    // 308 A 겨울방학 (1-05): the snow field still there, no gift sack; the stall -- this week's pieces, the next week's 「1월 9일부터」 (N1); the
+    // board's first card the month's festival (N8)
+    expect((await post(request, '/api/test/festival/clock', null, { at: Date.parse('2027-01-05T12:00:00+09:00') })).status).toBe(200);
+    await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug?.()?.festival?.()?.doors), { timeout: 60000 }).toEqual(expect.arrayContaining(['fest:snow']));
+    expect(await page.evaluate(() => window.PlazaDebug().festival().doors.includes('fest:sack'))).toBe(false);
+    await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [front(P.stall, 1.6).x, front(P.stall, 1.6).z]);
+    await expect.poll(() => spaceOn(page, 'fest:stall', isMobile), { timeout: 15000 }).toBe(true);
+    await expect(shop.locator('.festivalShop li')).toHaveCount(6); await expect(shop.locator('.festivalShop li', { hasText: '빨간 체크 소파' }).locator('button')).toHaveText('1월 9일부터');
+    await expect(shop.locator('.festivalShop li', { hasText: '빨간 체크 소파' }).locator('button')).toBeDisabled();
+    await page.locator('#plazaCloseBtn').click();
+    await page.evaluate(() => window.PlazaDebug().place('board')); await expect.poll(() => spaceOn(page, 'board', isMobile), { timeout: 15000 }).toBe(true);
+    const month = page.locator('#plazaDialog .monthFestival'); await expect(month).toContainText('겨울방학'); await expect(month).toContainText('1월 2일 ~ 1월 31일'); await expect(month).toContainText('눈사람 만들기'); await expect(month).toContainText('1월 29일 ~ 1월 31일');
+    if (DIR) await page.screenshot({ path: `${DIR}/${test.info().project.name}-winter-board.png` });
+    await page.locator('#plazaCloseBtn').click();
     await expectNoScriptError(page); await who.context.close();
   } finally {
     await post(request, '/api/test/festival/clock', null, { at: 0 });

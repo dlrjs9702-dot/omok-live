@@ -4131,7 +4131,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     return { phase: countdown.phase || null, text: countdown.text, sparks: countdown.sparks.geometry.drawRange.count, rockets: countdown.rockets.length, glows: countdown.glows.filter((g) => g.visible).length, cap: CD_CAP, inWindow: since >= 0 && since < 600000, near: mySpace === 'island' && Math.hypot(m.x - P.board.x, m.z - P.board.z) <= P.COUNT_R - 0.5 };
   }
   function setXmas(fest, snowmen) {
-    const P = globalThis.IslandCalendar.PLACES; const on = Boolean(fest && fest.id.startsWith('christmas'));
+    const P = globalThis.IslandCalendar.PLACES; const on = Boolean(fest && (fest.id.startsWith('christmas') || fest.id.startsWith('winter'))); /* (308 A 겨울방학: the snow field and forts as Christmas left them) */
     if (on && !xmas) {
       const dress = new THREE.Group(); festival.stall.add(dress); assets.attach('xmas.stall_dress', dress, new THREE.Group());
       const sackAt = { x: P.host.x - 1.2, z: P.host.z + 0.5 }; const sack = new THREE.Group(); sack.position.set(sackAt.x, heightAt(sackAt.x, sackAt.z), sackAt.z); sack.rotation.y = P.host.yaw; scene.add(sack);
@@ -4148,7 +4148,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       xmas.sackRing = { x: sackAt.x, z: sackAt.z, r: 0, on: 0.45, festival: true }; setGridSolids('xmas:sack', [xmas.sackRing]); /* (272 A: made after the grid -- tagged, so the circles' grid and Rapier both have it) */
     }
     if (!xmas) return;
-    for (const g of [xmas.dress, xmas.sack, xmas.field, xmas.mine, xmas.play.root]) g.visible = on; for (const s of [...xmas.play.rings, xmas.sackRing]) s.r = on ? s.on : 0; /* (#652 review: the sack's ring too -- gone with it) */ festMarks = on ? [{ x: P.snow.x, z: P.snow.z }, { x: XP.HILL.at.x, z: XP.HILL.at.z }] : []; minimapAt = 0;
+    for (const g of [xmas.dress, xmas.sack, xmas.field, xmas.mine, xmas.play.root]) g.visible = on; const sackOn = on && fest.tasks.some((t) => t.id === 'gift'); xmas.sack.visible = sackOn; xmas.dress.visible = on && fest.id.startsWith('christmas'); /* (겨울방학: no gift sack, no Christmas stall dress) */ for (const s of xmas.play.rings) s.r = on ? s.on : 0; xmas.sackRing.r = sackOn ? xmas.sackRing.on : 0; /* (#652 review: the sack's ring too -- gone with it) */ festMarks = on ? [{ x: P.snow.x, z: P.snow.z }, { x: XP.HILL.at.x, z: XP.HILL.at.z }] : []; minimapAt = 0;
     const fight = on ? fest.tasks.find((t) => t.id === 'snowfight') : null; snowRound.open = Boolean(fight && fight.today < fight.perDay); if (!snowRound.open) snowRound.n = 0;
     const box = on && fest.gift ? fest.gift.box : ''; // (my gift: in my hand till it is handed over)
     if (box !== xmas.gift) { xmas.gift = box; if (box) assets.hold(me, `xmas.gift_hand_${box}`, 0, { key: 'gift', at: [0, -0.05, 0.12] }); else assets.letGo(me, 'gift'); }
@@ -4478,7 +4478,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       const santa = Boolean(fest?.id.startsWith('christmas')); const hostN = fest ? globalThis.IslandRoster?.HOSTS[fest.id.split('-')[0]] : null; const hostLook = hostN != null ? globalThis.IslandAssets?.lookOf?.(hostN) : null;
       if (hostLook) { const h = festival.host; if (h.postN !== hostN) { if (h.assetRoot || h.assetPending) assets.release(h); assets.dress([hostLook.model, 'character.npc'], h); h.postN = hostN; h.headTop = hostLook.headTop; h.resident = hostLook.resident; h.root.userData.resident = hostLook.resident; fitTag(h); } } // (1103 9: 「수확제 · 한들」 -- the table rests them those days)
       else dressUp(festival.host, santa ? { gender: 'female', hat: 'avatar_winter_hat_santa', outfit: 'avatar_winter_outfit_santa' } : { gender: 'female', hat: 'avatar_hat_1' }, { shirt: 0xd9822b, hair: 0x4a3326, skin: 0xffe0c4, hat: 0xe2c27a });
-      festival.sign = boardText(fest ? `${fest.id.startsWith('christmas') ? '🎄' : '🌾'} ${fest.name}` : `${contest.kind === 'fish' ? '🎣' : '🦋'} ${contest.name}`, 1.4, 0.36, 2.62, 0.295); festival.stall.add(festival.sign); festival.on = id;
+      festival.sign = boardText(fest ? `${fest.id.startsWith('christmas') ? '🎄' : fest.id.startsWith('winter') ? '☃️' : '🌾'} ${fest.name}` : `${contest.kind === 'fish' ? '🎣' : '🦋'} ${contest.name}`, 1.4, 0.36, 2.62, 0.295); festival.stall.add(festival.sign); festival.on = id;
     }
     const ahead = (p, d, sign) => ({ x: p.x + sign * Math.sin(p.yaw) * d, z: p.z + sign * Math.cos(p.yaw) * d }); // (a character's front is its +Z, the stall model's its -Z)
     const hostName = fest ? globalThis.IslandCast?.RESIDENTS[globalThis.IslandRoster?.HOSTS[fest.id.split('-')[0]]]?.name : null; // (1103 9: the host by name)

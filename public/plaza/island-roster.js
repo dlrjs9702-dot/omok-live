@@ -20,7 +20,7 @@
   ]);
   const CIVIL = Object.freeze([24, 25, 26, 27]); // 단비 (민원) · 한솔 (세금) · 새롬 (은행) · 다래 (개명, v1.10.288)
   const FIXED = Object.freeze({ gate: 23, jail: 22, pavilion: 21, farm: 13 }); // 마루 · 김우성 · 느티 · 한들
-  const HOSTS = Object.freeze({ harvest: 13, christmas: 7, countdown: 8 }); // (a festival's host by its id: 한들, 바람이, 이솔)
+  const HOSTS = Object.freeze({ harvest: 13, christmas: 7, countdown: 8, winter: 9 }); // (a festival's host by its id: 한들, 바람이, 이솔, 가람 -- 308 A 겨울방학)
   const MAX_WEEK = 4; const MAX_RUN = 3; const EPOCH = '2026-10-26'; // (a Monday: the table counted on from it)
   const dayNum = (day) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86400000);
   const weekday = (day) => new Date(`${day}T00:00:00Z`).getUTCDay(); // 0 Sunday
