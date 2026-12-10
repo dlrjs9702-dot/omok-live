@@ -132,3 +132,64 @@ test('시나모롤 귀 날기: 스위치 꺼짐이면 안 받음, 켜면 마루�
     await expectNoScriptError(page);
   } finally { await sw(false); await request.post('/api/test/roster', { data: { on: false } }).catch(() => {}); await who.context.close(); }
 });
+
+// 변신 1차 PR2 배트맨 배트모빌 (결정 304 · 305, 310 A 꺼진 채): 꺼짐이면 안 받음 → 켜고 마루에게 받기(방패 · 시나모롤 다음에요) → 흑요석 · 석탄
+// 주고 → (대어 건너뜀) → 별마루섬 깊은 곳 검은 깃털 줍고 다리 문 밖 → (밤 구치소 건너뜀) → 대청마당에서 배트모빌 타고 🏁 출발, 기차역 ·
+// 채석장 찍고 돌아오기(18 m씩 1초마다) → 마루에게 알리면 끝, 배트맨 변신이면 어디서나 배트모빌
+test('배트맨 배트모빌: 스위치, 마루에게 받기, 깃털 들고 다리 문 밖, 배트모빌 한 바퀴', async ({ browser, request }) => {
+  test.setTimeout(420000); test.skip(!T.dalmaru, '달마루섬');
+  const Q = require('../../lib/island-quests.js');
+  const admin = await adminToken(request); const sw = (on) => request.post('/api/admin/island/ability', { headers: { 'X-Session-Token': admin }, data: { id: 'car', on } });
+  expect((await request.post('/api/test/roster', { data: { on: true } })).ok()).toBe(true);
+  const who = await shopper(browser, request, '박쥐차', 50000000, 'male'); const { page } = who;
+  const track = async () => ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).find((t) => t.story === 'bat_car');
+  const warp = async (x, z, ms = 900) => { await page.evaluate(([a, b]) => window.PlazaWarp(a, b), [x, z]); await page.waitForTimeout(ms); };
+  const move = async (x, z, ms = 1000) => { await page.evaluate(([a, b]) => window.PlazaDebug().teleport(a, b), [x, z]); await page.waitForTimeout(ms); }; /* (on the island without leaving it -- PlazaWarp leaves and comes back, which drops the feather and the lap) */
+  const ready = async () => { await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true); };
+  const space = async () => { await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); };
+  try {
+    expect((await post(request, '/api/skins/buy', who.token, { skinId: 'avatar_tf_batman' })).status).toBe(200);
+    const g = T.townhallWorld(0, T.TOWNHALL.yard.z1 + 1.4); const talk = (accept) => post(request, '/api/island/event', who.token, { id: 'questbat_car', ...(accept ? { accept: true } : {}) });
+    await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); });
+    await ready(); expect((await talk(true)).status, '꺼져 있으면 안 받음').toBe(409);
+    expect((await sw(true)).ok()).toBe(true);
+    await expect.poll(async () => { if (await page.locator('button[data-topic="quest"]:visible', { hasText: '배트맨' }).count()) return 1;
+      const later = page.locator('button:visible', { hasText: '다음에요' }).first(); if (await later.isVisible().catch(() => false)) { await later.click(); return 0; }
+      const talkTo = page.locator('button:visible', { hasText: '이야기해요' }).first(); if (await talkTo.isVisible().catch(() => false)) { await talkTo.click(); return 0; }
+      await warp(g.x, g.z, 1200); await space(); return 0; }, { timeout: 120000, intervals: [1500] }).toBeGreaterThan(0);
+    await page.locator('button[data-topic="quest"]:visible', { hasText: '배트맨' }).first().click(); await page.locator('button:visible', { hasText: '할게요' }).first().click();
+    await expect.poll(async () => Boolean(await track()), { timeout: 15000 }).toBe(true); await page.keyboard.press('Escape');
+    await warp(g.x, g.z, 1500); await post(request, '/api/test/island/give', who.token, { itemId: 'ore_obsidian', qty: 3 }); await post(request, '/api/test/island/give', who.token, { itemId: 'ore_coal', qty: 10 });
+    await expect.poll(async () => { await talk(false); return (await track())?.label; }, { timeout: 30000, intervals: [1500] }).toMatch(/대왕오징어/);
+    await post(request, '/api/test/quest/take', who.token, { stories: ['bat_car'], step: 2 }); /* (the big squid: the fishing tests' own) */
+    // 3: the feather deep in 별마루섬 -- picked up, out by the bridge gate
+    await ready(); await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().fetch?.spot || null), { timeout: 30000 }).not.toBeNull();
+    const F = Q.FEATHER; await expect.poll(async () => { await warp(F.x, F.z + 1.5, 700); return page.evaluate(() => window.PlazaDebug().carInfo().doors); }, { timeout: 30000 }).toContain('fetch:pick');
+    await space(); await expect(page.locator('#toast')).toContainText('다리 문 밖까지', { timeout: 10000 });
+    expect((await track()).fetch.carry).toBe(true);
+    await move(Q.BRIDGE_GATE.x - 14, Q.BRIDGE_GATE.z, 2500);
+    await expect.poll(async () => (await track())?.ready, { timeout: 15000 }).toBe(true);
+    await warp(g.x, g.z, 1500); await expect.poll(async () => { await talk(false); return (await track())?.label; }, { timeout: 30000, intervals: [1500] }).toMatch(/구치소/);
+    await post(request, '/api/test/quest/take', who.token, { stories: ['bat_car'], step: 4 }); /* (the night at the 구치소: the unit test's) */
+    // 5: on the car at 대청마당, 🏁 -- 기차역, 채석장, back, 18 m a second
+    await ready(); await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().lap?.ms || 0), { timeout: 30000 }).toBe(Q.LAP_MS);
+    const P = Q.LAP; await warp(P[0].x + 4, P[0].z + 6, 1200);
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().doors), { timeout: 15000 }).toContain('car:toggle');
+    await space(); await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().cycling), { timeout: 5000 }).toBe('bat');
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().doors), { timeout: 5000 }).toContain('lap:start');
+    await space(); await expect(page.locator('#toast')).toContainText('🏁 출발', { timeout: 10000 });
+    const N = require('../../public/plaza/island-npcs.js'); const stops = [{ x: 4, z: -78 }, { x: -88.3, z: 140.3 }, { x: 55, z: -105 }, { x: 0, z: -80 }]; /* (the residents' paths: round the yards -- the car is off in someone else's) */
+    const way = [stops[0], ...stops.slice(1).flatMap((to, i) => [...(N.findPath(stops[i], to) || []), to])]; const marks = []; /* (every 17 m along the whole way -- 20 m/s, under the server's 22.5) */
+    for (let i = 1, left = 0; i < way.length; i += 1) { const a = way[i - 1]; const b = way[i]; const d = Math.hypot(b.x - a.x, b.z - a.z); let u = 17 - left; while (u <= d) { marks.push({ x: a.x + ((b.x - a.x) * u) / d, z: a.z + ((b.z - a.z) * u) / d }); u += 17; } left = d - (u - 17); }
+    marks.push(stops[3]); const t0 = Date.now(); /* (CI: each mark at its own time from the start -- a slow page's own time inside it, never added on: 60 marks, 51 s of the 75) */
+    for (const [i, q] of marks.entries()) { await move(q.x, q.z, Math.max(0, t0 + (i + 1) * 850 - Date.now())); if (i % 10 === 9 && q !== stops[3]) expect(await page.evaluate(() => window.PlazaDebug().carInfo().cycling), JSON.stringify(q)).toBe('bat'); }
+    await expect.poll(async () => (await track())?.ready, { timeout: 15000 }).toBe(true); /* (the server's count; the trial's car then off -- 시험이 끝나) */
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().cycling), { timeout: 15000 }).toBe(null);
+    await warp(g.x, g.z, 1500); await expect.poll(async () => { await talk(false); return Boolean(await track()); }, { timeout: 30000, intervals: [1500] }).toBe(false);
+    // worn: 배트모빌 anywhere outside
+    expect((await post(request, '/api/skins/equip', who.token, { skinId: 'avatar_tf_batman' })).status).toBe(200);
+    await ready(); await warp(P[0].x + 4, P[0].z + 6, 1200);
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().doors), { timeout: 30000 }).toContain('car:toggle');
+    await expectNoScriptError(page);
+  } finally { await sw(false); await request.post('/api/test/roster', { data: { on: false } }).catch(() => {}); await who.context.close(); }
+});
