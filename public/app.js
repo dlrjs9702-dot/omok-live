@@ -6096,7 +6096,7 @@
   async function openDenTable(k) {
     const t = window.IslandDen?.TABLES[k]; if (!t) return; const d = (await refreshDen()) || denState; if (!d) return;
     if (!d.entry || !(d.chips > 0)) { showToast('먼저 바 카운터에서 지갑을 칩으로 바꿔 주세요.'); return; } /* (1.10.350: no table before the bar) */
-    const card = sEl('div', 'mirrorCard stocksCard denCard'); card.dataset.game = t.id;
+    const card = sEl('div', 'mirrorCard stocksCard denCard'); card.dataset.game = t.id; const view = window.DenView?.open(t.id, { shown: d.shown }); if (view) card.append(view.canvas); /* (D2: 190 game window) */
     card.append(line(`가진 칩 ${denWon(d.chips)}개 · 한 판 1~${denWon(d.rules?.betMax || 5000)}칩`, 'lookMeta stocksHead'));
     if (t.id === 'hilo') card.append(line(`지금 카드: ${DEN_RANK[d.shown] || '?'} · 다음 카드가 더 높을까요, 낮을까요? (같으면 짐)`, 'lookMeta'));
     if (t.id === 'slots') card.append(line('세븐 셋 43배 · 같은 그림 셋 5~15배 · 체리 둘 2.5배 · 체리 하나 본전', 'lookMeta'));
@@ -6106,7 +6106,7 @@
       const b = ev.currentTarget; b.disabled = true;
       try {
         const r = await api('/api/island/den/play', { method: 'POST', body: JSON.stringify({ game: t.id, bet: Math.floor(Number(bet.value)), pick, requestId: stockRid() }) });
-        plaza.controller?.denShow?.(k, t.id, r.outcome); denState = { ...denState, chips: r.chips, shown: r.shown };
+        plaza.controller?.denShow?.(k, t.id, r.outcome); view?.play({ shown: denState?.shown, ...r.outcome }); denState = { ...denState, chips: r.chips, shown: r.shown };
         if (r.kicked) { setTimeout(() => { closeIslandWindows(); plaza.controller?.setSpace?.(r.kicked.space, r.kicked.x, r.kicked.z); loadPoints(); showToast(`칩이 5,000개 아래가 되어 테드가 내보냈어요.${r.kicked.refund ? ` 남은 칩 ${denWon(r.kicked.refund)}개는 포인트로 돌려드렸어요.` : ''}`, 5000); }, t.id === 'slots' ? 2400 : t.id === 'roulette' ? 2800 : 1300); } /* (1.10.346 사용자: 칩 5,000 아래 -- 판이 끝난 뒤 나가요) */
         const what = t.id === 'dice' ? `주사위 ${r.outcome.dice.join(' · ')} (합 ${r.outcome.sum}${r.outcome.triple ? ', 세 개 같음' : ''})` : t.id === 'hilo' ? `다음 카드 ${DEN_RANK[r.outcome.next]}` : t.id === 'roulette' ? `${r.outcome.n} ${r.outcome.n === 0 ? '초록' : r.outcome.red ? '빨강' : '검정'}` : r.outcome.reels.map((s) => d.rules?.symbols?.[s] || s).join(' · ');
         setTimeout(() => { out.textContent = `${what} → ${r.back ? `${denWon(r.back)}칩 받았어요` : '잃었어요'} · 가진 칩 ${denWon(r.chips)}개`; card.querySelector('.stocksHead').textContent = `가진 칩 ${denWon(r.chips)}개 · 한 판 1~${denWon(d.rules?.betMax || 5000)}칩`; if (t.id === 'hilo') { const h = card.querySelectorAll('.lookMeta')[1]; if (h) h.textContent = `지금 카드: ${DEN_RANK[r.shown]} · 다음 카드가 더 높을까요, 낮을까요? (같으면 짐)`; } b.disabled = false; }, t.id === 'slots' ? 2200 : t.id === 'roulette' ? 2600 : 1100);
