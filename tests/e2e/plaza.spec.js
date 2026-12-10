@@ -1205,7 +1205,9 @@ test('주민 대화: 아래 말풍선, Space로 다음 줄, 숫자로 답, 카�
   const a = await intoPlaza(browser, request, '말벗');
   const { page } = a;
   const lost = (await post(request, '/api/test/island/lost', a.token, {})).data.event;
-  await page.evaluate(([x, z]) => window.PlazaWarp(x + 0.8, z), [lost.npc.x, lost.npc.z]);
+  /* (흔들림 3차: the owner may stand by a taxi stop -- within 1 m of its sign the stop is SPACE's: the side furthest from any door) */
+  const side = await page.evaluate(([x, z]) => { const D = window.PlazaDebug().doors; let best = [0.8, 0], far = -1; for (const s of [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) { const near = Math.min(...Object.values(D).filter((w) => w && w.x != null).map((w) => Math.hypot(w.x - x - s[0], w.z - z - s[1]))); if (near > far) { far = near; best = s; } } return best; }, [lost.npc.x, lost.npc.z]);
+  await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [lost.npc.x + side[0], lost.npc.z + side[1]]);
   await expect(page.locator('#plazaHint')).toHaveText('SPACE · 말 걸기', { timeout: 15000 });
   // the owner is what Space talks to (a walking islander or a facility may come nearer for a moment on CI)
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().near), { timeout: 15000 }).toBe(`ev:lost_owner:${lost.id}`);
