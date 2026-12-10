@@ -18,7 +18,7 @@
 }(typeof self !== 'undefined' ? self : this, () => {
   const STEPS = Object.freeze(['받기', '모델', '땅·충돌 준비', '입장']);
   const CAP_MS = 90000; const FRAMES = 10; const FRAME_MS = 50; const SETTLE_MS = 3000; const CARD_MS = 6000;
-  const SHORT = Object.freeze({ CAP_MS: 8000, FRAMES: 5, FRAME_MS: 100, READY_MS: 1500 }); /* (a slow phone's 20~25 fps -- 40~50 ms -- would sit out the 8 s every door: the hitches waited out are 200 ms and more) */
+  const SHORT = Object.freeze({ CAP_MS: 15000, /* (292 B 00ed207f · b3c8c53f: a room's pictures in before the cover lifts -- 「로딩을 더 길게 가져가도 돼」) */ FRAMES: 5, FRAME_MS: 100, READY_MS: 1500 }); /* (a slow phone's 20~25 fps -- 40~50 ms -- would sit out the 8 s every door: the hitches waited out are 200 ms and more) */
   // s (the first entry): { entered, boot: { done, total, finished }, running, files, mostFiles, textures, mostTextures, compiled,
   //   physics (Rapier still getting ready), readyMs, frames, elapsed } -> { step 0..4, label, progress 0..1, lift, timedOut }
   function state(s) {

@@ -35,7 +35,7 @@ test('첫 입장 단계(467): 받기 → 모델 → 땅·충돌 준비 → 입�
   assert.equal(L.state({ entered: true, running: true, ready: true, frames: [...Array(4).fill(30), 250], elapsed: 600, short: true }).lift, false, '짧은 덮개: 컴파일 걸림 하나면 기다림');
   assert.equal(L.state({ entered: true, running: true, ready: true, readyMs: 1600, frames: Array(5).fill(370), elapsed: 2500, short: true }).lift, true, '짧은 덮개: 느린 기계(2.7 fps)도 준비 1.5초면 걷힘');
   assert.equal(L.state({ entered: true, running: true, ready: true, readyMs: 1600, frames: Array(10).fill(370), elapsed: 2500 }).lift, false, '첫 입장 덮개는 그대로 부드러운 장면을 기다림');
-  assert.equal(L.state({ entered: true, running: true, ready: false, frames: slowPhone, elapsed: 7999, short: true }).lift, false); assert.deepEqual(L.state({ entered: true, running: true, ready: false, elapsed: 8000, short: true }).timedOut, true, '짧은 덮개는 8초면 열어요');
+  assert.equal(L.state({ entered: true, running: true, ready: false, frames: slowPhone, elapsed: 14999, short: true }).lift, false); assert.deepEqual(L.state({ entered: true, running: true, ready: false, elapsed: 15000, short: true }).timedOut, true, '짧은 덮개는 8초면 열어요');
   assert.equal(L.pickTip(['a', 'b'], 'a', () => 0.9), 'b', '같은 팁 두 번 연속 없음'); assert.equal(L.pickTip(['a'], 'a'), 'a');
 });
 
