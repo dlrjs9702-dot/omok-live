@@ -95,3 +95,43 @@ test('도박장 서버: 쪽지 암호 → 테드에게 → 칩 → 지하 → �
   const after = (await req('/api/island/jail', a)).data; assert.equal(after.gamble, false); assert.equal(after.inmate, 'free', '자정 지나면 풀림');
   await stand(a, J.world(J.ROOM.exit.lx, J.ROOM.exit.lz)); const out = await req('/api/island/jail/leave', a, {}); assert.equal(out.status, 200, JSON.stringify(out.data));
 });
+
+test('D5 밀고: 마루에게 제보 → 60초 채비 → 단속, 하루 한 번(같은 요청 두 번 · 두 탭 동시), 채비 중 「이미 채비 중이오」, 사례금 10 % 편지(이름 없음), 본인이 잡히면 없음', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'den5-')); rmAtExit(dir);
+  const server = await boot(t, dir); const { req } = server;
+  const c = await server.enter(await server.issue('제보자')); const c2 = c; /* (the same player, two tabs at once) */ const a = await server.enter(await server.issue('지하손님')); const d = await server.enter(await server.issue('두번째제보'));
+  const D = require('../lib/island-den');
+  const gate = T.townhallWorld(0, T.TOWNHALL.yard.z1 + 1.4);
+  const stand = (who, p) => req('/api/plaza/state', who, { x: p.x, z: p.z, yaw: 0, moving: false });
+  const tip = (who, requestId = crypto.randomUUID()) => req('/api/island/den/tip', who, { requestId });
+  const bal = async (who) => (await req('/api/points', who)).data.balance;
+  await stand(c, { x: gate.x + 20, z: gate.z }); assert.equal((await tip(c)).data.error, 'TOO_FAR');
+  await stand(c, gate); await stand(c2, gate); await stand(d, gate);
+  // two tabs at once (two requests): one raid, the day's one tip
+  const [r1, r2] = await Promise.all([tip(c), tip(c2)]); const good = [r1, r2].filter((r) => r.status === 200);
+  assert.equal(good.length, 1, JSON.stringify([r1.data, r2.data])); assert.ok([r1, r2].some((r) => ['DEN_TIP_BUSY', 'DEN_TIP_DAY'].includes(r.data.error)), JSON.stringify([r1, r2].map((r) => [r.status, r.data])));
+  await req('/api/test/den', c, { end: true }); assert.equal((await tip(c)).data.error, 'DEN_TIP_DAY', '두 탭 -- 하루 한 번');
+  const raid = good[0].data.raid; assert.ok(raid.prep && raid.tip, JSON.stringify(raid)); assert.equal(raid.start - raid.prep, D.TIP.prepMs, '60초 채비'); assert.equal(raid.hintAt, raid.prep, '낌새 바로'); assert.ok(!JSON.stringify(raid).includes(c.account || '제보자'));
+  // the same request again: the same answer, no second raid; another request today: refused
+  const rid = crypto.randomUUID(); await req('/api/test/den', a, { end: true });
+  const d1 = await tip(d, rid); assert.equal(d1.status, 200, JSON.stringify(d1.data)); const d2 = await tip(d, rid); assert.equal(d2.status, 200); assert.equal(d2.data.raid.prep, d1.data.raid.prep, '같은 요청 두 번 -- 채비 하나');
+  assert.equal((await tip(d)).data.error, 'DEN_TIP_DAY'); assert.equal((await tip(c)).data.error, 'DEN_TIP_DAY');
+  await req('/api/test/den', a, { end: true });
+  // the tipper paid a tenth of what was taken (by letter, from the 관공서, no one's name); a tipper caught gets nothing
+  const e = await server.enter(await server.issue('세번째제보')); await stand(e, gate);
+  const before = await bal(e); assert.equal((await tip(e)).status, 200);
+  assert.equal((await tip(e)).data.error, 'DEN_TIP_DAY');
+  const other = await server.enter(await server.issue('네번째제보')); await stand(other, gate); assert.equal((await tip(other)).data.error, 'DEN_TIP_BUSY', '이미 채비 중이오');
+  await req('/api/test/den', a, { belowChips: 30000 });
+  await req('/api/test/den', a, { prepNow: true }); await new Promise((r) => { setTimeout(r, 50); });
+  const v = (await req('/api/test/den', a, {})).data.raid; assert.ok(v.start <= Date.now());
+  await req('/api/test/den', a, { walkM: 0, tick: true }); await req('/api/test/den', a, { end: true });
+  for (let i = 0; i < 40 && (await bal(e)) === before; i += 1) await new Promise((r) => { setTimeout(r, 50); });
+  assert.equal(await bal(e), before + D.tipReward(30000), '3,000P'); assert.equal(D.tipReward(30000), 3000); assert.equal(D.tipReward(900000), 5000, '5,000P까지');
+  const mail = (await req('/api/island/mail', e)).data; const letter = (mail.letters || []).find((l) => /^den-tip-/.test(l.id));
+  assert.ok(letter, JSON.stringify(mail)); assert.equal(letter.fromName, '관공서'); assert.ok(!/지하손님|세번째제보/.test(letter.text));
+  // caught too: nothing
+  const f = await server.enter(await server.issue('잡힌제보자')); await stand(f, gate); const fb = await bal(f);
+  assert.equal((await tip(f)).status, 200); await req('/api/test/den', f, { belowChips: 30000 }); await req('/api/test/den', a, { tick: true }); await req('/api/test/den', a, { end: true });
+  await new Promise((r) => { setTimeout(r, 300); }); assert.equal(await bal(f), fb, '본인이 잡히면 사례금 없음');
+});
