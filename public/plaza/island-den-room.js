@@ -31,9 +31,9 @@
     'cards_0:0': [-2.608, 0.5, -0.257, -2.1304], 'cards_0:1': [-1.4, 0.5, -0.66, 3.1416], 'cards_0:2': [-0.192, 0.5, -0.257, 2.1304], 'cards_1:0': [-2.608, 0.5, -3.957, -2.1304], 'cards_1:1': [-1.4, 0.5, -4.36, 3.1416], 'cards_1:2': [-0.192, 0.5, -3.957, 2.1304],
     'sofa:0': [2.24, 0.49, -5.31, 3.1416], 'sofa:1': [3.36, 0.49, -5.31, 3.1416] };
   const SEATS = Object.freeze(Object.entries(S).map(([id, [lx, y, lz, yaw]]) => { const k = TABLES.findIndex((t) => t.place === id.split(':')[0]); return Object.freeze({ id, lx, lz, y, yaw, table: k >= 0 ? k : null }); }));
-  // the chairs on the island's seat list (the room turned half round: yaw + PI; y as the others' -- the body 0.26 under the mark, less
+  // the chairs on the island's seat list (yaw as marked -- the room turned half round and the body turned as the game draws it cancel; y as the others' -- the body 0.26 under the mark, less
   // the scene's SEAT_LIFT 0.28); a game's chair opens its game (counter 'den')
-  const SEATS_W = Object.freeze(SEATS.map((s) => Object.freeze({ id: `den-${s.id}`, ...world(s.lx, s.lz), yaw: s.yaw + Math.PI, y: Math.round((ROOM.y + s.y - 0.26 - 0.28) * 1000) / 1000, room: 'den', table: s.table, ...(s.table != null ? { counter: 'den', hint: `앉아서 ${TABLES[s.table].name}` } : {}) })));
+  const SEATS_W = Object.freeze(SEATS.map((s) => Object.freeze({ id: `den-${s.id}`, ...world(s.lx, s.lz), yaw: s.yaw, y: Math.round((ROOM.y + s.y - 0.26 - 0.28) * 1000) / 1000, room: 'den', table: s.table, ...(s.table != null ? { counter: 'den', hint: `앉아서 ${TABLES[s.table].name}` } : {}) })));
   const REACH = 1.2; // (a chair's door: by its seat)
   const tableAt = (x, z) => { const { lx, lz } = local(x, z); let best = null; let d = 0.6; for (const s of SEATS) { if (s.table == null) continue; const k = Math.hypot(lx - s.lx, lz - s.lz); if (k <= d) { d = k; best = TABLES[s.table]; } } return best; }; /* (seated: on its chair) */
   function clamp(x, z) {
