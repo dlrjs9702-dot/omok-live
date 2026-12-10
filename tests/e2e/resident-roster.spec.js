@@ -96,7 +96,7 @@ test('주민 근무표: 자리마다 그날 주민, 계산대에서 이야기·�
       if (w) { await page.evaluate((w) => { const p = window.PlazaDebug(); p.teleport(w.x + 2.6, w.z + 3.4); p.setCamYaw(Math.atan2(2.6, 3.4) - 0.3); }, w); await shot(page, 'walk-off', 2500); }
     }
     // C2: 철이 at the station (a weekday, his 부탁 not this week) -- talked to there
-    await expect.poll(async () => { if (await page.locator('#plazaDialogTitle').textContent().then((t) => t.includes('철이 · 달마루역')) && await dialog.isVisible()) return true; await page.evaluate(() => { const at = window.IslandTerrain.VILLAGE.stationmaster; window.PlazaDebug().teleport(at.x + 1.2, at.z + 1.2); }); await page.waitForTimeout(700); await spaceOn(page, 'station:keeper', isMobile); await page.waitForTimeout(900); return false; }, { timeout: 40000 }).toBe(true);
+    await expect.poll(async () => { { const wk = dialog.locator('[data-topic="work"]'); if (await wk.isVisible().catch(() => false)) { await wk.click(); await page.waitForTimeout(600); } } /* (297 A: the talk first -- their window its third place) */ if (await page.locator('#plazaDialogTitle').textContent().then((t) => t.includes('철이 · 달마루역')) && await dialog.isVisible()) return true; await page.evaluate(() => { const at = window.IslandTerrain.VILLAGE.stationmaster; window.PlazaDebug().teleport(at.x + 1.2, at.z + 1.2); }); await page.waitForTimeout(700); await spaceOn(page, 'station:keeper', isMobile); await page.waitForTimeout(900); return false; }, { timeout: 40000 }).toBe(true);
     await shot(page, 'station');
     await shut();
     // 느티 at the 정자 (the tests' 부탁 week not his: the day keeper)
@@ -111,7 +111,8 @@ test('주민 근무표: 자리마다 그날 주민, 계산대에서 이야기·�
     await expect.poll(async () => { await page.evaluate(() => { const g = document.getElementById('plazaDialog'); if (g.open) g.close(); const p = window.PlazaDebug(); const k = p.doors['museum:exit']; p.teleport(k.x, k.z); }); /* (the 안내판 by the way out opens on the walk there) */ await page.waitForTimeout(600); await spaceOn(page, 'museum:exit', isMobile); await page.waitForTimeout(900); return page.evaluate(() => window.PlazaDebug().space); }, { timeout: 40000 }).toBe('island');
     // the 1st floor's counter: 물결's hello, his 부탁 there
     await intoMall(page, null, isMobile);
-    await expect.poll(async () => { if (await dialog.locator('.postTalkBtn').isVisible()) return true; await page.evaluate(() => { const p = window.PlazaDebug(); const k = p.doors['mall:store']; p.teleport(k.x, k.z); }); await page.waitForTimeout(600); await spaceOn(page, 'mall:store', isMobile); await page.waitForTimeout(800); return dialog.locator('.postTalkBtn').isVisible(); }, { timeout: 30000 }).toBe(true);
+    await expect.poll(async () => { if (await dialog.locator('[data-topic="work"]').isVisible()) return true; await page.evaluate(() => { const p = window.PlazaDebug(); const k = p.doors['mall:store']; p.teleport(k.x, k.z); }); await page.waitForTimeout(600); await spaceOn(page, 'mall:store', isMobile); await page.waitForTimeout(800); return dialog.locator('.postTalkBtn').isVisible(); }, { timeout: 30000 }).toBe(true);
+    await dialog.locator('[data-topic="work"]').click(); /* (297 A: his talk first -- 가게 보기 its third place) */
     await expect(page.locator('#plazaDialogTitle')).toContainText('물결 · 잡화·생활');
     await expect(page.locator('#bagGrowBtn')).toBeAttached(); // (the 잡화점's own 가방 늘리기 still there)
     await shot(page, 'mall1-hello');
@@ -123,7 +124,7 @@ test('주민 근무표: 자리마다 그날 주민, 계산대에서 이야기·�
     await shut();
     // the 2nd floor's counter talks too
     await liftTo(page, 2, isMobile);
-    await expect.poll(async () => { if (await page.locator('#plazaDialogTitle').textContent().then((t) => t.includes('옷·꾸미기')) && await dialog.isVisible()) return true; await page.evaluate(() => { const F = window.IslandFashion; const w = F.world(...F.COUNTER.customer); window.PlazaDebug().teleport(w.x, w.z); }); await page.waitForTimeout(600); await spaceOn(page, 'fashion:counter', isMobile); await page.waitForTimeout(800); return false; }, { timeout: 30000 }).toBe(true);
+    await expect.poll(async () => { { const wk = dialog.locator('[data-topic="work"]'); if (await wk.isVisible().catch(() => false)) { await wk.click(); await page.waitForTimeout(600); } } /* (297 A: the talk first -- their window its third place) */ if (await page.locator('#plazaDialogTitle').textContent().then((t) => t.includes('옷·꾸미기')) && await dialog.isVisible()) return true; await page.evaluate(() => { const F = window.IslandFashion; const w = F.world(...F.COUNTER.customer); window.PlazaDebug().teleport(w.x, w.z); }); await page.waitForTimeout(600); await spaceOn(page, 'fashion:counter', isMobile); await page.waitForTimeout(800); return false; }, { timeout: 30000 }).toBe(true);
     await expect(page.locator('#plazaDialogTitle')).toContainText(`${name(r.posts.mall2)} · 옷·꾸미기`);
     await shot(page, 'mall2-hello');
     await shut();

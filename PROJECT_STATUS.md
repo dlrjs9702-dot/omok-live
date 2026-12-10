@@ -13,6 +13,8 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+주민 대화 개선(297~300): 단추 세 자리(할 일 · 오늘의 주제 · 그 주민의 일), 자리 주민 바로 대화, 이야기 책 대답 고르기 없음, 더 보기 · 소문 · 요즘 어때요 · 내기 · 잘 가요 단추 없음, 폰 단추 말풍선 안
+
 ## v1.10.499 문제 기록 묶음 (292 B)
 - 비탈에서 펫이 주인 높이로 뜨던 것: 주인이 땅 위면 펫은 제 땅 높이(다리 · 갑판은 그대로).
 - 폰 가방 구름 테두리 아래 오른쪽 끝 잘림.

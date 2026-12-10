@@ -80,7 +80,7 @@ test('섬 가꾸기 1·2·3: 기부함·공사·열림·꽃길, 시장 투표·�
     try {
       await time('day');
       // the mayor: today's vote -- a ballot, then changed
-      await page.evaluate(() => window.PlazaDebug().place('mayor')); await expect.poll(() => spaceOn(page, 'mayor', isMobile), { timeout: 10000 }).toBe(true); await revealTalk(page);
+      await page.evaluate(() => window.PlazaDebug().place('mayor')); await expect.poll(() => spaceOn(page, 'mayor', isMobile), { timeout: 10000 }).toBe(true); await revealTalk(page); await page.locator('#plazaDialog [data-topic="work"]').click(); await revealTalk(page); /* (297 A: his talk first -- 용무 its third place) */
       const choices = page.locator('#plazaDialog .voteChoice'); await expect(choices).toHaveCount(3); /* (224: 새 다리 on it too) */
       await choices.filter({ hasText: '물가 거리' }).click(); await expect(choices.filter({ hasText: '물가 거리' })).toHaveClass(/mine/); await expect(choices.filter({ hasText: '물가 거리' })).toContainText('1표');
       await shot('vote', 600);

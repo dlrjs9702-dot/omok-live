@@ -31,6 +31,7 @@ test('펫샵 특별 펫: 점원은 마당을 안내, 마당의 특별 펫을 데
     await page.waitForTimeout(300); await spaceOn(page, 'petshop:counter', isMobile); await page.waitForTimeout(500);
     return talk.isVisible();
   }, { timeout: 30000, intervals: [300] }).toBe(true);
+  { const work = page.locator('#plazaDialog [data-topic="work"]'); await expect.poll(async () => { if (await work.isVisible().catch(() => false)) { await work.click(); return true; } return (await talk.textContent()).includes('오늘 아이들은'); }, { timeout: 20000 }).toBe(true); } /* (297 A: the keeper's talk first -- 가게 보기 its third place) */
   await expect(talk).toContainText('오늘 아이들은 마당에 있어요');
   await expect.poll(() => talk.textContent(), { timeout: 10000 }).toContain(specials[0].name);
   if (process.env.ZZ_SHOT) await page.screenshot({ path: `${process.env.ZZ_SHOT}-counter-${isMobile ? 'phone' : 'pc'}.png` });

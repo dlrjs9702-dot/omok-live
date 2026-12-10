@@ -48,19 +48,15 @@ test('주민 대화: 걷는 주민 붙잡기·선택지·두 화면 멈춤, 심�
   await talkTo(idle);
   await lines();
   const choices = page.locator('#plazaDialog .talkChoices button');
-  // (v1.10.267 대화 나무 3-0) four at most, straight away -- nothing to ask of them: 「뭐 좋은 거 없어요?」, the day's topic,
-  // 「⋯ 더 보기」 (the rest: the old one-liners, a gift, 잘 가요, ← 돌아가기)
-  /* (1.10.412 CI: 「🎲 내기해요」 joins once they know me -- a gift on some days is enough (CI #563 on 11-23, 3 of 3); its own spec has it, not counted here) */
+  // 297 A 대화창 세 자리: nothing to do for them -- 2 the day's topic, 3 선물해요 (no 더 보기 · 소문 · 요즘 어때요 · 잘 가요)
+  /* (1.10.412 CI: 「🎲 내기해요」 once they ask -- its own spec has it, not counted here) */
   const topics = () => choices.evaluateAll((bs) => bs.map((b) => b.dataset.topic).filter((t) => t !== 'bet'));
-  const TOP = ['tree', 'tree', 'more']; const MORE = ['how', 'rumor', 'ask', 'gift', 'bye', 'back'];
-  await expect.poll(topics).toEqual(TOP); await expect(choices.first()).toHaveText('뭐 좋은 거 없어요?');
+  await expect.poll(topics).toEqual(['tree', 'gift']);
   // the words' bubble and the choices' bubble: on the screen, apart
   const box = async (sel) => page.locator(sel).boundingBox(); const vp = page.viewportSize();
   const words = await box('#plazaDialog'); const menu = await box('#plazaDialog .talkChoices');
   for (const b of [words, menu]) { expect(b.x).toBeGreaterThanOrEqual(0); expect(b.y).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(vp.width); expect(b.y + b.height).toBeLessThanOrEqual(vp.height); }
   expect(menu.y + menu.height).toBeLessThanOrEqual(words.y);
-  await page.keyboard.press('3'); await expect.poll(topics).toEqual(MORE); await page.keyboard.press('6'); await expect.poll(topics).toEqual(TOP); // 더 보기 → 돌아가기
-  await page.keyboard.press('3'); await expect.poll(topics).toEqual(MORE);
   await expect.poll(async () => (await holdOn(other.page, idle)) || '', { timeout: 30000 }).toMatch(/^talk:/); // (the other screen hears it from the server: past 15 s on a slow runner; '' while not yet -- toMatch on null stops the poll)
   // (a slow screen eases the islander into the place it is held at: measured once it stands there)
   let at = await other.page.evaluate((n) => window.PlazaDebug().wanderers[n], idle);
@@ -71,25 +67,18 @@ test('주민 대화: 걷는 주민 붙잡기·선택지·두 화면 멈춤, 심�
   expect(Math.hypot(still.x - at.x, still.z - at.z)).toBeLessThan(0.6);
   const busy = await post(request, '/api/island/resident/talk', other.token, { n: idle });
   expect(busy.status).toBe(409); expect(busy.data.message).toContain('심부름꾼님과 이야기 중');
-  await choose('2', false); // 섬 소문: typed out (no choices meanwhile), Space shows it all
-  // (one moment: while a line is typing, no choices -- read together, a slow runner may finish the line between two checks)
+  // (R3 ⑥) a gift: what my bag holds that they could take -- one given, the choices back without 「선물해요」
+  await post(request, '/api/test/island/give', token, { itemId: 'berry', qty: 1 });
+  await choose('2'); await expect(choices.first()).toHaveAttribute('data-topic', 'gift'); await expect(choices.first()).toHaveText('나무 열매');
+  await choose('1'); await expect.poll(topics).toEqual(['tree']);
+  // (v1.10.267 대화 나무) the day's topic to its end, the first reply each time: typed out (no choices meanwhile), their words
+  // and my reply faint above the next, a hint's paper ribbon under the end and its place on the minimap
+  await choose('1', false);
   const typingNow = () => page.evaluate(() => ({ typing: Boolean(document.querySelector('.lostRequestLine.typing')), choices: getComputedStyle(document.querySelector('#plazaDialog .talkChoices')).display }));
   const seen = await typingNow(); if (seen.typing) expect(seen.choices).toBe('none');
   await page.keyboard.press('Space'); await expect(page.locator('.lostRequestLine.typing')).toHaveCount(0);
   await expect(page.locator('.lostRequestLine').first()).not.toHaveText(/^「[\s\S]*」$/); // (v1.10.194 대화창 2차: no 「 」 round it -- a 「낚시 대회」 inside it stays)
-  await lines(); await expect.poll(topics).toEqual(TOP);
-  // (R2 ④) their question of the day: three answers in place of the choices; one answered, the choices back -- and that
-  // one gone from 「더 보기」 for today
-  await page.keyboard.press('3'); await choose('3'); await expect(choices).toHaveCount(3); await expect(choices.first()).toHaveAttribute('data-topic', 'answer');
-  await choose('1'); await expect.poll(topics).toEqual(TOP);
-  await page.keyboard.press('3'); await expect.poll(topics).toEqual(['how', 'rumor', 'gift', 'bye', 'back']); await page.keyboard.press('5');
-  // (R3 ⑥) a gift: what my bag holds that they could take -- one given, the choices back without 「선물해요」
-  await post(request, '/api/test/island/give', token, { itemId: 'berry', qty: 1 });
-  await page.keyboard.press('3'); await choose('3'); await expect(choices.first()).toHaveAttribute('data-topic', 'gift'); await expect(choices.first()).toHaveText('나무 열매');
-  await choose('1'); await expect.poll(topics).toEqual(TOP);
-  // (v1.10.267 대화 나무) 「뭐 좋은 거 없어요?」 to its end, the first reply each time: their words and my reply faint above
-  // the next, a hint's paper ribbon 「📍 … · 오늘」 under the end and its place on the minimap; the topic gone from the four
-  await choose('1'); await expect.poll(topics).toEqual(expect.arrayContaining(['reply'])); let end = null;
+  await lines(); await expect.poll(topics).toEqual(expect.arrayContaining(['reply'])); let end = null;
   for (let step = 0; step < 12 && !end; step += 1) {
     const [res] = await Promise.all([page.waitForResponse((r) => r.url().includes('/api/island/resident/talk')), page.keyboard.press('1')]); const d = await res.json(); await lines();
     if (d.talk?.end) end = d; else { await expect(page.locator('#plazaDialog .talkPast')).toHaveCount(2); if (process.env.SHOT_DIR && step === 1) await page.screenshot({ path: `${process.env.SHOT_DIR}/${test.info().project.name}-talk-tree.png` }); }
@@ -97,9 +86,8 @@ test('주민 대화: 걷는 주민 붙잡기·선택지·두 화면 멈춤, 심�
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${test.info().project.name}-talk-hint.png` });
   expect(end, 'the talk reached its end').toBeTruthy();
   if (end.hint?.at) { await expect(page.locator('#plazaDialog .talkHint')).toHaveText(`📍 ${end.hint.at.label || '이 근처'} · 오늘`); expect(await page.evaluate(() => window.PlazaDebug().pinned)).toMatchObject({ x: end.hint.at.x, z: end.hint.at.z }); }
-  await expect.poll(async () => (await topics()).filter((t) => t !== 'story')).toEqual(['tree', 'more']); // (its 호감도 may have opened their story book: 「이야기 들려줘요」 first)
-  await choices.last().click(); await expect.poll(async () => (await topics()).filter((t) => t !== 'tree')).toEqual(['how', 'rumor', 'bye', 'back']); // (아는 사이 reached: two more topics first)
-  await choices.filter({ hasText: '잘 가요' }).click(); await expect(dialog).not.toHaveClass(/talkMode/);
+  await expect.poll(async () => (await topics()).filter((t) => t !== 'story').length).toBe(1); // (one place left: the next topic or 이야기 나눠요 -- its 호감도 may have opened their story book: 📖 first)
+  await close();
   await expect.poll(() => holdOn(other.page, idle), { timeout: 15000 }).toBe(null);
   // Q2 「대화 창 저절로 닫힘」 (was resident-talk-gone -- v1.10.270 시험 정리 합침): my hold let go (as a late bye would) and the
   // other player talking to them now -- the window says why as it closes (the renewal's 「다른 일로 가 봐야 한대요」, or a slow

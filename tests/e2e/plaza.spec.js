@@ -1418,7 +1418,8 @@ test('관공서 정문 시장: 허가 전에는 마당에 못 들어가고, 말�
   await expect(page.locator('#plazaDialog')).toHaveClass(/talkMode/);
   await page.waitForTimeout(1500); await expect(page.locator('.lostRequestLine.typing')).toHaveCount(0);
   expect(await page.evaluate(() => window.PlazaDebug().townhall().talking)).toBe(true); // (v1.10.196: 마루 stops and turns to the picture while talked to)
-  await page.keyboard.press('Space'); // the bubble's one line is out: Space answers 「용무가 있습니다」
+  await page.locator('#plazaDialog [data-topic="work"]').click(); /* (297 A: his talk first -- 용무 its third place, then his window's 「용무가 있습니다」) */
+  await page.locator('#plazaDialog button.primary', { hasText: '용무가 있습니다' }).click();
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().townhall().pass)).toBe(true);
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().townhall().talking)).toBe(false); // (the talk over: back to his gate's way)
   // 문제 기록 8: the gate stays shut while he is still on his way aside; no October pumpkin on his walk

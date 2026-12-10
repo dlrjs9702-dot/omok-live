@@ -2133,7 +2133,7 @@
       plaza.controller = mod.createPlaza(plazaStage, { // throws (with a code) when the island cannot start
         startAt,
         facilities: PLAZA_FACILITIES.filter((f) => !f.admin || sessionRole === 'admin').map(({ id, name }) => ({ id, name })),
-        onInteract: (id) => (id === 'tool:use' ? useHeld() : id === 'shield:throw' ? shieldThrow() /* (481) */ : id === 'tree:decorate' ? openTree() /* (483) */ : String(id).startsWith('quarry:') ? mineAt(id) /* (1.10.323 채석장) */ : String(id).startsWith('market:') ? buySnack(id) /* (1.10.325 크리스마스 마켓) */ :String(id).startsWith('bed:') ? openBedCell(id) /* (318 마당 농사) */ :id === 'upkeep:box' ? openUpkeepBox() : id === 'home:decor' ? openHomeDecor() /* (1.10.450 집 꾸미기 ①) */ : id === 'storehouse:door' ? openStorehouse() /* (1.10.386 마당 창고) */ : String(id).startsWith('yardweed:') ? pullYardWeed(id) : String(id).startsWith('trophy:') ? showToast(`🏆 ${plaza.controller?.trophyLine?.(id) || ''}`, 4000) /* (v1.10.251 §3-1) */ :id === 'museum' ? museumDoor(true) : id === 'museum:exit' ? museumDoor(false) : String(id).startsWith('museum:go:') ? museumGo(String(id).slice(10)) /* (v1.10.254 박물관 나누기) */ : String(id).startsWith('museum:plaque:') ? openDexCard(String(id).slice(14)) /* (v1.10.257: a plaque's 설명) */ : String(id).startsWith('taxi:') ? openTaxi(String(id).slice(5).split('#')[0] /* (410: a stop's far-side sign the same stop) */) /* (v1.10.271 섬 택시) */ : String(id).startsWith('boat:') ? boatDoor(String(id).slice(5)) /* (1.10.390 탐방선) */ : id === 'contest:tent' ? openContestTent() : (id === 'board:records' || id === 'board:records:back') ? openRecordTower() : id === 'board:flea' ? openFlea() /* (1.10.339 섬 벼룩시장) */ :id === 'museum:curator' ? openCurator() : id === 'museum:board' ? openMuseum() : id === 'guide' ? talkGuide() : id === 'mailbox' ? openMailbox() : id === 'room:desk' ? openIslandPlace('office') : id === 'room:tax' ? openTax() : id === 'room:bank' ? openBank() : id === 'room:exit' ? townhallDoor(false) : id.startsWith('train:') ? trainAction(id.slice(6)) : id === 'seat:stand' ? (api('/api/island/stand', { method: 'POST', body: '{}' }).catch(() => {}), counterSeat && counterDialogs[counterSeat.door]?.open && counterDialogs[counterSeat.door].close()) : id.startsWith('seat:') ? sitDown(id.slice(5)) : id.startsWith('player:') ? openPlayerMenu(id.slice(7)) : (id === 'fish:spot' || id === 'fish:mouth') ? fishAction() /* (v1.10.224: 강 어귀 낚시터) */ : id === 'farm:harvest' ? harvestFarm() : id === 'farm:board' ? openFarmBoard() : id === 'fest:host' ? (festivalView?.festival ? openFestival('tasks') : openWeekContest()) : id === 'fest:contest' ? openWeekContest() : id === 'fest:stall' ? openFestival('shop') : id === 'fest:harvest' ? festivalTask('harvest') : id === 'fest:feast' ? festivalTask('feast') : id === 'fest:gather' ? festivalTask('gather') : id === 'fest:sack' ? festivalGift() : id === 'fest:snow' ? festivalSnow() : id === 'fest:sled' ? plaza.controller?.sledRide?.() /* (1.10.334 썰매 언덕) */ : id === 'fest:snowball' ? festivalSnowball() : id === 'weedboard' ? (openPlazaWindow('잡초 게시판', [weedBoard()]), plazaDialog.classList.add('boardMode')) : id === 'mayor' ? openMayor() : id.startsWith('ev:') ? solveIslandEvent(id) : id.startsWith('resident:') ? talkResident(Number(id.slice(9))) : id === 'home:exit' ? homeDoor(null) : id === 'home:stairs_up' || id === 'home:stairs_down' ? homeStairs() :id.startsWith('home:') ? homeDoor(id.slice(5)) : id === 'tool:swing' ? swingNet() : id.startsWith('tank:') ? openTank(id.slice(5)) : id.startsWith('frame:') ? openFrame(id.slice(6)) : id.startsWith('lift:') ? openLift(Number(id.slice(5))) : id.startsWith('adopt:') ? openAdopt(id.slice(6)) : id === 'petshop:counter' ? openPetCounter() : id === 'lookout:scope' ? plaza.controller?.lookScope?.(true) /* (v1.10.224 능선 전망대) */ : id === 'works:keeper' ? talkResident(plaza.controller?.roster?.()?.posts.works ?? 19, `영차! 내일이면 ${window.IslandCast?.josa?.(window.IslandProjects?.byId(projectsView?.works?.id)?.thing || '새 시설', '이가') || '새 시설이'} 열려요.`) /* (v1.10.222 총괄 검토 1: no shop there -- their own talk) */ : String(id).startsWith('plaque:') ? openPlaque(String(id).slice(7)) : id === 'camp:keeper' ? campKeeperTalk() /* (1.10.414 S2 모락) */ : id === 'pavilion:keeper' ? postTalk('pavilion', '느티 정자', '「정자에 앉아 바람 쐬고 가요. 옛이야기는 또 들려줄게요.」') : id === 'station:keeper' ? postTalk('station', '달마루역', new Date(Date.now() + 9 * 3600000).getUTCDay() === 0 ? '「일요일은 반디가 역을 봐요. 철이 부탁은 월요일에 다시 받아요.」' : '「승강기는 정해진 시각에 다녀요. 일요일엔 반디가 역을 봐요.」') : id === 'fashion:counter' ? postTalk('mall2', '옷·꾸미기', '「옷걸이와 진열장 앞에서 SPACE를 누르면 보여 드려요. 거울 앞 의자에 앉으면 꾸미기예요.」') : id === 'furniture:checkout' ? postTalk('mall3', '가구', '「받침대 위 가구 앞에서 SPACE를 누르면 보여 드려요. 내일은 또 다른 가구가 들어와요.」', [btn('가구 리폼', 'secondary reformOpen', () => openReform())]) : id.startsWith('furn:') ? openFurniture(id.slice(5)) : id === 'store:exit' ? storeDoor(false) : id === 'jail:exit' ? jailDoor(false) : id === 'jail:warden' ? openWarden() : id === 'jail:board' ? openJailBoard() : id === 'exchange:exit' ? exchangeDoor(false) : id === 'exchange:board' ? openStocks('board') : id === 'exchange:clerk' ? openTed() /* (1.10.341: 칩·암호) */ : id === 'den:door' ? denDoor(true) : id === 'den:exit' ? denDoor(false) : id === 'den:note' ? openDenNote() : id === 'den:bar' ? openDenBar() /* (1.10.350) */ : String(id).startsWith('den:table:') ? openDenTable(Number(String(id).slice(10))) : id === 'mall:store' ? storeKeeperTalk() : id === 'mall:stall' ? openIslandPlace('stall') : id.startsWith('good:') ? openGood(id.slice(5)) : id.startsWith('visit:') ? visitDo(id) : id.startsWith('weed:') ? pullWeed(id) : PLAZA_FACILITIES.find((f) => f.id === id)?.open()), // v1.10.11: an event, (v1.10.31) a weed, or a facility
+        onInteract: (id) => (id === 'tool:use' ? useHeld() : id === 'shield:throw' ? shieldThrow() /* (481) */ : id === 'tree:decorate' ? openTree() /* (483) */ : String(id).startsWith('quarry:') ? mineAt(id) /* (1.10.323 채석장) */ : String(id).startsWith('market:') ? buySnack(id) /* (1.10.325 크리스마스 마켓) */ :String(id).startsWith('bed:') ? openBedCell(id) /* (318 마당 농사) */ :id === 'upkeep:box' ? openUpkeepBox() : id === 'home:decor' ? openHomeDecor() /* (1.10.450 집 꾸미기 ①) */ : id === 'storehouse:door' ? openStorehouse() /* (1.10.386 마당 창고) */ : String(id).startsWith('yardweed:') ? pullYardWeed(id) : String(id).startsWith('trophy:') ? showToast(`🏆 ${plaza.controller?.trophyLine?.(id) || ''}`, 4000) /* (v1.10.251 §3-1) */ :id === 'museum' ? museumDoor(true) : id === 'museum:exit' ? museumDoor(false) : String(id).startsWith('museum:go:') ? museumGo(String(id).slice(10)) /* (v1.10.254 박물관 나누기) */ : String(id).startsWith('museum:plaque:') ? openDexCard(String(id).slice(14)) /* (v1.10.257: a plaque's 설명) */ : String(id).startsWith('taxi:') ? openTaxi(String(id).slice(5).split('#')[0] /* (410: a stop's far-side sign the same stop) */) /* (v1.10.271 섬 택시) */ : String(id).startsWith('boat:') ? boatDoor(String(id).slice(5)) /* (1.10.390 탐방선) */ : id === 'contest:tent' ? openContestTent() : (id === 'board:records' || id === 'board:records:back') ? openRecordTower() : id === 'board:flea' ? openFlea() /* (1.10.339 섬 벼룩시장) */ :id === 'museum:curator' ? openCurator() : id === 'museum:board' ? openMuseum() : id === 'guide' ? talkGuide() : id === 'mailbox' ? openMailbox() : id === 'room:desk' ? openIslandPlace('office') : id === 'room:tax' ? openTax() : id === 'room:bank' ? openBank() : id === 'room:exit' ? townhallDoor(false) : id.startsWith('train:') ? trainAction(id.slice(6)) : id === 'seat:stand' ? (api('/api/island/stand', { method: 'POST', body: '{}' }).catch(() => {}), counterSeat && counterDialogs[counterSeat.door]?.open && counterDialogs[counterSeat.door].close()) : id.startsWith('seat:') ? sitDown(id.slice(5)) : id.startsWith('player:') ? openPlayerMenu(id.slice(7)) : (id === 'fish:spot' || id === 'fish:mouth') ? fishAction() /* (v1.10.224: 강 어귀 낚시터) */ : id === 'farm:harvest' ? harvestFarm() : id === 'farm:board' ? openFarmBoard() : id === 'fest:host' ? (festivalView?.festival ? openFestival('tasks') : openWeekContest()) : id === 'fest:contest' ? openWeekContest() : id === 'fest:stall' ? openFestival('shop') : id === 'fest:harvest' ? festivalTask('harvest') : id === 'fest:feast' ? festivalTask('feast') : id === 'fest:gather' ? festivalTask('gather') : id === 'fest:sack' ? festivalGift() : id === 'fest:snow' ? festivalSnow() : id === 'fest:sled' ? plaza.controller?.sledRide?.() /* (1.10.334 썰매 언덕) */ : id === 'fest:snowball' ? festivalSnowball() : id === 'weedboard' ? (openPlazaWindow('잡초 게시판', [weedBoard()]), plazaDialog.classList.add('boardMode')) : id === 'mayor' ? openMayor() : id.startsWith('ev:') ? questDoor(id) : id.startsWith('resident:') ? talkResident(Number(id.slice(9))) : id === 'home:exit' ? homeDoor(null) : id === 'home:stairs_up' || id === 'home:stairs_down' ? homeStairs() :id.startsWith('home:') ? homeDoor(id.slice(5)) : id === 'tool:swing' ? swingNet() : id.startsWith('tank:') ? openTank(id.slice(5)) : id.startsWith('frame:') ? openFrame(id.slice(6)) : id.startsWith('lift:') ? openLift(Number(id.slice(5))) : id.startsWith('adopt:') ? openAdopt(id.slice(6)) : id === 'petshop:counter' ? openPetCounter() : id === 'lookout:scope' ? plaza.controller?.lookScope?.(true) /* (v1.10.224 능선 전망대) */ : id === 'works:keeper' ? talkResident(plaza.controller?.roster?.()?.posts.works ?? 19, `영차! 내일이면 ${window.IslandCast?.josa?.(window.IslandProjects?.byId(projectsView?.works?.id)?.thing || '새 시설', '이가') || '새 시설이'} 열려요.`) /* (v1.10.222 총괄 검토 1: no shop there -- their own talk) */ : String(id).startsWith('plaque:') ? openPlaque(String(id).slice(7)) : id === 'camp:keeper' ? campKeeperTalk() /* (1.10.414 S2 모락) */ : id === 'pavilion:keeper' ? postTalk('pavilion', '느티 정자', '「정자에 앉아 바람 쐬고 가요. 옛이야기는 또 들려줄게요.」') : id === 'station:keeper' ? postTalk('station', '달마루역', new Date(Date.now() + 9 * 3600000).getUTCDay() === 0 ? '「일요일은 반디가 역을 봐요. 철이 부탁은 월요일에 다시 받아요.」' : '「승강기는 정해진 시각에 다녀요. 일요일엔 반디가 역을 봐요.」') : id === 'fashion:counter' ? postTalk('mall2', '옷·꾸미기', '「옷걸이와 진열장 앞에서 SPACE를 누르면 보여 드려요. 거울 앞 의자에 앉으면 꾸미기예요.」') : id === 'furniture:checkout' ? postTalk('mall3', '가구', '「받침대 위 가구 앞에서 SPACE를 누르면 보여 드려요. 내일은 또 다른 가구가 들어와요.」', [btn('가구 리폼', 'secondary reformOpen', () => openReform())]) : id.startsWith('furn:') ? openFurniture(id.slice(5)) : id === 'store:exit' ? storeDoor(false) : id === 'jail:exit' ? jailDoor(false) : id === 'jail:warden' ? openWarden() : id === 'jail:board' ? openJailBoard() : id === 'exchange:exit' ? exchangeDoor(false) : id === 'exchange:board' ? openStocks('board') : id === 'exchange:clerk' ? openTed() /* (1.10.341: 칩·암호) */ : id === 'den:door' ? denDoor(true) : id === 'den:exit' ? denDoor(false) : id === 'den:note' ? openDenNote() : id === 'den:bar' ? openDenBar() /* (1.10.350) */ : String(id).startsWith('den:table:') ? openDenTable(Number(String(id).slice(10))) : id === 'mall:store' ? storeKeeperTalk() : id === 'mall:stall' ? openIslandPlace('stall') : id.startsWith('good:') ? openGood(id.slice(5)) : id.startsWith('visit:') ? visitDo(id) : id.startsWith('weed:') ? pullWeed(id) : PLAZA_FACILITIES.find((f) => f.id === id)?.open()), // v1.10.11: an event, (v1.10.31) a weed, or a facility
         onNear: showPlazaHint,
         blocked: () => Boolean(document.querySelector('dialog[open]')) || document.activeElement === islandChatInput || !byId('emoteWheel')?.classList.contains('hidden') /* (1.10.350: the emote wheel too -- the mouse lock let go while it is open) */, // a window over the square, or typing a chat message, stops the character
       });
@@ -3762,11 +3762,12 @@
     plaza.controller?.setJail?.(where.jail); await refreshJail();
     await new Promise((r) => { setTimeout(r, 400); }); /* (#636 review: the short cover comes 0.3 s after the place change -- past it first) */
     for (let k = 0; k < 300 && (!(byId('loadingCover')?.classList.contains('hidden') ?? true) || window.PlazaReady?.()?.shaped === false || window.PlazaReady?.()?.groundReady === false); k += 1) await new Promise((r) => { setTimeout(r, 200); }); /* (482 문제 기록 1372eb2e: his talk after the loading cover -- not under it) */
-    if (jailState?.inmate === true && plaza.controller?.space?.() === 'jail') openWarden();
+    if (jailState?.inmate === true && plaza.controller?.space?.() === 'jail') openWarden(true); /* (in the cell: his window at once, not a talk) */
   }
   // (대화창 새 단장: the warden speaks in the talk bubble too -- his words, then his buttons)
   const wardenCard = document.createElement('div'); wardenCard.className = 'talkActions'; wardenCard.id = 'wardenCard';
-  async function openWarden() {
+  async function openWarden(direct = false) {
+    if (!direct && seatedTalk(22, '용무가 있습니다', () => openWarden(true))) return; /* (297 A) */
     const s = await refreshJail(); if (!s) return;
     const say = document.createElement('p'); say.className = 'lostRequestLine'; const row = wardenCard; row.replaceChildren();
     const button = (label, fn, kind = 'primary') => { const b = document.createElement('button'); b.type = 'button'; b.className = kind; b.textContent = label; b.addEventListener('click', fn); row.append(b); return b; };
@@ -3853,6 +3854,7 @@
   }
   // the counter's keeper (v1.10.191: nothing on sale -- all in the yard): where they are, and today's special ones
   async function openPetCounter() {
+    { const k0 = postKeeper('roof'); if (k0 && seatedTalk(k0.n, '가게 보기', openPetCounter)) return; } /* (297 A) */
     await refreshPetshop(); const sp = (petshopState?.pets || []).filter((p) => p.special);
     const k = postKeeper('roof'); // (v1.10.215: the day's 꽃님·봄이·가람)
     const lines = [...(k ? [k.hello] : []), '「오늘 아이들은 마당에 있어요. 마음에 드는 아이에게 다가가 보세요.」', ...(sp.length ? [`「오늘은 특별한 친구도 왔어요 — ${sp.map((p) => (p.sold ? `${p.name}(데려감)` : p.name)).join(' · ')}」`] : [])].map((t) => { const p = document.createElement('p'); p.className = 'lostRequestLine'; p.textContent = t; return p; });
@@ -4740,7 +4742,7 @@
     lostCard.replaceChildren(talkLine(line), ask('safe', '안전한 곳은요?'), ask('tiger', '호랑이는요?'), ask('tip', '꿀팁 있어요?'), ok); openTalk('모락 · 캠핑장 관리소');
   }
   function postTalk(post, place, hint, extra = []) { // (the 2nd and 3rd floors: their counters talk too)
-    const k = postKeeper(post); if (!k) return;
+    const k = postKeeper(post); if (!k) return; if (seatedTalk(k.n, '가게 보기', () => postTalk(post, place, hint, extra))) return; /* (297 A) */
     const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'primary'; ok.textContent = '둘러볼게요'; ok.addEventListener('click', () => plazaDialog.close());
     lostCard.replaceChildren(talkLine(k.hello), talkLine(hint), ...extra, ...postButtons(k, ok)); openTalk(`${k.name} · ${place}`);
   }
@@ -4758,6 +4760,7 @@
     const [, m, d] = r.day.split('-'); card.append(el('p', 'rosterHead', `📋 오늘의 근무표 · ${Number(m)}월 ${Number(d)}일`), list); return card;
   }
   function storeKeeperTalk() {
+    { const k0 = postKeeper('mall1'); if (k0 && seatedTalk(k0.n, '가게 보기', storeKeeperTalk)) return; } /* (297 A) */
     const k = postKeeper('mall1'); // (v1.10.215: the day's 물결·다온·두리)
     const lines = [k ? k.hello : '「어서 오세요! 백화점 잡화 코너예요.」', '「진열된 물건 앞에 서서 SPACE를 누르면 보여 드릴게요.」'].map((s) => { const p = document.createElement('p'); p.className = 'lostRequestLine'; p.textContent = s; return p; });
     const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'primary'; ok.textContent = '둘러볼게요'; ok.addEventListener('click', () => plazaDialog.close());
@@ -6244,6 +6247,7 @@
   }
   // v1.10.41 관공서 정문 시장: one formal line and one button; his leave lasts this visit (the server keeps it)
   async function openMayor() {
+    if (seatedTalk(23, '용무가 있습니다', openMayor)) return; /* (297 A) */
     await refreshProjects(); // (v1.10.223: today's vote as it stands)
     const line = document.createElement('p'); line.className = 'lostRequestLine'; line.textContent = `「${plaza.controller?.mayorLine?.() || '무슨 용무로 오셨소?'}」`;
     const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'primary'; ok.textContent = '용무가 있습니다';
@@ -6486,18 +6490,44 @@
   const STORY_CHOICE = { offer: '이야기 들려줘요', visit: '부탁받고 왔어요', hand: '다녀왔어요' };
   const talkToday = (list, today) => list.filter(([topic]) => !(topic === 'story' && !today?.story) && (!today || !((topic === 'errand' && !today.errand) || (topic === 'gift' && today.gifted) || (topic === 'ask' && today.asked))))
     .map(([topic, label]) => [topic, topic === 'story' ? STORY_CHOICE[today.story] || label : label]);
-  // v1.10.267 대화 나무 (notes docs/resident-talk-trees-20261104.md 3-0): four at most, straight away -- 1 the story book's step
-  // (오 탐정: 결론 듣기 / 수사판), else an errand asked; 2 「뭐 좋은 거 없어요?」 not had today; 3 the day's topic (one never
-  // talked first); 4 「⋯ 더 보기」: the other topics, the old one-liners, a gift, 잘 가요. Three topics done: 「요즘 어때요?」 as before
-  function talkSlots(data, more = false) {
-    const t = data.today || {}; const k = data.talks || { topics: [], left: 0 };
-    const first = data.n === 5 && t.final ? ['final', '결론 듣기'] : t.story ? ['story', STORY_CHOICE[t.story] || '이야기'] : t.errand ? ['errand', '부탁할 거 있어요?'] : data.n === 5 ? ['board', '수사판 보기'] : null;
-    const open = k.left > 0 ? k.topics.filter((x) => !x.done) : []; const hint = open.find((x) => x.id === 'hint');
-    const others = open.filter((x) => x.id !== 'hint').sort((a, b) => Number(b.fresh) - Number(a.fresh)); const day = others[0];
-    if (!more) return [...(first ? [first] : []), ...(hint ? [['tree', hint.label, 'hint']] : []), ...(day ? [['tree', day.label, day.id]] : []), ...(k.left > 0 ? [] : [['how', '요즘 어때요?']]), ['more', '⋯ 더 보기']];
-    const shown = new Set([first?.[0]]);
-    return [...others.slice(1).map((x) => ['tree', x.label, x.id]), ...(t.errand && !shown.has('errand') ? [['errand', '부탁할 거 있어요?']] : []), ...(data.n === 5 && !shown.has('board') ? [['board', '수사판 보기']] : []),
-      ...talkToday(k.left > 0 ? [['how', '요즘 어때요?'], ['rumor', '섬 소문 있어요?'], ['ask', '이야기 나눠요']] : [['rumor', '섬 소문 있어요?'], ['ask', '이야기 나눠요']], t), ...talkToday([['gift', '선물해요']], t), ['bye', '잘 가요'], ['back', '← 돌아가기']];
+  // 297 A 대화창 세 자리 (문제 기록 1e473adb, 사용자 12-10), always in this order: 1 할 일 하나 -- the first of 선물 배달,
+  // 다녀왔어요, 이야기 책, 📜 섬 이야기, 심부름 (named as it is; the next one at the next talk); 2 오늘의 주제 하나 (the hint
+  // among them; all done: one line -- 소문 or 요즘 어때요); 3 their own: a seated one's work (용무 · 가게 보기), 오 탐정's 수사판,
+  // 🎲 a bet they asked for in the last 2 min (300 A), else 선물해요. (300 A: no 더 보기 · 섬 소문 · 요즘 어때요 · 내기 · 잘 가요
+  // buttons -- ✕ · Esc · walking off · 1 2 3)
+  let talkWork = null; let talkWorkNext = null; let workOpening = false; /* { n, label, open, quest }: a seated islander's own window */
+  const betAskedBy = new Map(); /* n -> when they asked for a bet */
+  const taskSeen = new Map(); let talkSeq = 0; /* n -> { talk, topic }: the 할 일 shown in which talk */
+  const talkQuestOpen = (key) => { const e = islandEventsNear.find((x) => `ev:${x.kind}:${x.id}` === key); return e && !e.done ? e : null; };
+  function talkSlots(data) {
+    const t = data.today || {}; const k = data.talks || { topics: [], left: 0 }; const n = data.n;
+    const qKey = [...(talkWork?.n === n && talkWork.quest ? [talkWork.quest] : []), ...(plaza.controller?.questsOf?.(n) || [])].find(talkQuestOpen); const q = qKey && talkQuestOpen(qKey);
+    const tasks = [festivalView?.festival?.gift?.n === n && ['xmasGift', '🎁 선물 배달 왔어요'], n === 5 && t.final && ['final', '📖 결론 듣기'],
+      t.story && ['story', `📖 ${t.storyTitle || STORY_CHOICE[t.story] || '이야기'}`], q && ['quest', `📜 ${q.name || '섬 이야기'} 부탁`, qKey], t.errand && ['errand', '📮 심부름']].filter(Boolean);
+    const fromMark = Boolean(talkWork?.n === n && talkWork.quest); if (fromMark) tasks.sort((a) => (a[0] === 'quest' ? -1 : 0)); /* (their 📜 mark pressed: that first) */
+    // (several: the next one at the next talk -- the same one while this talk lasts)
+    const seen = taskSeen.get(n); let task = tasks[0] || null;
+    if (seen?.talk === talkSeq) task = tasks.find((x) => x[0] === seen.topic) || task;
+    else if (seen && !seen.used && !fromMark) { /* (left unpressed last time) */ const at = tasks.findIndex((x) => x[0] === seen.topic); if (at >= 0) task = tasks[(at + 1) % tasks.length]; }
+    if (task) taskSeen.set(n, { talk: talkSeq, topic: task[0] });
+    const open = k.left > 0 ? k.topics.filter((x) => !x.done).sort((a, b) => Number(b.fresh) - Number(a.fresh)) : [];
+    const chat = open[0] ? ['tree', open[0].label, open[0].id] : !t.asked ? ['ask', '이야기 나눠요'] : ['chat', '이야기 나눠요']; /* (their question of the day once the topics are done) */
+    const work = talkWork?.n === n && talkWork.open ? ['work', talkWork.label] : n === 5 ? ['board', '수사판 보기'] : Date.now() - (betAskedBy.get(n) || 0) < 120000 ? ['bet', '🎲 내기해요'] : !t.gifted ? ['gift', '선물해요'] : null;
+    return [task, chat, work].filter(Boolean);
+  }
+  // a seated islander (마루 · 한들 · 느티 · 김우성, a shop's keeper): speaking to them opens the talk; their old window is its third
+  // place (quest: their 📜 at their own place, the first). Not talkable: the window as before
+  function seatedTalk(n, label, open, quest = null) {
+    if (workOpening || n == null || (plazaDialog.open && talkWork?.n === n)) return false; /* (their window opened again from inside it -- a vote's refresh) */
+    talkWorkNext = { n, label, open, quest };
+    talkResident(n).then(() => { if (residentTalk?.n !== n) { if (quest) solveIslandEvent(quest); else if (open) { workOpening = true; try { open(); } finally { workOpening = false; } } } });
+    return true;
+  }
+  function openWork() { const w = talkWork; if (!w?.open) return; workOpening = true; try { w.open(); } finally { workOpening = false; } }
+  function questDoor(id) { // (a fixed keeper's 📜 at their place: their talk, the 📜 first in it)
+    const story = id.startsWith('ev:quest_npc:quest') ? id.slice('ev:quest_npc:quest'.length) : null; const n = story ? window.IslandCast?.keeperN?.(story) : null;
+    if (n != null && Object.values(window.IslandRoster?.FIXED || {}).includes(n) && seatedTalk(n, null, null, id)) return;
+    solveIslandEvent(id);
   }
   let talkPast = []; /* (3-0: the last words and my reply, faint above the next) */
   // v1.10.267 1-2 이야기 책도 대화로: the chapter's tree (the server's, {me} filled) walked here -- a node's `next` straight on,
@@ -6507,6 +6537,7 @@
     for (let i = 0; i < 60 && nodes[k]; i += 1) {
       const nd = nodes[k]; say.push(...nd.say);
       if (nd.next) { k = nd.next; continue; }
+      if (nd.replies?.length && !nd.replies.some((r) => r[3]?.accept || r[3]?.later)) { k = nd.replies[0][1]; continue; } /* (299 A: no answers to pick -- their words on, one by one) */
       if (nd.end && part === 'done' && d.storyTalk?.note) { part = 'note'; nodes = d.storyTalk.note; k = 'o1'; continue; }
       return { say, storyTree: { part, nodes, key: k, replies: nd.end ? null : nd.replies } };
     }
@@ -6663,12 +6694,10 @@
   // room in their name; the result in their words and face
   let betInfoCache = null; let betWatch = null;
   const betLine = (s) => { const p = document.createElement('p'); p.className = 'lostRequestLine'; p.textContent = `「${s}」`; return p; };
-  async function betButton(n, list) {
+  async function askBet(n) {
     let info = betInfoCache?.n === n && Date.now() - betInfoCache.at < 30000 ? betInfoCache.info : null;
-    if (!info) { try { info = await api(`/api/island/bet?n=${n}`); betInfoCache = { n, info, at: Date.now() }; } catch { return; } } // (처음 본 사이, done today, held: none)
-    if (!list.isConnected || list.querySelector('[data-topic="bet"]')) return;
-    const b = document.createElement('button'); b.type = 'button'; b.dataset.topic = 'bet'; b.className = 'betAsk'; b.textContent = '🎲 내기해요';
-    b.addEventListener('click', () => { if (info.busy) { lostCard.replaceChildren(betLine(info.say), byeChoice()); return; } openBet(info); }); list.insertBefore(b, list.lastElementChild); /* (before the last -- 잘 가요: their own topics first, CI #428 island-story) */
+    if (!info) { try { info = await api(`/api/island/bet?n=${n}`); betInfoCache = { n, info, at: Date.now() }; } catch (error) { showToast(error.message); return; } }
+    if (info.busy) { lostCard.replaceChildren(betLine(info.say), byeChoice()); return; } openBet(info);
   }
   function byeChoice(label = '다음에요') { const l = document.createElement('div'); l.className = 'talkChoices'; const b = document.createElement('button'); b.type = 'button'; b.dataset.topic = 'bye'; b.textContent = label; b.addEventListener('click', () => plazaDialog.close()); l.append(b); return l; }
   function openBet(info) {
@@ -6698,7 +6727,7 @@
     }, 3000); betWatch = watch;
   }
   // their own ask: standing still by a walking islander (10 s, nothing open) -- the server lets two or three a day over the island;
-  // a wave and their line in a bubble (talk to them: 「🎲 내기해요」 among the topics)
+  // a wave and their line in a bubble (talk to them within 2 min: 「🎲 내기해요」 in the third place)
   let betStill = null; let betAsked = 0;
   const betOfferQuick = () => { try { return localStorage.getItem('gc.testBetOffer') === '1'; } catch { return false; } }; // (tests: no 10 s stand)
   setInterval(async () => {
@@ -6706,7 +6735,7 @@
     if (!betStill || betStill.n !== near.n || Math.hypot(betStill.x - near.x, betStill.z - near.z) > 0.3) { betStill = { ...near, at: Date.now() }; return; }
     if (Date.now() - betStill.at < (betOfferQuick() ? 0 : 10000)) return; betAsked = Date.now(); betStill = null;
     const o = await api('/api/island/bet/offer', { method: 'POST', body: JSON.stringify({ n: near.n }) }).catch(() => null);
-    if (o?.ok) { plaza.controller?.residentEmote?.(o.n, o.emote || 'wave'); plaza.controller?.residentSay?.(o.n, o.say); betInfoCache = null; }
+    if (o?.ok) { betAskedBy.set(o.n, Date.now()); plaza.controller?.residentEmote?.(o.n, o.emote || 'wave'); plaza.controller?.residentSay?.(o.n, o.say); betInfoCache = null; }
   }, 2500);
   function showBetResult(go, done) {
     if (!done) return; loadPoints();
@@ -6716,6 +6745,7 @@
     openPlazaWindow(`🎲 ${go.title}`, [betLine(done.say), sum]);
     for (const note of done.stages || []) showToast(`💛 ${note}`, 6000);
   }
+  async function giveXmasGift(n) { const r = await festivalPost('gift', { step: 'give', n }); if (!r) return; plaza.controller?.emote?.('clap'); showToast(`🎁 ${r.name}에게 선물을 건넸어요 · 도장 +${r.added} (모은 도장 ${r.festival.stamps})`); plazaDialog.close(); }
   function showResidentTalk(data, first) {
     talkPick = null; /* (361: a pick answered here, not by the server) */
     if (data.storyTalk && !data.storyTree) { talkPast = []; data = { ...data, ...storyTreeView(data, data.storyOffer ? 'offer' : 'done', data.storyOffer ? data.storyTalk : data.storyTalk.done, 'o1') }; }
@@ -6734,30 +6764,19 @@
     const list = document.createElement('div'); list.className = 'talkChoices';
     const fill = (choices) => list.replaceChildren(...choices.map(([topic, label, choice]) => {
       const b = document.createElement('button'); b.type = 'button'; b.dataset.topic = topic; b.textContent = label; if (choice != null) b.dataset.choice = choice;
-      b.addEventListener('click', () => (talkPick = label, b.classList.add('picked'), topic === 'board' ? openStoryBook('lighthouse') : topic === 'bye' ? plazaDialog.close() : topic === 'more' || topic === 'back' ? (fill(talkSlots(data, topic === 'more')), list.querySelector('button')?.focus())
+      b.addEventListener('click', () => (talkPick = label, b.classList.add('picked'), taskSeen.get(data.n)?.topic === topic && (taskSeen.get(data.n).used = true), topic === 'board' ? openStoryBook('lighthouse') : topic === 'bye' ? plazaDialog.close() : topic === 'chat' ? askResident(data.n, Math.random() < 0.5 ? 'how' : 'rumor') : topic === 'quest' ? solveIslandEvent(choice) : topic === 'xmasGift' ? giveXmasGift(data.n) : topic === 'bet' ? askBet(data.n) : topic === 'work' ? openWork()
         : topic === 'tree' ? askTree(data.n, choice) : topic === 'sreply' ? storyReply(data, Number(choice)) : topic === 'reply' ? askTree(data.n, data.talk.id, Number(choice), [data.say.at(-1), label], data.talk.node) : askResident(data.n, topic, choice)));
       return b;
     }));
     // (R2 ④) their question of the day: three answers in place of the usual choices; (R3 ⑥) what I could give them;
     // (Q 부탁 받기) an errand asked: its note and 「할게요!」 / 「다음에요」
-    fill(data.talk && !data.talk.end ? data.talk.replies.map((r, i) => ['reply', r, i]) : tree?.replies ? tree.replies.map((r, i) => ['sreply', r[0], i]) : data.storyOffer && !tree ? [['storyYes', '할게요!'], ['storyNo', '다음에요']] : data.offer ? [['accept', '할게요!', data.offer.id], ['decline', '다음에요']] : data.question ? data.question.answers.map((a) => ['answer', a.text, a.id]) : data.gifts?.length ? [...data.gifts.map((g) => ['gift', g.name, g.itemId]), ['bye', '잘 가요']] : talkSlots(data));
-    if (tree?.replies) list.querySelectorAll('[data-topic="sreply"]').forEach((b, i) => { const f = tree.replies[i]?.[3]; if (f?.accept) b.dataset.accept = '1'; if (f?.later) b.dataset.later = '1'; }); /* (받기 / 나중에) */
+    fill(data.talk && !data.talk.end ? data.talk.replies.map((r, i) => ['reply', r, i]) : tree?.replies ? ['accept', 'later'].map((f, k) => { const i = tree.replies.findIndex((r) => r[3]?.[f]); return i < 0 ? null : ['sreply', k ? '다음에요' : '할게요', i]; }).filter(Boolean) : data.storyOffer && !tree ? [['storyYes', '할게요!'], ['storyNo', '다음에요']] : data.offer ? [['accept', '할게요!', data.offer.id], ['decline', '다음에요']] : data.question ? data.question.answers.map((a) => ['answer', a.text, a.id]) : data.gifts?.length ? [...data.gifts.map((g) => ['gift', g.name, g.itemId]), ['bye', '잘 가요']] : talkSlots(data));
+    if (tree?.replies) list.querySelectorAll('[data-topic="sreply"]').forEach((b) => { const f = tree.replies[Number(b.dataset.choice)]?.[3]; if (f?.accept) b.dataset.accept = '1'; if (f?.later) b.dataset.later = '1'; }); /* (받기 / 나중에) */
     const past = (data.talk || tree) && talkPast.length ? talkPast.map((s, i) => { const p = document.createElement('p'); p.className = `talkPast${i ? ' mine' : ''}`; p.textContent = i ? s : `「${s}」`; return p; }) : [];
     const ribbon = []; /* (2: the hint's place under the end -- 「📍 달끝나루 · 오늘」, on the minimap 3 s) */
     if (data.hint?.at) { const r = document.createElement('p'); r.className = 'talkHint'; r.textContent = `📍 ${data.hint.at.label || '이 근처'} · 오늘`; ribbon.push(r); plaza.controller?.pinMap?.(data.hint.at); }
     if (data.gift) showToast(`🎁 받은 것 · ${data.gift}`);
-    const quest = !data.storyOffer && !data.offer && !data.question && !data.gifts?.length ? plaza.controller?.questsOf?.(data.n) || [] : [];
-    for (const [qi, q] of [...quest.entries()].reverse()) { // (C2 v1.10.216: a story islander's 부탁 from them -- walking or at their counter -- as it was at their place; 481 네온: their own and an ability story, both)
-      const b = document.createElement('button'); b.type = 'button'; b.dataset.topic = 'quest'; b.className = 'questAsk'; b.textContent = quest.length > 1 ? `📜 부탁 ${qi + 1}` : '📜 부탁';
-      b.addEventListener('click', () => solveIslandEvent(q)); list.prepend(b);
-    }
-    if (festivalView?.festival?.gift?.n === data.n) { // (X2 선물 배달: the gift I carry is theirs -- before whatever else they ask)
-      const b = document.createElement('button'); b.type = 'button'; b.dataset.topic = 'xmasGift'; b.textContent = '🎁 선물 배달 왔어요';
-      b.addEventListener('click', async () => { const r = await festivalPost('gift', { step: 'give', n: data.n }); if (!r) return; plaza.controller?.emote?.('clap'); showToast(`🎁 ${r.name}에게 선물을 건넸어요 · 도장 +${r.added} (모은 도장 ${r.festival.stamps})`); plazaDialog.close(); });
-      list.prepend(b);
-    }
     lostCard.replaceChildren(...past, ...lines, ...ribbon, ...(data.offer ? [offerNote(data.offer)] : []), ...(data.storyOffer && (!tree || asks) ? [offerNote({ title: data.storyOffer.title, label: storyLine(data.storyOffer) })] : []), meta, list);
-    if (!data.talk && !tree?.replies && !data.offer && !data.storyOffer && !data.question && !data.gifts?.length) betButton(data.n, list); /* (v1.10.278 주민 내기: among the topics; v1.10.283 Codex #8: once the list is in -- a cached answer checked it before) */
     if (data.story) showStory(data.story);
     if (data.storyAccepted) showToast(`📖 할 일에 넣었어요 · ${data.storyAccepted.title}`);
     if (data.storyNote && !tree?.replies) openStoryNote(data.storyNote); /* (a talk first: the paper at its end) */
@@ -6798,6 +6817,7 @@
   }
   async function talkResident(n, lead = null) { // (lead: a line of the place before their own words -- 바위 at the works)
     guideDone('talk'); // B 47 안내
+    talkWork = talkWorkNext; talkWorkNext = null; talkSeq += 1;
     if (residentBusy) return; residentBusy = true; lostCard.classList.add('talkWaiting');
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});

@@ -26,6 +26,7 @@ test('농부: 말 걸기 → 도와줄게요 → 두더지 잡기, 밭·팻말·
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().near), { timeout: 10000 }).toBe('ev:quest_npc:questfarmer');
   await page.locator('#plazaStage').focus();
   await page.keyboard.press('Space');
+  { const q = page.locator('#plazaDialog [data-topic="quest"]'); await expect.poll(async () => { if (await q.isVisible().catch(() => false)) { await q.click(); return true; } await require('./skin-support').revealTalk(page).catch(() => {}); return false; }, { timeout: 30000 }).toBe(true); } /* (297 A: his talk first -- the 📜 its first place) */
   await expect(page.locator('#plazaDialog')).toContainText('두더지', { timeout: 15000 }); // the talk's answer (a busy runner)
   // (Q 부탁 받기: the ask's note -- what, what it pays -- and 「할게요!」 / 「다음에요」; it starts with 할게요)
   await expect(page.locator('#plazaDialog .questNote')).toContainText('받는 것');

@@ -435,6 +435,12 @@
     if (cur && ch && ch.go.talk === n && !cur.reached) return 'visit';
     return offerOf(n, doc?.chapters, level, cur) === null ? null : 'offer';
   }
+  // (297 A) its name on the talk's first button: the chapter under way, or the one to offer
+  function talkTitle(doc, n, level) {
+    const st = talkState(doc, n, level); if (!st) return null;
+    if (st !== 'offer') return chapterOf(doc.cur)?.title || null;
+    const c = offerOf(n, doc?.chapters, level, doc?.cur || null); return RESIDENTS[n]?.[c]?.title || null;
+  }
   // the tracker's line for the one under way: who asked, what to do (or 「돌아가 말해요」), where
   function trackOf(doc, T, callOf = (n) => String(n)) {
     const cur = doc?.cur; const ch = chapterOf(cur); if (!ch) return null;
@@ -442,5 +448,5 @@
     const where = ch.go.talk != null ? `${callOf(ch.go.talk)}에게 말 걸기` : `${spot?.label || ''}${ch.go.night ? ' · 밤에' : ''}`;
     return { n: cur.n, c: cur.c, title: ch.title, task: ch.task, where, ready: Boolean(cur.reached), to: cur.reached ? null : spot && { x: spot.x, z: spot.z } };
   }
-  return { LOG, FINAL, RECEIVE, BLINK, LANTERN, TITLE, logOpen, logAllRead, hatchShown, missingDue, finalOpen, RESIDENTS, PIECES, EVENTS, LEVEL_OF_CHAPTER, PLACE, eventKind, offerOf, piecesOf, spotOf, chapterOf, talkState, trackOf };
+  return { LOG, FINAL, RECEIVE, BLINK, LANTERN, TITLE, talkTitle, logOpen, logAllRead, hatchShown, missingDue, finalOpen, RESIDENTS, PIECES, EVENTS, LEVEL_OF_CHAPTER, PLACE, eventKind, offerOf, piecesOf, spotOf, chapterOf, talkState, trackOf };
 }));
