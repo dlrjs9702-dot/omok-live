@@ -3,7 +3,7 @@
 // → a raid: on the island 마루 and the clerks walking and the 「잠시 자리 비움」; they come down -- the cell. A phone: the table's
 // window fits the screen.
 const { test, expect } = require('@playwright/test');
-const { shopper, post, spaceOn, quietContest } = require('./skin-support');
+const { shopper, post, spaceOn, quietContest, revealTalk } = require('./skin-support');
 quietContest(test); // (466: no contest toast over the ones waited for)
 
 test('지하 도박장: 쪽지 → 테드에게 암호 → 지하 바에서 칩 → 주사위 → 단속(걷는 넷·팻말) → 구치소', async ({ browser, request, isMobile }) => {
@@ -23,6 +23,13 @@ test('지하 도박장: 쪽지 → 테드에게 암호 → 지하 바에서 칩 
   await press('den:note'); await expect(page.locator('#plazaDialog .denPaperWord')).toHaveText(day.word, { timeout: 15000 });
   if (isMobile) { const fit = await page.evaluate(() => { const r = document.querySelector('#plazaDialog .denPaper').getBoundingClientRect(); return r.right <= window.innerWidth + 1 && r.left >= -1; }); expect(fit).toBe(true); await a.context.close(); return; }
   await page.evaluate(() => document.getElementById('plazaDialog').close());
+  // D5 밀고: to 마루 at the gate -- 「알겠소, 채비하겠소」; the four side by side at the gate, the bell; then over (the test's end)
+  await press('mayor'); await revealTalk(page); await page.locator('#plazaDialog [data-topic="work"]').click(); await revealTalk(page);
+  await page.locator('#denTipBtn').click(); await expect(page.locator('#plazaDialog')).toContainText('알겠소, 채비하겠소', { timeout: 10000 });
+  await page.evaluate(() => document.getElementById('plazaDialog').close());
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().denCrew?.()), { timeout: 15000 }).toEqual({ shown: 4, bell: true });
+  if (process.env.DEN_SHOTS) { await page.waitForTimeout(1500); await page.screenshot({ path: '../den5-gate.png' }); }
+  await post(request, '/api/test/den', a.token, { end: true });
   // the exchange, 테드: the word, chips
   await through('stocks', 'exchange');
   await press('exchange:clerk'); await expect(page.locator('#plazaDialog .tedCard')).toBeVisible({ timeout: 15000 });

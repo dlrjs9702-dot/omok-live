@@ -1546,20 +1546,21 @@ const denJailed = async (account, day = kstDate(nowMs())) => { const d = (await 
 const DEN_NOTE_SPOTS = (() => { try { return (IslandTerrain.plazaProps?.().seats || []).filter((s) => Number.isFinite(s.x) && Number.isFinite(s.z) && s.z > -250 && !String(s.id).startsWith('c-')).map((s) => ({ x: Math.round(s.x * 100) / 100, z: Math.round(s.z * 100) / 100, id: s.id, yaw: Math.round((s.yaw || 0) * 1000) / 1000 })); } catch { return []; } })(); /* (1.10.342: its facing -- the page's SPACE spot before it) */
 const denToday = async (now = nowMs()) => { const day = kstDate(now); const key = await denKey(); return { day, word: IslandDen.wordOf(key, day), note: IslandDen.noteSpot(key, day, DEN_NOTE_SPOTS) }; };
 let denRaid = null; const denEscort = new Set(); /* (D4: tokens walked to the 구치소 among the four -- IslandDenRoom.escortAt) */ const denRaidDay = { day: null, n: 0 }; const denPlayAt = new Map(); let denRaidAuto = process.env.NODE_ENV !== 'test';
-const denRaidView = (r = denRaid) => (r ? { start: r.start, arrive: r.arrive, hintAt: r.hintAt, searchEnd: r.searchEnd, end: r.end, path: r.path } : null);
+const denRaidView = (r = denRaid) => (r ? { start: r.start, arrive: r.arrive, hintAt: r.hintAt, searchEnd: r.searchEnd, end: r.end, path: r.path, ...(r.prep ? { prep: r.prep, tip: true } : {}) } : null); /* (D5: who told never in it) */ let denTipping = false;
 function denPath() {
   const a = IslandTerrain.facilityDoor('townhall'); const b = IslandTerrain.facilityDoor('stocks');
   let pts = null; try { pts = require('./public/plaza/island-npcs').findPath({ x: a.x, z: a.z }, { x: b.x, z: b.z }); } catch { pts = null; }
   return (pts && pts.length > 1 ? pts : [a, b]).map((p) => ({ x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100 }));
 }
 // a raid begins: the 관공서 shut (whoever is inside put out at its door -- their window's request answered first), the four walk over
-function denRaidStart(now = nowMs(), walkM = null) {
+function denRaidStart(now = nowMs(), walkM = null, tipper = null) {
   const path = denPath(); let len = 0; for (let i = 1; i < path.length; i += 1) len += Math.hypot(path[i].x - path[i - 1].x, path[i].z - path[i - 1].z);
-  denRaid = { ...IslandDen.raidTimes(now, walkM ?? len), path };
+  denRaid = { ...IslandDen.raidTimes(tipper ? now + IslandDen.TIP.prepMs : now, walkM ?? len), path, taken: 0, caught: new Set() };
+  if (tipper) Object.assign(denRaid, { prep: now, hintAt: now, tipper }); /* (D5 밀고: the four gather at the gate 60 s, the hints below at once) */
   const day = kstDate(now); if (denRaidDay.day !== day) Object.assign(denRaidDay, { day, n: 0 }); denRaidDay.n += 1;
   const door = IslandTerrain.facilityDoor('townhall');
   for (const t of [...townhallInside]) { townhallInside.delete(t); const at = plazaPresence.get(t); if (at) plazaPresence.set(t, { ...at, x: door.x, z: door.z, space: 'island', moving: false, at: nowMs(), act: null, seat: null }); const s = sessions.get(t); if (s) notifyAccount(pointAccountForSession(s), 'townhallOut', { x: door.x, z: door.z }); }
-  console.log(`[den] raid below=${denBelow.size} day#=${denRaidDay.n}`); /* (no account in the log -- review: names only on the jail board) */
+  console.log(`[den] raid below=${denBelow.size} day#=${denRaidDay.n} tip=${Boolean(tipper)}`); /* (no account in the log -- review: names only on the jail board) */
   plazaDirty = true; broadcastIsland('den', { raid: denRaidView() });
 }
 // they come down: every account below -- its chips taken, the 구치소 till its essay that day (its sessions in the cell now)
@@ -1568,6 +1569,7 @@ async function denCatch(now = nowMs()) {
   for (const [account] of [...denBelow]) {
     denBelow.delete(account);
     const out = await pointStore.questApply(account, 'den', (doc) => ({ doc: { ...doc, chips: 0, lost: (doc.lost || 0) + (doc.chips || 0), caught: (doc.caught || 0) + 1 }, taken: doc.chips || 0 })).catch(() => null);
+    if (denRaid) { denRaid.taken += out?.taken || 0; denRaid.caught.add(account); } /* (D5: the tipper's share) */
     await pointStore.questApply(account, 'denJail', () => ({ doc: { day, at: now, passed: false } }));
     for (const [token, s] of sessions) if (pointAccountForSession(s) === account) { denInside.delete(token); exchangeInside.delete(token); if (plazaPresence.has(token) && !trainRiders.has(token) && !taxiRides.has(token)) { const at = denRaid && IslandDenRoom.escortAt(denRaidView(), now); if (at && !at.done) { freeSeat(token); denEscort.add(token); plazaPresence.set(token, { ...plazaPresence.get(token), x: at.x, z: at.z, space: 'island', moving: false, at: nowMs(), act: null, seat: null }); } else escortEnd(token); } } /* (D4: walked there with the four -- the cell when they are back) */
     if (out) taxJailPenalty(account).catch(() => {}); /* (D4 review: fined when caught, once) */
@@ -1577,8 +1579,21 @@ async function denCatch(now = nowMs()) {
 }
 // D4: one walked there put in the cell (the raid's end, or its first pose after it); a session gone meanwhile -- the 구치소 at its next visit (denJailed)
 function escortEnd(token, pay = false) { denEscort.delete(token); if (!sessions.has(token)) return; jailPut(token); const acct = pointAccountForSession(sessions.get(token) || {}); if (pay && acct) taxJailPenalty(acct).catch(() => {}); } /* (D4 review: the fine at the catch, not the walk's end -- one gone meanwhile still pays) */
+// the raid over: the ones walked there in the cell; D5 the one who told paid by letter (a tenth of the chips taken, not if caught
+// too) -- the letter from the 관공서, no name in it or the log
+function denRaidOver() {
+  const r = denRaid; denRaid = null; for (const t of [...denEscort]) escortEnd(t); plazaDirty = true; broadcastIsland('den', { raid: null });
+  if (r?.tipper) denTipPay(r).catch((e) => console.error('[den] tip pay failed', e.message));
+}
+async function denTipPay(r) {
+  const amount = IslandDen.tipReward(r.taken); if (!amount || r.caught.has(r.tipper)) return;
+  const day = kstDate(r.prep); const out = await pointStore.claimEvent({ eventId: `den_tip_${day.replace(/-/g, '')}`, userId: r.tipper, amount, title: '제보 사례금' }); if (!out.applied) return;
+  await pointStore.questApply(r.tipper, 'mail', (d) => ((d.letters || []).some((l) => l.id === `den-tip-${day}`) ? null : { doc: { ...d, letters: Together.withLetter(d.letters, { id: `den-tip-${day}`, from: 'office', fromName: '관공서', text: `제보 덕분에 단속을 잘 마쳤소. 사례금 ${amount.toLocaleString('ko-KR')}P를 드렸소.`, itemId: null, itemName: null, at: nowMs(), read: false }, nowMs()) } }));
+  notifyPointsChanged([r.tipper]); notifyAccount(r.tipper, 'mail', {}); console.log(`[den] tip reward=${amount}`);
+}
 function denTick(now = nowMs()) {
-  if (denRaid) { const ph = IslandDen.raidPhase(denRaid, now); if (ph === 'search') denCatch(now).catch(() => {}); if (!ph) { for (const t of [...denEscort]) escortEnd(t); denRaid = null; plazaDirty = true; broadcastIsland('den', { raid: null }); } return; }
+  if (denRaid) { const ph = IslandDen.raidPhase(denRaid, now); if (ph === 'search') denCatch(now).catch(() => {}); if (!ph) denRaidOver(); return; }
+  if (denTipping) return;
   const day = kstDate(now); if (denRaidDay.day !== day) Object.assign(denRaidDay, { day, n: 0 });
   if (!denRaidAuto || !denBelow.size || denRaidDay.n >= IslandDen.RAID.perDay) return;
   if (Math.random() < IslandDen.raidChance()) denRaidStart(now);
@@ -5856,7 +5871,8 @@ async function requestHandler(req, res) {
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/den' && req.method === 'POST') { // 1.10.341: the word and note; a raid now (walkM: its walk), its tick, its end
     const session = requireSession(req, res); if (!session) return; const body = await parseJson(req); const now = nowMs();
     if (body.pastDay) await pointStore.questApply(pointAccountForSession(session), 'denJail', (d) => ({ doc: { ...d, day: '2000-01-01' } })); /* (1.10.351 tests: my gambling stay's day over, as after Seoul midnight) */
-    if (body.raid) denRaidStart(now, Number(body.walkM) || 8); if (body.tick) await denCatch(now); if (body.walkNow && denRaid) { const walk = denRaid.walk || (denRaid.arrive - denRaid.start); denRaid = { ...denRaid, searchEnd: now, end: now + walk }; broadcastIsland('den', { raid: denRaidView() }); } /* (D4 tests: the four set off back now) */ if (body.end) { denRaid = null; for (const t of [...denEscort]) escortEnd(t); broadcastIsland('den', { raid: null }); }
+    if (Number.isSafeInteger(body.belowChips)) { const acct = pointAccountForSession(session); await pointStore.questApply(acct, 'den', (d) => ({ doc: { ...d, chips: body.belowChips } })); denBelow.set(acct, now); } /* (D5 tests: below with chips, without the way down) */
+    if (body.raid) denRaidStart(now, Number(body.walkM) || 8); if (body.tick) await denCatch(now); if (body.walkNow && denRaid) { const walk = denRaid.walk || (denRaid.arrive - denRaid.start); denRaid = { ...denRaid, searchEnd: now, end: now + walk }; broadcastIsland('den', { raid: denRaidView() }); } /* (D4 tests: the four set off back now) */ if (body.prepNow && denRaid?.prep) { const k = denRaid.start - now; for (const f of ['start', 'arrive', 'searchEnd', 'end']) denRaid[f] -= k; broadcastIsland('den', { raid: denRaidView() }); } /* (D5 tests: the 60 s over) */ if (body.end && denRaid) denRaidOver();
     return sendJson(res, 200, { ok: true, ...(await denToday(now)), raid: denRaidView(), below: denBelow.size });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/flea/expire' && req.method === 'POST') { // 1.10.339 섬 벼룩시장: everything up made 3 days old
@@ -7409,6 +7425,26 @@ async function requestHandler(req, res) {
   }
   // 1.10.341 지하 도박장: the day's note (on its bench), the word to 테드 (the bookcase opens -- for that account, that day), down and up
   // the stairs, 테드's chips (points one for one, once a request), a play at a table (chips only, a second apart), the raid as it stands
+  // D5 밀고 (301 A · 302 A): at the 관공서 gate, to 마루 -- once a day each, within the day's raids; one at a time (「이미 채비 중이오」)
+  if (pathname === '/api/island/den/tip' && req.method === 'POST') {
+    const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
+    if (!checkRateLimit(`den-tip:${session.token}`, 10, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
+    const body = await parseJson(req); const requestId = typeof body.requestId === 'string' && /^[\w-]{8,80}$/.test(body.requestId) ? body.requestId : null;
+    if (!requestId) return sendError(res, 400, 'BAD_REQUEST', '다시 시도해 주세요.');
+    const at = plazaPresence.get(session.token) || plazaLastPos.get(session.token);
+    if (!at || Math.hypot(at.x - TOWNHALL_GATE_OUT.x, at.z - TOWNHALL_GATE_OUT.z) > 3.5) return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.');
+    const now = nowMs(); const day = kstDate(now); const ok = () => sendJson(res, 200, { ok: true, raid: denRaidView() });
+    const seen = (await pointStore.questDoc(account, 'denTip')).doc; if (seen.day === day) return seen.requestId === requestId ? ok() : sendError(res, 409, 'DEN_TIP_DAY', '오늘은 이미 들었소.');
+    if (denRaid || denTipping) return sendError(res, 409, 'DEN_TIP_BUSY', '이미 채비 중이오.');
+    if (denRaidDay.day === day && denRaidDay.n >= IslandDen.RAID.perDay) return sendError(res, 409, 'DEN_TIP_LIMIT', '오늘은 더 나갈 수 없소.');
+    denTipping = true;
+    try {
+      const out = await pointStore.questApply(account, 'denTip', (d) => (d.day === day ? { doc: d, used: d.requestId } : { doc: { day, requestId }, used: null }));
+      if (out.used) return out.used === requestId ? ok() : sendError(res, 409, 'DEN_TIP_DAY', '오늘은 이미 들었소.');
+      if (denRaid) return sendError(res, 409, 'DEN_TIP_BUSY', '이미 채비 중이오.');
+      denRaidStart(now, null, account); return ok();
+    } finally { denTipping = false; }
+  }
   if (pathname === '/api/island/den' && req.method === 'GET') {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const t = await denToday();
     const { doc } = await pointStore.questDoc(account, 'den');

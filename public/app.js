@@ -6266,7 +6266,16 @@
         plaza.controller?.setTownhallPass?.(Boolean(data.townhallPass)); plazaDialog.close();
       } catch (error) { showToast(error.message); ok.disabled = false; }
     });
-    const vote = projectsView?.vote; const parts = [line, ok, ...fixedTalk(23)];
+    const tip = document.createElement('button'); tip.type = 'button'; tip.className = 'ghost'; tip.id = 'denTipBtn'; tip.textContent = '제보할 게 있소'; /* (D5 밀고 301 A) */
+    tip.addEventListener('click', async () => {
+      tip.disabled = true;
+      try {
+        const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
+        const data = await api('/api/island/den/tip', { method: 'POST', body: JSON.stringify({ requestId: crypto.randomUUID() }) });
+        line.textContent = '「알겠소, 채비하겠소.」'; tip.remove(); if (data.raid) denRaidSeen(data.raid);
+      } catch (error) { line.textContent = `「${error.message}」`; tip.disabled = false; }
+    });
+    const vote = projectsView?.vote; const parts = [line, ok, tip, ...fixedTalk(23)];
     if (vote) { // (v1.10.223 섬 가꾸기: today's vote -- one each, changed until the day ends; tomorrow the most chosen begins)
       parts.push(talkLine('「섬 가꾸기, 다음에는 무엇을 할지 오늘 하루 골라 주시오. 내일 가장 많이 고른 것을 시작하겠소.」'));
       for (const c of vote.choices) {
