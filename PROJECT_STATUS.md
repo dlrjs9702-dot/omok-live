@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.498 CI 시간 1차 (287 A ①)
+- CI e2e 나누기를 시간표(최근 4 run 평균 × (1+실패율))로 · 영상은 첫 재시도만 · 시험 포트 잠금을 끝날 때 돌려줌.
+- 게임 변화 없음.
+
 ## v1.10.497 방패 이야기 받기 고침 (293 A · 294 A)
 - 고침: 시장 마루의 📜 부탁 → 할게요가 「잘못된 요청이에요」(400). 이야기 id 'cap_shield'의 '_'를 /api/island/event의 id 검사가 막았음(481부터). '_' 허용.
 - 293 A: 캡틴 방패 5단계 역 앞 시험의 밤 조건 없앰(서버 NOT_NIGHT · 화면 nightNow · 단계 글).

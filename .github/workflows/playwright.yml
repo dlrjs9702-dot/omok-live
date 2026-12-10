@@ -49,7 +49,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ matrix.group == 'unit' && '0' || '1' }} # (287 A ⑧: only unit's git diff --check needs the history)
 
       - name: Static checks
         if: ${{ matrix.group == 'unit' }}
