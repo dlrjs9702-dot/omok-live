@@ -15,6 +15,7 @@ test('지하 도박장: 쪽지 → 테드에게 암호 → 지하 바에서 칩 
   const space = () => page.evaluate(() => window.PlazaDebug().space);
   const at = async (door, want) => { await expect.poll(async () => { await page.evaluate((id) => { const d = window.PlazaDebug(); const w = d.doors[id]; if (w) d.teleport(w.x, w.z); }, door); await page.waitForTimeout(500); return page.evaluate(() => window.PlazaDebug().near); }, { timeout: 30000 }).toBe(want ?? door); };
   const press = async (id) => { await at(id); await spaceOn(page, id, isMobile); };
+  const sitAt = async (sid) => { const id = `seat:den-${sid}`; await expect.poll(async () => { await page.evaluate((k) => { const d = window.PlazaDebug(); d.standUpNow?.(); const w = window.IslandDen.SEATS_W.find((x) => x.id === k); d.teleport(w.x, w.z); }, `den-${sid}`); await page.waitForTimeout(500); return page.evaluate(() => window.PlazaDebug().near); }, { timeout: 30000 }).toBe(id); await spaceOn(page, id, isMobile); }; /* (D1 결정 160: a game by its chair) */
   const through = async (door, want) => { for (let k = 0; k < 6 && await space() !== want; k += 1) { await press(door); await expect.poll(space, { timeout: 8000 }).toBe(want).catch(() => {}); } expect(await space()).toBe(want); };
   // the note: its paper and the word
   await expect.poll(() => page.evaluate(() => Boolean(window.PlazaDebug().den().note)), { timeout: 20000 }).toBe(true);
@@ -33,15 +34,15 @@ test('지하 도박장: 쪽지 → 테드에게 암호 → 지하 바에서 칩 
   // down the stairs: a table before the bar -- its word; the bar's 칩 바꾸기 (the whole wallet); then the dice
   await through('den:door', 'den');
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().den().built)).toBe(true);
-  await press('den:table:0'); await expect(page.locator('#toast')).toContainText('바 카운터', { timeout: 10000 }); await expect(page.locator('#plazaDialog .denCard')).toHaveCount(0);
-  await press('den:bar'); await expect(page.locator('#plazaDialog .denBarCard')).toBeVisible({ timeout: 15000 });
+  await sitAt('dice_0:0'); await expect(page.locator('#toast')).toContainText('바 카운터', { timeout: 10000 }); await expect(page.locator('#plazaDialog .denCard')).toHaveCount(0);
+  await page.evaluate(() => window.PlazaDebug().standUpNow?.()); await press('den:bar'); await expect(page.locator('#plazaDialog .denBarCard')).toBeVisible({ timeout: 15000 });
   await page.locator('#plazaDialog button', { hasText: '지갑 전부 칩으로' }).click(); /* (1.10.346: the whole wallet, 50,000P at least) */
   await expect(page.locator('#plazaDialog .denBarCard .denBarEntry')).toContainText('계단으로 올라가면', { timeout: 10000 });
   await page.evaluate(() => document.getElementById('plazaDialog').close());
-  await press('den:table:0'); await expect(page.locator('#plazaDialog .denCard')).toBeVisible({ timeout: 15000 });
+  await sitAt('dice_0:0'); await expect(page.locator('#plazaDialog .denCard')).toBeVisible({ timeout: 15000 });
   await page.locator('#plazaDialog .denBet').fill('100'); await page.locator('#plazaDialog .denPicks button', { hasText: '크다' }).click();
   await expect(page.locator('#plazaDialog .denOut')).toContainText('주사위', { timeout: 10000 });
-  await page.evaluate(() => document.getElementById('plazaDialog').close());
+  await page.evaluate(() => document.getElementById('plazaDialog').close()); await page.evaluate(() => window.PlazaDebug().standUpNow?.());
   // 1.10.459 문제 기록 ff5b6754 「파묻혀 보여」: another below with me stands on the den's floor on my screen (it was drawn at the island's ground, 1 m down)
   { const c = await shopper(browser, request, '지하동행', 100000, 'male'); const cp = c.page; await cp.evaluate(() => { localStorage.removeItem('gc.testClassic'); }); await cp.reload();
     await expect.poll(() => cp.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);

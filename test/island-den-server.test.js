@@ -38,12 +38,12 @@ test('도박장 서버: 쪽지 암호 → 테드에게 → 칩 → 지하 → �
   assert.equal((await req('/api/island/den', a)).data.chips, 0);
   assert.equal((await req('/api/island/den/word', a, { word: '아무 말' })).data.open, false);
   assert.equal((await req('/api/island/den/word', a, { word: day.word.replace(/\s+/g, '') })).data.open, true, '띄어쓰기 없이도');
-  const bar = DR.world(DR.BAR.stand.lx, DR.BAR.stand.lz); const dice = DR.TABLES.find((x) => x.id === 'dice');
+  const bar = DR.world(DR.BAR.stand.lx, DR.BAR.stand.lz); const diceAt = DR.SEATS.find((s) => s.id === 'dice_0:0'); /* (D1: at its chair) */
   // (1.10.350 체납 불이익) owing: the bookcase shut, no chips
   await req('/api/test/jail', a, { debt: 5000 }); await stand(a, EX.world(DR.DOOR.stand.lx, DR.DOOR.stand.lz)); assert.equal((await req('/api/island/den/enter', a, {})).data.error, 'IN_ARREARS', '체납 중에는 못 내려감'); await req('/api/test/jail', a, { debt: 0 });
   // (1.10.350 사용자 「안쪽 바텐더에게」) the word is enough to go down; no table before the bar
   await stand(a, EX.world(DR.DOOR.stand.lx, DR.DOOR.stand.lz)); const down = await req('/api/island/den/enter', a, {}); assert.equal(down.status, 200, JSON.stringify(down.data)); assert.equal(down.data.space, 'den');
-  await stand(a, DR.world(dice.spot.lx, dice.spot.lz)); assert.equal((await req('/api/island/den/play', a, { game: 'dice', bet: 100, pick: 'big', requestId: crypto.randomUUID() })).data.error, 'DEN_NOCHIPS', '바꾸기 전에는 탁자 못 씀');
+  await stand(a, DR.world(diceAt.lx, diceAt.lz)); assert.equal((await req('/api/island/den/play', a, { game: 'dice', bet: 100, pick: 'big', requestId: crypto.randomUUID() })).data.error, 'DEN_NOCHIPS', '바꾸기 전에는 탁자 못 씀');
   assert.equal((await req('/api/island/den/chips', a, { side: 'buy', requestId: crypto.randomUUID() })).data.error, 'TOO_FAR', '탁자 앞에서는 못 바꿈');
   { // (c, its own: the whole 100,000P in at the bar, 10,000 back -- a wallet under 50,000P: nothing changed)
     const c = await server.enter(await server.issue('빈지갑손님')); await stand(c, T.facilityDoor('stocks')); await req('/api/island/exchange/enter', c, {}); await stand(c, EX.world(EX.TALK.lx, EX.TALK.lz)); assert.equal((await req('/api/island/den/word', c, { word: day.word })).data.open, true);
@@ -58,7 +58,7 @@ test('도박장 서버: 쪽지 암호 → 테드에게 → 칩 → 지하 → �
   const ch = await req('/api/island/den/chips', a, { side: 'buy', amount: 3000, requestId: rid }); assert.equal(ch.status, 200, JSON.stringify(ch.data)); assert.equal(ch.data.chips, before, '지갑 전부'); assert.equal(ch.data.entry, true);
   assert.equal(await bal(), 0, '지갑이 0'); assert.equal((await req('/api/island/den/chips', a, { side: 'buy', requestId: rid })).status, 409, '같은 요청은 한 번');
   // a play at the dice
-  await stand(a, DR.world(dice.spot.lx, dice.spot.lz));
+  await stand(a, DR.world(diceAt.lx, diceAt.lz));
   assert.equal((await req('/api/island/den/play', a, { game: 'roulette', bet: 10, pick: 'red', requestId: crypto.randomUUID() })).data.error, 'TOO_FAR', '룰렛은 룰렛 앞에서');
   const p1 = await req('/api/island/den/play', a, { game: 'dice', bet: 100, pick: 'big', requestId: crypto.randomUUID() }); assert.equal(p1.status, 200, JSON.stringify(p1.data));
   assert.equal(p1.data.outcome.dice.length, 3); assert.equal(p1.data.chips, before - 100 + p1.data.back); assert.ok(p1.data.back === 0 || p1.data.back === 196);
@@ -71,15 +71,15 @@ test('도박장 서버: 쪽지 암호 → 테드에게 → 칩 → 지하 → �
   assert.equal(low.data.kicked?.space, 'exchange', '칩 5,000 아래 -- 쫓겨남'); assert.equal(await bal(), 10000 + low.data.kicked.refund, '남은 칩은 포인트로'); assert.equal((await req('/api/island/den', a)).data.chips, 0);
   // in again (the word is today's), but the tables only after the whole wallet at the bar again
   await req('/api/test/points-credit', a, { amount: 60000 }); await stand(a, EX.world(DR.DOOR.stand.lx, DR.DOOR.stand.lz)); const again = await req('/api/island/den/enter', a, {}); assert.equal(again.status, 200, JSON.stringify(again.data));
-  await stand(a, DR.world(dice.spot.lx, dice.spot.lz)); await new Promise((r) => { setTimeout(r, 1100); }); assert.equal((await req('/api/island/den/play', a, { game: 'dice', bet: 1, pick: 'big', requestId: crypto.randomUUID() })).data.error, 'DEN_NOCHIPS');
+  await stand(a, DR.world(diceAt.lx, diceAt.lz)); await new Promise((r) => { setTimeout(r, 1100); }); assert.equal((await req('/api/island/den/play', a, { game: 'dice', bet: 1, pick: 'big', requestId: crypto.randomUUID() })).data.error, 'DEN_NOCHIPS');
   await stand(a, bar); assert.equal((await req('/api/island/den/chips', a, { side: 'buy', requestId: crypto.randomUUID() })).status, 200);
-  await stand(a, DR.world(dice.spot.lx, dice.spot.lz)); /* (back at the dice for the raid below) */
+  await stand(a, DR.world(diceAt.lx, diceAt.lz)); /* (back at the dice for the raid below) */
   // a raid: the 관공서 shut; they come down -- chips taken, the cell, the gambling essay
   await req('/api/test/den', a, { raid: true, walkM: 2 });
   await stand(b, T.facilityDoor('townhall')); assert.equal((await req('/api/island/townhall/enter', b, {})).data.error, 'TOWNHALL_AWAY');
   await req('/api/test/den', a, { tick: true });
   assert.equal((await req('/api/island/den', a)).data.chips, 0, '칩 몰수');
-  await stand(a, DR.world(dice.spot.lx, dice.spot.lz));
+  await stand(a, DR.world(diceAt.lx, diceAt.lz));
   const jail = (await req('/api/island/jail', a)).data; assert.equal(jail.inmate, true, JSON.stringify(jail)); assert.equal(jail.gamble, true);
   const essay = (await req('/api/island/jail/start', a, {})).data; assert.equal(essay.sentence, J.GAMBLE_FIRST); assert.equal(essay.count, 5);
   await req('/api/test/den', a, { end: true }); assert.equal((await req('/api/island/townhall/enter', b, {})).status, 200, '단속 끝나면 다시 열림');

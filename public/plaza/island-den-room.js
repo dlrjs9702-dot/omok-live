@@ -1,4 +1,4 @@
-// 1.10.341 지하 도박장 (notes docs/underground-den-20261116.md; assets 147 den_room): its own room far off the island like the
+// 1.10.341 지하 도박장 (notes docs/underground-den-20261116.md; assets 147 den_room; D1 assets 188 den-v2: 16 x 12, ten tables, a chair at each game): its own room far off the island like the
 // 증권거래소's (turned half round the same way), reached by the bookcase door beside 테드's counter. Room-local metres from assets
 // 147 (the stairs at local -Z: `door_in` (-3.0, -2.8); `walls` outline x ±4.35, z ±3.35 and its twelve blocks; the tables' places).
 // Each table's spot: before its front (-Z). Browser and server.
@@ -7,24 +7,35 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.IslandDen = api;
 }(typeof self !== 'undefined' ? self : this, () => {
-  const ROOM = Object.freeze({ x: 310, z: -330, y: 0.4, w: 8.7, d: 6.7, entry: Object.freeze({ lx: -3.0, lz: -2.35 }), exit: Object.freeze({ lx: -3.0, lz: -2.8 }) });
+  const ROOM = Object.freeze({ x: 310, z: -330, y: 0.4, w: 15.7, d: 11.7, entry: Object.freeze({ lx: -5.4, lz: -4.85 }), exit: Object.freeze({ lx: -5.4, lz: -5.3 }) }); /* (188: the walk line x ±7.85 z ±5.85, `door_in` (-5.4, -5.3)) */
   const world = (lx, lz) => ({ x: Math.round((ROOM.x - lx) * 100) / 100, z: Math.round((ROOM.z - lz) * 100) / 100 });
   const local = (x, z) => ({ lx: ROOM.x - x, lz: ROOM.z - z });
   const inRoom = (x, z, pad = 0) => Math.abs(x - ROOM.x) <= ROOM.w / 2 + pad && Math.abs(z - ROOM.z) <= ROOM.d / 2 + pad;
-  // (147 `walls.blocks`: the bar, its shelf, four stools, three tables, three slot machines)
-  const B = [3.5, -0.65, 0.75, 3.4, 4.33, -0.65, 0.36, 3.3, 2.8, -1.85, 0.42, 0.42, 2.8, -0.95, 0.42, 0.42, 2.8, -0.05, 0.42, 0.42, 2.8, 0.85, 0.42, 0.42, 0.2, -1.25, 1.7, 1, 1.3, 1.5, 1.75, 1.05, -1.65, 0.85, 2.1, 1.2, -3.75, 3, 0.72, 0.62, -2.95, 3, 0.72, 0.62, -2.15, 3, 0.72, 0.62];
+  // (188 `extras.blocks`: the bar and its shelf, its five stools, the four slot machines and the tables, a chair before each game,
+  // the sofa, its low table and the lamp -- [x, z, w, d], room-local)
+  const B = [6.35, -0.6, 0.76, 7.4, 7.315, 0.4, 1.37, 11.2, 5.52, -3.6, 0.42, 0.42, 5.52, -2.1, 0.42, 0.42, 5.52, -0.6, 0.42, 0.42, 5.52, 0.9, 0.42, 0.42, 5.52, 2.4, 0.42, 0.42,
+    -6.6, 5.45, 0.84, 0.6, -6.6, 4.63, 0.52, 0.5, -5.3, 5.45, 0.84, 0.6, -5.3, 4.63, 0.52, 0.5, -4, 5.45, 0.84, 0.6, -4, 4.63, 0.52, 0.5, -2.7, 5.45, 0.84, 0.6, -2.7, 4.63, 0.52, 0.5,
+    -0.3, 4, 2.6, 1.3, -1.35, 2.93, 0.52, 0.5, -0.2, 2.93, 0.52, 0.5, 0.95, 2.93, 0.52, 0.5, 3, 4, 2.6, 1.3, 1.95, 2.93, 0.52, 0.5, 3.1, 2.93, 0.52, 0.5, 4.25, 2.93, 0.52, 0.5,
+    -5, 0.5, 2.2, 1.2, -5.6, -0.52, 0.52, 0.5, -4.4, -0.52, 0.52, 0.5, -1.4, 0.21, 2.3, 1.16, -2.608, -0.257, 0.52, 0.5, -1.4, -0.66, 0.52, 0.5, -0.192, -0.257, 0.52, 0.5,
+    2.1, 0.5, 2.2, 1.2, 1.5, -0.52, 0.52, 0.5, 2.7, -0.52, 0.52, 0.5, -1.4, -3.49, 2.3, 1.16, -2.608, -3.957, 0.52, 0.5, -1.4, -4.36, 0.52, 0.5, -0.192, -3.957, 0.52, 0.5,
+    2.8, -5.35, 2.4, 0.8, 2.8, -4.35, 1.2, 0.6, 4.4, -5.4, 0.4, 0.4];
   const FIXTURES = Object.freeze(Array.from({ length: B.length / 4 }, (_, k) => Object.freeze({ x: B[k * 4], z: B[k * 4 + 1], w: B[k * 4 + 2], d: B[k * 4 + 3] })));
-  // the tables (147 `place_*`, no turn: the player at -Z) -- where each stands and where one plays it from
-  const TABLES = Object.freeze([
-    { id: 'dice', model: 'den.table_dice', lx: 0.2, lz: -1.25, spot: { lx: 0.2, lz: -2.15 }, name: '주사위' },
-    { id: 'hilo', model: 'den.table_cards', lx: 1.3, lz: 1.5, spot: { lx: 1.3, lz: 0.6 }, name: '카드 하이로우' },
-    { id: 'roulette', model: 'den.table_roulette', lx: -1.65, lz: 0.85, spot: { lx: -1.65, lz: -0.1 }, name: '룰렛' },
-    { id: 'slots', model: 'den.slot_machine', lx: -3.75, lz: 3, spot: { lx: -3.75, lz: 2.35 }, name: '슬롯머신' },
-    { id: 'slots', model: 'den.slot_machine', lx: -2.95, lz: 3, spot: { lx: -2.95, lz: 2.35 }, name: '슬롯머신', k: 1 },
-    { id: 'slots', model: 'den.slot_machine', lx: -2.15, lz: 3, spot: { lx: -2.15, lz: 2.35 }, name: '슬롯머신', k: 2 },
-  ].map((t) => Object.freeze(t)));
-  const REACH = 1.2;
-  const tableAt = (x, z) => { const { lx, lz } = local(x, z); let best = null; let d = REACH; for (const t of TABLES) { const k = Math.hypot(lx - t.spot.lx, lz - t.spot.lz); if (k <= d) { d = k; best = t; } } return best; };
+  // the tables (188 `place_*`, no turn) and their chairs (188 `extras.seats`: [x, the seat's top y, z, the sitter's yaw]; one sits at
+  // y - 0.26 on it, SitIdle) -- 결정 160: one sits down to play, the chair's table's game
+  const KIND = { dice: ['dice', 'den.table_dice', '주사위'], cards: ['hilo', 'den.table_cards', '카드 하이로우'], roulette: ['roulette', 'den.table_roulette', '룰렛'], slots: ['slots', 'den.slot_machine', '슬롯머신'] };
+  const PLACES = [['slots_0', -6.6, 5.45], ['slots_1', -5.3, 5.45], ['slots_2', -4, 5.45], ['slots_3', -2.7, 5.45], ['roulette_0', -0.3, 4], ['roulette_1', 3, 4], ['dice_0', -5, 0.5], ['dice_1', 2.1, 0.5], ['cards_0', -1.4, 0.4], ['cards_1', -1.4, -3.3]];
+  const TABLES = Object.freeze(PLACES.map(([place, lx, lz]) => { const [id, model, name] = KIND[place.split('_')[0]]; return Object.freeze({ id, model, place, lx, lz, name }); }));
+  const S = { 'slots_0:0': [-6.6, 0.5, 4.63, -3.1416], 'slots_1:0': [-5.3, 0.5, 4.63, -3.1416], 'slots_2:0': [-4, 0.5, 4.63, -3.1416], 'slots_3:0': [-2.7, 0.5, 4.63, -3.1416],
+    'roulette_0:0': [-1.35, 0.5, 2.93, -3.1416], 'roulette_0:1': [-0.2, 0.5, 2.93, -3.1416], 'roulette_0:2': [0.95, 0.5, 2.93, -3.1416], 'roulette_1:0': [1.95, 0.5, 2.93, -3.1416], 'roulette_1:1': [3.1, 0.5, 2.93, -3.1416], 'roulette_1:2': [4.25, 0.5, 2.93, -3.1416],
+    'dice_0:0': [-5.6, 0.5, -0.52, -3.1416], 'dice_0:1': [-4.4, 0.5, -0.52, -3.1416], 'dice_1:0': [1.5, 0.5, -0.52, -3.1416], 'dice_1:1': [2.7, 0.5, -0.52, -3.1416],
+    'cards_0:0': [-2.608, 0.5, -0.257, -2.1304], 'cards_0:1': [-1.4, 0.5, -0.66, 3.1416], 'cards_0:2': [-0.192, 0.5, -0.257, 2.1304], 'cards_1:0': [-2.608, 0.5, -3.957, -2.1304], 'cards_1:1': [-1.4, 0.5, -4.36, 3.1416], 'cards_1:2': [-0.192, 0.5, -3.957, 2.1304],
+    'sofa:0': [2.24, 0.49, -5.31, 3.1416], 'sofa:1': [3.36, 0.49, -5.31, 3.1416] };
+  const SEATS = Object.freeze(Object.entries(S).map(([id, [lx, y, lz, yaw]]) => { const k = TABLES.findIndex((t) => t.place === id.split(':')[0]); return Object.freeze({ id, lx, lz, y, yaw, table: k >= 0 ? k : null }); }));
+  // the chairs on the island's seat list (the room turned half round: yaw + PI; y as the others' -- the body 0.26 under the mark, less
+  // the scene's SEAT_LIFT 0.28); a game's chair opens its game (counter 'den')
+  const SEATS_W = Object.freeze(SEATS.map((s) => Object.freeze({ id: `den-${s.id}`, ...world(s.lx, s.lz), yaw: s.yaw + Math.PI, y: Math.round((ROOM.y + s.y - 0.26 - 0.28) * 1000) / 1000, room: 'den', table: s.table, ...(s.table != null ? { counter: 'den', hint: `앉아서 ${TABLES[s.table].name}` } : {}) })));
+  const REACH = 1.2; // (a chair's door: by its seat)
+  const tableAt = (x, z) => { const { lx, lz } = local(x, z); let best = null; let d = 0.6; for (const s of SEATS) { if (s.table == null) continue; const k = Math.hypot(lx - s.lx, lz - s.lz); if (k <= d) { d = k; best = TABLES[s.table]; } } return best; }; /* (seated: on its chair) */
   function clamp(x, z) {
     const fin = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const e = world(ROOM.entry.lx, ROOM.entry.lz); let { lx, lz } = local(fin(x, e.x), fin(z, e.z));
@@ -47,14 +58,14 @@
   // is at w + POCKETS[n]; the ball in a pocket BALL_IN (dr, dy) from its track; each die's rotation (XYZ) with face v up)
   const RESULTS = Object.freeze({
     pockets: [-0.1654, -0.4961, -0.8268, -1.1575, -1.4881, -1.8189, -2.1495, -2.4803, -2.8109, -3.1416, 2.8109, 2.4803, 2.1495, 1.8189, 1.4881, 1.1575, 0.8268, 0.4961, 0.1654],
-    ball: { dr: -0.08, dy: -0.0076 },
+    ball: { dr: -0.105, dy: -0.0099 }, /* (188: the 147b lengths x 1.3 -- the track 0.43, in a pocket 0.325) */
     dice: [[[0, 0, 0], [-3.1416, 0, 0], [0, 0, 1.5708], [0, 0, -1.5708], [-1.5708, 0, 0], [1.5708, 0, 0]],
       [[0, 0, 0], [-3.1416, -1.0001, 0], [0.5569, 0.4343, 1.3145], [-0.5569, 0.4343, -1.3146], [-1.3145, -0.4343, 0.557], [1.3146, -0.4343, -0.5568]],
       [[0, 0, 0], [0, -1.1416, 3.1416], [1.2368, 0.472, 0.6519], [-1.2369, 0.472, -0.6518], [-0.6519, -0.472, 1.2367], [0.6518, -0.472, -1.2369]]],
   });
-  // 1.10.350 칩 바꾸기 (사용자 「안쪽 바텐더에게」, notes underground-den 끝): the bar (147's first block, x 3.5 z -0.65, 0.75 x 3.4) -- one
-  // stands before its stools (x 2.8) anywhere along it; no bartender yet: the counter, its 안내 종이 (NOTE, on the counter's top)
-  const BAR = Object.freeze({ lx: 3.5, lz: -0.65, stand: Object.freeze({ lx: 2.0, lz: -0.5 }), top: 1.05, NOTE: Object.freeze({ lx: 3.3, lz: -0.2 }) });
-  const atBar = (x, z) => { const { lx, lz } = local(x, z); return lx >= 1.4 && lx <= 3.2 && lz >= -2.5 && lz <= 1.2; };
-  return { ROOM, FIXTURES, TABLES, REACH, DOOR, SIGN, RESULTS, BAR, world, local, inRoom, tableAt, atBar, clamp };
+  // 1.10.350 칩 바꾸기 (사용자 「안쪽 바텐더에게」): the bar (188: the counter x 6.35, 0.76 x 7.4; `bar_stand` (4.92, -0.4) the guest's place,
+  // `bartender` (7.05, -0.4) behind it); no bartender yet: its 안내 종이 (NOTE) on the counter's top
+  const BAR = Object.freeze({ lx: 6.35, lz: -0.6, stand: Object.freeze({ lx: 4.92, lz: -0.4 }), top: 1.05, NOTE: Object.freeze({ lx: 6.2, lz: -0.2 }) });
+  const atBar = (x, z) => { const { lx, lz } = local(x, z); return lx >= 4.2 && lx <= 6.0 && lz >= -4.3 && lz <= 3.1; };
+  return { ROOM, FIXTURES, TABLES, SEATS, SEATS_W, REACH, DOOR, SIGN, RESULTS, BAR, world, local, inRoom, tableAt, atBar, clamp };
 }));

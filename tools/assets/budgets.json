@@ -74,6 +74,15 @@
     "textures": 0
   },
   "fileOverrides": {
+    "den-v2/den_room.glb": {"meshes": 7, "nodes": 24, "triangles": 14564, "reason": "assets 188 도박장 v2: named nodes kept (-kn -km -ke) -- moving parts, seats/blocks extras, each chip pile its own node -- the 16 x 12 room in one file, drawn alone"},
+    "den-v2/slot_machine.glb": {"meshes": 5, "nodes": 6, "reason": "assets 188 도박장 v2: named nodes kept (-kn -km -ke) -- moving parts, seats/blocks extras, each chip pile its own node"},
+    "den-v2/slot_machine_low.glb": {"meshes": 5, "nodes": 6, "reason": "assets 188 도박장 v2: named nodes kept (-kn -km -ke) -- moving parts, seats/blocks extras, each chip pile its own node"},
+    "den-v2/table_cards.glb": {"meshes": 6, "nodes": 10, "reason": "assets 188 도박장 v2: named nodes kept (-kn -km -ke) -- moving parts, seats/blocks extras, each chip pile its own node"},
+    "den-v2/table_cards_low.glb": {"meshes": 6, "nodes": 10, "reason": "assets 188 도박장 v2: named nodes kept (-kn -km -ke) -- moving parts, seats/blocks extras, each chip pile its own node"},
+    "den-v2/table_dice.glb": {"meshes": 5, "nodes": 8, "reason": "assets 188 도박장 v2: named nodes kept (-kn -km -ke) -- moving parts, seats/blocks extras, each chip pile its own node"},
+    "den-v2/table_dice_low.glb": {"meshes": 5, "nodes": 8, "reason": "assets 188 도박장 v2: named nodes kept (-kn -km -ke) -- moving parts, seats/blocks extras, each chip pile its own node"},
+    "den-v2/table_roulette.glb": {"meshes": 3, "nodes": 7, "reason": "assets 188 도박장 v2: named nodes kept (-kn -km -ke) -- moving parts, seats/blocks extras, each chip pile its own node"},
+    "den-v2/table_roulette_low.glb": {"meshes": 3, "nodes": 7, "reason": "assets 188 도박장 v2: named nodes kept (-kn -km -ke) -- moving parts, seats/blocks extras, each chip pile its own node"},
     "store-v1/sack.glb": { "meshes": 2, "nodes": 6, "reason": "1.10.456 「오늘의 물건」 (assets 185): sack_body + sack_fill kept apart (keepNodes) -- the fill coloured the day's material" },
     "store-v1/sack_low.glb": { "meshes": 2, "nodes": 6, "reason": "1.10.456 (assets 185): as the High" },
     "winter-v1/landmark_winter_tree.glb": { "nodes": 81, "reason": "1.10.483 광장 트리 장식 (assets 192): the tree mesh + its 80 empty slot_00~79 nodes as delivered (the game reads the places from IslandTree.PLACES)" },
