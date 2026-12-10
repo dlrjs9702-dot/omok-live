@@ -13,6 +13,9 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.494 482~490 묶음 검토 고침 (네온 검토, #654)
+- 집 첫 방문 충돌체 2패스(C2), 집 그룹 Box3 캐시를 위치 열쇠로(C3), 방의 덜 끝난 잠금을 섬으로 안 들고 나옴(C4), 저장소 실패 때 구매 requestId 유지(B1), 문 잠금은 받은 표로 자기 것만 풂(C1), 트리 검사 hasOwn · 다 차면 TREE_FULL 먼저(C5 · C6), 달기 중 선택 막음 · 실패 뒤 새 트리(B2 · B3), 트리 claimId에 연도(A1).
+
 ## v1.10.493 272 A Rapier 카메라 + 행사 고리 (#652)
 - 3인칭 카메라: 나와 카메라 사이 1.6 m 수평 광선(Rapier castWall)에 걸리면 그 앞으로 당김. 행사 가판대 · 대회 천막 · 카운트다운 판 · 선물 자루 · 썰매 · 요새 고리를 setGridSolids로 등록(전엔 늦게 넣어 원 걷기 격자에 없어 통과).
 - 함께: #650 CI 탐방선 흔들림 고침(걸어 타기 시계를 SPACE부터, 느린 프레임 6 s까지; 시험 다리 밑 판정 20 m · 걷는 중에도).
