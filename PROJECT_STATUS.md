@@ -13,6 +13,12 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.499 문제 기록 묶음 (292 B)
+- 비탈에서 펫이 주인 높이로 뜨던 것: 주인이 땅 위면 펫은 제 땅 높이(다리 · 갑판은 그대로).
+- 폰 가방 구름 테두리 아래 오른쪽 끝 잘림.
+- 사진 뒤 주민 미끄러짐(a791dded): 찍은 뒤 4초 머묾.
+- 방 그리기 늦음 · 덜 그려진 채 시작(00ed207f · b3c8c53f): 문 · 방 로딩이 그림까지 기다림, 상한 15초.
+
 ## v1.10.498 CI 시간 1차 (287 A ①)
 - CI e2e 나누기를 시간표(최근 4 run 평균 × (1+실패율))로 · 영상은 첫 재시도만 · 시험 포트 잠금을 끝날 때 돌려줌.
 - 게임 변화 없음.
