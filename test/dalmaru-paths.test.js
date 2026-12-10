@@ -103,7 +103,7 @@ test('배치 점검: 서 있는 것은 길 폭 밖, 서로 1m 이상, 게시판�
   T.paving().gardens.forEach((g, i) => add(`정원${i}`, g.x, g.z, g.kind === 'round' ? 3.05 : 4.5, 'thing'));
   T.WATERFRONT.lamps.forEach((l, i) => add(`물가 등${i}`, l.x, l.z, l.r, 'thing')); T.WATERFRONT.benches.forEach((b, i) => add(`물가 벤치${i}`, b.x, b.z, b.r, 'thing'));
   // (문제 기록 11: the quest givers too -- the gardener stood in the waterfront rail -- and the rails, a circle every 1.6 m)
-  const givers = new Map(Object.entries(require('../lib/island-quests').STORIES).map(([k, s]) => [`${s.at.x},${s.at.z}`, [k, s.at]]));
+  const givers = new Map(Object.entries(require('../lib/island-quests').STORIES).filter(([, s]) => !s.post).map(([k, s]) => [`${s.at.x},${s.at.z}`, [k, s.at]])); /* (1.10.495: a story given at a post -- 시장 마루's gate -- has no one of its own standing at `at`) */
   for (const [k, at] of givers.values()) if (!things.some((t) => t.kind === 'keeper' && Math.hypot(t.x - at.x, t.z - at.z) < 3)) add(`퀘스트 ${k}`, at.x, at.z, 0.4, 'thing');
   T.WATERFRONT.rails.forEach((r, i) => { for (const s of [-1.6, 0, 1.6]) add(`물가 난간${i}`, r.x + Math.cos(r.yaw) * s, r.z - Math.sin(r.yaw) * s, 0.4, 'rail'); });
   const seg = (x, z, pts) => { let d = Infinity; for (let i = 1; i < pts.length; i += 1) { const [ax, az] = pts[i - 1]; const [bx, bz] = pts[i]; const dx = bx - ax; const dz = bz - az; const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return d; };

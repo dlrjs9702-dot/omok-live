@@ -13,6 +13,11 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.495 290 A 카메라 회귀 + 시장 마루 방패 (사용자 12-10, 바로 배포)
+- 493 카메라: 방 안은 당기지 않음 · 밖도 3 m 밑은 당기지 않고 예전 비쳐 보기.
+- 화면 점검 ② 도감에서 가방 종류 칩 숨김 · ③ 가방 구름 테두리 끝 둥글게 · ⑤ 폰 세로 힌트는 글자 폭만큼. ④ 폰 360 지도/버튼 줄 · ⑥ 큰 게시판은 뺌.
+- 캡틴 아메리카 방패 이야기: 백화점 2층 계산대 → 시장 마루(관공서 문). 단계 · 진행 그대로.
+
 ## v1.10.494 482~490 묶음 검토 고침 (네온 검토, #654)
 - 집 첫 방문 충돌체 2패스(C2), 집 그룹 Box3 캐시를 위치 열쇠로(C3), 방의 덜 끝난 잠금을 섬으로 안 들고 나옴(C4), 저장소 실패 때 구매 requestId 유지(B1), 문 잠금은 받은 표로 자기 것만 풂(C1), 트리 검사 hasOwn · 다 차면 TREE_FULL 먼저(C5 · C6), 달기 중 선택 막음 · 실패 뒤 새 트리(B2 · B3), 트리 claimId에 연도(A1).
 
