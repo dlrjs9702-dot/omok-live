@@ -78,7 +78,7 @@ test('17명 이야기: 빛나·김우성·마루 단짝까지, 마루폭포·관
       const S = await page.evaluate(([n, c]) => { const ch = window.IslandStory.RESIDENTS[n][c]; const p = ch.go.at ? window.IslandStory.PLACE[ch.go.at](window.IslandTerrain) : null; return { title: ch.title, task: ch.task, at: ch.go.at || null, talk: ch.go.talk ?? null, night: Boolean(ch.go.night), label: p?.label || null }; }, [n, c]);
       await levelTo(n, [5, 15, 30][c]);
       await open(); await lines(); await skipErrand();
-      await choices.filter({ hasText: '이야기 들려줘요' }).click(); /* (a quest's 「📜 부탁」 may come first) */ await lines();
+      await page.locator('#plazaDialog .talkChoices [data-topic="story"]').click(); /* (297 A: 📖 the 할 일 by its name, the first place) */ await lines();
       await walkStory(page); /* (v1.10.267 1-2: the 부탁 as a talk, to its 받기) */
       const note = page.locator('#plazaDialog .questNote'); await expect(note).toContainText(S.title);
       if (S.label) await expect(note).toContainText(S.label);
@@ -90,7 +90,7 @@ test('17명 이야기: 빛나·김우성·마루 단짝까지, 마루폭포·관
       await expect(page.locator('#questTracker .questLine', { hasText: S.task }).or(page.locator('#questTracker .questLine.ready'))).toBeVisible({ timeout: 60000 }); /* (검토 #397: 마루 1·2장 -- I stand at its office already, so it is reached at once: the ✓ line in its place) */
       await lines(); await close();
       if (S.talk != null) { // (말 걸기 장: the one it sends me to -- 「부탁받고 왔어요」)
-        await go(); await lines(); await skipErrand(); await choices.filter({ hasText: '부탁받고 왔어요' }).click(); /* (a quest's 「📜 부탁」 may come first) */ await lines(); await close();
+        await go(); await lines(); await skipErrand(); await page.locator('#plazaDialog .talkChoices [data-topic="story"]').click(); /* (297 A: 📖 the 할 일 by its name, the first place) */ await lines(); await close();
         await expect(page.locator('#questTracker .questLine.ready', { hasText: '돌아가 말해요' })).toBeVisible({ timeout: 30000 });
       } else {
         if (S.night) await time('night');
@@ -98,7 +98,7 @@ test('17명 이야기: 빛나·김우성·마루 단짝까지, 마루폭포·관
         if (S.night) await time('day');
       }
       await open(); await lines(); await skipErrand();
-      await choices.filter({ hasText: '다녀왔어요' }).click(); /* (a quest's 「📜 부탁」 may come first) */ await lines(); await walkStory(page); /* (1-2: 다녀왔어요 and the note's talk, the paper at its end) */
+      await page.locator('#plazaDialog .talkChoices [data-topic="story"]').click(); /* (297 A: 📖 the 할 일 by its name, the first place) */ await lines(); await walkStory(page); /* (1-2: 다녀왔어요 and the note's talk, the paper at its end) */
       const paper = page.locator('#storyNoteDialog'); await expect(paper).toBeVisible(); await expect(paper.locator('h3')).toHaveText(`${c + 1}장 · ${S.title}`);
       await expect(paper.locator('.storyNoteBody p')).toHaveCount(6); await expect(paper.locator('.storySign')).not.toHaveText('— ');
       if (c === 2) await shot(`note-${n}-3`);

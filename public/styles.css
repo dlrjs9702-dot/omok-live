@@ -3248,6 +3248,8 @@ body.plazaMode #myInfoDialog .dressStage .dressCanvas{aspect-ratio:auto;height:m
 .plazaDialog.talkMode .lostRequest .talkChoices button:is(:hover,:focus,:focus-visible){background:transparent;font-weight:800;outline:none;border:0}
 .plazaDialog.talkMode .lostRequest .talkChoices button:is(:hover,:focus,:focus-visible)::before{content:"▶";position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:.75rem;color:var(--talk-tag,var(--isle-tag))}
 @media(max-width:520px){.plazaDialog.talkMode{padding:26px 16px 12px}}
+/* (297 폰: the choices inside the bubble, along its bottom -- above it they hid the islander) */
+@media(pointer:coarse){.plazaDialog.talkMode .talkChoices{position:static;width:auto;margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;filter:none}.plazaDialog.talkMode .talkChoices::after{display:none}.plazaDialog.talkMode .lostRequest .talkChoices button{flex:1 1 auto;min-height:44px;text-align:center;border:1px solid var(--isle-line);background:#fffaf0;padding:8px 12px 8px 26px}}
 @media(prefers-reduced-motion:reduce){.plazaDialog.talkMode{animation:none}}
 /* (v1.10.194 총괄 검토) the first answer chosen to start with (bold, ▶) till the keys or a finger are on another; the cloud's
    lower bumps kept on a phone's screen (its edge and safe area) */

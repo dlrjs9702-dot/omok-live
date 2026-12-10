@@ -1473,7 +1473,9 @@ html[data-theme="light"].sidePipLayout,html[data-theme="light"].sidePipLayout bo
 :root[data-theme="light"] .plazaDialog.talkMode .lostRequest .talkChoices button{border:0;background:transparent}
 :root[data-theme="light"] .plazaDialog.talkMode .lostRequest .talkChoices button:is(:hover,:focus,:focus-visible){background:transparent;outline:none;border:0}
 :root[data-theme="light"] .plazaDialog.talkMode .lostRequest .talkChoices button:is(:hover,:focus,:focus-visible)::before{color:var(--talk-tag,var(--isle-tag))}
-:root[data-theme="light"] .plazaDialog.talkMode .lostRequest .talkChoices:not(:has(button:is(:hover,:focus))) button:first-child::before{color:var(--talk-tag,var(--isle-tag))}
+@media(pointer:coarse){:root[data-theme="light"] .plazaDialog.talkMode .talkChoices{border:0;background:transparent;box-shadow:none}
+:root[data-theme="light"] .plazaDialog.talkMode .lostRequest .talkChoices button{border:1px solid var(--isle-line);background:#fffaf0}
+}:root[data-theme="light"] .plazaDialog.talkMode .lostRequest .talkChoices:not(:has(button:is(:hover,:focus))) button:first-child::before{color:var(--talk-tag,var(--isle-tag))}
 :root[data-theme="light"] #islandBagDialog.bagPouch{border:0;outline:0;background:var(--isle-paper)}
 :root[data-theme="light"] #islandBagDialog.bagPouch::before{background:radial-gradient(closest-side,var(--isle-paper) 96%,transparent) 0 0/56px 34px round no-repeat,radial-gradient(closest-side,var(--isle-paper) 96%,transparent) 0 100%/56px 34px round no-repeat}
 :root[data-theme="light"] #islandBagDialog.bagPouch::backdrop{background:rgba(40,28,16,.18)}

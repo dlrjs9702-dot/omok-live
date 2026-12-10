@@ -37,14 +37,13 @@ test('섬 이야기: 이야기 부탁 → 할 일 → ✓ → 쪽지·이야기 
     // 아는 사이 봄이: 「이야기 들려줘요」 first
     await post(request, '/api/test/affinity', token, { n: 0, delta: 5 });
     await talkTo(0); await lines(); await skipErrand();
-    await expect(choices.first()).toHaveText('이야기 들려줘요');
+    await expect(choices.first()).toHaveAttribute('data-topic', 'story'); await expect(choices.first()).toContainText('📖'); /* (297 A: the 할 일 by its name) */
     await choices.first().click(); await lines();
-    // (v1.10.267 1-2: the 부탁 as a talk -- my replies to it, its note with the 받기 replies)
-    await expect(choices.first()).toHaveAttribute('data-topic', 'sreply'); await expect(page.locator('#plazaDialog .questNote')).toHaveCount(0);
+    // (299 A: the 부탁 as a talk -- no answers to pick, their words on to its note and 할게요 / 다음에요)
     await walkStory(page);
     await expect(page.locator('#plazaDialog .questNote')).toContainText('꽃 이름 맞히기 놀이');
     await expect(page.locator('#plazaDialog .questNote')).toContainText('대청마당');
-    await expect(choices.last()).toHaveText('나중에 할게요'); await expect(page.locator('#plazaDialog .talkPast')).toHaveCount(2);
+    await expect(choices).toHaveText(['할게요', '다음에요']);
     await shot('1offer');
     await choices.first().click(); await lines();
     await close();
@@ -62,10 +61,10 @@ test('섬 이야기: 이야기 부탁 → 할 일 → ✓ → 쪽지·이야기 
     await expect(page.locator('#questTracker .questLine.ready', { hasText: '돌아가 말해요' })).toBeVisible({ timeout: 30000 });
     // back to 봄이: 「다녀왔어요」 → the note
     await talkTo(0); await lines(); await skipErrand();
-    await expect(choices.first()).toHaveText('다녀왔어요');
+    await expect(choices.first()).toHaveAttribute('data-topic', 'story');
     await choices.first().click(); await lines();
     const note = page.locator('#storyNoteDialog');
-    await expect(note).toBeHidden(); await walkStory(page); // (1-2: 다녀왔어요 and the note's talk first, the paper at its end)
+    await walkStory(page); // (299 A: 다녀왔어요 and the note's talk walked on -- the paper at its end)
     await expect(note).toBeVisible(); await expect(note.locator('h3')).toHaveText('1장 · 꽃 이름 맞히기 놀이');
     await expect(note.locator('.storyNoteBody p')).toHaveCount(6); await expect(note.locator('.storySign')).toHaveText('— 봄이');
     const box = await note.boundingBox(); expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height + 1);
@@ -92,7 +91,7 @@ test('섬 이야기: 이야기 부탁 → 할 일 → ✓ → 쪽지·이야기 
     await shot('6events');
     await book.locator('#storyBookClose').click();
     // 오 탐정: 「수사판 보기」 -- the book at 초승등대
-    await talkTo(5); await lines(); await skipErrand(); if (!(await choices.filter({ hasText: '수사판 보기' }).count())) await choices.filter({ hasText: '⋯ 더 보기' }).click(); /* (v1.10.267 3-0: the first slot his story's step, if any) */ await choices.filter({ hasText: '수사판 보기' }).click();
+    await talkTo(5); await lines(); await skipErrand(); await choices.filter({ hasText: '수사판 보기' }).click(); /* (297 A: his third place) */
     await expect(book).toBeVisible(); await expect(book.locator('[data-tab="lighthouse"]')).toHaveClass(/selected/); await expect(dialog).toBeHidden(); // (the talk ended under it)
   }
   { // S2
@@ -133,7 +132,7 @@ test('섬 이야기: 이야기 부탁 → 할 일 → ✓ → 쪽지·이야기 
     await require('./skin-support').revealTalk(page);
     const choices = page.locator('#plazaDialog .talkChoices button');
     if (await page.locator('#plazaDialog .questNote', { hasText: '오늘 안에' }).count()) await choices.filter({ hasText: '다음에요' }).click(); // (a day's errand asked first)
-    await expect(choices.first()).toHaveText('결론 듣기'); await expect(choices.filter({ hasText: '⋯ 더 보기' })).toHaveCount(1); /* (v1.10.267 3-0: 결론 in the first slot, 수사판 under 더 보기) */
+    await expect(choices.first()).toHaveText('📖 결론 듣기'); await expect(choices.last()).toHaveText('수사판 보기'); /* (297 A: 결론 the first place, 수사판 the third) */
     await choices.first().click();
     await expect(note).toBeVisible(); await expect(note.locator('h3')).toHaveText('마지막 장 · 수사판의 결론');
     await note.locator('.storyNext').click(); await expect(note.locator('h3')).toHaveText('마지막 장 · 등대 아래 문');

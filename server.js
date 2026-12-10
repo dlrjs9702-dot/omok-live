@@ -10362,7 +10362,7 @@ async function requestHandler(req, res) {
       const errands = IslandErrands.errandsOf(errandDay(), errandWalkers);
       const [memDoc, claimed, bag, talks, sdoc] = await Promise.all([pointStore.questDoc(account, 'resmem'), pointStore.claimedEvents(account, errands.map((e) => e.id)), pointStore.islandBag(account), talksToday(), storyDoc(account)]); /* (361: together) */
       const mem = memDoc.doc; const done = new Set(claimed); const goods = new Set((bag.items || []).map((e) => e.itemId));
-      return sendJson(res, 200, { ...view, talks, today: { asked: mem?.asked?.[n] === day, gifted: mem?.gifted?.[n] === day, errand: Boolean(IslandErrands.talk(errands, errandStages.get(`${errandDay()}|${account}`) || {}, done, n, goods)), story: IslandStory.talkState(sdoc, n, level), final: n === 5 && IslandStory.finalOpen(sdoc, IslandCast.levelOf(before[4] || 0)) } });
+      return sendJson(res, 200, { ...view, talks, today: { asked: mem?.asked?.[n] === day, gifted: mem?.gifted?.[n] === day, errand: Boolean(IslandErrands.talk(errands, errandStages.get(`${errandDay()}|${account}`) || {}, done, n, goods)), story: IslandStory.talkState(sdoc, n, level), storyTitle: IslandStory.talkTitle(sdoc, n, level), final: n === 5 && IslandStory.finalOpen(sdoc, IslandCast.levelOf(before[4] || 0)) } });
     };
     // S1 이야기 부탁: their next chapter offered once my 호감도 has reached it (「할게요!」 starts it -- one on the island at a
     // time, 「다음에요」 keeps nothing), the islander it sends me to (that step done), back to them: their thanks and the story
