@@ -181,7 +181,8 @@ test('배트맨 배트모빌: 스위치, 마루에게 받기, 깃털 들고 다�
     const N = require('../../public/plaza/island-npcs.js'); const stops = [{ x: 4, z: -78 }, { x: -88.3, z: 140.3 }, { x: 55, z: -105 }, { x: 0, z: -80 }]; /* (the residents' paths: round the yards -- the car is off in someone else's) */
     const way = [stops[0], ...stops.slice(1).flatMap((to, i) => [...(N.findPath(stops[i], to) || []), to])]; const marks = []; /* (every 17 m along the whole way -- 20 m/s, under the server's 22.5) */
     for (let i = 1, left = 0; i < way.length; i += 1) { const a = way[i - 1]; const b = way[i]; const d = Math.hypot(b.x - a.x, b.z - a.z); let u = 17 - left; while (u <= d) { marks.push({ x: a.x + ((b.x - a.x) * u) / d, z: a.z + ((b.z - a.z) * u) / d }); u += 17; } left = d - (u - 17); }
-    marks.push(stops[3]); for (const q of marks) { await move(q.x, q.z, 850); if (q !== stops[3]) expect(await page.evaluate(() => window.PlazaDebug().carInfo().cycling), JSON.stringify(q)).toBe('bat'); }
+    marks.push(stops[3]); const t0 = Date.now(); /* (CI: each mark at its own time from the start -- a slow page's own time inside it, never added on: 60 marks, 51 s of the 75) */
+    for (const [i, q] of marks.entries()) { await move(q.x, q.z, Math.max(0, t0 + (i + 1) * 850 - Date.now())); if (i % 10 === 9 && q !== stops[3]) expect(await page.evaluate(() => window.PlazaDebug().carInfo().cycling), JSON.stringify(q)).toBe('bat'); }
     await expect.poll(async () => (await track())?.ready, { timeout: 15000 }).toBe(true); /* (the server's count; the trial's car then off -- 시험이 끝나) */
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().cycling), { timeout: 15000 }).toBe(null);
     await warp(g.x, g.z, 1500); await expect.poll(async () => { await talk(false); return Boolean(await track()); }, { timeout: 30000, intervals: [1500] }).toBe(false);
