@@ -1573,7 +1573,7 @@
     { id: 'faces', name: '성형외과', open: () => openLookShop('surgery') },
     { id: 'dye', name: '염색사', open: () => openLookShop('dye') },
     { id: 'records', name: '전적관', open: () => openPlazaWindow('전적관', [storyShelf(), byId('myRecordsCard')]) }, // (S1: the 기록관's bookshelf -- 이야기 책)
-    { id: 'board', name: '게시판', open: () => { openPlazaWindow('게시판', [rosterNote(), byId('announcementsCard'), titleHall()].filter(Boolean)); plazaDialog.classList.add('boardMode'); } }, // (v1.10.215: 오늘의 근무표 first) // (창 2단계: a cork board) // v1.10.89 + 칭호 명예의 전당
+    { id: 'board', name: '게시판', open: () => { openPlazaWindow('게시판', [monthFestivalCard(), rosterNote(), byId('announcementsCard'), titleHall()].filter(Boolean)); plazaDialog.classList.add('boardMode'); } }, // (v1.10.215: 오늘의 근무표 first) // (창 2단계: a cork board) // v1.10.89 + 칭호 명예의 전당
     { id: 'missions', name: '미션판', open: () => byId('missionBtn').click() },
     { id: 'attendance', name: '출석', open: () => openAttendanceCard() }, // (창 2단계: a stamp card)
     { id: 'climb', name: '등반 도전', open: () => byId('climbBtn').click() },
@@ -3437,12 +3437,28 @@
     await refreshTree(); draw();
   }
   // a festival or a contest day: told once a day on coming to the island (this device), the last day with its stamps' warning
+  const festEmoji = (id = '') => (id.startsWith('christmas') ? '🎄' : id.startsWith('winter') ? '☃️' : id.startsWith('countdown') ? '🎆' : '🌾'); /* (308 A 겨울방학) */
+  const mdOf = (day) => `${Number(day.slice(5, 7))}월 ${Number(day.slice(8, 10))}일`;
+  // N8 이달의 행사 안내: the board's first card -- the festival, its days, what earns stamps now, the stall's pieces new this week (or
+  // coming), the peak days
+  function monthFestivalCard() {
+    const f = festivalView?.festival; if (!f) return null;
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); const weekAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 6 * 86400000).toISOString().slice(0, 10);
+    const fresh = f.shop.filter((g) => g.from && g.from <= today && g.from >= weekAgo).map((g) => g.name); const soon = f.shop.filter((g) => g.from && g.from > today).sort((a, b) => (a.from < b.from ? -1 : 1))[0];
+    const rows = [['기간', `${mdOf(f.start)} ~ ${mdOf(f.end)}`], ['이번 주 할 일', f.tasks.filter((t) => t.open).map((t) => `${t.name}(도장 ${t.stamps})`).join(' · ') || '—'],
+      ...(fresh.length ? [['이번 주 새 물건', fresh.join(' · ')]] : []), ...(soon ? [['곧 나올 물건', `${soon.name} · ${mdOf(soon.from)}부터`]] : []),
+      ...(f.peak ? [['절정', `${mdOf(f.peak.from)} ~ ${mdOf(f.peak.to)}${f.peak.on ? ' · 지금 절정이에요!' : ''}`]] : [])];
+    const card = el('section', 'card noticeCard monthFestival'); /* (its own classes: the 근무표 card is the board's one .rosterCard) */ card.setAttribute('aria-label', '이달의 행사');
+    const list = el('ul', 'monthList'); for (const [k, v] of rows) { const li = el('li', 'monthRow'); li.append(el('span', '', k), el('strong', '', v)); list.append(li); }
+    card.append(el('p', 'monthHead', `${festEmoji(f.id)} 이달의 행사 · ${f.name}`), list); return card;
+  }
   function festivalNote() {
     const f = festivalView?.festival; const c = weekView?.contest; if (!f && !c?.open) return;
     const key = `${new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10)}:${f?.id || ''}:${c?.kind || ''}`;
     try { if (localStorage.getItem('gc.festivalNote') === key) return; localStorage.setItem('gc.festivalNote', key); } catch {}
     const parts = [];
-    if (f) parts.push(`${f.id.startsWith('christmas') ? '🎄' : '🌾'} ${f.name} 중이에요! 대청마당 남쪽 행사 주민을 찾아가요${f.lastDay ? ' · 오늘이 마지막 날, 남은 도장은 오늘 써요' : ''}`);
+    if (f) parts.push(`${festEmoji(f.id)} ${f.name} 중이에요! 대청마당 남쪽 행사 주민을 찾아가요${f.lastDay ? ' · 오늘이 마지막 날, 남은 도장은 오늘 써요' : ''}`);
     if (c?.open) parts.push(`${c.kind === 'fish' ? '🎣' : '🦋'} 오늘은 ${c.name}(${c.from}~${c.to}시)`);
     showToast(parts.join(' · '), 6000);
   }
@@ -3627,7 +3643,7 @@
         else body.append(...picks, go);
       } else {
         const list = el('ul', 'festivalShop');
-        for (const g of f.shop) { const li = el('li', g.owned ? 'owned' : ''); li.append(el('span', '', `${g.name} · 도장 ${g.stamps}개`)); const b = el('button', g.owned ? 'ghost tiny' : 'primary tiny', g.owned ? '받음' : '바꾸기'); b.type = 'button'; b.disabled = g.owned || f.stamps < g.stamps; b.addEventListener('click', async () => { const r = await festivalPost('buy', { id: g.id }); if (r) { showToast(`🎁 ${r.good.name}${r.good.kind === 'furniture' ? ' · 가구 창고에 넣었어요' : ' · 내 정보에서 칭호를 쓸 수 있어요'}`); draw('shop'); } }); li.append(b); list.append(li); }
+        for (const g of f.shop) { const li = el('li', g.owned ? 'owned' : ''); li.append(el('span', '', `${g.name} · 도장 ${g.stamps}개`)); const later = g.from && !g.open && !g.owned; /* (N1) */ const b = el('button', g.owned || later ? 'ghost tiny' : 'primary tiny', g.owned ? '받음' : later ? `${mdOf(g.from)}부터` : '바꾸기'); b.type = 'button'; b.disabled = g.owned || later || f.stamps < g.stamps; b.addEventListener('click', async () => { const r = await festivalPost('buy', { id: g.id }); if (r) { showToast(`🎁 ${r.good.name}${r.good.kind === 'furniture' ? ' · 가구 창고에 넣었어요' : ' · 내 정보에서 칭호를 쓸 수 있어요'}`); draw('shop'); } }); li.append(b); list.append(li); }
         body.append(list);
       }
       card.replaceChildren(head, tabs, body);

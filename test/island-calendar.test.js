@@ -95,3 +95,20 @@ test('478 2027 달력 — 수확제 · 크리스마스 · 카운트다운 한 �
   const c = C.festivalAt(at('2027-12-31T20:00:00')); assert.equal(c.id, 'countdown-2027'); assert.equal(C.countdownText(at('2027-12-31T20:00:00'), c).text, '2027 → 2028');
   assert.equal(C.festivalAt(at('2028-01-01T00:30:00'))?.id, 'countdown-2027'); assert.equal(x.name, '크리스마스'); assert.equal(x.shop.length, 12);
 });
+
+// 308 A 겨울방학 + N1 주차별 열림 · N2 절정 · 모임 날: January's festival, its pieces a week at a time, its last weekend's catches
+test('겨울방학 1-02~01-31: 눈사람 · 눈싸움 · 섬 대회 도장, 가게는 주마다 열림(N1), 마지막 주말 절정 배수(N2), 이듬해도', () => {
+  const F = require('../lib/island-festival'); const AE = require('../lib/island-admin-events');
+  const w = C.festivalAt(at('2027-01-02T00:10:00')); assert.equal(w.id, 'winter-2027'); assert.equal(w.name, '겨울방학');
+  assert.equal(C.festivalAt(at('2027-01-01T12:00:00')), null, '1-01 낮은 빈 날(카운트다운은 01시까지)'); assert.equal(C.festivalAt(at('2027-01-31T23:59:00')).id, 'winter-2027'); assert.equal(C.festivalAt(at('2027-02-01T00:00:00'))?.id === 'winter-2027', false);
+  assert.deepEqual(Object.keys(w.tasks).sort(), ['islandContest', 'snowfight', 'snowman']);
+  const early = at('2027-01-05T12:00:00'); const v = F.view(w, null, early); const sofa = v.shop.find((g) => g.id === 'xmas_check_sofa');
+  assert.deepEqual([sofa.from, sofa.open], ['2027-01-09', false]); assert.equal(v.shop.find((g) => g.id === 'xmas_snow_globe').open, undefined, '첫 주 물건은 날짜 없음');
+  assert.equal(F.buy(w, { stamps: 50 }, 'xmas_check_sofa', early).error, 'NOT_YET'); assert.ok(F.buy(w, { stamps: 50 }, 'xmas_check_sofa', at('2027-01-09T00:00:00')).good, '1-09부터');
+  assert.equal(F.buy(w, { stamps: 50 }, 'title_winter', at('2027-01-22T23:59:00')).error, 'NOT_YET'); assert.equal(C.titleOf('title_event_winter').name, '겨울방학');
+  assert.equal(v.peak.on, false); assert.equal(F.view(w, null, at('2027-01-30T12:00:00')).peak.on, true);
+  const peak = C.peakEvents(at('2027-01-29T00:00:00')); assert.equal(peak.length, 3); assert.equal(C.peakEvents(at('2027-01-28T23:59:00')).length, 0); assert.equal(C.peakEvents(at('2027-02-01T00:00:00')).length, 0);
+  assert.equal(AE.catchMult(peak, 'fish_rare', at('2027-01-30T12:00:00')), 1.5); assert.equal(AE.catchMult([...peak, { id: 'a', kind: 'catch', target: 'fish_rare', mult: 2, startAt: 0, endAt: at('2027-02-01T00:00:00') }], 'fish_rare', at('2027-01-30T12:00:00')), 2, '관리자 이벤트와 겹치면 큰 쪽');
+  assert.equal(C.peakEvents(at('2027-01-30T12:00:00'), { 'winter-2027': { off: true } }).length, 0, '관리자가 행사를 끄면 절정도 꺼짐');
+  assert.equal(C.festivalAt(at('2028-01-10T12:00:00')).id, 'winter-2028'); assert.equal(C.festivalAt(at('2028-01-10T12:00:00')).shop.find((g) => g.id === 'title_winter').from, '2028-01-23');
+});
