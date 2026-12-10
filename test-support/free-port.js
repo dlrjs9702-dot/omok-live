@@ -12,7 +12,11 @@ const path = require('node:path');
 
 const DIR = path.join(os.tmpdir(), 'omok-live-test-ports');
 const FIRST = 20000; const COUNT = 10000; const STALE_MS = 30 * 60 * 1000;
-fs.mkdirSync(DIR, { recursive: true });
+fs.mkdirSync(DIR, { recursive: true });
+// (287 A: this process's claims given back when it ends, passed or failed -- a full unit run took thousands, and two runs
+// within the 30 minutes found none left; one killed leaves its claims, taken again at once as its process is gone)
+const mine = new Set(); process.on('exit', () => { for (const f of mine) try { fs.rmSync(f, { force: true }); } catch {} });
+const alive = (pid) => { if (!(pid > 0)) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 
 const isFree = (port) => new Promise((resolve) => {
   const s = net.createServer();
@@ -25,8 +29,9 @@ async function freePort() {
   for (let i = 0; i < COUNT; i += 1) {
     const port = FIRST + ((start + i) % COUNT);
     const lock = path.join(DIR, String(port));
-    try { if (Date.now() - fs.statSync(lock).mtimeMs < STALE_MS) continue; fs.rmSync(lock, { force: true }); } catch {}
+    try { if (Date.now() - fs.statSync(lock).mtimeMs < STALE_MS && alive(Number(fs.readFileSync(lock, 'utf8')))) continue; fs.rmSync(lock, { force: true }); } catch {}
     try { fs.writeFileSync(lock, String(process.pid), { flag: 'wx' }); } catch { continue; } // someone else's
+    mine.add(lock);
     if (await isFree(port)) return port;
   }
   throw new Error('no free test port');
