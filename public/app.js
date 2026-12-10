@@ -3762,12 +3762,12 @@
     plaza.controller?.setJail?.(where.jail); await refreshJail();
     await new Promise((r) => { setTimeout(r, 400); }); /* (#636 review: the short cover comes 0.3 s after the place change -- past it first) */
     for (let k = 0; k < 300 && (!(byId('loadingCover')?.classList.contains('hidden') ?? true) || window.PlazaReady?.()?.shaped === false || window.PlazaReady?.()?.groundReady === false); k += 1) await new Promise((r) => { setTimeout(r, 200); }); /* (482 문제 기록 1372eb2e: his talk after the loading cover -- not under it) */
-    if (jailState?.inmate === true && plaza.controller?.space?.() === 'jail') openWarden();
+    if (jailState?.inmate === true && plaza.controller?.space?.() === 'jail') openWarden(true); /* (in the cell: his window at once, not a talk) */
   }
   // (대화창 새 단장: the warden speaks in the talk bubble too -- his words, then his buttons)
   const wardenCard = document.createElement('div'); wardenCard.className = 'talkActions'; wardenCard.id = 'wardenCard';
-  async function openWarden() {
-    if (seatedTalk(22, '용무가 있습니다', openWarden)) return; /* (297 A) */
+  async function openWarden(direct = false) {
+    if (!direct && seatedTalk(22, '용무가 있습니다', () => openWarden(true))) return; /* (297 A) */
     const s = await refreshJail(); if (!s) return;
     const say = document.createElement('p'); say.className = 'lostRequestLine'; const row = wardenCard; row.replaceChildren();
     const button = (label, fn, kind = 'primary') => { const b = document.createElement('button'); b.type = 'button'; b.className = kind; b.textContent = label; b.addEventListener('click', fn); row.append(b); return b; };

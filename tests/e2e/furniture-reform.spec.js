@@ -48,7 +48,7 @@ test('가구 리폼: 3층 계산대 → 놓인 소파 색 바꾸기 → 집 안 
     await press(); await page.locator('#liftCard button[data-floor="3"]').click();
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().space), { timeout: 15000 }).toBe('furniture');
     // (by the counter: SPACE talks to its keeper -- 「가구 리폼」 there)
-    await expect.poll(async () => { if (await page.locator('#plazaDialog .reformOpen').isVisible()) return true; await page.evaluate(() => { const F = window.IslandFurniture; const w = F.world(F.CHECKOUT.lx, F.CHECKOUT.lz - 1); window.PlazaDebug().teleport(w.x, w.z); }); await page.waitForTimeout(600); await press(); await page.waitForTimeout(800); return page.locator('#plazaDialog .reformOpen').isVisible(); }, { timeout: 30000 }).toBe(true);
+    await expect.poll(async () => { if (await page.locator('#plazaDialog .reformOpen').isVisible()) return true; { const wk = page.locator('#plazaDialog [data-topic="work"]'); if (await wk.isVisible().catch(() => false)) { await wk.click(); await page.waitForTimeout(600); return page.locator('#plazaDialog .reformOpen').isVisible(); } } /* (297 A: the keeper's talk first -- 가게 보기 its third place) */ await page.evaluate(() => { const F = window.IslandFurniture; const w = F.world(F.CHECKOUT.lx, F.CHECKOUT.lz - 1); window.PlazaDebug().teleport(w.x, w.z); }); await page.waitForTimeout(600); await press(); await page.waitForTimeout(800); return page.locator('#plazaDialog .reformOpen').isVisible(); }, { timeout: 30000 }).toBe(true);
     await page.locator('#plazaDialog .reformOpen').click();
     const box = page.locator('#reformBox'); await expect(box).toBeVisible();
     const item = box.locator(`.furniturePiece[data-uid="${sofa.uid}"]`); await expect(item).toContainText('놓임'); await item.click();
