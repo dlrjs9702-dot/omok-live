@@ -2657,7 +2657,7 @@ function questEntries(account) {
   questBagFresh(st, account);
   const entries = []; const track = [];
   for (const id of IslandQuests.visibleStories(st.doc,nowMs())) {
-    const story=IslandQuests.STORIES[id];
+    const story=IslandQuests.STORIES[id]; if (story.ability && !abilityOpen(story.ability)) continue; /* (310 A: switched off -- not offered) */
     if (!IslandQuests.isOpen(id, nowMs())) continue; // v1.10.39: the Halloween kid only in October
     const s = IslandQuests.storyState(st.doc, id); // (3회차 17: an old photo request under way counts as done)
     const place = questPlace(id); const at = place.walker != null ? IslandNpcs.residentAt(place.walker, nowMs(), islandEvents.residents()[place.walker]) : place.at || story.at; // (C1: at a counter -- the island's spot stays, empty: `post`; C2: walking -- where they are now, `walker`)
@@ -2665,7 +2665,7 @@ function questEntries(account) {
     const t = IslandQuests.trackOf(id, s, st.bag);
     if (t) { track.push(t); if (t.to && !t.ready) entries.push({ id: `questspot${id}`, kind: 'quest_spot', x: t.to.x, z: t.to.z, verb: null }); }
   }
-  return { entries, track, abilities: IslandQuests.abilitiesOf(st.doc) };
+  return { entries, track, abilities: IslandQuests.abilitiesOf(st.doc).filter(abilityOpen) };
 }
 // v1.10.37 혼자 하는 게임: one game a session at a time, on the server (lib/minesweeper.js); gone with the session
 const soloGames = new Map(); // session token -> { id, level, engine }
@@ -2812,7 +2812,7 @@ const bigCatchAt = new Map(); const dailyLast = new Map(); let dailyAlways = fal
 // v1.10.44 앉기·이모트 (IDEAS ④): who sits where (first come), and the acts a pose may carry
 const SEATS = new Map([...IslandTerrain.plazaProps().seats, ...IslandFashion.SEATS, ...IslandJail.SEATS, ...IslandDenRoom.SEATS_W].map((s) => [s.id, s])); // (v1.10.211: the 꾸미기 mirrors' two chairs)
 const seatTaken = new Map(); // seat id -> session token
-const PLAZA_ACTS = new Set(['sit', 'wave', 'cheer', 'nod', 'clap', 'bow', ...['ready', 'sneak', 'down', 'side', 'jump', 'twist', 'miss', 'cheer', 'peek'].map((a) => `net:${a}`), ...require('./public/plaza/island-emotes.js').ACTS, ...XmasPlay.ACTS]); /* (1.10.334: a snowball's throw and hit, the sled ride) */
+const PLAZA_ACTS = new Set(['sit', 'wave', 'cheer', 'nod', 'clap', 'bow', ...['ready', 'sneak', 'down', 'side', 'jump', 'twist', 'miss', 'cheer', 'peek'].map((a) => `net:${a}`), ...require('./public/plaza/island-emotes.js').ACTS, ...XmasPlay.ACTS, 'float']); /* (변신 1차: 시나모롤's float, drawn by everyone) */ /* (1.10.334: a snowball's throw and hit, the sled ride) */
 const snowThrows = new Map(); // 1.10.334 눈싸움: account -> { day, at: [ms] } -- the round's throws so far // (v1.10.260: the net's moves seen by others) /* (v1.10.263 감정 표현: emote:<id> 16) */
 // v1.10.89 원격 낚시: a fishing phase, taken only while this player has a cast in the water (a miss also just after);
 // the fish shown on a catch is the server's own result, never the page's word
@@ -3213,6 +3213,9 @@ let contestBoard = { id: null, rows: new Map() }; let contestPhase = null;
 const contestRanksFor = (rows, account) => rows.map((r, i) => ({ rank: i + 1, name: r.name, score: r.score, ...(r.account === account ? { mine: true } : {}) }));
 // E1 계절 행사: the administrator's override of the calendar (read once, then from memory), the festival's clock (tests may
 // hold it) and the titles an event gave (owned for good, worn like the others)
+/* 변신 1차 (310 A): an ability merged switched off -- on for everyone only after the phones' check; the admin's switch (world `abilitySwitch`) */
+const ABILITY_DEFAULT = Object.freeze({ shield: true, float: false }); let abilitySwitch = { ...ABILITY_DEFAULT };
+const abilityOpen = (a) => abilitySwitch[a] !== false;
 let calendarCache = null; let festivalClock = null;
 let treeQueue = Promise.resolve(); /* (483: the tree's hangs one after another) */
 const treeLocked = (fn) => { const p = treeQueue.then(fn, fn); treeQueue = p.catch(() => {}); return p; };
@@ -5463,7 +5466,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.508' });
+    return sendJson(res, 200, { ok: true, version: '1.10.509' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -9634,6 +9637,7 @@ async function requestHandler(req, res) {
       const week = IslandQuests.scopeOf(story)==='fixed'?'fixed':questWeek();
       const st=await questState(account);
       if(!IslandQuests.visibleStories(st.doc,nowMs()).includes(story)) return sendError(res,409,'QUEST_BUSY','지금은 받을 수 없는 부탁입니다.');
+      if (IslandQuests.STORIES[story].ability && !abilityOpen(IslandQuests.STORIES[story].ability)) return sendError(res, 409, 'QUEST_BUSY', '지금은 받을 수 없는 부탁입니다.'); /* (310 A: switched off) */
       // A2b: a puzzle step is today's 오늘의 문제 -- already solved today (in the game hall), it counts at once
       const puzzleDone = async () => { const d = (await questState(account)).doc[story]; const s = IslandQuests.STORIES[story].steps[d?.step]; if (!d?.taken || d.done || !s?.puzzle || d.count >= 1 || !(await puzzleSolved(account, s.game, s.level))) return false; await islandProgress(`minigame:${s.game}`, account, 1); return true; };
       await puzzleDone();
@@ -10303,6 +10307,24 @@ async function requestHandler(req, res) {
     if (!out || out.error) { const code = out?.error || 'NO_TASK'; return sendError(res, 409, code, fail[code] || '할 수 없어요.'); }
     const quests = questEntries(account);
     return sendJson(res, 200, { ok: true, hit: out.hit, fresh: out.fresh, done: Boolean(out.done), track: quests.track, events: quests.entries });
+  }
+  if (pathname === '/api/island/quest/hover' && req.method === 'POST') { /* 변신 1차 시나모롤 시험: a float's length on the stage, where I stand by the server */
+    const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
+    if (!checkRateLimit(`island-hover:${session.token}`, 30, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
+    const body = await parseJson(req); const id = String(body.story || ''); const story = IslandQuests.STORIES[id]; if (!story) return sendError(res, 400, 'BAD_STORY', '잘못된 요청이에요.');
+    if (story.ability && !abilityOpen(story.ability)) return sendError(res, 409, 'ABILITY_OFF', '아직 열리지 않았어요.');
+    const pos = plazaPresence.get(session.token); const at = pos && (pos.space || 'island') === 'island' ? pos : null;
+    const out = await questApply(account, (doc) => { const r = IslandQuests.trialHover(doc, id, body.ms, at, nowMs()); return r.error ? r : { ...r, reward: 0 }; }, IslandQuests.scopeOf(id));
+    const fail = { TOO_FAR: '무대 위에서 해 봐요.', TOO_SHORT: '조금 더 오래 떠 있어 봐요.', BAD_HOVER: '다시 해 봐요.' };
+    if (!out || out.error) { const code = out?.error || 'NO_TASK'; return sendError(res, 409, code, fail[code] || '할 수 없어요.'); }
+    const quests = questEntries(account);
+    return sendJson(res, 200, { ok: true, done: true, track: quests.track, events: quests.entries });
+  }
+  if (pathname === '/api/admin/island/ability' && (req.method === 'GET' || req.method === 'POST')) { /* 310 A: an ability on or off for everyone */
+    if (!requireAdmin(req, res)) return;
+    if (req.method === 'POST') { const body = await parseJson(req); if (!(String(body.id) in ABILITY_DEFAULT) || typeof body.on !== 'boolean') return sendError(res, 400, 'BAD_ABILITY', '능력과 켜기/끄기를 골라 주세요.');
+      abilitySwitch = { ...abilitySwitch, [body.id]: body.on }; await pointStore.setWorldValue('abilitySwitch', abilitySwitch); console.log(`[ability] ${body.id} ${body.on ? 'on' : 'off'}`); }
+    return sendJson(res, 200, { ok: true, abilities: { ...abilitySwitch } });
   }
   if (pathname === '/api/island/visit' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
@@ -11812,6 +11834,7 @@ async function main() {
   // v1.10.35: new accounts start at 0P; the test server keeps an opening 100,000P so its shop tests can buy
   bootMark('stores-before-points');
   pointStore = await createPointStore({ dataDir: DATA_DIR, databaseUrl: DATABASE_URL, initialGrant: process.env.NODE_ENV === 'test' ? 100_000 : undefined });
+  abilitySwitch = { ...ABILITY_DEFAULT, ...(((await pointStore.worldValue('abilitySwitch').catch(() => null)) || {})) }; /* (변신 1차 310 A) */
   bootMark('points');
   await applyLayoutEdits().catch((error) => console.error('[layout] 덧입히기 실패:', error.message)); bootMark('layout'); /* (442 L1: before the gathering, events and weeds read the island) */
   await require('./lib/nickname-recovery').recoverNicknamePayments(pointStore, accessStore);
@@ -11944,7 +11967,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.508 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.509 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

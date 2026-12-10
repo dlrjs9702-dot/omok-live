@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, post, expectNoScriptError, quietContest } = require('./skin-support');
+const { shopper, post, adminToken, expectNoScriptError, quietContest } = require('./skin-support');
 quietContest(test); // (466: no contest toast over the ones waited for)
 const T = require('../../public/plaza/island-terrain.js');
 const Train = require('../../public/plaza/island-train.js');
@@ -83,4 +83,51 @@ test('방패 이야기: 시장 마루에게 말 걸어 받기 — 변신 없으�
     };
     await run('방패없음', false); await run('방패있음', true);
   } finally { await request.post('/api/test/roster', { data: { on: false } }).catch(() => {}); }
+});
+
+// 변신 1차 PR1 시나모롤 귀 날기 (310 A: merged switched off): off -- 마루 does not offer it; the admin's switch on -- taken by talk
+// (the player's path from 마루), 우산버섯 6 · 옥 3 given by talk, the 비트 탭 step skipped, then on the stage 「☁️ 떠 있기」 (SPACE): up and
+// slowly down, 3 s counts, 마루 told -- done; worn, it floats anywhere outside, not inside 별마루섬's fence
+test('시나모롤 귀 날기: 스위치 꺼짐이면 안 받음, 켜면 마루에게 받아 무대에서 3초 떠 있기 → 어디서나 떠 있기', async ({ browser, request }) => {
+  test.setTimeout(300000); test.skip(!T.dalmaru, '달마루섬');
+  const admin = await adminToken(request); const sw = (on) => request.post('/api/admin/island/ability', { headers: { 'X-Session-Token': admin }, data: { id: 'float', on } });
+  expect((await request.post('/api/test/roster', { data: { on: true } })).ok()).toBe(true);
+  const who = await shopper(browser, request, '구름귀', 50000000, 'female'); const { page } = who;
+  try {
+    expect((await post(request, '/api/skins/buy', who.token, { skinId: 'avatar_tf_cinnamoroll' })).status).toBe(200);
+    const g = T.townhallWorld(0, T.TOWNHALL.yard.z1 + 1.4); const talk = (accept) => post(request, '/api/island/event', who.token, { id: 'questcin_float', ...(accept ? { accept: true } : {}) });
+    const nearMaru = async () => { await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [g.x, g.z]); await page.waitForTimeout(1500); }; /* (the screen's own pose tells the server where I am) */
+    await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); });
+    await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
+    expect((await talk(true)).status, '꺼져 있으면 안 받음').toBe(409);
+    expect((await sw(true)).ok()).toBe(true);
+    // 마루's talk: the 📜 for it, 할게요
+    await expect.poll(async () => { const q = page.locator('button[data-topic="quest"]:visible', { hasText: '시나모롤' }); if (await q.count()) return 1;
+      const later = page.locator('button:visible', { hasText: '다음에요' }).first(); if (await later.isVisible().catch(() => false)) { await later.click(); return 0; } /* (방패's offer first: 다음에요, the next talk the other) */
+      const talkTo = page.locator('button:visible', { hasText: '이야기해요' }).first(); if (await talkTo.isVisible().catch(() => false)) { await talkTo.click(); return 0; }
+      await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [g.x, g.z]); await page.waitForTimeout(1200); await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); return 0; }, { timeout: 90000, intervals: [1500] }).toBeGreaterThan(0);
+    await page.locator('button[data-topic="quest"]:visible', { hasText: '시나모롤' }).first().click(); await page.locator('button:visible', { hasText: '할게요' }).first().click();
+    await expect.poll(async () => ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).some((t) => t.story === 'cin_float'), { timeout: 15000 }).toBe(true);
+    await page.keyboard.press('Escape');
+    // the two gives, by talk at 마루's (what one dug and picked oneself)
+    await nearMaru(); await post(request, '/api/test/island/give', who.token, { itemId: 'mushroom_parasol', qty: 6 }); await post(request, '/api/test/island/give', who.token, { itemId: 'ore_jade', qty: 3 });
+    await expect.poll(async () => { await talk(false); return ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).find((t) => t.story === 'cin_float')?.label; }, { timeout: 30000, intervals: [1500] }).toMatch(/비트 탭/);
+    await post(request, '/api/test/quest/take', who.token, { stories: ['cin_float'], step: 3 }); /* (the 비트 탭 step: the game hall's own tests) */
+    // the stage: SPACE 「☁️ 떠 있기」 -- up, then down; 3 s counts
+    await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
+    let spot = null; await expect.poll(async () => (spot = await page.evaluate(() => window.PlazaDebug().floatInfo?.().trial?.spot || null)), { timeout: 30000 }).not.toBeNull();
+    await expect.poll(async () => { await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [spot.x, spot.z]); await page.waitForTimeout(600); return page.evaluate(() => window.PlazaDebug().floatInfo().can); }, { timeout: 30000 }).toBe(true);
+    await page.locator('#plazaStage').focus(); await page.keyboard.press('Space');
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().floatInfo().lift), { timeout: 3000 }).toBeGreaterThan(0.8);
+    await expect(page.locator('#toast')).toContainText('3초 성공', { timeout: 15000 });
+    expect(await page.evaluate(() => window.PlazaDebug().floatInfo().lift)).toBeLessThan(0.05);
+    await expect.poll(async () => { await nearMaru(); await talk(false); return ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).some((t) => t.story === 'cin_float'); }, { timeout: 30000, intervals: [1500] }).toBe(false);
+    // worn: anywhere outside; not inside 별마루섬's fence
+    expect((await post(request, '/api/skins/equip', who.token, { skinId: 'avatar_tf_cinnamoroll' })).status).toBe(200);
+    await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().floatInfo().can), { timeout: 30000 }).toBe(true);
+    const I = T.dalmaru.NEW_ISLE; await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [I.x, I.z + I.r * 0.5]); await page.waitForTimeout(800);
+    expect(await page.evaluate(() => window.PlazaDebug().floatInfo().off)).toBe(true);
+    await expectNoScriptError(page);
+  } finally { await sw(false); await request.post('/api/test/roster', { data: { on: false } }).catch(() => {}); await who.context.close(); }
 });
