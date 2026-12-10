@@ -1475,7 +1475,7 @@ html[data-theme="light"].sidePipLayout,html[data-theme="light"].sidePipLayout bo
 :root[data-theme="light"] .plazaDialog.talkMode .lostRequest .talkChoices button:is(:hover,:focus,:focus-visible)::before{color:var(--talk-tag,var(--isle-tag))}
 :root[data-theme="light"] .plazaDialog.talkMode .lostRequest .talkChoices:not(:has(button:is(:hover,:focus))) button:first-child::before{color:var(--talk-tag,var(--isle-tag))}
 :root[data-theme="light"] #islandBagDialog.bagPouch{border:0;outline:0;background:var(--isle-paper)}
-:root[data-theme="light"] #islandBagDialog.bagPouch::before{background:radial-gradient(closest-side,var(--isle-paper) 96%,transparent) 0 0/56px 34px repeat-x,radial-gradient(closest-side,var(--isle-paper) 96%,transparent) 28px 100%/56px 34px repeat-x}
+:root[data-theme="light"] #islandBagDialog.bagPouch::before{background:radial-gradient(closest-side,var(--isle-paper) 96%,transparent) 0 0/56px 34px round no-repeat,radial-gradient(closest-side,var(--isle-paper) 96%,transparent) 28px 100%/56px 34px round no-repeat}
 :root[data-theme="light"] #islandBagDialog.bagPouch::backdrop{background:rgba(40,28,16,.18)}
 :root[data-theme="light"] #islandBagDialog.bagPouch>.recordsDialogHead{background:none;border:0;color:var(--isle-ink)}
 :root[data-theme="light"] #islandBagDialog.bagPouch>.recordsDialogHead h2{color:var(--isle-ink)}
