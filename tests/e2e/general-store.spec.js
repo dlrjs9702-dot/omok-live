@@ -94,7 +94,7 @@ test('자리 비움: 1분 입력 없으면 반투명·「자리 비움」, 그 �
     const spot = await b.page.evaluate(() => { const d = window.PlazaDebug(); return { x: d.x, z: d.z }; });
     const away = () => a.page.evaluate(() => window.PlazaDebug().awayState()[0] || null);
     await expect.poll(away, { timeout: 30000 }).toMatchObject({ away: true, pill: true });
-    expect((await away()).ghost).toBeGreaterThan(0.9);
+    await expect.poll(async () => (await away()).ghost, { timeout: 20000 }).toBeGreaterThan(0.9); /* (흔들림 3차: the see-through fades in by frames -- read at once it was 0) */
     await a.page.bringToFront(); await a.page.waitForTimeout(800); await a.page.screenshot({ path: testInfo.outputPath('away.png') });
     // on their very spot: kept there (my screen and the server), the bait's prompt (not a greeting)
     await standForGood(a.page, 'bait', '낚시 미끼 · 300P');

@@ -227,6 +227,7 @@ test.describe('고스톱·맞고 UX·규칙·정산 (v1.6.92~v1.6.93)', () => {
     }
 
     // 잔액 한도: 서버가 한도를 적용한 정산 결과(계산액 → 실제 지급액)를 그대로 보여준다(표시 검증: 같은 렌더 함수에 결과만 바꿔 전달).
+    await expect.poll(() => a.page.evaluate(() => window.GostopUI.fxBusy()), { timeout: 15000 }).toBe(false); /* (흔들림 3차: the deal's show over first -- its own state, held till then, drawn after ours hid the result) */
     const current = await roomState(request, a.token);
     await a.page.evaluate((state) => {
       Object.assign(state.game, { status: 'finished', phase: 'done', winner: '1',

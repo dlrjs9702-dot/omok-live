@@ -8015,6 +8015,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // a feeling on a character: `near` with its face and mark; `done` when it ran its course (else cut: walking, Esc, another)
   function emoteRun(c, id, { near = true, mark = undefined, ms = null } = {}) { /* (v1.10.264: an islander's reaction -- its own mark, a dance 4 s) */
     const e = EM.of(id); if (!e) return null; emoteEnd(c, false);
+    if (c.felt?.clip && c.anim?.clip === c.felt.clip && c.anim.onceLeft?.() > 0) c.anim.finishOnce?.(); /* (흔들림 3차 emotes:8: the last feeling's one-off still playing -- its run over by the clock, its clip by frames: cut for this one, not waited on) */
     const clip = e.clip === 'shy' && c.shyFront ? 'shyFront' : e.clip;
     const played = e.loop ? c.anim?.loop?.(clip) : c.anim?.play(clip);
     const run = { id, e, c, played, timers: [], every: 0 }; const later = (sec, f) => run.timers.push(setTimeout(f, sec * 1000));

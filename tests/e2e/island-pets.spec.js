@@ -26,6 +26,9 @@ test('반려동물: 서버가 기억해 섬에 들어오면 처음부터 같이 
   // 1.10.387 펫 태우기 (사용자 결정 26·34, assets 161): on the bike the kitten in its front crate -- its BasketSit -- on both screens; off, it walks again
   expect((await post(request, '/api/test/island/give', a.token, { itemId: 'bike_red', qty: 1 })).status).toBe(200);
   await a.page.reload(); /* (the bag's bikes as the page starts) */ await expect.poll(() => a.page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
+  /* (#656 CI: B said no where 3 or more players stood within 5 m -- the start spot, earlier tests' players still on it: both of us to an open
+     flat spot first, 1.5 m apart, then B once) */
+  await a.page.evaluate(() => window.PlazaWarp(-34, -60)); await b.page.evaluate(() => window.PlazaWarp(-35.5, -60)); /* (flat 10 m round -- the web kite trails 2.65 m behind at its owner's height, on a slope it floats: line 49's ground check) */
   await a.page.locator('#plazaStage').focus(); await a.page.keyboard.press('KeyB'); await expect.poll(() => a.page.evaluate(() => window.PlazaDebug().cycling), { timeout: 15000 }).toBe('red');
   await expect.poll(() => a.page.evaluate(() => { const p = window.PlazaDebug().pets().find((x) => x.key === 'me'); return p && `${p.role} ${p.clip}`; }), { timeout: 20000 }).toBe('basket BasketSit');
   await expect.poll(() => b.page.evaluate((id) => window.PlazaDebug().pets().find((p) => p.key === id)?.role, aId), { timeout: 30000 }).toBe('basket');

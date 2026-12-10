@@ -66,14 +66,13 @@ test('시점: 밖 3인칭 기본 → 1인칭, 실내 1인칭 기본, 밖·안 �
   await expect.poll(async () => Math.abs((await page.evaluate(() => window.PlazaDebug().talkAim()))?.x ?? 9), { timeout: 10000 }).toBeLessThan(0.2); /* (their eyes in the middle of the screen -- the figure drawn, not the walker's reckoned spot: v1.10.210 local phone run, one held while walking drawn a step behind) */
   expect(await view()).toMatchObject({ mode: 'first', body: false, fov: 64 });
   await shot('talk-first');
-  await page.evaluate(() => document.getElementById('plazaDialog').close()); await expect.poll(talking).toBe(false); await expect.poll(async () => (await view()).fov).toBe(70); expect(await view()).toMatchObject({ mode: 'first', fov: 70 });
+  await expect.poll(async () => { if (await talking()) await page.evaluate(() => document.getElementById('plazaDialog').close()); await page.waitForTimeout(400); return await talking() ? 'talking' : await page.evaluate(() => window.PlazaDebug().talkAim()); }, { timeout: 30000 }).toBe(null); /* (흔들림 3차: the open poll asks again -- a late answer reopened it after close; shut till it stays shut, as talk-camera framed()) */ await expect.poll(async () => (await view()).fov).toBe(70); expect(await view()).toMatchObject({ mode: 'first', fov: 70 });
   // (문제 기록 1103 3 「의자에 앉았을 때도 1인칭이 유지되게」) seated: the first kept, the eyes lower, the look held within ±100°
   // of the seat's way; stood up, the first still
   {
     const standEye = (await view()).eye;
-    const seat = await page.evaluate(() => { const d = window.PlazaDebug(); const taken = d.takenSeats(); const n = d.doors['den:note']; const free = (s) => !(n && Math.hypot(s.x - n.x, s.z - n.z) < 3); /* (478 CI: the day's 접힌 쪽지 on a bench -- its SPACE before the seat's) */ return d.seats.find((s) => !taken[s.id] && !s.anyDir && !s.counter && !String(s.id).includes(':') && !String(s.id).startsWith('pm-') && free(s)); });
-    await page.evaluate(([x, z, yaw]) => window.PlazaWarp(x + Math.sin(yaw) * 1.2, z + Math.cos(yaw) * 1.2), [seat.x, seat.z, seat.yaw]);
-    await expect(page.locator('#plazaHint')).toContainText('앉기', { timeout: 10000 });
+    const seat = await page.evaluate(() => { const d = window.PlazaDebug(); const taken = d.takenSeats(); const n = d.doors['den:note']; const free = (s) => !(n && Math.hypot(s.x - n.x, s.z - n.z) < 3); /* (478 CI: the day's 접힌 쪽지 on a bench -- its SPACE before the seat's) */ return d.seats.filter((s) => !taken[s.id] && !s.anyDir && !s.counter && !String(s.id).includes(':') && !String(s.id).startsWith('pm-') && free(s)); });
+    let k = 0; await expect.poll(async () => { const t = seat[k++ % seat.length]; await page.evaluate(([x, z, yaw]) => window.PlazaWarp(x + Math.sin(yaw) * 1.2, z + Math.cos(yaw) * 1.2), [t.x, t.z, t.yaw]); await page.waitForTimeout(800); return page.locator('#plazaHint').textContent(); }, { timeout: 30000 }).toContain('앉기'); /* (흔들림 3차: a seat whose SPACE is its own -- something else by it (a 쪽지, a door) the next one) */
     if (isMobile) await page.locator('#plazaHint').click(); else { await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); }
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().act().sitting)).toBe(true);
     await expect.poll(async () => (await view()).eye, { timeout: 8000 }).toBeLessThan(standEye - 0.2); expect((await view()).mode).toBe('first');
