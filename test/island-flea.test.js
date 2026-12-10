@@ -109,4 +109,6 @@ test('벼룩시장 서버: 올리기·사기(크기 그대로)·내 물건 못 �
   const br = (await req('/api/island/flea/stock', a)).data.items.find((x) => x.itemId === 'branch');
   for (let k = 0; k < 10; k += 1) assert.equal((await req('/api/island/flea/list', a, { requestId: rid(), entryId: br.entryId, qty: 1, price: 500 })).status, 200);
   assert.equal((await req('/api/island/flea/list', a, { requestId: rid(), entryId: br.entryId, qty: 1, price: 500 })).data.error, 'FLEA_LIMIT');
+
+  /* (보안 #32: a look -- 120 a minute an account) */ const looks = await Promise.all(Array.from({ length: 121 }, () => req('/api/island/flea', a))); assert.ok(looks.some((r) => r.status === 429) && looks.filter((r) => r.status === 200).length <= 120, '1분에 120번까지');
 });
