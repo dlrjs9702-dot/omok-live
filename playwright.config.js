@@ -42,7 +42,7 @@ module.exports = defineConfig({
     // held up fails on its own line now, with what it waited for)
     actionTimeout: process.env.CI ? 60_000 : 15_000, // (CI #351: a talk's lines typed out on a slow runner took past 30 s before its choices showed)
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    video: 'on-first-retry', /* (287 A ③: a passing test's pages no longer recorded -- a first failure keeps its shot, the retry its trace and video) */
     // PW_GPU=1 (local only): draw with the graphics card instead of SwiftShader -- island specs about twice as fast; CI stays CPU
     launchOptions: !process.env.CI && process.env.PW_GPU ? { args: ['--use-angle=d3d11'] } : {},
   },
@@ -53,7 +53,7 @@ module.exports = defineConfig({
     },
     {
       name: 'mobile-chromium',
-      use: { ...devices['Pixel 5'] },
+      use: { ...devices['Pixel 5'], deviceScaleFactor: 1 }, /* (287 A ④: touch and phone size as before, one pixel per point -- the phone parts drew ~2.5x a PC's; mobile-island.spec keeps 2.75) */
     },
   ],
   ...(managedServer ? {

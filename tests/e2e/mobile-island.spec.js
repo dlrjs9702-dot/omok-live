@@ -5,6 +5,7 @@ const { paperLooks } = require('./island-paper');
 // v1.10.62 모바일 아일랜드 (IDEAS 2026-10-11): on a touch-only phone the island opens (no classic lobby), a stick walks,
 // the hint near a facility is the button that does what Space does, and the chat tab opens the input. 모바일 전용.
 test.skip(({ isMobile }) => !isMobile, '모바일 전용 검증');
+test.use({ deviceScaleFactor: 2.75 }); // (287 A ④: the phone run is at 1 -- these touch controls at a real Pixel 5's density)
 
 const adminPassword = process.env.PLAYWRIGHT_ADMIN_PASSWORD || 'playwright-test-password';
 const state = (page) => page.evaluate(() => { const d = window.PlazaDebug(); return d && { x: d.x, z: d.z, near: d.near }; });
