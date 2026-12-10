@@ -95,3 +95,45 @@ test('시나모롤 귀 날기 이야기: 직접 구한 것만, 비트 탭, 무�
   assert.equal(Q.trackOf(id, doc[id], []).ready, true); assert.equal(Q.trialHover(doc, id, 3600, on, DAY).error, 'VISIT_DONE', '두 번째는 아무것도 안 함');
   doc = Q.talk(doc, id, [], at, DAY).doc; assert.equal(doc[id].done, true); assert.ok(Q.abilitiesOf(doc).includes('float'));
 });
+
+// 변신 1차 PR2 배트맨 (결정 304 · 305): 흑요석 3 · 석탄 10 → 큰 대왕오징어 → 검은 깃털(tiger_fetch) → 밤 구치소 앞 달빛석(give_at) →
+// 배트모빌 한 바퀴(lapCheck: 차례, 시간, 차보다 빠르면 거절)
+test('배트맨 배트모빌 이야기: 다섯 단계, 밤의 구치소 앞, 한 바퀴 판정', () => {
+  const Q = require('../lib/island-quests.js'); const id = 'bat_car'; const S = Q.STORIES[id]; const at = S.at;
+  const DAY = Date.parse('2026-12-11T03:00:00Z'); const NIGHT = Date.parse('2026-12-11T13:00:00Z'); /* (서울 12시 · 22시) */
+  assert.deepEqual([S.ability, S.transform, S.steps.map((s) => s.kind)], ['car', 'batman', ['give', 'give_big', 'tiger_fetch', 'give_at', 'trial_lap']]);
+  const bag = (item, n, meta = null) => ({ entryId: `${item}${n}`, itemId: item, qty: n, meta });
+  let doc = Q.talk({}, id, [], at, DAY, true).doc;
+  doc = Q.talk(doc, id, [bag('ore_obsidian', 3), bag('ore_coal', 10)], at, DAY).doc; assert.equal(doc[id].step, 1);
+  assert.equal(Q.progress(id, doc[id], [bag('fish_giant_squid', 1, { sizes: [290] })]).ready, false, '300 아래');
+  doc = Q.talk(doc, id, [bag('fish_giant_squid', 1, { sizes: [320] })], at, DAY).doc; assert.equal(doc[id].step, 2);
+  assert.ok(Q.stepOf(doc, id, 'tiger_fetch', DAY)); assert.equal(Q.trackOf(id, doc[id], []).fetch.spot, Q.FEATHER);
+  doc = Q.note(doc, 'tiger_fetch') || doc; doc = Q.talk(doc, id, [], at, DAY).doc; assert.equal(doc[id].step, 3);
+  const Y = Q.JAIL_YARD; const moon = [bag('gem_moonstone', 1)];
+  assert.equal(Q.note(doc, 'at', { x: Y.x, z: Y.z, now: DAY }), null, '낮에는 안 셈');
+  assert.equal(Q.progress(id, doc[id], moon).ready, false, '가 보기 전엔 안 됨');
+  doc = Q.note(doc, 'at', { x: Y.x, z: Y.z, now: NIGHT }) || doc; assert.equal(Q.progress(id, doc[id], moon).ready, true);
+  assert.equal(Q.progress(id, doc[id], [bag('gem_moonstone', 1, { bought: true })]).ready, false, '산 달빛석은 안 됨');
+  const r4 = Q.talk(doc, id, moon, at, DAY); assert.deepEqual(r4.take, [{ itemId: 'gem_moonstone', qty: 1, caught: true }]); doc = r4.doc; assert.equal(doc[id].step, 4);
+  const step = Q.stepOf(doc, id, 'trial_lap', DAY); const P = step.points; const t0 = 1e6;
+  let run = { at: t0, next: 1, last: { x: P[0].x, z: P[0].z, t: t0 } };
+  assert.equal(Q.lapCheck(run, step, P[1], t0 + 1000).error, 'LAP_FAST', '1초에 240 m');
+  const go = (to, t) => Q.lapCheck(run, step, to, t);
+  run = go(P[1], t0 + 14000); assert.equal(run.next, 2); run = go(P[2], t0 + 32000); assert.equal(run.next, 3);
+  assert.equal(go(P[3], t0 + Q.LAP_MS + 1).error, 'LAP_LATE'); assert.equal(go(P[3], t0 + 38000).done, true);
+  run = { at: t0, next: 1, last: { x: P[0].x, z: P[0].z, t: t0 } }; assert.equal(go(P[2], t0 + 20000).next, 1, '기차역 먼저');
+  doc = Q.note(doc, 'trial_lap') || doc; doc = Q.talk(doc, id, [], at, DAY).doc; assert.equal(doc[id].done, true); assert.ok(Q.abilitiesOf(doc).includes('car'));
+});
+
+test('결정 304 tiger_fetch: 깃털 든 사람은 멀리서도 둘이 쫓고, 25초가 지나도 포기하지 않음', () => {
+  const T = require('../public/plaza/island-terrain.js'); const P = require('../public/plaza/isle2-props.js'); const Tg = require('../lib/island-tigers.js'); const Q = require('../lib/island-quests.js');
+  const sim = Tg.createTigers({ T, P, rand: () => 0.5 }); sim.setOn(true); sim.warm(); const F = Q.FEATHER;
+  const now0 = Date.parse('2026-12-11T03:00:00Z'); sim.tick(now0, []);
+  const far = sim.state().map((t) => Math.hypot(t.x - F.x, t.z - F.z)); assert.ok(far.some((d) => d > 30), '깃털에서 먼 호랑이가 있음');
+  const me = { token: 'me', x: F.x, z: F.z, fetch: ['ure', 'angae'] };
+  for (let k = 1; k <= 300; k += 1) sim.tick(now0 + k * 100, [{ ...me, t: now0 + k * 100 }]); /* (30 s, standing at the feather) */
+  const st = sim.state(); assert.ok(st.every((t) => t.target === 'me' || t.mode === 'cool' || t.mode === 'pounce' || t.mode === 'attack'), JSON.stringify(st.map((t) => [t.id, t.mode, t.target])));
+  const other = Tg.createTigers({ T, P, rand: () => 0.5 }); other.setOn(true); other.warm(); other.tick(now0, []);
+  for (let k = 1; k <= 50; k += 1) other.tick(now0 + k * 100, [{ token: 'x', x: F.x, z: F.z, t: now0 + k * 100 }]);
+  assert.ok(other.state().some((t) => t.target !== 'x'), '깃털 없으면 먼 호랑이는 안 옴');
+});
