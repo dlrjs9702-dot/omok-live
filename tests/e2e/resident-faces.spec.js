@@ -51,7 +51,7 @@ test('주민 표정: 내 엄지에 앞의 주민이 돌아보고 ThumbsUp + 표�
   // ran past the 20 s, and then it answered again): its own move over, me before it, a feeling each try (인사, 절 by turns)
   expect(await page.evaluate((n) => new Promise((ok) => { const D = window.PlazaDebug(); const t0 = Date.now(); let k = 0;
     let free = 0; const tryOnce = () => { const f = D.residentFace(n); if (!f || f.run) { free = 0; if (Date.now() - t0 > 120000) { ok(D.lastReact()); return; } setTimeout(tryOnce, 200); return; } free ||= Date.now(); if (Date.now() - free > 12000) { ok(D.lastReact()); return; } /* (흔들림 3차: the 12 s from its own move's end) */
-      D.teleport(f.at.x + 2, f.at.z); D.faceTo(f.at.x, f.at.z); setTimeout(() => { k += 1; D.feel(k % 2 ? 'wave' : 'bow'); const r = D.lastReact(); if (r?.head) ok(r); else setTimeout(tryOnce, 300); }, 400); };
+      D.teleport(f.at.x + 2, f.at.z); D.faceTo(f.at.x, f.at.z); setTimeout(() => { k += 1; const was = D.lastReact(); D.feel(k % 2 ? 'wave' : 'bow'); const r = D.lastReact(); if (r?.head) ok(r); else if (r !== was && r?.move && Date.now() - t0 < 20000) ok(r); /* (review.mjs 656: a big answer again within its 20 s fails at once, not tried over) */ else setTimeout(tryOnce, 300); }, 400); };
     tryOnce(); }), thumbs.n)).toEqual({ head: true });
   await expect.poll(async () => { const f = await face(thumbs.n); return [f.run, f.parts, f.eyesBase, f.mouthBase]; }, { timeout: 6000 }).toEqual([null, [], true, true]); // (its own face again)
   // alone: a feeling of its own now and then (here at once)
