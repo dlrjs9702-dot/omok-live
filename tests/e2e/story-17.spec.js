@@ -36,17 +36,25 @@ test('17명 이야기: 빛나·김우성·마루 단짝까지, 마루폭포·관
     // talking to them: a walker where it walks; 김우성 before his desk in the 구치소; 마루 at the gate -- the last two by 「이야기해요」
     // (CI 흔들림 묶음: a talk counts once its choices are there and still are a moment later -- a card drawn into the window after
     // the talk began (the walk-in's) took the choices away; shut and asked again then)
-    const inTalk = async () => await talking() && await choices.count() > 0;
+    const inTalk = async () => await dialog.isVisible() && await talking() && await choices.count() > 0 && await choices.first().isVisible(); /* (fable-story17 T2: a hidden button counted no more) */
     const settled = async () => { if (!await inTalk()) return false; await page.waitForTimeout(1500); return inTalk(); };
     const walker = (n) => async () => {
       let since = 0;
       await expect.poll(async () => {
         if (await settled()) return true;
         if (await talking()) { since ||= Date.now(); if (Date.now() - since > 15000) { await page.keyboard.press('Escape'); await page.waitForTimeout(600); since = 0; } return false; }
-        since = 0; await post(request, '/api/test/island/free-residents', token, {}); await page.evaluate(async (n) => { const w = window.PlazaDebug().wanderers.find((o) => o.n === n); if (w) await window.PlazaWarp(w.x + 1.1, w.z); window.PlazaDebug().talkResident(n); }, n); await page.waitForTimeout(700);
+        since = 0; await post(request, '/api/test/island/free-residents', token, {}); await page.evaluate(async (n) => { const w = window.PlazaDebug().wanderers.find((o) => o.n === n); if (w) await window.PlazaWarp(w.x + 1.1, w.z); window.PlazaDebug().talkResident(n); }, n); await expect.poll(talking, { timeout: 5000 }).toBe(true).catch(() => {}); /* (T3: no new ask while the last is on its way -- CI shot it again every 700 ms over the talk) */
         return false;
       }, { timeout: 120000, intervals: [300] }).toBe(true);
     };
+    // (fable-story17 T1: 📖 pressed in one retried step -- the talk opened again if it was gone, the errand skipped, the click tried 3 s)
+    const storyBtn = page.locator('#plazaDialog .talkChoices [data-topic="story"]');
+    const pressStory = async (open) => expect.poll(async () => {
+      if (!(await dialog.isVisible()) || !(await talking())) await open();
+      await lines().catch(() => {}); await skipErrand();
+      if (await storyBtn.click({ timeout: 3000 }).then(() => true, () => false)) return true;
+      await close().catch(() => {}); return false;
+    }, { timeout: 120000, intervals: [300] }).toBe(true);
     const intoJail = async () => {
       await expect.poll(async () => { if (await space() === 'jail') return true; await page.evaluate(() => window.PlazaDebug().place('jail')); await page.waitForTimeout(500); await spaceOn(page, 'jail', isMobile); await page.waitForTimeout(1200); return (await space()) === 'jail'; }, { timeout: 60000 }).toBe(true);
     };
@@ -77,8 +85,7 @@ test('17명 이야기: 빛나·김우성·마루 단짝까지, 마루폭포·관
     const chapter = async (n, c, open, go) => {
       const S = await page.evaluate(([n, c]) => { const ch = window.IslandStory.RESIDENTS[n][c]; const p = ch.go.at ? window.IslandStory.PLACE[ch.go.at](window.IslandTerrain) : null; return { title: ch.title, task: ch.task, at: ch.go.at || null, talk: ch.go.talk ?? null, night: Boolean(ch.go.night), label: p?.label || null }; }, [n, c]);
       await levelTo(n, [5, 15, 30][c]);
-      await open(); await lines(); await skipErrand();
-      await page.locator('#plazaDialog .talkChoices [data-topic="story"]').click(); /* (297 A: 📖 the 할 일 by its name, the first place) */ await lines();
+      await pressStory(open); /* (297 A: 📖 the 할 일 by its name, the first place) */ await lines();
       await walkStory(page); /* (v1.10.267 1-2: the 부탁 as a talk, to its 받기) */
       const note = page.locator('#plazaDialog .questNote'); await expect(note).toContainText(S.title);
       if (S.label) await expect(note).toContainText(S.label);
@@ -90,15 +97,14 @@ test('17명 이야기: 빛나·김우성·마루 단짝까지, 마루폭포·관
       await expect(page.locator('#questTracker .questLine', { hasText: S.task }).or(page.locator('#questTracker .questLine.ready'))).toBeVisible({ timeout: 60000 }); /* (검토 #397: 마루 1·2장 -- I stand at its office already, so it is reached at once: the ✓ line in its place) */
       await lines(); await close();
       if (S.talk != null) { // (말 걸기 장: the one it sends me to -- 「부탁받고 왔어요」)
-        await go(); await lines(); await skipErrand(); await page.locator('#plazaDialog .talkChoices [data-topic="story"]').click(); /* (297 A: 📖 the 할 일 by its name, the first place) */ await lines(); await close();
+        await pressStory(go); /* (297 A: 📖 the 할 일 by its name, the first place) */ await lines(); await close();
         await expect(page.locator('#questTracker .questLine.ready', { hasText: '돌아가 말해요' })).toBeVisible({ timeout: 30000 });
       } else {
         if (S.night) await time('night');
         await arrive(S.at); await shot(`there-${S.at}-${n}-${c + 1}`);
         if (S.night) await time('day');
       }
-      await open(); await lines(); await skipErrand();
-      await page.locator('#plazaDialog .talkChoices [data-topic="story"]').click(); /* (297 A: 📖 the 할 일 by its name, the first place) */ await lines(); await walkStory(page); /* (1-2: 다녀왔어요 and the note's talk, the paper at its end) */
+      await pressStory(open); /* (297 A: 📖 the 할 일 by its name, the first place) */ await lines(); await walkStory(page); /* (1-2: 다녀왔어요 and the note's talk, the paper at its end) */
       const paper = page.locator('#storyNoteDialog'); await expect(paper).toBeVisible(); await expect(paper.locator('h3')).toHaveText(`${c + 1}장 · ${S.title}`);
       await expect(paper.locator('.storyNoteBody p')).toHaveCount(6); await expect(paper.locator('.storySign')).not.toHaveText('— ');
       if (c === 2) await shot(`note-${n}-3`);
