@@ -110,9 +110,10 @@ test('배트맨 배트모빌 이야기: 다섯 단계, 밤의 구치소 앞, 한
   assert.ok(Q.stepOf(doc, id, 'tiger_fetch', DAY)); assert.equal(Q.trackOf(id, doc[id], []).fetch.spot, Q.FEATHER);
   doc = Q.note(doc, 'tiger_fetch') || doc; doc = Q.talk(doc, id, [], at, DAY).doc; assert.equal(doc[id].step, 3);
   const Y = Q.JAIL_YARD; const moon = [bag('gem_moonstone', 1)];
-  assert.equal(Q.note(doc, 'at', { x: Y.x, z: Y.z, now: DAY }), null, '낮에는 안 셈');
+  assert.equal(Q.note(doc, 'at', { x: Y.x, z: Y.z, now: DAY, bag: moon }), null, '낮에는 안 셈');
   assert.equal(Q.progress(id, doc[id], moon).ready, false, '가 보기 전엔 안 됨');
-  doc = Q.note(doc, 'at', { x: Y.x, z: Y.z, now: NIGHT }) || doc; assert.equal(Q.progress(id, doc[id], moon).ready, true);
+  assert.equal(Q.note(doc, 'at', { x: Y.x, z: Y.z, now: NIGHT, bag: [] }), null, '달빛석 없이 가면 안 셈 (검토 P3)');
+  doc = Q.note(doc, 'at', { x: Y.x, z: Y.z, now: NIGHT, bag: moon }) || doc; assert.equal(Q.progress(id, doc[id], moon).ready, true);
   assert.equal(Q.progress(id, doc[id], [bag('gem_moonstone', 1, { bought: true })]).ready, false, '산 달빛석은 안 됨');
   const r4 = Q.talk(doc, id, moon, at, DAY); assert.deepEqual(r4.take, [{ itemId: 'gem_moonstone', qty: 1, caught: true }]); doc = r4.doc; assert.equal(doc[id].step, 4);
   const step = Q.stepOf(doc, id, 'trial_lap', DAY); const P = step.points; const t0 = 1e6;
@@ -122,6 +123,8 @@ test('배트맨 배트모빌 이야기: 다섯 단계, 밤의 구치소 앞, 한
   run = go(P[1], t0 + 14000); assert.equal(run.next, 2); run = go(P[2], t0 + 32000); assert.equal(run.next, 3);
   assert.equal(go(P[3], t0 + Q.LAP_MS + 1).error, 'LAP_LATE'); assert.equal(go(P[3], t0 + 38000).done, true);
   run = { at: t0, next: 1, last: { x: P[0].x, z: P[0].z, t: t0 } }; assert.equal(go(P[2], t0 + 20000).next, 1, '기차역 먼저');
+  run = { at: t0, next: 1, last: { x: P[0].x, z: P[0].z, t: t0 } }; run = go(P[0], t0 + 28000); /* (검토 P2: 28 s standing, then the points at once) */
+  assert.equal(go(P[1], t0 + 28200).error, 'LAP_FAST', '서 있던 시간을 모아 한 번에 못 감');
   doc = Q.note(doc, 'trial_lap') || doc; doc = Q.talk(doc, id, [], at, DAY).doc; assert.equal(doc[id].done, true); assert.ok(Q.abilitiesOf(doc).includes('car'));
 });
 

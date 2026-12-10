@@ -2615,10 +2615,10 @@ async function questApply(account, fn, scope = 'week') {
 function islandProgress(kind, account, qty, where = null, once = null) { // (A2b: a promise -- a talk may wait for it; once: a run's id, counted once a scope however often it is sent)
   const what = kind === 'weed_pull' ? 'weed' : kind;
   return questState(account).then((st) => {
-    if (!IslandQuests.note(st.doc, what, { qty, ...(where || {}) })) return null; // nothing of mine waits on it
-    return Promise.all(['week','fixed'].map(scope=>questApply(account, doc=>{
+    if (!IslandQuests.note(st.doc, what, { qty, ...(where || {}), bag: st.bag })) return null; // nothing of mine waits on it
+    return Promise.all(['week','fixed'].map(scope=>questApply(account, (doc, bag)=>{
       if (once && (doc.counted || []).includes(once)) return null; /* (485 review: one scope saved, the other failed -- the retry does not count the saved one again) */
-      const next=IslandQuests.note(doc,what,{qty,...(where||{}),scope});
+      const next=IslandQuests.note(doc,what,{qty,...(where||{}),scope,bag});
       return next?{doc:once?{...next,counted:[...(doc.counted||[]).slice(-19),once]}:next,reward:0}:null;
     },scope)));
   }).catch((error) => { console.error('연계 퀘스트 기록 실패:', error.message); return false; }); /* (485 Codex A10: false -- failed, for one that asks again) */
