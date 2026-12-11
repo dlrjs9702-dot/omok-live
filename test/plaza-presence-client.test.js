@@ -17,7 +17,7 @@ test('광장 화면: 이전 응답은 새 화면을 보정하지 않고 퇴장 �
   const controller = { pose: () => ({ x: 0, z: 8, yaw: 0 }), correctTo: () => corrected++, setOthers() {} };
   const context = vm.createContext({
     plaza: { controller }, sessionToken: 'fixture',
-    document: { body: { classList: { contains: () => mounted } } },
+    document: { body: { classList: { contains: (c) => c === 'plazaMode' && mounted } } },
     setInterval: () => 1, clearInterval() {}, Date, Math, AbortController,
     fetch: (route, options) => new Promise(resolve => calls.push({ route, options, resolve: data => resolve({ ok: true, status: 200, json: async () => data }) })),
   });
@@ -80,7 +80,7 @@ test('광장 위치 전송: 걷기 시작·멈춤은 보내는 중인 위치를 
   const controller = { pose: () => ({ ...pose }), setOthers() {} };
   const context = vm.createContext({
     plaza: { controller }, sessionToken: 'fixture',
-    document: { body: { classList: { contains: () => true } } },
+    document: { body: { classList: { contains: (c) => c === 'plazaMode' } } },
     setInterval: () => 1, clearInterval() {}, Date, Math, AbortController,
     fetch: (route, options) => new Promise(resolve => calls.push({ route, options, resolve: data => resolve({ ok: true, status: 200, json: async () => data }) })),
   });

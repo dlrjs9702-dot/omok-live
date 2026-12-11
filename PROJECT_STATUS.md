@@ -13,6 +13,12 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.514 — 기기 점검 하나로 (결정 327 최종)
+- 성능 재기(관리자)와 기기 점검(문제 기록 허용)을 「🔧 기기 점검」 하나로. 대청마당에서만(`IslandTerrain.inPlaza`), 한 사람 10분에 한 번, 폰은 와이파이 안내 창 뒤 시작.
+- 장면 `checkRun`: 성능 재기의 다섯 곳으로 순간이동, 곳마다 3초 서 있기 + 9초 길(걷기 4.5초 → 뛰기 4.5초, 평소 step · 카메라 · Rapier). fps 평균 · 가장 낮은 1초 · 50 ms 넘은 프레임 · 떨림(화면 속 캐릭터의 프레임마다 이동량 변화 평균, px) · 화질 단계 바뀐 횟수. 별마루다리 길은 30 m쯤에서 별마루섬으로 넘어감. 아무 키 · 클릭 · 터치면 멈추고 그때까지 잰 것.
+- 서버 「점검 중」(`deviceChecks`, 최대 3분): 내 자리(/api/plaza/state)와 섬 POST 모두 409 CHECKING → 도착 · 시험 · 낚시 · 채집 · 사진 · 찾기 안 셈, 호랑이 대상 아님, 남들에게는 누른 자리에 「🔧 점검 중」 이름표. 끝 · 떠남 · 끊김에 누른 자리로. `/api/island/check/end`가 [perf] 한 줄(check: true).
+- 결과: 화면 표 하나 + 문제 기록 한 건(기기 정보 · 오류 · 사진 + 다섯 곳 rows).
+
 ## v1.10.513 — 달마루섬 가리는 큰 것 반투명 (결정 328)
 - 달마루섬 3인칭: 나를 가리는 건물(seeHolders, SEE_BUILDING_IDS)은 occlusion.js(방 안과 같은 방식)로 통째로 반투명(불투명도 0.3까지, 0.25초). 구멍(SEE.cliff)은 별마루섬에서만.
 - 해안 절벽은 묶음(instanced)으로 그려지고 거리마다 모델이 바뀌어 occlusion.js를 못 씀 → 셰이더 `SEE.ghost`로 나보다 카메라 쪽 부분 전체를 60% 성기게(구멍 없이 통째로). 그리기 횟수는 그대로.
