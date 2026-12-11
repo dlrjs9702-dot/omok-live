@@ -13,6 +13,11 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.516 — 이벤트 알림판 관리자 (결정 330)
+- 관리자 「섬 운영 → 이벤트 알림판」: 코드 글(읽기만) + 관리자 글. 새 글(제목 40 · 큰 글씨 60 · 본문 120 · 시작 · 끝), 고치기 · 숨기기 · 지우기. 포인트 없는 notice만.
+- 저장 worldValue `boardNotices`(재시작 뒤 남음; `adminEvents`는 섬 이벤트 것이라 다른 이름). `/api/admin/board` GET/POST, validateEvent 그대로. 로비 · 오늘 알림은 `/api/events`(eventsForAccount)에서 함께 보임.
+- 규칙(330): 큰 일 PR = notice 글 하나, 켜지는 배포일 05:00부터 3일. 꺼진 채 PR은 글 없음.
+
 ## v1.10.515 — 변신 1차 PR4 스파이더맨 거미줄 (꺼진 채, 결정 329 B)
 - 이야기 `spider_web` 5단계(마루 · 관공서 문): 은 5 · 사파이어 1 → 눈밑들이 1(`give any`: 호랑나비 2 · 비단벌레 1 · 꼬리박각시 1도) → 대왕문어 150↑ · 개복치 190↑ → 은실 타래 `tiger_fetch`(봉우리 동쪽 404,223, 우레 하나, 다리 문 밖 — 총괄 12-11 A) → 밤 툇마루 가로등 길 서쪽 끝 → 동쪽 끝 60초 `trial_reach`.
 - 능력 스위치 `web`(꺼짐). 거미줄 = 날기 재사용: 스파이더맨 · 밤(서울 20~5시) · 가로등 길(z 239.3 ±14) 위에서만(서버 FLIERS `where: webAt`), 높이는 지나온 길 14 m마다 1.5~4 m 흔들림, 앞쪽 가로등까지 흰 줄. 길 밖 · 낮이면 떨어짐.
