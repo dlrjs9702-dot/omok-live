@@ -384,7 +384,10 @@ const eventAudience = new Map();
 // (/api/test/missions or /api/test/rewards), so the exact-balance point tests are not affected by the
 // first-win bonus and the other payouts.
 const rewardTestAccounts = new Set();
-function eventsForAccount(userId) { return eventRegistry.filter(event => !eventAudience.has(event.id) || eventAudience.get(event.id).has(userId)); }
+// 330 이벤트 알림판 관리자: notices an administrator writes (worldValue 'boardNotices', kept across restarts) beside the code's own; never points
+let boardNotices = [];
+function boardNoticeOf(raw, id) { return validateEvent({ id, notice: true, rewardPoints: 0, title: raw.title, headline: raw.headline, message: raw.message, note: raw.title, buttonLabel: '확인', successMessage: '확인했어요', startAt: raw.startAt, endAt: raw.endAt, active: raw.active !== false }); }
+function eventsForAccount(userId) { return [...eventRegistry, ...boardNotices].filter(event => !eventAudience.has(event.id) || eventAudience.get(event.id).has(userId)); }
 let indexTemplate = '';
 let herosurvTemplate = '';
 let messengerTemplate = ''; // 메신저 단독 창 (public/messenger.html)
@@ -5510,7 +5513,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.515' });
+    return sendJson(res, 200, { ok: true, version: '1.10.516' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -11054,6 +11057,22 @@ async function requestHandler(req, res) {
     }
     return sendJson(res, 200, out);
   }
+  if (pathname === '/api/admin/board' && (req.method === 'GET' || req.method === 'POST')) { /* 330 이벤트 알림판: the code's list read-only, the administrator's to write, change, hide, remove */
+    if (!requireAdmin(req, res)) return;
+    if (req.method === 'POST') {
+      const body = await parseJson(req); const id = body.id == null ? `board_${Date.now().toString(36)}` : String(body.id); const at = boardNotices.findIndex((e) => e.id === id);
+      if (body.id != null && at < 0) return sendError(res, 404, 'EVENT_NOT_FOUND', '관리자가 쓴 글만 고칠 수 있어요.');
+      if (body.remove === true) boardNotices = boardNotices.filter((e) => e.id !== id);
+      else {
+        let ev; try { ev = boardNoticeOf(body.id != null && body.title === undefined ? { ...boardNotices[at], active: body.active } : body, id); } catch (error) { return sendError(res, 400, 'BAD_EVENT', `글을 확인해 주세요 (${error.message}).`); }
+        boardNotices = at < 0 ? [...boardNotices, ev] : boardNotices.map((e) => (e.id === id ? ev : e));
+        if (process.env.NODE_ENV === 'test' && /^[0-9a-f-]{36}$/i.test(String(body.audienceKeyId))) eventAudience.set(id, new Set([`guest:${body.audienceKeyId}`]));
+      }
+      await pointStore.setWorldValue('boardNotices', boardNotices); console.log(`[board] ${body.remove ? 'remove' : at < 0 ? 'add' : 'edit'} ${id}`);
+    }
+    const row = (e, own) => ({ ...publicEvent(e, false), active: e.active, status: eventStatus(e, Date.now()), own });
+    return sendJson(res, 200, { ok: true, code: eventRegistry.filter((e) => !eventAudience.has(e.id)).map((e) => row(e, false)), own: boardNotices.map((e) => row(e, true)) });
+  }
   if (pathname === '/api/admin/loading-tips' && (req.method === 'GET' || req.method === 'POST')) {
     if (!requireAdmin(req, res)) return;
     if (req.method === 'POST') {
@@ -11937,6 +11956,7 @@ async function main() {
   bootMark('stores-before-points');
   pointStore = await createPointStore({ dataDir: DATA_DIR, databaseUrl: DATABASE_URL, initialGrant: process.env.NODE_ENV === 'test' ? 100_000 : undefined });
   abilitySwitch = { ...ABILITY_DEFAULT, ...(((await pointStore.worldValue('abilitySwitch').catch(() => null)) || {})) }; /* (변신 1차 310 A) */
+  boardNotices = (((await pointStore.worldValue('boardNotices').catch(() => null)) || [])).flatMap((e) => { try { return [validateEvent(e)]; } catch { return []; } }); /* (330) */
   bootMark('points');
   await applyLayoutEdits().catch((error) => console.error('[layout] 덧입히기 실패:', error.message)); bootMark('layout'); /* (442 L1: before the gathering, events and weeds read the island) */
   await require('./lib/nickname-recovery').recoverNicknamePayments(pointStore, accessStore);
@@ -12069,7 +12089,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.515 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.516 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

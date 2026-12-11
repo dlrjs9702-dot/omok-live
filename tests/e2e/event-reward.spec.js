@@ -228,3 +228,36 @@ test('안내 이벤트: 접속하면 열리고 포인트 표시 없이 확인으
   await expect(page.locator('#resultEffect')).toBeHidden();
   await context.close();
 });
+
+test('이벤트 알림판 관리자(330): 글 쓰기 → 로비에 보임 → 고치기 → 숨기기, 보상 글은 못 씀', async ({ browser, request }) => {
+  const login = await request.post('/api/admin/login', { headers: { 'X-Forwarded-For': uniqueIp() }, data: { password: adminPassword } });
+  const admin = (await login.json()).sessionToken; const h = { 'X-Forwarded-For': uniqueIp(), 'X-Session-Token': admin };
+  const issued = await (await request.post('/api/admin/keys', { headers: h, data: { label: '알림판' } })).json();
+  const board = async (data) => { const r = await request.post('/api/admin/board', { headers: h, data }); return { status: r.status(), body: await r.json() }; };
+  const now = Date.now(); const when = { startAt: new Date(now - 3_600_000).toISOString(), endAt: new Date(now + 3_600_000).toISOString() };
+  const made = await board({ title: '새 변신 알림', headline: '스파이더맨이 왔어요!', message: '밤에 가로등 길에서 거미줄을 타 보세요.', ...when, audienceKeyId: issued.key.id });
+  expect(made.status, JSON.stringify(made.body)).toBe(200); const id = made.body.own.at(-1).id;
+  expect(made.body.own.at(-1)).toMatchObject({ notice: true, rewardPoints: 0, status: 'open', own: true });
+  expect((await board({ title: 'x'.repeat(41), headline: 'a', message: 'b', ...when })).status, '제목 40자 넘으면 거절').toBe(400);
+  expect((await request.post('/api/admin/board', { headers: { 'X-Forwarded-For': uniqueIp() }, data: { title: 'a', headline: 'b', message: 'c', ...when } })).status(), '관리자만').not.toBe(200);
+  const context = await browser.newContext(); const page = await context.newPage(); await page.setExtraHTTPHeaders({ 'X-Forwarded-For': uniqueIp() });
+  try {
+    await Promise.all([page.waitForURL(/\/guest-entry$/), page.setContent(issued.html)]);
+    await expect(page.locator('#eventDialog')).toBeVisible(); await expect(page.locator('#eventDialog')).toContainText('스파이더맨이 왔어요!');
+    expect((await board({ id, title: '새 변신 알림', headline: '거미줄은 밤에만!', message: '밤에 가로등 길에서 거미줄을 타 보세요.', ...when, active: true })).status).toBe(200);
+    await page.reload(); await expect(page.locator('#eventDialog')).toContainText('거미줄은 밤에만!');
+    expect((await board({ id, active: false })).body.own.find((e) => e.id === id).status).toBe('inactive');
+    await page.reload(); await expect(page.locator('#pointBalanceText')).toHaveText(/P$/); await page.waitForTimeout(1500); await expect(page.locator('#eventDialog')).toBeHidden();
+    // the admin screen: 섬 운영 → 이벤트 알림판, a post that starts tomorrow (no one's lobby sees it while the tests run), listed as 시작 전
+    const ap = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); await ap.setExtraHTTPHeaders({ 'X-Forwarded-For': uniqueIp() });
+    await ap.goto('/'); await ap.locator('#adminPassword').fill(adminPassword); await ap.getByRole('button', { name: '관리자로 입장' }).click();
+    await ap.locator('#adminTabs [data-tab="island"]').click(); await ap.locator('#boardAdmin summary').click();
+    await expect(ap.locator('#boardOwn li', { hasText: '새 변신 알림' })).toContainText('숨김');
+    const day = (d) => { const t = new Date(Date.now() + d * 86_400_000 - new Date().getTimezoneOffset() * 60000); return t.toISOString().slice(0, 16); };
+    await ap.locator('#boardTitle').fill('화면에서 쓴 글'); await ap.locator('#boardHeadline').fill('내일 시작해요'); await ap.locator('#boardMessage').fill('관리자 화면 시험 글이에요.');
+    await ap.locator('#boardStart').fill(day(1)); await ap.locator('#boardEnd').fill(day(2)); await ap.locator('#boardSave').click();
+    await expect(ap.locator('#boardStatus')).toHaveText('올렸어요.'); const li = ap.locator('#boardOwn li', { hasText: '화면에서 쓴 글' }); await expect(li).toContainText('시작 전');
+    ap.once('dialog', (d) => d.accept()); await li.getByRole('button', { name: '지우기' }).click(); await expect(li).toHaveCount(0);
+    await ap.context().close();
+  } finally { await board({ id, remove: true }); await context.close(); }
+});
