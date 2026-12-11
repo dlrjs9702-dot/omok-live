@@ -140,3 +140,35 @@ test('결정 304 tiger_fetch: 깃털 든 사람은 멀리서도 둘이 쫓고, 2
   for (let k = 1; k <= 50; k += 1) other.tick(now0 + k * 100, [{ token: 'x', x: F.x, z: F.z, t: now0 + k * 100 }]);
   assert.ok(other.state().some((t) => t.target !== 'x'), '깃털 없으면 먼 호랑이는 안 옴');
 });
+
+test('변신 1차 PR3 날기: 아이언맨 · 슈퍼맨 이야기, 날기 시험 검사 (높이 · 속도 · 시간)', () => {
+  const Q = require('../lib/island-quests.js'); const TT = require('../public/plaza/island-terrain.js');
+  const iron = Q.STORIES.iron_fly; const sup = Q.STORIES.super_fly;
+  assert.deepEqual(iron.steps.map((s) => s.kind), ['give', 'minigame', 'give_big', 'give_at', 'tiger_fetch', 'trial_reach']);
+  assert.deepEqual(sup.steps.map((s) => s.kind), ['give', 'give_big', 'minigame', 'tiger_near', 'give_at', 'trial_soar']);
+  assert.ok(Q.FLY_SPEED < Q.CAR_SPEED, '날기는 배트모빌보다 느림 (결정 305)'); assert.equal(Q.FLY_MAX, 12);
+  for (const p of [Q.ENGINE, Q.MALL_FRONT, Q.QUARRY_TOP, Q.LOOKOUT, Q.BEACH, Q.PLAZA_NIGHT]) assert.ok(TT.walkable(p.x, p.z), JSON.stringify(p));
+  assert.ok(TT.dalmaru.newIsleCoast(Q.ENGINE.x, Q.ENGINE.z) > 4, '엔진 부품은 울타리 안');
+  const reach = iron.steps[5]; const t0 = 1e6; const at = (x, z, fly) => ({ x, z, fly });
+  let run = { at: t0, last: { x: reach.from.x, z: reach.from.z, t: t0 } };
+  assert.equal(Q.flightCheck(run, reach, at(reach.from.x, reach.from.z - 5, 0), t0 + 1000).error, 'FLY_TOUCHED', '땅에 닿으면 끝');
+  assert.equal(Q.flightCheck(run, reach, at(reach.to.x, reach.to.z, 5), t0 + 500).error, 'FLY_FAST', '순간이동 안 됨');
+  const d = Math.hypot(reach.to.x - reach.from.x, reach.to.z - reach.from.z); const n = Math.ceil(d / 10);
+  for (let k = 1; k <= n && !run.done; k += 1) { const f = k / n; run = Q.flightCheck(run, reach, at(reach.from.x + (reach.to.x - reach.from.x) * f, reach.from.z + (reach.to.z - reach.from.z) * f, 6), t0 + k * 1000); assert.ok(!run.error, run.error); }
+  assert.equal(run.done, true, '채석장까지 날아서 도착');
+  run = { at: t0, last: { x: reach.from.x, z: reach.from.z, t: t0 } }; assert.equal(Q.flightCheck(run, reach, at(reach.from.x, reach.from.z, 6), t0 + reach.ms + 1).error, 'FLY_LATE');
+  const soar = sup.steps[5]; const B = soar.spot; run = { at: t0, last: { x: B.x, z: B.z, t: t0 } };
+  for (let k = 1; k <= 25; k += 1) { run = Q.flightCheck(run, soar, at(B.x, B.z, k === 10 ? 6 : 9), t0 + k * 1000); if (run.done) break; assert.ok(!run.error, run.error); }
+  assert.equal(run.done, undefined, '중간에 8 m 아래로 내려오면 처음부터'); for (let k = 26; k <= 32; k += 1) run = run.done ? run : Q.flightCheck(run, soar, at(B.x, B.z, 9), t0 + k * 1000);
+  assert.equal(run.done, true, '8 m 위 20초');
+  const both = { bat_car: { step: 2, taken: true, count: 0, v: 2 }, iron_fly: { step: 4, taken: true, count: 0, v: 2 } }; /* (검토 P2: two stories at their tiger_fetch) */
+  const one = Q.note(both, 'tiger_fetch', { only: 'iron_fly' }); assert.equal(one.iron_fly.count, 1); assert.equal(one.bat_car.count, 0, '엔진 부품이 깃털 단계를 채우지 않음');
+});
+
+test('501~510 검토: 내 자리 행동은 배트모빌이 맨 뒤 (P2), 바텐더 「흠…」은 방금 한 말을 안 덮음 (P3)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../public/plaza/plaza-scene.js'), 'utf8');
+  const order = JSON.parse(src.match(/const SELF_DOORS = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+  assert.equal(order.at(-1), 'car:toggle', '배트모빌 한 바퀴가 남아도 방패 · 떠 있기 · 날기가 먼저');
+  for (const k of ['shield:throw', 'float:up', 'fly:toggle']) assert.ok(order.indexOf(k) < order.indexOf('car:toggle'), k);
+  assert.match(src, /if \(!\(b\.quietAt && b\.quietAt - now > 1000\)\) barSay\('흠…'\)/, '최근 2.5초 안에 한 말이 있으면 「흠…」 건너뜀');
+});
