@@ -275,7 +275,6 @@ test('스파이더맨 거미줄: 은실 타래 들고 다리 문 밖, 거미줄�
 test('남에게도 보이기(331): 다른 사람이 던진 방패가 내 화면에서도 날아가고, 엉뚱한 길은 서버가 버림', async ({ browser, request }) => {
   test.skip(!T.dalmaru, '달마루섬');
   const me = await shopper(browser, request, '보는이', 0, 'male'); const other = await shopper(browser, request, '던진이', 0, 'female'); const { page } = me;
-  await other.page.close(); /* (678 검토 P3: only the test's own poses for 던진이 -- its page would send its own, without the throw) */
   try {
     await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); }); await page.reload();
     await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
@@ -284,7 +283,7 @@ test('남에게도 보이기(331): 다른 사람이 던진 방패가 내 화면�
     await post(request, '/api/plaza/state', other.token, { x: 6, z: -78, yaw: 0, moving: false });
     const thrown = async () => ((await get(request, '/api/test/plaza-snapshot', me.token)).data.players || []).filter((q) => q.thr).length;
     await post(request, '/api/plaza/state', other.token, { x: 6, z: -78, yaw: 0, moving: false, thr: thr(1, -200) }); expect(await thrown(), '45 m 넘는 길은 버림').toBe(0);
-    await post(request, '/api/plaza/state', other.token, { x: 6, z: -78, yaw: 0, moving: false, thr: thr(2) }); expect(await thrown(), '서버가 남에게 보냄').toBe(1);
+    await expect.poll(async () => { await post(request, '/api/plaza/state', other.token, { x: 6, z: -78, yaw: 0, moving: false, thr: thr(2) }); return thrown(); }, { message: '서버가 남에게 보냄', timeout: 10000 }).toBe(1); /* (678 검토 P3: 던진이's own page may send a pose without the throw in between) */
     await expect.poll(async () => { await post(request, '/api/plaza/state', other.token, { x: 6, z: -78, yaw: 0, moving: false, thr: thr(Date.now() % 100000) }); return page.evaluate(() => window.PlazaDebug().shieldInfo().flying); }, { timeout: 20000, intervals: [700] }).toBeGreaterThan(0);
     await expectNoScriptError(page);
   } finally { await me.context.close(); await other.context.close(); }
