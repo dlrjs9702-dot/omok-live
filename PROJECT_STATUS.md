@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.519 — 캡틴 방패 부메랑 · 맞음 판정 · 나무 열매 · 방패 모델(332, #679)
+
+- 캡틴 아메리카 방패가 부메랑처럼 돌아오고, 맞은 사람은 잠깐 멈추고, 나무에 맞히면 열매가 떨어져요.
+
 ## v1.10.518 — 변신 능력 남에게도 보이기(331, #678)
 
 - 캡틴 방패를 던지거나 거미줄을 쓰는 모습이 다른 사람 화면에도 보이도록 준비했어요(능력이 켜지면 보여요).
