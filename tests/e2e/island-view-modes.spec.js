@@ -268,8 +268,6 @@ test('가려도 내 캐릭터 보이기: 숲속에서 나무가 가리면 내 �
   const who = await shopper(browser, request, isMobile ? '숲속m' : '숲속', 0, 'female'); const { page } = who;
   await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.testRealView', '1'); localStorage.removeItem('gc.view.out'); }); await page.reload();
   await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
-  /* (272 A: the camera comes in front of a wall, rock or trunk -- the see-through holes are for when it can not (Rapier off): looked at with that off) */
-  await page.evaluate(() => window.PlazaDebug().setCamWall(false));
   // a spot in the wood where a tree stands between the camera and me: tried in turn over the 숲속 squares
   const spots = []; for (let x = 300; x <= 440; x += 12) for (let z = 120; z <= 330; z += 12) if (T.isle2Zone?.(x, z) === 'deep' && T.walkable(x, z)) spots.push([x, z]);
   let found = null;
@@ -293,13 +291,18 @@ test('가려도 내 캐릭터 보이기: 숲속에서 나무가 가리면 내 �
     expect(cliffAt, '달마루섬 절벽이 가리는 자리').not.toBeNull();
     await expect.poll(() => page.evaluate(() => window.PlazaSee().cliff), { timeout: 5000 }).toBe(1);
     expect(await page.evaluate(() => window.PlazaSee().on)).toBe(0); }
-  await page.evaluate(() => window.PlazaDebug().setCamWall(true));
-  /* (272 A Rapier 카메라: beside the 박물관 with the camera turned toward it -- the camera comes in front of its wall; turned away, out again to the zoom) */
-  { const M = T.MUSEUM; const tries = []; for (let a = 0; a < 16; a += 1) { const ang = (a / 16) * Math.PI * 2; const x = M.x + Math.sin(ang) * 7.5; const z = M.z + Math.cos(ang) * 7.5; if (T.walkable(x, z)) tries.push([x, z]); }
-    let wallAt = null; for (const [x, z] of tries) { const toward = Math.atan2(M.x - x, M.z - z); await page.evaluate(async ([x, z, y]) => { await window.PlazaWarp(x, z); window.PlazaDebug().setCamYaw(y); }, [x, z, toward]); await page.waitForTimeout(400); const d = await page.evaluate(() => { const v = window.PlazaDebug(); return { wall: v.camWall, dist: v.camDist, zoom: v.zoom }; }); if (d.wall != null) { wallAt = { x, z, toward, ...d }; break; } }
-    expect(wallAt, '박물관 벽 쪽 카메라').not.toBeNull(); expect(wallAt.dist, JSON.stringify(wallAt)).toBeLessThan(wallAt.zoom - 1);
-    await page.evaluate((y) => window.PlazaDebug().setCamYaw(y + Math.PI), wallAt.toward);
-    await expect.poll(() => page.evaluate(() => { const v = window.PlazaDebug(); return v.camWall == null && v.camDist > v.zoom - 0.3; }), { timeout: 8000 }).toBe(true); }
+  /* (결정 322 · 323 A: no pull-in -- a trunk or the 박물관 between the camera and me on 달마루섬, the camera stays at my zoom; the leaves near the camera cut there too, the trees' hole not) */
+  { const trees = await page.evaluate(() => window.IslandTerrain.nature().trees.filter((t) => !window.IslandTerrain.onIsle2?.(t.x, t.z)).slice(0, 400).map((t) => [t.x, t.z]));
+    let behind = null; for (const [tx, tz] of trees) { const x = tx - 2.2; const z = tz; if (!T.walkable(x, z)) continue; behind = [x, z, Math.atan2(tx - x, tz - z)]; break; }
+    expect(behind, '달마루섬 나무 옆 자리').not.toBeNull();
+    await page.evaluate(async ([x, z, y]) => { await window.PlazaWarp(x, z); window.PlazaDebug().setCamYaw(y); }, behind); await page.waitForTimeout(900);
+    const d = await page.evaluate(() => { const v = window.PlazaDebug(); return { dist: v.camDist, zoom: v.zoom, see: window.PlazaSee() }; });
+    expect(d.dist, JSON.stringify(d)).toBeGreaterThan(d.zoom - 0.3); expect(d.see.near, '달마루섬 3인칭 가까운 잎 잘라내기').toBe(1); expect(d.see.on, '나무 구멍은 별마루섬만').toBe(0);
+    const M = T.MUSEUM; const tries = []; for (let a = 0; a < 16; a += 1) { const ang = (a / 16) * Math.PI * 2; const x = M.x + Math.sin(ang) * 7.5; const z = M.z + Math.cos(ang) * 7.5; if (T.walkable(x, z)) tries.push([x, z]); }
+    let wallAt = null; for (const [x, z] of tries) { const toward = Math.atan2(M.x - x, M.z - z); await page.evaluate(async ([x, z, y]) => { await window.PlazaWarp(x, z); window.PlazaDebug().setCamYaw(y); }, [x, z, toward]); await page.waitForTimeout(600); if ((await page.evaluate(() => window.PlazaSee()))?.buildingBlocked) { wallAt = [x, z]; break; } }
+    expect(wallAt, '박물관 뒤 카메라').not.toBeNull();
+    await expect.poll(() => page.evaluate(() => window.PlazaSee().cliff), { timeout: 5000 }).toBe(1); /* (the building's hole) */
+    const w = await page.evaluate(() => { const v = window.PlazaDebug(); return { dist: v.camDist, zoom: v.zoom }; }); expect(w.dist, JSON.stringify(w)).toBeGreaterThan(w.zoom - 0.3); }
   const toggle = async () => { if (isMobile) await page.locator('#islandViewTab').click(); else { await page.locator('#plazaStage').focus(); await page.keyboard.press('KeyV'); } };
   await toggle(); await expect.poll(() => page.evaluate(() => window.PlazaDebug().view().mode)).toBe('first');
   await expect.poll(() => page.evaluate(() => window.PlazaSee().on), { timeout: 5000 }).toBe(0);
