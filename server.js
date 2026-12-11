@@ -262,7 +262,7 @@ const { createIslandEvents } = require('./lib/island-events'); // v1.10.11 서�
 const { competitionRanking, climbWeekOf, previousWeek } = require('./lib/climb');
 const nextWeekOf = (week) => new Date(Date.parse(`${week}T00:00:00Z`) + 7 * 86400000).toISOString().slice(0, 10); // v1.10.89
 const { evaluate: evaluateAchievements, achievementView, achievementToasts } = require('./lib/achievements');
-const { EVENTS: POINT_EVENTS, validateEvent, eventStatus, publicEvent } = require('./lib/point-events');
+const { EVENTS: POINT_EVENTS, validateEvent, eventStatus, publicEvent, heroesOnAtNext, heroesNotice } = require('./lib/point-events');
 const { donationRanking, createPointStore, validUserId, kstDate, DONATION_MAX, NICKNAME_FEE, ENTRY_FEE, ENTRY_BURN_PERCENT, SETTLEMENT_BURN_PERCENT, ADMIN_GRANT_UNIT, ADMIN_GRANT_MAX, ADMIN_GRANT_CATEGORIES } = require('./lib/point-store');
 const PointStore = require('./lib/point-store'); // v1.10.86 주민세 constants
 const { attendanceStreak, attendanceAmount } = PointStore;
@@ -392,7 +392,10 @@ const rewardTestAccounts = new Set();
 // 330 이벤트 알림판 관리자: notices an administrator writes (worldValue 'boardNotices', kept across restarts) beside the code's own; never points
 let boardNotices = [];
 function boardNoticeOf(raw, id) { return validateEvent({ id, notice: true, rewardPoints: 0, title: raw.title, headline: raw.headline, message: raw.message, note: raw.title, buttonLabel: '확인', successMessage: '확인했어요', startAt: raw.startAt, endAt: raw.endAt, active: raw.active !== false }); }
-function eventsForAccount(userId) { return [...eventRegistry, ...boardNotices].filter(event => !eventAudience.has(event.id) || eventAudience.get(event.id).has(userId)); }
+/* (변신 5종 켜기, 12-12 총괄 A: the moment all five ability switches were first on, kept once -- its notice 3 days from then; none in tests, like the code's own) */
+let heroesOnAt = null; let heroNotice = null;
+async function heroesMark(now = nowMs()) { const at = heroesOnAtNext(heroesOnAt, abilitySwitch, now); if (!at || at === heroesOnAt) return; heroesOnAt = at; heroNotice = heroesNotice(now); await pointStore.setWorldValue('heroesOnAt', now); console.log(`[ability] 다섯 모두 켜짐: 알림 ${new Date(now).toISOString()}부터 3일`); }
+function eventsForAccount(userId) { return [...eventRegistry, ...boardNotices, ...(heroNotice && process.env.NODE_ENV !== 'test' ? [heroNotice] : [])].filter(event => !eventAudience.has(event.id) || eventAudience.get(event.id).has(userId)); }
 let indexTemplate = '';
 let herosurvTemplate = '';
 let messengerTemplate = ''; // 메신저 단독 창 (public/messenger.html)
@@ -10496,7 +10499,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/admin/island/ability' && (req.method === 'GET' || req.method === 'POST')) { /* 310 A: an ability on or off for everyone */
     if (!requireAdmin(req, res)) return;
     if (req.method === 'POST') { const body = await parseJson(req); if (!(String(body.id) in ABILITY_DEFAULT) || typeof body.on !== 'boolean') return sendError(res, 400, 'BAD_ABILITY', '능력과 켜기/끄기를 골라 주세요.');
-      abilitySwitch = { ...abilitySwitch, [body.id]: body.on }; await pointStore.setWorldValue('abilitySwitch', abilitySwitch); console.log(`[ability] ${body.id} ${body.on ? 'on' : 'off'}`); }
+      abilitySwitch = { ...abilitySwitch, [body.id]: body.on }; await pointStore.setWorldValue('abilitySwitch', abilitySwitch); console.log(`[ability] ${body.id} ${body.on ? 'on' : 'off'}`); await heroesMark(); }
     return sendJson(res, 200, { ok: true, abilities: { ...abilitySwitch } });
   }
   if (pathname === '/api/island/visit' && req.method === 'POST') {
@@ -12024,6 +12027,7 @@ async function main() {
   bootMark('stores-before-points');
   pointStore = await createPointStore({ dataDir: DATA_DIR, databaseUrl: DATABASE_URL, initialGrant: process.env.NODE_ENV === 'test' ? 100_000 : undefined });
   abilitySwitch = { ...ABILITY_DEFAULT, ...(((await pointStore.worldValue('abilitySwitch').catch(() => null)) || {})) }; /* (변신 1차 310 A) */
+  heroesOnAt = Number(await pointStore.worldValue('heroesOnAt').catch(() => null)) || null; heroNotice = heroesNotice(heroesOnAt); await heroesMark().catch((error) => console.error('[ability] 켠 시각 저장 실패:', error.message));
   boardNotices = (((await pointStore.worldValue('boardNotices').catch(() => null)) || [])).flatMap((e) => { try { return [validateEvent(e)]; } catch { return []; } }); /* (330) */
   bootMark('points');
   await applyLayoutEdits().catch((error) => console.error('[layout] 덧입히기 실패:', error.message)); bootMark('layout'); /* (442 L1: before the gathering, events and weeds read the island) */
