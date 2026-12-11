@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.517 — 옛 주소 안내(MOVED_TO) 서버 크래시 고침
+- MOVED_TO 모드는 server.js 맨 위에서 안내 서버만 켜고 돌아감 → eventTick · 경제 로그 등 DB 쓰는 예약 작업이 시작되지 않음(12-11 3~4분마다 `pointStore.setWorldValue` TypeError로 재시작).
+- clientLogTick · economyLogTick은 pointStore가 없으면 건너뜀.
+
 ## v1.10.516 — 이벤트 알림판 관리자 (결정 330)
 - 관리자 「섬 운영 → 이벤트 알림판」: 코드 글(읽기만) + 관리자 글. 새 글(제목 40 · 큰 글씨 60 · 본문 120 · 시작 · 끝), 고치기 · 숨기기 · 지우기. 포인트 없는 notice만.
 - 저장 worldValue `boardNotices`(재시작 뒤 남음; `adminEvents`는 섬 이벤트 것이라 다른 이름). `/api/admin/board` GET/POST, validateEvent 그대로. 로비 · 오늘 알림은 `/api/events`(eventsForAccount)에서 함께 보임.

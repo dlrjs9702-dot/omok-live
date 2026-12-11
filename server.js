@@ -5,6 +5,9 @@ if (process.env.NODE_ENV === 'test' && process.env.TEST_SERVER_CLOCK === '1') {
   globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [RealDate.now() + shift])); } static now() { return RealDate.now() + shift; } };
   globalThis.__serverClock = (at) => { shift = Number(at) ? Number(at) - RealDate.now() : 0; };
 }
+/* (1.10.517: the old address's service, MOVED_TO set, only points to the new one -- returned before anything else here loads, so none of
+   the timers below (eventTick, the economy log, ...) start without a database: 12-11 they threw on an undefined pointStore every 3~4 min) */
+if (process.env.MOVED_TO) { require('./lib/moved').startMoved({ to: process.env.MOVED_TO, port: Number(process.env.PORT || 3000), host: process.env.HOST || '0.0.0.0' }); return; }
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
@@ -160,7 +163,7 @@ const OnceOp = require('./lib/once-op'); // 1.10.470 공용 틀: the same reques
 let economyLoggedDay = null; let economyLogReady = false;
 const bankRates = () => { const keys = ['bank:tier1', 'bank:rate1', 'bank:tier2', 'bank:rate2', 'bank:rate3']; return { ...Object.fromEntries(keys.map((k) => [k.slice(5), Economy.value(k)])), set: keys.filter((k) => Economy.isSet(k)).map((k) => k.slice(5)) }; }; // (1.10.330 사용자 75A: the tiers as used; `set` -- the administrator's saved ones, the defaults not in use)
 async function logEconomy(now = Date.now()) { const stats = { ...(await pointStore.economyStats(14, now)), rates: bankRates() }; for (const line of EconomyLog.economyLogLines(stats, now, require('./package.json').version)) console.log(line); }
-function economyLogTick(now = Date.now()) { if (!economyLogReady) return; clientLogTick(now); const due = EconomyLog.dueDay(now, economyLoggedDay); if (!due) return; economyLoggedDay = due; logEconomy(now).catch((error) => console.error('경제 로그 실패:', error.message)); }
+function economyLogTick(now = Date.now()) { if (!economyLogReady || !pointStore) return; clientLogTick(now); const due = EconomyLog.dueDay(now, economyLoggedDay); if (!due) return; economyLoggedDay = due; logEconomy(now).catch((error) => console.error('경제 로그 실패:', error.message)); }
 // 1.10.324 스스로 알려 주는 섬 (lib/client-report.js): the screens' errors and frame rates, summed; once a day after 00:10 Seoul the
 // day's `[client]` line (then started again) -- never an account, only kinds and counts
 const ClientReport = require('./lib/client-report'); const clientReports = ClientReport.createReports(); let clientLoggedDay = null;
@@ -172,6 +175,7 @@ let clientSaved = -1; let clientSavedAt = 0; /* (1.10.352: the reports' count la
    its own SIGTERM listener exited before them) */
 const clientReportFlush = () => (!economyLogReady || clientReports.count() === clientSaved ? Promise.resolve() : Promise.resolve(pointStore.setWorldValue('clientReport', { day: clientLoggedDay, state: clientReports.state() })).catch(() => {}));
 function clientLogTick(now = Date.now()) {
+  if (!pointStore) return; /* (1.10.517: no store yet -- its setWorldValue threw outside the catch) */
   const due = EconomyLog.dueDay(now, clientLoggedDay);
   if (due) { if (clientLoggedDay) { console.log(clientReports.line(clientLoggedDay, require('./package.json').version)); clientReports.reset(); console.log(usage.line(clientLoggedDay, require('./package.json').version)); usage.reset(); } clientLoggedDay = due; clientSaved = -1; }
   if (clientReports.count() !== clientSaved && (clientSaved < 0 || now - clientSavedAt >= 600000)) { clientSaved = clientReports.count(); clientSavedAt = now; pointStore.setWorldValue('clientReport', { day: clientLoggedDay, state: clientReports.state() }).catch(() => {}); } /* (1.10.352: kept over a restart -- every 10 minutes at most) */
@@ -5513,7 +5517,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.516' });
+    return sendJson(res, 200, { ok: true, version: '1.10.517' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -12089,7 +12093,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.516 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.517 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
