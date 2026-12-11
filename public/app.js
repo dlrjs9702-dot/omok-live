@@ -9894,6 +9894,7 @@
     if (event === 'contest') { refreshContest(); return; } // A4 섬 대회, every day (soon, start, end)
     if (event === 'den') { denRaidEvents += 1; denRaidSeen(parsed.raid || null); return; } // (1.10.341: a raid begun or over)
     if (event === 'townhallOut') { if (plaza.controller?.space?.() === 'townhall') { closeIslandWindows(); plaza.controller?.setSpace?.('island', parsed.x, parsed.z); document.body.classList.remove('townhallRoom'); } showToast('관공서가 갑자기 문을 닫았어요. 「잠시 자리 비움」', 5000); return; }
+    if (event === 'shieldFruit') { if (parsed.who === plazaMyId) showToast(parsed.fail ? (parsed.fail === 'full' ? '🛡️ 열매가 떨어졌지만 가방이 가득 찼어요' : '🛡️ 오늘은 더 받을 수 없어요') : `🛡️ 쨍! ${parsed.icon || '🍎'} ${parsed.name} ${parsed.qty}개가 떨어졌어요`, 3000); return; } /* (332: a tree hit) */
     if (event === 'shieldHit') { if (parsed.who === plazaMyId) plaza.controller?.shieldStun?.(Math.min(2000, Number(parsed.ms) || 1000)); return; } /* (332: someone's shield -- 1 s still) */
     if (event === 'tigerLost') { if (parsed.bag) drawIslandBag(parsed.bag); showToast(`${parsed.by || '호랑이'}에게 잡혔을 때: ${tigerLostText(parsed)}`, 7000); return; } /* (tiger review #4: the bag's loss saved late) */
     if (event === 'tigerCaught') { /* (1.10.376 N2a-2 잡히면, 사용자 「집이 있든 없든 시장님앞으로」: whatever I was doing ends, in front of 마루 시장님 at the 관공서 -- his word and what the tiger took) */

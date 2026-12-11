@@ -302,12 +302,21 @@ test('캡틴 방패 강화(332): 던진 방패가 다른 사람에 맞으면 1�
     await stand(); await expect.poll(async () => (await get(request, '/api/test/plaza-snapshot', me.token)).data.players?.length || 0, { timeout: 15000 }).toBeGreaterThan(1);
     expect((await throwAt([{ x: 30, z: -78 }, { x: 30, z: -60 }])).status, '던진 사람 옆에서 시작').toBe(400);
     expect((await post(request, '/api/island/shield/throw', me.token, { path: [{ x: 6, z: -72 }, { x: 6, z: -60 }] })).status, '방패 없는 사람').toBe(409);
-    const r = await throwAt([{ x: 6, z: -78 }, { x: 6, z: -50 }, { x: 6, z: -78 }], 1); expect(r.status, JSON.stringify(r.data)).toBe(200);
-    await expect.poll(() => page.evaluate(() => window.PlazaDebug().stunned()), { timeout: 5000, intervals: [100] }).toBe(true);
+    const at = (await get(request, '/api/test/plaza-snapshot', me.token)).data.players.find((q) => Math.hypot(q.x - 6, q.z + 72) < 3); expect(at, '맞을 사람이 서 있음').toBeTruthy();
+    const aim = (px, pz) => { const dx = px - 6; const dz = pz + 78; const L = Math.hypot(dx, dz) || 1; return { x: 6 + (dx / L) * 20, z: -78 + (dz / L) * 20 }; };
+    await page.evaluate(() => { window.sawStun = false; window.stunWatch = setInterval(() => { if (window.PlazaDebug()?.stunned()) window.sawStun = true; }, 20); }); /* (a slow page: 1 s can pass between two evaluates) */
+    const r = await throwAt([{ x: 6, z: -78 }, aim(at.x, at.z), { x: 6, z: -78 }], 1); expect(r.status, JSON.stringify(r.data)).toBe(200);
+    await expect.poll(() => page.evaluate(() => window.sawStun), { timeout: 5000, intervals: [100] }).toBe(true); await page.evaluate(() => clearInterval(window.stunWatch));
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().stunned()), { timeout: 3000, intervals: [100] }).toBe(false);
-    await page.waitForTimeout(200); await stand(); expect((await throwAt([{ x: 6, z: -78 }, { x: 6, z: -50 }])).status).toBe(200);
+    await page.waitForTimeout(200); await stand(); expect((await throwAt([{ x: 6, z: -78 }, aim(at.x, at.z)])).status).toBe(200);
     await page.waitForTimeout(2500); expect(await page.evaluate(() => window.PlazaDebug().stunned()), '5초 동안은 다시 안 걸림').toBe(false);
     expect((await throwAt([{ x: 6, z: -78 }, { x: 6, z: -50 }])).status, '0.9초 간격').toBe(200); expect((await throwAt([{ x: 6, z: -78 }, { x: 6, z: -50 }])).status).toBe(429);
+    // a fruit tree hit: its fruit into the thrower's bag (the picking's own claim) -- the tree then growing, a second shield finds nothing
+    const trees = (await get(request, '/api/test/island/events', cap.token)).data.events.filter((e) => e.tree && e.state === 'open');
+    test.skip(!trees.length, '열매 나무가 지금 없음'); const tr = trees[0]; const d = Math.hypot(tr.tree.x - tr.x, tr.tree.z - tr.z) || 1; const ux = (tr.tree.x - tr.x) / d; const uz = (tr.tree.z - tr.z) / d;
+    await page.waitForTimeout(1000); await post(request, '/api/plaza/state', cap.token, { x: tr.x, z: tr.z, yaw: 0, moving: false });
+    expect((await throwAt([{ x: tr.x, z: tr.z }, { x: tr.x + ux * (d + 0.2), z: tr.z + uz * (d + 0.2) }, { x: tr.x, z: tr.z }], 1)).status).toBe(200);
+    await expect.poll(async () => (await get(request, '/api/test/island/events', cap.token)).data.events.find((e) => e.id === tr.id)?.state || 'gone', { timeout: 6000 }).not.toBe('open');
     await expectNoScriptError(page);
   } finally { await me.context.close(); await cap.context.close(); }
 });

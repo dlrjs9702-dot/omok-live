@@ -2420,13 +2420,32 @@ function stepShields(now = nowMs()) {
   for (const [token, until] of shieldStun) if (until.free <= now) shieldStun.delete(token); for (const [id, until] of shieldSeen) if (until <= now) shieldSeen.delete(id);
   for (const [key, run] of shieldRuns) {
     const t = now - run.t0; if (t > run.ms + 200) { shieldRuns.delete(key); continue; } if (t < 0) continue;
-    const q = ThrowHit.pointAt(run.path, t, run.ms); const R = ThrowHit.KINDS.shield.r;
-    let hit = null; for (const [token, p] of plazaPresence) { if (token === run.token || shieldFree(token, p, now) || !Number.isFinite(p.x)) continue; if (Math.hypot(p.x - q.x, p.z - q.z) <= R + SHIELD_BODY) { hit = () => shieldHitPlayer(token, p, run.by, now); break; } }
-    if (!hit && tigerSim.isOn()) for (const tg of tigerSim.state()) if (tg.placed && Math.hypot(tg.x - q.x, tg.z - q.z) <= R + TIGER_BODY) { hit = () => { tigerSim.stun(tg.id, now, 3000); console.log(`[shield] hit tiger ${tg.id}`); }; break; }
+    const q = ThrowHit.pointAt(run.path, t, run.ms); const R = ThrowHit.KINDS.shield.r; const a = run.last || run.path[0]; run.last = q; shieldTrees(run, q, now);
+    const near = (x, z) => { const sx = q.x - a.x; const sz = q.z - a.z; const L2 = sx * sx + sz * sz; const u = L2 ? Math.max(0, Math.min(1, ((x - a.x) * sx + (z - a.z) * sz) / L2)) : 0; return Math.hypot(a.x + sx * u - x, a.z + sz * u - z); }; /* (swept: 1.6 m a tick at 16 m/s -- never past one between two looks) */
+    let hit = null; for (const [token, p] of plazaPresence) { if (token === run.token || shieldFree(token, p, now) || !Number.isFinite(p.x)) continue; if (near(p.x, p.z) <= R + SHIELD_BODY) { hit = () => shieldHitPlayer(token, p, run.by, now); break; } }
+    if (!hit && tigerSim.isOn()) for (const tg of tigerSim.state()) if (tg.placed && near(tg.x, tg.z) <= R + TIGER_BODY) { hit = () => { tigerSim.stun(tg.id, now, 3000); console.log(`[shield] hit tiger ${tg.id}`); }; break; }
     if (hit) { hit(); shieldRuns.delete(key); }
   }
 }
-const shieldTicker = setInterval(() => { if (shieldRuns.size || shieldStun.size || shieldSeen.size) stepShields(); }, 100); shieldTicker.unref?.();
+/* 332 나무: a shield that reaches a fruit tree drops its fruit into the thrower's bag -- the picking's own claim, give and settle (the same
+   generation's claim id, daily cap, bag room and growing back); a tree once per throw, then 10 s for any shield */
+const shieldTreeAt = new Map(); const SHIELD_TREE_R = 0.8; const SHIELD_TREE_GAP_MS = 10000;
+async function shieldPickTree(run, e, now) {
+  const session = sessions.get(run.token); if (!session || e.busy || e.state !== 'open') return; const account = pointAccountForSession(session); if (!account) return;
+  shieldTreeAt.set(e.id, now); const generation = e.generation; const claimed = islandEvents.claim(e.id, account, { x: e.x, z: e.z }); if (claimed.error || !claimed.item) { if (!claimed.error) islandEvents.settle(claimed, false, account); return; }
+  let outcome; try { outcome = await pointStore.islandGive({ userId: account, claimId: `event:${e.id}:${generation}`, itemId: claimed.item, qty: claimed.qty, meta: claimed.meta || null, dexEntry: null }, nowMs()); } catch (error) { islandEvents.settle(claimed, false, account); console.error('[shield] 열매 실패:', error.message); return; }
+  if (outcome.reason) { islandEvents.settle(claimed, false, account); notifyAccount(account, 'shieldFruit', { who: session.plazaId, fail: outcome.reason }); return; }
+  const done = islandEvents.settle(claimed, true, account); if (done?.removed) broadcastIslandRemoved([done.removed]);
+  if (outcome.applied && IslandGather.KINDS[claimed.event?.type] && gatherRestored) await pointStore.setWorldValue('gatherGrowing', islandEvents.gatherGrowing()).catch(() => {});
+  if (outcome.applied && claimed.event?.type) islandProgress(claimed.event.type, account, 1);
+  const def = IslandItems.itemDef(claimed.item); notifyAccount(account, 'shieldFruit', { who: session.plazaId, name: def?.name || '', icon: def?.icon || '', qty: claimed.qty, at: { x: e.tree.x, z: e.tree.z } }); console.log('[shield] tree fruit');
+}
+function shieldTrees(run, q, now) {
+  for (const e of islandEvents.events.values()) { if (!e.tree || e.state !== 'open' || (run.trees ||= new Set()).has(e.id) || now - (shieldTreeAt.get(e.id) || 0) < SHIELD_TREE_GAP_MS) continue;
+    if (Math.hypot(e.tree.x - q.x, e.tree.z - q.z) <= SHIELD_TREE_R + ThrowHit.KINDS.shield.r) { run.trees.add(e.id); shieldPickTree(run, e, now).catch((error) => console.error('[shield] 열매 실패:', error.message)); } }
+  if (shieldTreeAt.size > 200) for (const [id, at] of shieldTreeAt) if (now - at >= SHIELD_TREE_GAP_MS) shieldTreeAt.delete(id);
+}
+const shieldTicker = setInterval(() => { if (shieldRuns.size || shieldStun.size || shieldSeen.size) try { stepShields(); } catch (error) { console.error('[shield] tick:', error.message); shieldRuns.clear(); } }, 100); shieldTicker.unref?.();
 const tigerSpot = () => { const TH = IslandTerrain.TOWNHALL; const p = IslandTerrain.townhallWorld(0, TH.yard.z1 + 3.2); return { x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100 }; }; /* (before the mayor in his gate, facing him) */
 /* (383 Codex 371~380 #2: one catch an account at a time -- both tigers' paws in one tick, or a second within the 8 s after, never takes two more) */
 const tigerCaughtAt = new Map(); const TIGER_CATCH_GAP_MS = 8000;
@@ -9828,7 +9847,7 @@ async function requestHandler(req, res) {
     broadcastIslandRemoved(islandEvents.expire()); return sendJson(res,200,{ok:true});
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/island/events' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, events: [...islandEvents.events.values()].map(({ id, type, x, z, npc, state, carrier }) => ({ id, type, x, z, npc: npc || null, state, carrier })) });
+    return sendJson(res, 200, { ok: true, events: [...islandEvents.events.values()].map(({ id, type, x, z, npc, state, carrier, tree }) => ({ id, type, x, z, npc: npc || null, state, carrier, tree: tree ? { x: tree.x, z: tree.z } : null })) });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/island/star-now' && req.method === 'POST') { // a star falling now
     const t = nowMs(); let slot = Math.floor(t / IslandStars.SLOT_MS) + 1; while (!IslandStars.starOf(slot)) slot += 1;
