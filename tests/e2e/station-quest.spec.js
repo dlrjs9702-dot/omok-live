@@ -227,6 +227,7 @@ test('배트맨 배트모빌: 스위치, 마루에게 받기, 깃털 들고 다�
     const P = Q.LAP; await warp(P[0].x + 4, P[0].z + 6, 1200);
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().doors), { timeout: 15000 }).toContain('car:toggle');
     await space(); await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().cycling), { timeout: 5000 }).toBe('bat');
+    await expect.poll(async () => { const c = await page.evaluate(() => window.PlazaDebug().carInfo()); return [c.wheels >= 4, c.clip]; }, { timeout: 20000 }).toEqual([true, 'carDrive']); /* (193 A: its own car, four wheels apart, CarDrive at the yoke) */
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().doors), { timeout: 5000 }).toContain('lap:start');
     await space(); await expect(page.locator('#toast')).toContainText('🏁 출발', { timeout: 10000 });
     const N = require('../../public/plaza/island-npcs.js'); const stops = [{ x: 4, z: -78 }, { x: -88.3, z: 140.3 }, { x: 55, z: -105 }, { x: 0, z: -80 }]; /* (the residents' paths: round the yards -- the car is off in someone else's) */

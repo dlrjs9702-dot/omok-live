@@ -9896,6 +9896,20 @@
       "precompressed": true
     },
     {
+      "out": "transform-v1/bat_car.glb",
+      "src": "flight193:01. High/bat_car.glb",
+      "sha256": "6e9a1db28d4c2d7adde5e94bb8eb10b70a9b68e993a2ec7cc8945bfd003df24f",
+      "lowSrc": "flight193:02. Low/bat_car_low.glb",
+      "lowSha256": "c66abdbacd9ee3a3529d8a5aa2c8744f24919bed9e003642f34bc01796c56445",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/CarDrive.glb",
+      "src": "flight193:01. High/motions/CarDrive.glb",
+      "sha256": "db6c4c8d967c40e3a065ce118dc0aa82db61754da4a9cec2ca8ffac9555e2b80",
+      "precompressed": true
+    },
+    {
       "out": "taxi-v1/taxi_island.glb",
       "src": "taxi183:01. High/taxi_island.glb",
       "sha256": "a5eaeb118feb3dba61023b6a31fa1071ee7275f82049775df8761a07a747b8ef",
