@@ -168,6 +168,7 @@ test('아이언맨 · 슈퍼맨 날기: 엔진 부품 울타리 문 밖, 우레 
     // 슈퍼맨 6: 바닷가 8 m up and more for 20 s
     await at('super_fly', 5); await ready(); await expect.poll(async () => (await fly()).trial?.kind || null, { timeout: 30000 }).toBe('soar');
     await warp(Q.BEACH.x, Q.BEACH.z, 1200); await takeOff(3600); expect((await fly()).y).toBeGreaterThan(8);
+    await expect.poll(async () => (await fly()).clip, { timeout: 10000 }).toMatch(/^flyCape/); /* (193 B: 슈퍼맨's own flight, not walking in the air) */
     await expect(page.locator('#toast')).toContainText('버텨요', { timeout: 10000 });
     await expect.poll(async () => (await track('super_fly'))?.ready, { timeout: 35000, intervals: [2000] }).toBe(true);
     // 아이언맨 6: up by the 백화점, to the 채석장 never down, under 14 m/s
@@ -181,6 +182,7 @@ test('아이언맨 · 슈퍼맨 날기: 엔진 부품 울타리 문 밖, 우레 
     await expect.poll(async () => { await post(request, '/api/island/event', who.token, { id: 'questiron_fly' }); return Boolean(await track('iron_fly')); }, { timeout: 30000, intervals: [1500] }).toBe(false);
     const worn = await post(request, '/api/skins/equip', who.token, { skinId: 'avatar_tf_ironman' }); expect(worn.status, JSON.stringify(worn.data)).toBe(200);
     await ready(); await warp(4, -78, 1200); await takeOff(800); expect((await fly()).y).toBeGreaterThan(2);
+    await expect.poll(async () => (await fly()).clip, { timeout: 10000 }).toBe('flyJetHover'); /* (193 B: held still -- under 1.5 m/s) */ expect((await fly()).jets, '손발 불꽃').toBe(true);
     await expectNoScriptError(page);
   } finally { await sw(false); await tigers({ freeze: false, on: wasOn }).catch(() => {}); await who.context.close(); }
 });
