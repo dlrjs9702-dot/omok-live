@@ -3230,7 +3230,7 @@ const contestRanksFor = (rows, account) => rows.map((r, i) => ({ rank: i + 1, na
 // E1 계절 행사: the administrator's override of the calendar (read once, then from memory), the festival's clock (tests may
 // hold it) and the titles an event gave (owned for good, worn like the others)
 /* 변신 1차 (310 A): an ability merged switched off -- on for everyone only after the phones' check; the admin's switch (world `abilitySwitch`) */
-const ABILITY_DEFAULT = Object.freeze({ shield: true, float: false, car: false, fly_jet: false, fly_cape: false }); let abilitySwitch = { ...ABILITY_DEFAULT };
+const ABILITY_DEFAULT = Object.freeze({ shield: true, float: false, car: false, fly_jet: false, fly_cape: false, web: false }); let abilitySwitch = { ...ABILITY_DEFAULT };
 const abilityOpen = (a) => abilitySwitch[a] !== false; /* 변신 1차 배트맨: the feather carried (token -> { account, story, tigers }), the lap under way (token -> { account, story, run }) */
 /* 결정 327 기기 점검: while it runs the account stands still on the server at the spot it pressed in 대청마당 -- its poses and island actions refused,
    no trial, arrival, tiger or catch counted, the others shown it there 「점검 중」; the end, a cancel or leaving puts it back there. 3 min at most, once in 10 */
@@ -3247,11 +3247,11 @@ const checkOn = (token) => { const c = deviceChecks.get(token); if (c && nowMs()
 const fetchRuns = new Map(); const lapRuns = new Map(); const flightRuns = new Map(); const nearRuns = new Map(); /* (PR3: a flight trial under way; 우레 near -- token -> { ms, run }) */
 /* 변신 1차 PR3 날기 (결정 207 A · 208 A · 210 A): its switch on; worn with its story done (아이언맨 fly_jet, 슈퍼맨 fly_cape) or in that story's flight trial;
    never inside 별마루섬's fence -> the height off the ground the server keeps (0..12 m) */
-const FLIERS = Object.freeze({ fly_jet: { story: 'iron_fly', transform: 'ironman', trial: 'trial_reach' }, fly_cape: { story: 'super_fly', transform: 'superman', trial: 'trial_soar' } });
+const FLIERS = Object.freeze({ fly_jet: { story: 'iron_fly', transform: 'ironman', trial: 'trial_reach' }, fly_cape: { story: 'super_fly', transform: 'superman', trial: 'trial_soar' }, web: { story: 'spider_web', transform: 'spiderman', trial: 'trial_reach', where: IslandQuests.webAt } /* (PR4: on the lit street at night only) */ });
 const flyCap = (was) => (was?.fly || 0) + 3 * 1.25 * Math.min(5, Math.max(0, (nowMs() - (was?.poseAt || was?.at || 0)) / 1000)) + 0.5; /* (the client climbs 3 m a second) */
 function flyOk(account, look, x, z) {
   const st = questCache.get(account); if (!st || (IslandTerrain.onIsle2(x, z) && IslandTerrain.dalmaru.newIsleCoast(x, z) > 4)) return false;
-  return Object.entries(FLIERS).some(([a, f]) => abilityOpen(a) && (Boolean(IslandQuests.stepOf(st.doc, f.story, f.trial, nowMs())) || (IslandQuests.abilitiesOf(st.doc).includes(a) && look?.transform === f.transform)));
+  return Object.entries(FLIERS).some(([a, f]) => abilityOpen(a) && (!f.where || f.where(x, z, nowMs())) && (Boolean(IslandQuests.stepOf(st.doc, f.story, f.trial, nowMs())) || (IslandQuests.abilitiesOf(st.doc).includes(a) && look?.transform === f.transform)));
 }
 /* 배트모빌 (결정 305): the switch on; worn with the ability, or in the lap's step; never inside 별마루섬's fence nor in its swamp */
 function carOk(account, look, x, z) {
@@ -5510,7 +5510,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.514' });
+    return sendJson(res, 200, { ok: true, version: '1.10.515' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -12069,7 +12069,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.514 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.515 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

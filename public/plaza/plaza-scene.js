@@ -4328,7 +4328,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function stepCar() {
     const m = me.root.position; const F = carState.fetch;
     featherMesh.visible = Boolean(F && !F.carry && mySpace === 'island'); if (featherMesh.visible) { featherMesh.position.set(F.spot.x, heightAt(F.spot.x, F.spot.z), F.spot.z); featherMesh.rotation.y += 0.02; }
-    if (featherMesh.visible && Math.hypot(m.x - F.spot.x, m.z - F.spot.z) <= F.r) eventDoors['fetch:pick'] = { x: F.spot.x, z: F.spot.z, name: F.thing && F.thing !== '검은 깃털' ? `⚙️ ${F.thing} 줍기` : '🪶 깃털 줍기' }; else delete eventDoors['fetch:pick'];
+    if (featherMesh.visible && Math.hypot(m.x - F.spot.x, m.z - F.spot.z) <= F.r) eventDoors['fetch:pick'] = { x: F.spot.x, z: F.spot.z, name: F.thing && F.thing !== '검은 깃털' ? `${F.thing === '은실 타래' ? '🧶' : '⚙️'} ${F.thing} 줍기` : '🪶 깃털 줍기' } /* (PR4: the silk) */; else delete eventDoors['fetch:pick'];
     const canCar = mySpace === 'island' && !sitting && !gather && !fishing && !riding && !taxiRide && (carWorn() || carState.lap) && !abilityOffAt(m.x, m.z) && !globalThis.Isle2Props?.inSwamp(m.x, m.z);
     if (cycling === 'bat' || (canCar && !cycling)) eventDoors['car:toggle'] = { x: m.x, z: m.z, name: cycling === 'bat' ? '🦇 내리기' : '🦇 배트모빌' }; else delete eventDoors['car:toggle'];
     const L = carState.lap; const start = L?.points[0];
@@ -4350,17 +4350,34 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
      SPACE (폰 상호작용) held lifts, Shift (폰 뛰기) held lowers, to 12 m off the ground at 14 m/s; down on the ground it lands. Not where
      abilities are off. The trial begins itself up in the air where it starts (the server judges it by my poses) */
   const FLY = { speed: 14, max: 12, rise: 3, fall: 4, lift: 3 }; const flight = { on: false, y: 0, up: false, down: false, trial: null, asked: false, run: null };
-  const flyWorn = () => (shield.abilities.includes('fly_jet') && me.look?.transform === 'ironman') || (shield.abilities.includes('fly_cape') && me.look?.transform === 'superman');
-  const flyFree = () => mySpace === 'island' && !sitting && !cycling && !gather && !fishing && !riding && !taxiRide && !sledRun && !floatRun && !liftRide && (flyWorn() || Boolean(flight.trial)) && !abilityOffAt(me.root.position.x, me.root.position.z);
+  /* 변신 1차 PR4 스파이더맨 거미줄: the same flight, held up by a line to the lamp ahead -- on 툇마루's lit street at night only (the server's webAt),
+     no SPACE or Shift: the height swings 1.5~4 m with the way gone (a swing a 14 m), off the street or by day it lets go */
+  const WEB = { z: 239.3, x0: -124.7, x1: 123.7 }; let webLine = null; let webLamps = null;
+  const webWorn = () => shield.abilities.includes('web') && me.look?.transform === 'spiderman';
+  const webMode = () => (flight.trial ? flight.trial.story === 'spider_web' /* (676 검토: another story's flight trial flies as that one) */ : webWorn() && !(shield.abilities.includes('fly_jet') && me.look?.transform === 'ironman') && !(shield.abilities.includes('fly_cape') && me.look?.transform === 'superman'));
+  const webHere = () => { const h = Math.floor(((Date.now() + serverOffset) / 3600000 + 9) % 24); const p = me.root.position; return (h >= 20 || h < 5) && Math.abs(p.z - WEB.z) < 14 && p.x > WEB.x0 && p.x < WEB.x1; };
+  const flyWorn = () => (shield.abilities.includes('fly_jet') && me.look?.transform === 'ironman') || (shield.abilities.includes('fly_cape') && me.look?.transform === 'superman') || webWorn();
+  const flyFree = () => mySpace === 'island' && !sitting && !cycling && !gather && !fishing && !riding && !taxiRide && !sledRun && !floatRun && !liftRide && (flyWorn() || Boolean(flight.trial)) && !abilityOffAt(me.root.position.x, me.root.position.z) && (!webMode() || webHere());
+  function webShow(on) {
+    if (!on) { if (webLine) webLine.visible = false; return; }
+    webLamps ||= (globalThis.IslandTerrain.nature().lampSpots || []).filter((l) => Math.abs(l.z - WEB.z) < 1);
+    const m = me.root.position; const ahead = Math.sin(me.root.rotation.y) >= 0 ? 1 : -1; let best = null;
+    for (const l of webLamps) { const d = (l.x - m.x) * ahead; if (d > -2 && d < 30 && (!best || Math.abs(d - 8) < Math.abs((best.x - m.x) * ahead - 8))) best = l; }
+    if (!best) { if (webLine) webLine.visible = false; return; }
+    if (!webLine) { webLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xf4f4f8 })); webLine.frustumCulled = false; scene.add(webLine); }
+    const a = webLine.geometry.attributes.position; a.setXYZ(0, m.x, m.y + 1.5, m.z); a.setXYZ(1, best.x, heightAt(best.x, best.z) + 4.3, best.z); a.needsUpdate = true; webLine.visible = true;
+  }
   function flyToggle() { if (flight.on) { flyLand(); return 'off'; } if (!flyFree()) return '여기서는 날 수 없어요.'; flight.on = true; flight.y = 0.3; flight.lift = FLY.lift; flight.at = 0; return 'on'; }
-  function flyLand() { const r = flight.run; flight.on = false; flight.y = 0; flight.up = false; flight.down = false; flight.run = null; me.root.position.y = heightAt(me.root.position.x, me.root.position.z); if (r) window.dispatchEvent(new CustomEvent('gc:flight', { detail: { ok: false } })); }
+  function flyLand() { const r = flight.run; flight.webAt = null; flight.swing = 0; webShow(false); flight.on = false; flight.y = 0; flight.up = false; flight.down = false; flight.run = null; me.root.position.y = heightAt(me.root.position.x, me.root.position.z); if (r) window.dispatchEvent(new CustomEvent('gc:flight', { detail: { ok: false } })); }
   const flyInfo = () => ({ on: flight.on, y: +flight.y.toFixed(2), can: flyFree(), trial: flight.trial, run: Boolean(flight.run), asked: flight.asked });
   function stepFly() {
-    const m = me.root.position; if (!flight.on) { flight.asked = false; if (flyFree()) eventDoors['fly:toggle'] = { x: m.x, z: m.z, name: '🦸 날기' }; else delete eventDoors['fly:toggle']; return; }
-    delete eventDoors['fly:toggle']; if (!flyFree()) { flyLand(); return; }
+    const m = me.root.position; if (!flight.on) { flight.asked = false; webShow(false); if (flyFree()) eventDoors['fly:toggle'] = { x: m.x, z: m.z, name: webMode() ? '🕸 거미줄' : '🦸 날기' }; else delete eventDoors['fly:toggle']; return; }
+    delete eventDoors['fly:toggle']; if (!flyFree()) { webShow(false); flyLand(); return; }
     const now = performance.now(); const dt = Math.min(0.25, (now - (flight.at || now)) / 1000); flight.at = now; /* (by the clock -- a slow frame's capped dt would climb slower) */
+    if (webMode()) { const was = flight.webAt || { x: m.x, z: m.z }; flight.swing = (flight.swing || 0) + Math.hypot(m.x - was.x, m.z - was.z) / 14; flight.webAt = { x: m.x, z: m.z }; flight.y = 1.5 + 2.5 * (0.5 - 0.5 * Math.cos(flight.swing * 2 * Math.PI)); webShow(true); }
+    else {
     const climb = flight.up || flight.y < flight.lift; if (flight.y >= flight.lift) flight.lift = 0;
-    flight.y = Math.max(0, Math.min(FLY.max, flight.y + ((climb ? FLY.rise : 0) - (flight.down ? FLY.fall : 0)) * dt));
+    flight.y = Math.max(0, Math.min(FLY.max, flight.y + ((climb ? FLY.rise : 0) - (flight.down ? FLY.fall : 0)) * dt)); }
     if (flight.y <= 0) { flyLand(); return; } m.y = heightAt(m.x, m.z) + flight.y;
     const T = flight.trial; if (!T) return; const from = T.from;
     if (!flight.run && !flight.asked && Math.hypot(m.x - from.x, m.z - from.z) <= T.r && flight.y > 0.5) { flight.asked = true; window.dispatchEvent(new CustomEvent('gc:flight-start', { detail: { story: T.story } })); }
