@@ -275,6 +275,7 @@ test('스파이더맨 거미줄: 은실 타래 들고 다리 문 밖, 거미줄�
 test('남에게도 보이기(331): 다른 사람이 던진 방패가 내 화면에서도 날아가고, 엉뚱한 길은 서버가 버림', async ({ browser, request }) => {
   test.skip(!T.dalmaru, '달마루섬');
   const me = await shopper(browser, request, '보는이', 0, 'male'); const other = await shopper(browser, request, '던진이', 0, 'female'); const { page } = me;
+  await other.page.close(); /* (678 검토 P3: only the test's own poses for 던진이 -- its page would send its own, without the throw) */
   try {
     await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); }); await page.reload();
     await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);

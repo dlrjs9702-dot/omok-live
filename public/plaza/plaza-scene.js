@@ -4299,7 +4299,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const now = performance.now(); if (now - (shield.at || 0) < 900) return null; shield.at = now;
     const p = throwPath('shield'); me.anim?.play?.('fishCast');
     shieldFly(p.path, p.ms, now);
-    const path = p.path.map((q) => ({ x: +q.x.toFixed(2), z: +q.z.toFixed(2) })); shield.thrown = { n: (shield.thrown?.n || 0) + 1, at: now, ms: p.ms, path }; /* (331: in my pose for the others) */
+    const path = p.path.map((q) => ({ x: +q.x.toFixed(2), z: +q.z.toFixed(2) })); shield.thrown = { n: Math.max((shield.thrown?.n || 0) + 1, Date.now() % 1e9) /* (678 검토 P3: by the clock -- a reloaded page doesn't start again at 1, a number the others still hold) */, at: now, ms: p.ms, path }; /* (331: in my pose for the others) */
     return { path, trial: shieldTrialHere() };
   }
   function shieldFly(path, ms, now = performance.now()) { const m = mesh(SHIELD_GEO, SHIELD_MAT, 0, 0, 0, scene); m.position.set(path[0].x, heightAt(path[0].x, path[0].z) + 1.1, path[0].z); shield.flying.push({ m, path, t0: now + THROW_RELEASE, ms }); }
