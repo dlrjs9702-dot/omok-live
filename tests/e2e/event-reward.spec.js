@@ -247,6 +247,7 @@ test('이벤트 알림판 관리자(330): 글 쓰기 → 로비에 보임 → �
     expect((await board({ id, title: '새 변신 알림', headline: '거미줄은 밤에만!', message: '밤에 가로등 길에서 거미줄을 타 보세요.', ...when, active: true })).status).toBe(200);
     await page.reload(); await expect(page.locator('#eventDialog')).toContainText('거미줄은 밤에만!');
     expect((await board({ id, active: false })).body.own.find((e) => e.id === id).status).toBe('inactive');
+    expect((await board({ id, title: '새 변신 알림', headline: '거미줄은 밤에만!', message: '숨긴 채 고쳐요.', ...when })).body.own.find((e) => e.id === id).status, '고쳐도 숨김 그대로').toBe('inactive');
     await page.reload(); await expect(page.locator('#pointBalanceText')).toHaveText(/P$/); await page.waitForTimeout(1500); await expect(page.locator('#eventDialog')).toBeHidden();
     // the admin screen: 섬 운영 → 이벤트 알림판, a post that starts tomorrow (no one's lobby sees it while the tests run), listed as 시작 전
     const ap = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); await ap.setExtraHTTPHeaders({ 'X-Forwarded-For': uniqueIp() });

@@ -5261,13 +5261,13 @@
       }
       return li;
     };
-    function draw(d) { byId('boardOwn').replaceChildren(...(d.own || []).map(row)); byId('boardCode').replaceChildren(...(d.code || []).map(row)); }
+    function draw(d) { if (editing && !(d.own || []).some((e) => e.id === editing.id)) reset(); byId('boardOwn').replaceChildren(...(d.own || []).map(row)); byId('boardCode').replaceChildren(...(d.code || []).map(row)); }
     byId('boardAdmin')?.addEventListener('toggle', () => { if (byId('boardAdmin').open) api('/api/admin/board').then(draw).catch((error) => say(error.message)); });
     byId('boardCancel')?.addEventListener('click', reset);
     byId('boardForm')?.addEventListener('submit', async (event) => {
       event.preventDefault(); const start = new Date(byId('boardStart').value); const end = new Date(byId('boardEnd').value);
       if (!(end > start)) { say('끝이 시작보다 뒤여야 해요.'); return; }
-      const body = { title: byId('boardTitle').value.trim(), headline: byId('boardHeadline').value.trim(), message: byId('boardMessage').value.trim(), startAt: start.toISOString(), endAt: end.toISOString(), ...(editing ? { id: editing.id, active: editing.active } : {}) };
+      const body = { title: byId('boardTitle').value.trim(), headline: byId('boardHeadline').value.trim(), message: byId('boardMessage').value.trim(), startAt: start.toISOString(), endAt: end.toISOString(), ...(editing ? { id: editing.id } : {}) };
       if (await send(body, editing ? '고쳤어요.' : '올렸어요.')) reset();
     });
   }

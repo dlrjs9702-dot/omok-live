@@ -11064,7 +11064,7 @@ async function requestHandler(req, res) {
       if (body.id != null && at < 0) return sendError(res, 404, 'EVENT_NOT_FOUND', '관리자가 쓴 글만 고칠 수 있어요.');
       if (body.remove === true) boardNotices = boardNotices.filter((e) => e.id !== id);
       else {
-        let ev; try { ev = boardNoticeOf(body.id != null && body.title === undefined ? { ...boardNotices[at], active: body.active } : body, id); } catch (error) { return sendError(res, 400, 'BAD_EVENT', `글을 확인해 주세요 (${error.message}).`); }
+        let ev; try { ev = boardNoticeOf(at < 0 ? body : body.title === undefined ? { ...boardNotices[at], active: body.active } : { ...body, active: typeof body.active === 'boolean' ? body.active : boardNotices[at].active }, id); /* (677 검토: an edit keeps hidden as it is now) */ } catch (error) { return sendError(res, 400, 'BAD_EVENT', `글을 확인해 주세요 (${error.message}).`); }
         boardNotices = at < 0 ? [...boardNotices, ev] : boardNotices.map((e) => (e.id === id ? ev : e));
         if (process.env.NODE_ENV === 'test' && /^[0-9a-f-]{36}$/i.test(String(body.audienceKeyId))) eventAudience.set(id, new Set([`guest:${body.audienceKeyId}`]));
       }
