@@ -2409,7 +2409,7 @@ tigerTicker.unref?.();
 /* 332 캡틴 방패 강화: every shield thrown flies here too, by its path's own clock (the page's path, its numbers checked) -- the first player or
    tiger it reaches (where the server has them now) stops it: a player can't move for 1 s (then 5 s not again), a tiger stands 3 s. Never one
    fishing, gathering, sitting or riding; never the thrower */
-const shieldRuns = new Map(); const shieldStun = new Map(); const shieldSeen = new Map(); /* (plaza id -> until: the others' screens show the hit) */ const SHIELD_BODY = 0.45; const TIGER_BODY = 1.0; const SHIELD_RELEASE_MS = 380;
+const shieldLast = new Map(); const shieldRuns = new Map(); const shieldStun = new Map(); const shieldSeen = new Map(); /* (plaza id -> until: the others' screens show the hit) */ const SHIELD_BODY = 0.45; const TIGER_BODY = 1.0; const SHIELD_RELEASE_MS = 380;
 const shieldFree = (token, p, now) => !p || (p.space || 'island') !== 'island' || p.checking || p.ride || p.platform || p.taxi || p.boat || p.bike || p.seat || p.act === 'sit' || p.fish || fishCasts.has(token) || (resourcePulls.get(token) && !resourcePulls.get(token).result) || trainRiders.has(token) || taxiRides.has(token) || (shieldStun.get(token)?.free || 0) > now;
 function shieldOk(account, look) { const st = questCache.get(account); return abilityOpen('shield') && Boolean(st) && (Boolean(IslandQuests.stepOf(st.doc, 'cap_shield', 'trial_hit', nowMs())) || (IslandQuests.abilitiesOf(st.doc).includes('shield') && look?.transform === 'captainamerica')); }
 function shieldHitPlayer(token, p, by, now) {
@@ -10434,11 +10434,11 @@ async function requestHandler(req, res) {
     if (!checkRateLimit(`shield-throw:${session.token}`, 80, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req); const p = plazaPresence.get(session.token); const now = nowMs();
     if (!p || (p.space || 'island') !== 'island' || !shieldOk(account, p.look)) return sendError(res, 409, 'NO_SHIELD', '방패를 던질 수 없어요.');
-    if (now - (shieldRuns.get(session.token)?.at || 0) < 850) return sendError(res, 429, 'TOO_SOON', '조금 뒤에 던져요.');
+    if (now - (shieldLast.get(session.token) || 0) < 850) return sendError(res, 429, 'TOO_SOON', '조금 뒤에 던져요.'); /* (679 검토 P3: its own time -- the run goes on a hit) */
     const back = body.back == null ? null : Number(body.back); const bad = ThrowHit.check(body.path, 'shield', p, back);
     if (bad) return sendError(res, 400, bad, '다시 던져 봐요.');
     const path = body.path.map((q) => ({ x: q.x, z: q.z })); const ms = Math.round((ThrowHit.lengthOf(path) / ThrowHit.KINDS.shield.speed) * 1000);
-    shieldRuns.set(session.token, { token: session.token, by: session.plazaId, path, ms, at: now, t0: now + SHIELD_RELEASE_MS });
+    shieldRuns.set(session.token, { token: session.token, by: session.plazaId, path, ms, at: now, t0: now + SHIELD_RELEASE_MS }); shieldLast.set(session.token, now); if (shieldLast.size > 500) for (const [k, v] of shieldLast) if (now - v > 60000) shieldLast.delete(k);
     return sendJson(res, 200, { ok: true, ms });
   }
   if (pathname === '/api/island/quest/throw' && req.method === 'POST') { /* 1.10.481 능력 시험: a shield's path, its numbers checked here */
