@@ -164,10 +164,12 @@ test('크리스마스 마켓: 겨울 장식이면 가판대 셋, 앞에서 SPACE
     await look(page, { x: T.x, z: T.z + 5 }, T);
     await expect.poll(() => spaceOn(page, 'tree:decorate', isMobile), { timeout: 20000 }).toBe(true);
     await expect(page.locator('.treeCard .treeSpot')).toHaveCount(80, { timeout: 15000 });
-    await page.locator('.treeCard .treeSpot').nth(5).click(); await page.locator('.treeCard button.primary', { hasText: '달기' }).click();
-    await expect(page.locator('#toast')).toContainText('달았어요', { timeout: 15000 }); await expect(page.locator('.treeCard .treeSpot.taken')).toHaveCount(1);
+    const hang = page.locator('.treeCard button.primary', { hasText: '달기' }); const had = await page.locator('.treeCard .treeSpot.taken').count();
+    const pick = await page.evaluate(() => [...document.querySelectorAll('.treeCard .treeSpot')].findIndex((b) => !b.classList.contains('taken'))); expect(pick).toBeGreaterThanOrEqual(0);
+    await page.locator('.treeCard .treeSpot').nth(pick).click(); await hang.click(); /* (CI 시간 2차 303 A: a retry on the same server found spot 5 taken -- the press only a toast, 달기 left disabled; an empty one now) */
+    await expect(page.locator('#toast')).toContainText('달았어요', { timeout: 15000 }); await expect(page.locator('.treeCard .treeSpot.taken')).toHaveCount(had + 1);
     expect((await get(request, '/api/points', token)).data.balance).toBe(mid - 500);
-    expect((await get(request, '/api/island/tree', token)).data.tree.slots['5']).toMatchObject({ kind: 'ball', name: '마켓손님' });
+    expect((await get(request, '/api/island/tree', token)).data.tree.slots[String(pick)]).toMatchObject({ kind: 'ball', name: '마켓손님' });
     await shoot(page, 'xmas-tree-window'); await expectNoScriptError(page);
     await who.context.close();
   } finally { await post(request, '/api/admin/island/decor', admin, { mode: 'auto' }); await post(request, '/api/test/festival/clock', null, { at: 0 }); }
