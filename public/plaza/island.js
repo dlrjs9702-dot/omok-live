@@ -869,7 +869,7 @@ totalEmissiveRadiance += uGlow * pow(max(dot(r, s), 0.0), 60.0) * 1.4 + diffuseC
   const hash = (x, z, k = 0) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
   const natureMat = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
   const natureSee = keep(seeThrough(natureMat)); /* (1.10.369 §6: the hole round me -- the trees' and bushes' copy, instancedOne picks it by target) */
-  const natureCliffSee = keep(seeThrough(natureMat, true)); /* (380: the cliffs' -- by SEE.cliff) */
+  const natureCliffSee = keep(seeThrough(natureMat, 'rock')); /* (380: the cliffs' -- by SEE.cliff) */
   // (문제 기록 3회차 8: the scattered pieces on the ground as drawn -- the 2 m mesh, not the formula, which on the ridge's slopes
   // stood metres off it -- and the small ones only where they sit: T.settledSpot)
   const onMesh = (x, z) => T.meshGroundHeight(x, z); const settled = (p) => T.settledSpot(p.x, p.z);

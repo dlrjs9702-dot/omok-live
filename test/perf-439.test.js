@@ -21,7 +21,7 @@ test('439 성능 재기: 다섯 곳 · 낮음 · 높음 · 정류장 앞은 건�
   assert.match(s, /const PERF_PLACES = \[\['plaza', 0, -80, 1\.5708\], \['stop', 9\.3, -51\.6, 1\.5708, true\], \['bridge', 196, 226, -1\.5708\], \['street', -2\.2, 234\.6, -1\.5708\], \['forest', -100, -20, 0\]\];/);
   assert.match(s, /async function perfRun\(\{ warp, tiers = \[0, 2\], ms = 3000, onStep = null \} = \{\}\)/);
   assert.match(s, /finally \{ seeHold = null; setQualityMode\(held \? String\(was\) : 'auto'\); perfBusy = false; \}/);
-  assert.match(s, /if \(seeHold != null\) \{ seeWant = seeHold; cliffWant = seeHold; \}/);
+  assert.match(s, /if \(seeHold != null\) \{ seeWant = seeHold; cliffWant = seeHold; ghostWant = seeHold; \}/);
   assert.match(s, /return \{ perfRun \/\*/); assert.match(s, /furnShot \/\* \(437\) \*\/, perfRun \/\*/);
   const a = read('public/app.js'); assert.match(a, /byId\('perfRunBtn'\)\?\.addEventListener\('click'/); assert.match(a, /api\('\/api\/admin\/perf', \{ method: 'POST'/);
   assert.match(read('public/index.html'), /<details id="perfBox" class="economyBox"><summary>성능 재기<\/summary>/);
