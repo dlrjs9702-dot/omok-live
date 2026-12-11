@@ -35,14 +35,28 @@ test('문제 기록: 관리자 메뉴에서 적으면 화면 정보·사진과 �
   const shot = (await get(request, `/api/admin/issues/${mine.id}/shot`, admin)).data.shot;
   expect(shot).toMatch(/^data:image\/jpeg;base64,/); expect(shot.length).toBeLessThanOrEqual(60000);
   expect((await get(request, `/api/admin/issues/${mine.id}/shot`, guest.token)).status).toBe(403);
-  // 결정 312 기기 점검: from the same window -- it shuts, the game goes on 10 s (the island still running), then one record of kind device
-  await page.keyboard.press('Escape'); await page.locator('#issueLogBtn').click(); await page.locator('#deviceCheckBtn').click();
-  await expect(page.locator('#issueDialog')).toBeHidden(); expect(await page.evaluate(() => window.PlazaDebug().running)).toBe(true);
+  // 결정 327 기기 점검 (성능 재기와 하나): only in 대청마당 -- there the five places walked, back where I pressed, no quest counted, one record of kind device
+  const track = async () => (await post(request, '/api/test/quest/take', admin, { stories: [] })).data.track;
+  const press = async () => { await page.keyboard.press('Escape'); await page.locator('#issueLogBtn').click(); await page.locator('#deviceCheckBtn').click(); };
+  await page.evaluate(() => window.PlazaWarp(-100, -20)); await press();
+  await expect(page.locator('#toast')).toContainText('대청마당에서 눌러 주세요');
+  await page.evaluate(() => window.PlazaWarp(1, -80)); await page.waitForTimeout(1500); const before = await track();
+  await press(); await expect(page.locator('#issueDialog')).toBeHidden();
+  await expect(page.locator('body')).toHaveClass(/deviceChecking/, { timeout: 10000 });
+  await expect.poll(() => page.evaluate(() => Math.hypot(window.PlazaDebug().x - 1, window.PlazaDebug().z + 80)), { timeout: 60000 }).toBeGreaterThan(10); /* (off to the five places) */
+  await expect(page.locator('body')).not.toHaveClass(/deviceChecking/, { timeout: 150000 });
+  expect(await page.evaluate(() => Math.hypot(window.PlazaDebug().x - 1, window.PlazaDebug().z + 80))).toBeLessThan(1); /* (back where I pressed) */
   await expect.poll(async () => (await get(request, '/api/admin/issues', admin)).data.issues.some((i) => i.kind === 'device'), { timeout: 30000 }).toBe(true);
   const dev = (await get(request, '/api/admin/issues', admin)).data.issues.find((i) => i.kind === 'device');
-  expect(dev).toMatchObject({ text: expect.stringMatching(/^기기 점검 · 평균 [\d.]+fps/), hasShot: true, version: expect.stringMatching(/^1\.10\./),
-    ctx: { check: { gpu: expect.any(String), webgl2: expect.any(Boolean), cores: expect.any(Number), touch: false, screen: { dpr: expect.any(Number) }, fpsAvg: expect.any(Number), over50: expect.any(Number), rapier: expect.any(Boolean), quality: expect.any(Number) } } });
-  expect(dev.ctx.check.frames).toBeGreaterThan(10); expect(dev.ctx.check.ms).toBeGreaterThanOrEqual(10000); expect(Array.isArray(dev.ctx.errors)).toBe(true);
+  expect(dev).toMatchObject({ text: expect.stringMatching(/^기기 점검 · 서서 [\d.]+fps · 걸으며 [\d.]+fps · 떨림 /), hasShot: true, version: expect.stringMatching(/^1\.10\./),
+    ctx: { check: { gpu: expect.any(String), webgl2: expect.any(Boolean), cores: expect.any(Number), touch: false, screen: { dpr: expect.any(Number) }, rapier: expect.any(Boolean), quality: expect.any(Number), tierChanges: expect.any(Number), stopped: false } } });
+  expect(dev.ctx.check.rows.map((w) => w.place)).toEqual(['plaza', 'stop', 'bridge', 'street', 'forest']);
+  for (const w of dev.ctx.check.rows.filter((x) => !x.fail)) { expect(w.stand.fps).toBeGreaterThan(0); expect(w.walk.fps).toBeGreaterThan(0); expect(typeof w.walk.shake).toBe('number'); }
+  expect(Array.isArray(dev.ctx.errors)).toBe(true);
+  await expect(page.locator('#plazaDialog table.perfTable tbody tr')).toHaveCount(5);
+  await page.keyboard.press('Escape'); await expect(page.locator('#plazaDialog')).toBeHidden();
+  expect(await track()).toEqual(before); /* (no quest step counted on the way) */
+  expect((await post(request, '/api/island/check/start', admin, {})).status).toBe(429); /* (once in 10 minutes) */
   // the card: listed, its state changed, removed
   await page.keyboard.press('Escape'); await page.locator('#adminWindowBtn').click();
   // (v1.10.256) the 저장 공간 line: how full against its 1 GB, the biggest opened below

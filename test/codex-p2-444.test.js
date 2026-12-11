@@ -37,7 +37,7 @@ test('444 #11 배: 들어오는 배가 부두 앞에 들어설 때까지 나가�
 test('444 화면 · 도구: #13 승선 걸음 지움 · #14 빈 표본 · #19 못 간 곳 · #16 해안 표본 · #17 열린 되돌리기 · #6 · #15 perf-run · #18 미리보기', () => {
   const scene = read('public/plaza/plaza-scene.js'); const isle = read('public/plaza/dalmaru-island.js'); const store = read('lib/point-store.js'); const tool = read('tools/perf-run.cjs'); const app = read('public/app.js');
   assert.match(scene, /walkOns\.delete\(o\.c\); \/\* \(443 Codex #13/, '#13');
-  assert.match(scene, /if \(!t\.length\) \{ resolve\(\{ fps: null/, '#14'); assert.match(scene, /rows\.push\(\{ place, tier, see, fail: true \}\)/, '#19'); assert.match(app, /w\.fail \? '못 감'/);
+  assert.match(scene, /if \(!t\.length\) \{ resolve\(\{ fps: null/, '#14'); assert.match(scene, /rows\.push\(\{ place, tier, see, fail: true \}\)/, '#19'); assert.match(app, /w\.fail \? \[CHECK_PLACE\[w\.place\], '못 감'/); /* (결정 327: the 기기 점검's table) */
   assert.match(isle, /const beach = \[\]; for \(const w of walkCurves\)/, '#16'); assert.match(isle, /if \(beach\.some\(/);
   assert.match(store, /pendingToolCount\(draft\.settlements, plan\.userId, plan\.toolKind, now, this\.undoKeysOpen\(draft\.settlements, now\)\)/, '#17');
   assert.match(tool, /port \$\{PORT\} is in use/, '#6'); assert.match(tool, /delete env\.RENDER_EXTERNAL_URL; delete env\.RENDER_EXTERNAL_HOSTNAME;/, '#15'); assert.match(tool, /if \(!exited\) \{ try \{ await fetch/, '#6 자기 것만 끔');

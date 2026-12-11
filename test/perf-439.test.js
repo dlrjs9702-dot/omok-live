@@ -22,9 +22,9 @@ test('439 성능 재기: 다섯 곳 · 낮음 · 높음 · 정류장 앞은 건�
   assert.match(s, /async function perfRun\(\{ warp, tiers = \[0, 2\], ms = 3000, onStep = null \} = \{\}\)/);
   assert.match(s, /finally \{ seeHold = null; setQualityMode\(held \? String\(was\) : 'auto'\); perfBusy = false; \}/);
   assert.match(s, /if \(seeHold != null\) \{ seeWant = seeHold; cliffWant = seeHold; ghostWant = seeHold; \}/);
-  assert.match(s, /return \{ perfRun \/\*/); assert.match(s, /furnShot \/\* \(437\) \*\/, perfRun \/\*/);
-  const a = read('public/app.js'); assert.match(a, /byId\('perfRunBtn'\)\?\.addEventListener\('click'/); assert.match(a, /api\('\/api\/admin\/perf', \{ method: 'POST'/);
-  assert.match(read('public/index.html'), /<details id="perfBox" class="economyBox"><summary>성능 재기<\/summary>/);
+  assert.match(s, /return \{ perfRun \/\*/); assert.match(s, /furnShot \/\* \(437\) \*\/, checkRun, checkCancel: \(\) => \{ checkStop = true; \} \/\* \(결정 327\) \*\/, perfRun \/\*/);
+  const a = read('public/app.js'); assert.match(a, /byId\('perfRunBtn'\)\?\.addEventListener\('click', \(\) => \{ plazaDialog\.close\(\); runDeviceCheck\(\); \}\);/, '결정 327: the admin\'s button is the 기기 점검');
+  assert.match(read('public/index.html'), /<details id="perfBox" class="economyBox"><summary>🔧 기기 점검<\/summary>/);
 });
 
 test('439 [perf] 줄: 관리자만, 숫자와 다섯 곳 이름만(계정 · 이름 없음), 1분에 한 번', async (t) => {

@@ -2221,24 +2221,46 @@
     } catch {}
     return out;
   }
-  const measureFrames = (ms) => new Promise((done) => {
-    const gaps = []; let prev = performance.now(); const t0 = prev; let sec = t0; let inSec = 0; let minFps = Infinity;
-    const tick = (now) => { gaps.push(now - prev); prev = now; inSec += 1; if (now - sec >= 1000) { minFps = Math.min(minFps, (inSec * 1000) / (now - sec)); sec = now; inSec = 0; }
-      if (now - t0 < ms) requestAnimationFrame(tick); else done({ ms: Math.round(now - t0), frames: gaps.length, fpsAvg: Math.round((gaps.length * 10000) / (now - t0)) / 10, fpsMin: Number.isFinite(minFps) ? Math.round(minFps * 10) / 10 : null, over50: gaps.filter((g) => g > 50).length }); };
-    requestAnimationFrame(tick);
-  });
+  /* 결정 327 기기 점검 (성능 재기와 하나): pressed in 대청마당 only -- the server holds me there (「점검 중」 to the others, nothing counted); my controls
+     let go, the scene visits 성능 재기's five places, each 3 s standing and 9 s walking then running its way (checkRun); any key, click or touch stops
+     it with what was measured. Back where I pressed, one table on the screen and one 문제 기록 (the device, the errors, the picture and the five places) */
+  const CHECK_PLACE = { plaza: '대청마당', stop: '정류장 앞', bridge: '별마루다리', street: '마을 거리', forest: '숲' };
   let deviceChecking = false;
-  async function runDeviceCheck() {
-    if (deviceChecking || !canIssue()) return; deviceChecking = true; issueDialog.close(); showToast('🔧 기기 점검 중 · 10초', 4000);
+  function runDeviceCheck() {
+    if (deviceChecking || !canIssue()) return;
+    const c = plaza.controller; const p = c?.pose?.(); if (issueDialog.open) issueDialog.close();
+    if (!c?.checkRun || !document.body.classList.contains('plazaMode') || !p || !window.IslandTerrain?.inPlaza?.(p.x, p.z)) { showToast('대청마당에서 눌러 주세요.'); return; }
+    if (!matchMedia('(pointer: coarse)').matches) { startDeviceCheck(); return; }
+    const note = Object.assign(document.createElement('p'), { className: 'lookMeta', textContent: '와이파이에서 해 주세요. 1분 30초쯤 다섯 곳을 돌며 섬을 새로 불러와요. 화면을 누르면 멈춰요.' });
+    const go = Object.assign(document.createElement('button'), { type: 'button', className: 'primary', textContent: '🔧 점검 시작' }); go.addEventListener('click', () => { plazaDialog.close(); startDeviceCheck(); }, { once: true });
+    openPlazaWindow('기기 점검', [note, go], 's');
+  }
+  async function startDeviceCheck() {
+    if (deviceChecking) return; deviceChecking = true; const c = plaza.controller;
+    try { await api('/api/island/check/start', { method: 'POST', body: '{}' }); } catch (error) { deviceChecking = false; showToast(error.message); return; }
+    document.body.classList.add('deviceChecking'); showToast('🔧 점검 중 · 1분 30초쯤 · 누르면 멈춰요', 6000);
+    const stop = (event) => { if (event.isTrusted) c.checkCancel?.(); }; const EVS = ['keydown', 'pointerdown', 'touchstart', 'wheel'];
+    for (const t of EVS) addEventListener(t, stop, true);
+    let r = null;
+    try { r = await c.checkRun({ onStep: (n, t) => showToast(`🔧 점검 중 · ${n}/${t}`, 14000) }); } catch { r = null; }
+    finally { for (const t of EVS) removeEventListener(t, stop, true); await api('/api/island/check/end', { method: 'POST', body: JSON.stringify(r || {}) }).catch(() => {}); document.body.classList.remove('deviceChecking'); plazaLastSent = null; }
     try {
-      const frames = await measureFrames(10000); const d = plaza.controller?.debug?.(); const ctx = issueContext(); const shot = await plaza.controller?.snapshot?.() || null;
-      const mem = performance.memory; const lt = window.LoadingTimes || null;
+      if (!r) throw new Error('기기 점검을 못 했어요.');
+      const d = c.debug?.(); const ctx = issueContext(); const shot = await c.snapshot?.() || null; const mem = performance.memory; const lt = window.LoadingTimes || null;
+      const done = r.rows.filter((w) => !w.fail && w.stand); const avg = (k) => (done.length ? Math.round((done.reduce((a, w) => a + (w[k]?.fps || 0), 0) / done.filter((w) => w[k]).length || 0) * 10) / 10 : '-');
+      const shake = done.filter((w) => w.walk?.shake != null); const shakeAvg = shake.length ? Math.round((shake.reduce((a, w) => a + w.walk.shake, 0) / shake.length) * 100) / 100 : '-';
       ctx.check = { ua: navigator.userAgent.slice(0, 200), screen: { w: screen.width, h: screen.height, inner: `${innerWidth}x${innerHeight}`, dpr: devicePixelRatio }, touch: navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches,
         ...glInfo(), cores: navigator.hardwareConcurrency || null, deviceMemory: navigator.deviceMemory || null, jsHeapMb: mem ? Math.round(mem.usedJSHeapSize / 1048576) : null, jsHeapLimitMb: mem ? Math.round(mem.jsHeapSizeLimit / 1048576) : null,
-        quality: d?.quality ?? null, rapier: (() => { try { const p = d?.physics?.(); return p ? Boolean(p.on) : null; } catch { return null; } })() /* (off the island: unknown, not off) */, ...frames,
+        quality: d?.quality ?? null, rapier: (() => { try { const p = d?.physics?.(); return p ? Boolean(p.on) : null; } catch { return null; } })(), rows: r.rows, tierChanges: r.tierChanges, stopped: r.stopped,
+        fpsAvg: avg('stand'), over50: done.reduce((a, w) => a + (w.stand?.over50 || 0) + (w.walk?.over50 || 0), 0),
         loading: lt && lt.shown != null ? Object.fromEntries(Object.entries(lt).filter(([k, v]) => k !== 'shown' && Number.isFinite(v)).map(([k, v]) => [k, v - lt.shown])) : null };
       ctx.errors = recentErrors.slice(-20).map((e) => ({ at: e.at, text: e.text.slice(0, 150) }));
-      await api(sessionRole === 'admin' ? '/api/admin/issues' : '/api/issues', { method: 'POST', body: JSON.stringify({ action: 'add', kind: 'device', text: `기기 점검 · 평균 ${frames.fpsAvg}fps · 최저 ${frames.fpsMin ?? '-'}fps · 50ms 넘은 ${frames.over50}번`, shot, ctx }) });
+      const table = document.createElement('table'); table.className = 'perfTable';
+      const head = table.createTHead().insertRow(); for (const h of ['곳', '서서 fps', '최저', '걸으며 fps', '최저', '50 ms+', '떨림']) head.append(Object.assign(document.createElement('th'), { textContent: h }));
+      const body = table.createTBody(); for (const w of r.rows) { const tr = body.insertRow(); for (const v of w.fail ? [CHECK_PLACE[w.place], '못 감', '', '', '', '', ''] : [CHECK_PLACE[w.place], w.stand?.fps ?? '-', w.stand?.min ?? '-', w.walk?.fps ?? '-', w.walk?.min ?? '-', (w.stand?.over50 || 0) + (w.walk?.over50 || 0), w.walk?.shake ?? '-']) tr.insertCell().textContent = String(v); }
+      const meta = Object.assign(document.createElement('p'), { className: 'lookMeta', textContent: `${r.phone ? '폰' : 'PC'} · ${r.gpu || 'GPU 모름'} · ${r.px} · 화질 바뀜 ${r.tierChanges}번${r.stopped ? ' · 중간에 멈춤' : ''}` });
+      openPlazaWindow('기기 점검', [meta, table]);
+      await api(sessionRole === 'admin' ? '/api/admin/issues' : '/api/issues', { method: 'POST', body: JSON.stringify({ action: 'add', kind: 'device', text: `기기 점검 · 서서 ${avg('stand')}fps · 걸으며 ${avg('walk')}fps · 떨림 ${shakeAvg}${r.stopped ? ' · 중간에 멈춤' : ''}`, shot, ctx }) });
       showToast('🔧 기기 점검을 보냈어요.'); if (issueCard.open) loadIssues();
     } catch (error) { showToast(error.message); } finally { deviceChecking = false; }
   }
@@ -5175,19 +5197,7 @@
   }
   byId('layoutEditBtn')?.addEventListener('click', () => { openLayoutTool(); });
   window.LayoutTool = { screen: (x, z) => plaza.controller?.placeScreen?.(x, z, 0) || null, ground: (cx, cy) => plaza.controller?.placePoint?.(cx, cy) || null, state: () => (layoutOn ? { held: layoutOn.held && { key: layoutOn.held.key, x: layoutOn.held.x, z: layoutOn.held.z, why: layoutOn.held.why }, moves: [...layoutOn.moves.values()], removes: [...layoutOn.removes], note: layoutOn.note } : null) }; // (tests)
-  const PERF_PLACE = { plaza: '대청마당', stop: '정류장 앞', bridge: '별마루다리', street: '마을 거리', forest: '숲' };
-  byId('perfRunBtn')?.addEventListener('click', async () => {
-    const c = plaza.controller; if (!c?.perfRun || !document.body.classList.contains('plazaMode')) { showToast('섬에서 눌러 주세요.'); return; }
-    plazaDialog.close(); showToast('성능 재는 중 · 1분쯤 걸려요');
-    const r = await c.perfRun({ warp: window.PlazaWarp, onStep: (n, t) => showToast(`성능 재는 중 · ${n}/${t}`) }).catch(() => null);
-    if (!r) { showToast('성능 재기를 못 했어요.'); return; }
-    const table = document.createElement('table'); table.className = 'perfTable';
-    const head = table.createTHead().insertRow(); for (const h of ['곳', '화질', 'fps', 'p95 ms', '50 ms+', '스크립트 ms', '그리기']) head.append(Object.assign(document.createElement('th'), { textContent: h }));
-    const body = table.createTBody(); for (const w of r.rows) { const tr = body.insertRow(); for (const v of [`${PERF_PLACE[w.place] || w.place}${w.see ? '' : ' (구멍 없이)'}`, w.tier === 2 ? '높음' : w.tier === 1 ? '보통' : '낮음', w.fail ? '못 감' : w.fps ?? '-', w.p95 ?? '-', w.over50 ?? '-', w.js ?? '-', w.calls]) tr.insertCell().textContent = String(v); }
-    const meta = Object.assign(document.createElement('p'), { className: 'lookMeta', textContent: `${r.phone ? '폰' : 'PC'} · ${r.gpu || 'GPU 모름'} · ${r.px}` });
-    openPlazaWindow('성능 재기', [meta, table]);
-    api('/api/admin/perf', { method: 'POST', body: JSON.stringify(r) }).catch(() => {});
-  });
+  byId('perfRunBtn')?.addEventListener('click', () => { plazaDialog.close(); runDeviceCheck(); }); /* (결정 327: 성능 재기 is the 기기 점검 now) */
   byId('discardLogBox')?.addEventListener('toggle', (event) => { if (!event.target.open) return;
     api('/api/admin/discards').then((r) => { const list = byId('discardLog'); list.replaceChildren(...(r.items || []).map((e) => { const li = document.createElement('li'); li.textContent = `${new Date(e.at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · ${e.name || '이름 없음'} · ${e.item} ×${e.qty}${e.undo ? ' (되돌림)' : ''}`; return li; }));
       if (!list.children.length) { const li = document.createElement('li'); li.className = 'lookMeta'; li.textContent = '아직 버린 물건이 없어요.'; list.append(li); } }).catch((error) => showToast(error.message)); });
@@ -7116,7 +7126,7 @@
   let plazaVisit = 0; let plazaStateRequest = null; let plazaDeparture = null;
   function plazaPresenceTick() {
     const c = plaza.controller;
-    if (!c?.pose || plazaDeparture || !document.body.classList.contains('plazaMode')) return;
+    if (!c?.pose || plazaDeparture || !document.body.classList.contains('plazaMode') || document.body.classList.contains('deviceChecking')) return; /* (결정 327: the server holds me where I pressed) */
     // CI 3차: a start or a stop goes at once -- not after the pose still on its way (one at a time). On a busy page that
     // took 0.5 s; meanwhile the others' screens walked me on past my last moving pose and, the stop come, drew me a step
     // back (plaza.spec 「멀티유저」 never-backward, 0.1-0.47 m). The newer pose replaces the one on its way.
