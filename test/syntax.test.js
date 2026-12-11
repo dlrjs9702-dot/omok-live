@@ -21,7 +21,8 @@ test('문법: server.js·lib·public의 모든 .js가 읽힌다', () => {
   try {
     for (const file of listed) {
       const src = fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/^#!.*/, '');
-      try { new vm.Script(src, { filename: file }); continue; } catch (error) { if (!(error instanceof SyntaxError) || !MODULE.test(src)) { bad.push(`${file}: ${error.message}`); continue; } }
+      const cjs = file === 'server.js' || file.startsWith('lib/'); /* (1.10.517: Node reads these inside the CommonJS wrapper -- server.js's top return in MOVED_TO mode is allowed there) */
+      try { if (cjs) vm.compileFunction(src, ['exports', 'require', 'module', '__filename', '__dirname'], { filename: file }); else new vm.Script(src, { filename: file }); continue; } catch (error) { if (!(error instanceof SyntaxError) || !MODULE.test(src)) { bad.push(`${file}: ${error.message}`); continue; } }
       const copy = path.join(dir, `${file.replace(/[\\/]/g, '__')}.mjs`); fs.writeFileSync(copy, src);
       try { execFileSync(process.execPath, ['--check', copy], { stdio: 'pipe' }); } catch (error) { bad.push(`${file}: ${String(error.stderr).split('\n').find((l) => /Error/.test(l)) || 'syntax'}`); }
     }
