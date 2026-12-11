@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.518 — 변신 능력 남에게도 보이기(331, #678)
+
+- 캡틴 방패를 던지거나 거미줄을 쓰는 모습이 다른 사람 화면에도 보이도록 준비했어요(능력이 켜지면 보여요).
+
 ## v1.10.517 — 옛 주소 안내(MOVED_TO) 서버 크래시 고침
 - MOVED_TO 모드는 server.js 맨 위에서 안내 서버만 켜고 돌아감 → eventTick · 경제 로그 등 DB 쓰는 예약 작업이 시작되지 않음(12-11 3~4분마다 `pointStore.setWorldValue` TypeError로 재시작).
 - clientLogTick · economyLogTick은 pointStore가 없으면 건너뜀.
