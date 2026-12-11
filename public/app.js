@@ -2247,7 +2247,7 @@
     try {
       if (!r) throw new Error('기기 점검을 못 했어요.');
       const d = c.debug?.(); const ctx = issueContext(); const shot = await c.snapshot?.() || null; const mem = performance.memory; const lt = window.LoadingTimes || null;
-      const done = r.rows.filter((w) => !w.fail && w.stand); const avg = (k) => (done.length ? Math.round((done.reduce((a, w) => a + (w[k]?.fps || 0), 0) / done.filter((w) => w[k]).length || 0) * 10) / 10 : '-');
+      const done = r.rows.filter((w) => !w.fail && w.stand); const avg = (k) => { const has = done.filter((w) => w[k]?.fps != null); return has.length ? Math.round((has.reduce((a, w) => a + w[k].fps, 0) / has.length) * 10) / 10 : '-'; }; /* (675 검토: none measured -- '-', not 0) */
       const shake = done.filter((w) => w.walk?.shake != null); const shakeAvg = shake.length ? Math.round((shake.reduce((a, w) => a + w.walk.shake, 0) / shake.length) * 100) / 100 : '-';
       ctx.check = { ua: navigator.userAgent.slice(0, 200), screen: { w: screen.width, h: screen.height, inner: `${innerWidth}x${innerHeight}`, dpr: devicePixelRatio }, touch: navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches,
         ...glInfo(), cores: navigator.hardwareConcurrency || null, deviceMemory: navigator.deviceMemory || null, jsHeapMb: mem ? Math.round(mem.usedJSHeapSize / 1048576) : null, jsHeapLimitMb: mem ? Math.round(mem.jsHeapSizeLimit / 1048576) : null,

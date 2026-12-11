@@ -6889,7 +6889,7 @@ async function requestHandler(req, res) {
     if (!p || (p.space || 'island') !== 'island' || p.ride || p.taxi || p.boat || p.platform || p.bike || p.fly > 0 || !IslandTerrain.inPlaza(p.x, p.z)) return sendError(res, 409, 'CHECK_PLAZA', '대청마당에서 눌러 주세요.');
     if (checkOn(session.token)) return sendError(res, 409, 'CHECKING', '기기 점검 중이에요.');
     deviceCheckAt.set(account, nowMs()); deviceChecks.set(session.token, { account, x: p.x, z: p.z, at: nowMs() });
-    for (const m of [lapRuns, flightRuns, fetchRuns, nearRuns]) m.delete(session.token);
+    for (const m of [lapRuns, flightRuns, fetchRuns, nearRuns]) m.delete(session.token); freeSeat(session.token); /* (675 검토: off a bench) */
     Object.assign(p, { checking: true, moving: false, run: false, act: null, at: nowMs() }); plazaDirty = true;
     return sendJson(res, 200, { ok: true, x: p.x, z: p.z, ms: CHECK_MS });
   }

@@ -7261,12 +7261,12 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     requestAnimationFrame(tick);
   });
   async function checkRun({ onStep = null } = {}) {
-    if (perfBusy) return null; perfBusy = true; checkStop = false;
+    if (perfBusy) return null; perfBusy = true; checkStop = false; if (sitting) standUp(false); /* (675 검토: off the bench first -- the server let the seat go at the start) */
     const wait = (t) => new Promise((r) => setTimeout(r, t)); const from = { x: me.root.position.x, z: me.root.position.z, yaw: camYaw }; const rows = []; let tierChanges = 0;
     try {
       for (const [place, x, z, yaw] of PERF_PLACES) {
         if (checkStop) break;
-        jumpTo(x, z); camYaw = yaw; await wait(2000); if (checkStop) break;
+        jumpTo(x, z); camYaw = yaw; yawGoal = yaw; placeCamera(true); await wait(2000); /* (675 검토: yawGoal too -- else the camera turns back and the way is mine) */ if (checkStop) break;
         if (Math.hypot(me.root.position.x - x, me.root.position.z - z) > 8) { rows.push({ place, fail: true }); continue; }
         onStep?.(rows.length + 1, PERF_PLACES.length);
         const stand = await checkFrames(3000, false); if (checkStop) { rows.push({ place, stand: { fps: stand.fps, min: stand.min, over50: stand.over50 } }); break; }
@@ -7275,7 +7275,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         tierChanges += stand.tiers + walk.tiers;
         rows.push({ place, stand: { fps: stand.fps, min: stand.min, over50: stand.over50 }, walk: { fps: walk.fps, min: walk.min, over50: walk.over50, shake: walk.shake } });
       }
-    } finally { checkDrive = null; paceRun = false; jumpTo(from.x, from.z); camYaw = from.yaw; perfBusy = false; }
+    } finally { checkDrive = null; paceRun = false; jumpTo(from.x, from.z); camYaw = from.yaw; yawGoal = from.yaw; placeCamera(true); perfBusy = false; }
     const p = perfNow(); return { phone: Boolean(globalThis.matchMedia?.('(pointer:coarse)').matches), gpu: p.gpu, dpr: +(window.devicePixelRatio || 1).toFixed(2), px: p.px, tierChanges, stopped: checkStop, rows };
   }
   async function perfRun({ warp, tiers = [0, 2], ms = 3000, onStep = null } = {}) {
