@@ -2329,7 +2329,7 @@ function dropPlazaPresence(token) { const session = sessions.get(token); if (ses
   /* (1.10.395 Codex 10: off the island -- a room, gone -- one waiting on a boat that has not left lets their seat and their place in a queue go;
      one already crossing keeps their seat, as a taxi's rider: back, they are where it took them) */
   { const r = IslandBoat.riderOf(boatFleet, token); if (!r || ['hold', 'back'].includes(r.boat.phase)) IslandBoat.leave(boatFleet, token, nowMs()); }
-  floatSeen.delete(token); fetchRuns.delete(token); lapRuns.delete(token); if (plazaPresence.delete(token)) plazaDirty = true; }
+  floatSeen.delete(token); fetchRuns.delete(token); lapRuns.delete(token); flightRuns.delete(token); nearRuns.delete(token); if (plazaPresence.delete(token)) plazaDirty = true; }
 // (사용자 제보 2026-10-25) a 「가까이」 refusal says, in the log, where the server had me: [near] what, my space and floor,
 // where I was and how far from the place, how old that pose was, and whether my lobby stream was open
 function nearLog(session, what, at, target) {
@@ -2372,7 +2372,8 @@ const tigerTicker = setInterval(() => {
   for (const [token, run] of fetchRuns) { /* (변신 1차 결정 304: out by the bridge gate -- done; gone, indoors, on a ride or carried off elsewhere -- the feather back) */
     const p = plazaPresence.get(token); const G = IslandQuests.BRIDGE_GATE;
     if (!p || (p.space || 'island') !== 'island' || p.taxi || p.boat || p.ride || p.platform) { fetchRuns.delete(token); continue; }
-    if (!IslandTerrain.onIsle2(p.x, p.z)) { fetchRuns.delete(token); if (Math.hypot(p.x - G.x, p.z - G.z) <= 40) islandProgress('tiger_fetch', run.account, 1); }
+    const out = run.exit === 'fence' ? !(IslandTerrain.onIsle2(p.x, p.z) && IslandTerrain.dalmaru.newIsleCoast(p.x, p.z) > 4) : !IslandTerrain.onIsle2(p.x, p.z); /* (PR3 아이언맨: out of the fence by its gate) */
+    if (out) { fetchRuns.delete(token); if (Math.hypot(p.x - G.x, p.z - G.z) <= 40) islandProgress('tiger_fetch', run.account, 1); }
   }
   if (!tigerSim.isOn()) return;
   const I = IslandTerrain.dalmaru?.NEW_ISLE; if (!I) return; const people = []; let near = false;
@@ -2383,7 +2384,16 @@ const tigerTicker = setInterval(() => {
   const events = tigerFrozen ? [] : tigerSim.tick(nowMs(), people); /* (tests' photos: held where they were put) */
   /* (383 Codex 371~380 #15: the two tigers' places only to those near 별마루섬, in their own small frame -- not the whole plaza to everyone ten times a second) */
   if (near) { const frame = sseFrame('tigers', { list: tigerSim.view() }); for (const entry of [...lobbyStreams]) { const p = plazaPresence.get(entry.sessionToken); if (!p || (p.space || 'island') !== 'island' || !Number.isFinite(p.x) || Math.hypot(p.x - I.x, p.z - I.z) >= I.r + 160) continue; try { sseSend(entry.res, frame, { skipIfBehind: true }); } catch { lobbyStreams.delete(entry); } } }
-  for (const e of events) if (e.type === 'catch') fetchRuns.delete(e.token); /* (caught: the feather back in its place) */
+  for (const e of events) if (e.type === 'catch') { fetchRuns.delete(e.token); nearRuns.delete(e.token); } /* (caught: the feather back in its place; 우레's 5 s from the start) */
+  { /* 변신 1차 PR3 슈퍼맨 tiger_near: 25 m of 우레 for 5 s (added up, on the island), then the lookout's 12 m uncaught */
+    const tg = tigerSim.state();
+    for (const q of people) { const p = plazaPresence.get(q.token); const st = p && questCache.get(p.account); const step = st && IslandQuests.stepOf(st.doc, 'super_fly', 'tiger_near', nowMs());
+      if (!step) { nearRuns.delete(q.token); continue; } const run = nearRuns.get(q.token) || { ms: 0 }; const t = tg.find((k) => k.id === step.tiger && k.placed);
+      if (run.ms < step.ms) { if (t && tigerSim.huntable(q.x, q.z) && Math.hypot(t.x - q.x, t.z - q.z) <= step.near) run.ms += TIGER_TICK_MS; nearRuns.set(q.token, run); }
+      else if (Math.hypot(q.x - step.spot.x, q.z - step.spot.z) <= step.r) { nearRuns.delete(q.token); islandProgress('tiger_near', p.account, 1); }
+    }
+    for (const token of nearRuns.keys()) if (!people.some((q) => q.token === token)) nearRuns.delete(token); /* (off the island: from the start) */
+  }
   for (const e of events) if (e.type === 'catch') tigerCatch(e.token, e.tiger).catch((error) => console.error('호랑이 잡기 실패:', error.message));
   for (const e of events) if (e.type === 'giveup') { const s = sessions.get(e.token); if (s) islandProgress('tiger_chase', pointAccountForSession(s), 1); } /* (481 캡틴 4단계: chased the whole 25 s, inside, never caught) */
 }, TIGER_TICK_MS);
@@ -3220,9 +3230,16 @@ const contestRanksFor = (rows, account) => rows.map((r, i) => ({ rank: i + 1, na
 // E1 계절 행사: the administrator's override of the calendar (read once, then from memory), the festival's clock (tests may
 // hold it) and the titles an event gave (owned for good, worn like the others)
 /* 변신 1차 (310 A): an ability merged switched off -- on for everyone only after the phones' check; the admin's switch (world `abilitySwitch`) */
-const ABILITY_DEFAULT = Object.freeze({ shield: true, float: false, car: false }); let abilitySwitch = { ...ABILITY_DEFAULT };
+const ABILITY_DEFAULT = Object.freeze({ shield: true, float: false, car: false, fly_jet: false, fly_cape: false }); let abilitySwitch = { ...ABILITY_DEFAULT };
 const abilityOpen = (a) => abilitySwitch[a] !== false; /* 변신 1차 배트맨: the feather carried (token -> { account, story, tigers }), the lap under way (token -> { account, story, run }) */
-const fetchRuns = new Map(); const lapRuns = new Map();
+const fetchRuns = new Map(); const lapRuns = new Map(); const flightRuns = new Map(); const nearRuns = new Map(); /* (PR3: a flight trial under way; 우레 near -- token -> { ms, run }) */
+/* 변신 1차 PR3 날기 (결정 207 A · 208 A · 210 A): its switch on; worn with its story done (아이언맨 fly_jet, 슈퍼맨 fly_cape) or in that story's flight trial;
+   never inside 별마루섬's fence -> the height off the ground the server keeps (0..12 m) */
+const FLIERS = Object.freeze({ fly_jet: { story: 'iron_fly', transform: 'ironman', trial: 'trial_reach' }, fly_cape: { story: 'super_fly', transform: 'superman', trial: 'trial_soar' } });
+function flyOk(account, look, x, z) {
+  const st = questCache.get(account); if (!st || (IslandTerrain.onIsle2(x, z) && IslandTerrain.dalmaru.newIsleCoast(x, z) > 4)) return false;
+  return Object.entries(FLIERS).some(([a, f]) => abilityOpen(a) && (Boolean(IslandQuests.stepOf(st.doc, f.story, f.trial, nowMs())) || (IslandQuests.abilitiesOf(st.doc).includes(a) && look?.transform === f.transform)));
+}
 /* 배트모빌 (결정 305): the switch on; worn with the ability, or in the lap's step; never inside 별마루섬's fence nor in its swamp */
 function carOk(account, look, x, z) {
   if (!abilityOpen('car')) return false; const st = questCache.get(account); if (!st) return false;
@@ -5480,7 +5497,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.510' });
+    return sendJson(res, 200, { ok: true, version: '1.10.511' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -6723,6 +6740,7 @@ async function requestHandler(req, res) {
     const poseAt = poseTime(body.t, plazaPresence.get(session.token)?.poseAt, receivedAt);
     const pet = await petFor(account, session.token);
     const bike = body.bike === 'bat' ? (!storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !homeInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && carOk(account, look, spot.x, spot.z) ? 'bat' : null) /* (변신 1차 배트모빌) */ : BIKE_COLORS.includes(body.bike) && !storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && (await bikeColors(account)).includes(body.bike) ? body.bike : null; // (자전거: theirs, out on the island)
+    const fly = Number(body.fly) > 0 && !bike && !storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !homeInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && flyOk(account, look, spot.x, spot.z) ? Math.round(Math.min(IslandQuests.FLY_MAX, Number(body.fly)) * 100) / 100 : 0; /* (변신 1차 PR3: up off the ground, seen by everyone) */
     if (bike && !plazaPresence.get(session.token)?.bike) usage.hit('ride.bike', account); /* (1.10.469: getting on) */
     if (left()) return sendError(res, 409, 'PLAZA_LEFT', '광장을 떠났어요.'); // (Codex 검토 #4, after the last await)
     const held = heldNewer(); // (after the last await: where I am stays, answered as it is)
@@ -6734,7 +6752,7 @@ async function requestHandler(req, res) {
       // (Codex 검토 #8) m/s since the last pose, walking (a warp is not a run): by the sender's clock when both poses have
       // one (poses bunched on the way would look faster), else by arrival
       activeAt: (() => { const was = plazaPresence.get(session.token); if (!was || Math.hypot(spot.x - was.x, spot.z - was.z) > 0.05) return receivedAt; return Math.min(was.activeAt ?? receivedAt, receivedAt); })(), /* (380 자리 비움; 383 Codex #8: by what the server sees -- a move (the place changed) or an action (requireSession) -- never the page's own count or its 「moving」) */
-      held: IslandItems.QUICK_KINDS.includes(body.held) && !ride && !taxi && !platform ? body.held : null, /* (v1.10.236: in my hand, seen by the others) */ bike, speed: (() => { const was = plazaPresence.get(session.token); if (!was || body.moving !== true || (was.space || 'island') !== 'island') return 0; const ms = Number.isFinite(body.t) && Number.isFinite(was.sentT) ? body.t - was.sentT : receivedAt - was.at; return ms >= 50 && ms <= 2000 ? Math.hypot(spot.x - was.x, spot.z - was.z) / (ms / 1000) / GroundSpeed.factorAt(IslandTerrain, spot.x, spot.z, IslandPaths, groundCover) : 0; })(), // (5회차 6: as fast as the ground lets one -- a walk on a path is no run)
+      held: IslandItems.QUICK_KINDS.includes(body.held) && !ride && !taxi && !platform ? body.held : null, /* (v1.10.236: in my hand, seen by the others) */ bike, fly, speed: (() => { const was = plazaPresence.get(session.token); if (!was || body.moving !== true || (was.space || 'island') !== 'island') return 0; const ms = Number.isFinite(body.t) && Number.isFinite(was.sentT) ? body.t - was.sentT : receivedAt - was.at; return ms >= 50 && ms <= 2000 ? Math.hypot(spot.x - was.x, spot.z - was.z) / (ms / 1000) / GroundSpeed.factorAt(IslandTerrain, spot.x, spot.z, IslandPaths, groundCover) : 0; })(), // (5회차 6: as fast as the ground lets one -- a walk on a path is no run)
       carry: islandEvents.carryOf(account), // v1.10.32 운반: a lost thing in their hands (the server's own record)
       platform, ride: ride ? { id: ride.id, seat: ride.seat } : null, // v1.10.47
       taxi: taxi || null /* (317: the ride itself -- its road clock, warp, and its wait, blockedAt, as the server moves them) */, // v1.10.271 (the road and its clock: every screen draws the same)
@@ -6754,9 +6772,13 @@ async function requestHandler(req, res) {
       if (lap && !held) { const here = plazaPresence.get(session.token); const step = IslandQuests.stepOf(questCache.get(account)?.doc || {}, lap.story, 'trial_lap', nowMs());
         const r = !step || here?.bike !== 'bat' ? { error: 'LAP_OFF' } : IslandQuests.lapCheck(lap.run, step, here, nowMs());
         if (r.error || r.done) { lapRuns.delete(session.token); console.log(`[lap] ${r.done ? 'done' : r.error}`); if (r.done) islandProgress('trial_lap', account, 1); } else lap.run = r; } }
+    { const fr = flightRuns.get(session.token); /* (변신 1차 PR3: a flight trial by the server's place, height and clock) */
+      if (fr && !held) { const here = plazaPresence.get(session.token); const doc = questCache.get(account)?.doc || {}; const step = IslandQuests.stepOf(doc, fr.story, 'trial_reach', nowMs()) || IslandQuests.stepOf(doc, fr.story, 'trial_soar', nowMs());
+        const r = !step || (here.space || 'island') !== 'island' ? { error: 'FLY_OFF' } : IslandQuests.flightCheck(fr.run, step, here, nowMs());
+        if (r.error || r.done) { flightRuns.delete(session.token); console.log(`[flight] ${r.done ? 'done' : r.error}`); if (r.done) islandProgress(step.kind, account, 1); } else fr.run = r; } }
     const corrected = !ride && !taxi && !boatSeat && !held && (spot.x !== wanted.x || spot.z !== wanted.z);
     const quests = questEntries(account); // v1.10.37 연계 퀘스트
-    if (quests.track.some((t) => !t.ready && t.to && Math.hypot(t.to.x - spot.x, t.to.z - spot.z) <= 4.5)) islandProgress('at', account, 1, { x: spot.x, z: spot.z });
+    if (quests.track.some((t) => !t.ready && t.to && Math.hypot(t.to.x - spot.x, t.to.z - spot.z) <= 4.5)) (plazaPresence.get(session.token)?.fly > 1 ? null : islandProgress('at', account, 1, { x: spot.x, z: spot.z })) /* (결정 208: a place flown to does not count) */;
     if ((plazaPresence.get(session.token)?.space || 'island') === 'island') storyArrive(account, spot); // (S1: a story's place)
     const taxNote = await taxNoteOf(account); // (주민세 고지서: a bill whose last day is tomorrow -- said once that day)
     const stockNews = await stockNewsFor(session.token, account).catch(() => null); /* (102A: my companies' news, its hour posted) */
@@ -10340,6 +10362,19 @@ async function requestHandler(req, res) {
     const quests = questEntries(account);
     return sendJson(res, 200, { ok: true, done: true, track: quests.track, events: quests.entries });
   }
+  if (pathname === '/api/island/quest/flight' && req.method === 'POST') { /* 변신 1차 PR3: a flight trial begun where it starts, up off the ground */
+    const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
+    if (!checkRateLimit(`island-flight:${session.token}`, 30, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
+    const body = await parseJson(req); const id = String(body.story || ''); const story = IslandQuests.STORIES[id];
+    if (!story || (story.ability && !abilityOpen(story.ability))) return sendError(res, 409, 'NO_TASK', '할 수 없어요.');
+    const doc = (await questState(account)).doc; const step = IslandQuests.stepOf(doc, id, 'trial_reach', nowMs()) || IslandQuests.stepOf(doc, id, 'trial_soar', nowMs());
+    if (!step) return sendError(res, 409, 'NO_TASK', '할 수 없어요.');
+    const pos = plazaPresence.get(session.token); const from = step.from || step.spot;
+    if (!pos || (pos.space || 'island') !== 'island' || Math.hypot(pos.x - from.x, pos.z - from.z) > step.r + 1.5) return sendError(res, 409, 'TOO_FAR', '시작하는 곳에서 해요.');
+    if (!(pos.fly > 0.3)) return sendError(res, 409, 'FLY_OFF', '날아올라서 시작해요.');
+    flightRuns.set(session.token, { account, story: id, run: { at: nowMs(), last: { x: pos.x, z: pos.z, t: nowMs() } } });
+    return sendJson(res, 200, { ok: true, flight: step.kind === 'trial_reach' ? { kind: 'reach', ms: step.ms } : { kind: 'soar', ms: step.ms, min: step.min } });
+  }
   if ((pathname === '/api/island/quest/fetch' || pathname === '/api/island/quest/lap') && req.method === 'POST') { /* 변신 1차 배트맨: the feather picked up (3단계) / the lap begun (5단계) -- where I stand by the server */
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
     if (!checkRateLimit(`island-batstep:${session.token}`, 30, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
@@ -10349,7 +10384,7 @@ async function requestHandler(req, res) {
     if (!step) return sendError(res, 409, 'NO_TASK', '할 수 없어요.');
     const pos = plazaPresence.get(session.token); const from = fetch ? step.spot : step.points[0];
     if (!pos || (pos.space || 'island') !== 'island' || Math.hypot(pos.x - from.x, pos.z - from.z) > step.r + 1.5) return sendError(res, 409, 'TOO_FAR', fetch ? '깃털 가까이 가요.' : '대청마당에서 출발해요.');
-    if (fetch) fetchRuns.set(session.token, { account, story: id, tigers: step.tigers });
+    if (fetch) fetchRuns.set(session.token, { account, story: id, tigers: step.tigers, exit: step.exit || null });
     else { if (pos.bike !== 'bat') return sendError(res, 409, 'LAP_OFF', '배트모빌을 타고 출발해요.'); lapRuns.set(session.token, { account, story: id, run: { at: nowMs(), next: 1, last: { x: pos.x, z: pos.z, t: nowMs() } } }); }
     const quests = questEntries(account);
     return sendJson(res, 200, { ok: true, ...(fetch ? {} : { lap: { ms: step.ms, points: step.points, r: step.r } }), track: quests.track });
@@ -12001,7 +12036,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.510 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.511 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
