@@ -78,9 +78,10 @@ export function createOcclusion(camera) {
     for (const root of roots) {
       let rec = records.get(root);
       if ((root.userData.occlusionAt || root.position).distanceToSquared(p) >= 900 && !rec?.a) continue; // (a group laid out in world coordinates names where it is)
-      if (!rec || rec.revision !== (root.userData.occlusionRevision || 0)) {
+      const rev = `${root.userData.occlusionRevision || 0}:${root.userData.seeRev || 0}`; /* (결정 328: an island building's model swapped in for its stand-in bumps seeRev -- its boxes again, or the hidden stand-in's were tested) */
+      if (!rec || rec.revision !== rev) {
         const a = rec?.a || 0; const seen = rec?.seen ?? -Infinity;
-        rec = build(root); rec.a = a; rec.seen = seen;
+        rec = build(root); rec.a = a; rec.seen = seen; rec.revision = rev;
       }
       let blocked = false;
       for (const height of [0.4, 1, 1.6]) {

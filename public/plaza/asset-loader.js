@@ -534,7 +534,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
              early depth test, and the Low and far ones are never between the camera and me) */
           const see = [].concat(rec.ids).some((id) => SEE_IDS.test(id)) ? 'tree' : [].concat(rec.ids).some((id) => SEE_CLIFF_IDS.test(id)) ? 'cliff' : false; /* (380: the cliffs' and rock walls' by SEE.cliff) */
           const meshesOf = (model, shadow, seeHere = false) => partsOf(model, hit.entry.paint, hit.entry.paintMean).map(({ geometry, material, matrix }) => {
-            const im = new THREE.InstancedMesh(geometry, seeHere ? seeThrough(instTwinOf(swapOf(material, hit.entry)), seeHere === 'cliff') : instTwinOf(swapOf(material, hit.entry)), count); /* (1.10.353 ⓐ: the batches' own twin) */ /* (377: a swapped one, the scene's) */
+            const im = new THREE.InstancedMesh(geometry, seeHere ? seeThrough(instTwinOf(swapOf(material, hit.entry)), seeHere === 'cliff' ? 'rock' : false) : instTwinOf(swapOf(material, hit.entry)), count); /* (1.10.353 ⓐ: the batches' own twin) */ /* (377: a swapped one, the scene's) */
             im.userData.part = matrix; // the part's place in the model, after the copy's own and the entry's
             let k = 0; cell.matrices.forEach((m, i) => { if (p.zones[i] === zone) im.setMatrixAt(k++, both.multiplyMatrices(m, local).multiply(matrix)); });
             im.computeBoundingSphere(); // over every copy of the group, so culling never hides one the update brings in

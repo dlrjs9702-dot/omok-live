@@ -273,7 +273,7 @@ test('가려도 내 캐릭터 보이기: 숲속에서 나무가 가리면 내 �
   let found = null;
   for (const [x, z] of spots.slice(0, 40)) { await page.evaluate(async ([x, z]) => { await window.PlazaWarp(x, z); }, [x, z]); await page.waitForTimeout(700); if ((await page.evaluate(() => window.PlazaSee()))?.blocked) { found = [x, z]; break; } }
   expect(found, '나무에 가리는 숲속 자리').not.toBeNull();
-  await expect.poll(() => page.evaluate(() => window.PlazaSee().on), { timeout: 5000 }).toBe(1);
+  await expect.poll(() => page.evaluate(() => window.PlazaSee().on), { timeout: 5000 }).toBe(1); expect((await page.evaluate(() => window.PlazaSee())).faded, '별마루섬은 반투명 없이 구멍 (결정 328)').toBe(0);
   const s = await page.evaluate(() => window.PlazaSee()); expect(s.radius).toBeGreaterThan(30); expect(s.depth).toBeGreaterThan(2);
   /* (1.10.371 §3 숲의 빛·공기: in the wood its fog nearer, the leaves falling, and by day the shafts -- at night the fireflies) */
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().forestAir().wood), { timeout: 15000 }).toBeGreaterThan(0.2);
@@ -289,7 +289,7 @@ test('가려도 내 캐릭터 보이기: 숲속에서 나무가 가리면 내 �
     const tries = []; for (const [x, z] of cliffs.slice(0, 20)) for (const [dx, dz] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) if (T.walkable(x + dx, z + dz)) tries.push([x + dx, z + dz]);
     let cliffAt = null; for (const [x, z] of tries.slice(0, 60)) { await page.evaluate(async ([x, z]) => { await window.PlazaWarp(x, z); }, [x, z]); await page.waitForTimeout(450); if ((await page.evaluate(() => window.PlazaSee()))?.cliffBlocked) { cliffAt = [x, z]; break; } }
     expect(cliffAt, '달마루섬 절벽이 가리는 자리').not.toBeNull();
-    await expect.poll(() => page.evaluate(() => window.PlazaSee().cliff), { timeout: 5000 }).toBe(1);
+    await expect.poll(() => page.evaluate(() => window.PlazaSee().ghost), { timeout: 5000 }).toBe(1); expect(await page.evaluate(() => window.PlazaSee().cliff), '달마루섬 절벽은 구멍 대신 통째로 옅게 (결정 328)').toBe(0);
     expect(await page.evaluate(() => window.PlazaSee().on)).toBe(0); }
   /* (결정 322 · 323 A: no pull-in -- a trunk or the 박물관 between the camera and me on 달마루섬, the camera stays at my zoom; the leaves near the camera cut there too, the trees' hole not) */
   { const trees = await page.evaluate(() => window.IslandTerrain.nature().trees.filter((t) => !window.IslandTerrain.onIsle2?.(t.x, t.z)).slice(0, 400).map((t) => [t.x, t.z]));
@@ -301,7 +301,7 @@ test('가려도 내 캐릭터 보이기: 숲속에서 나무가 가리면 내 �
     const M = T.MUSEUM; const tries = []; for (let a = 0; a < 16; a += 1) { const ang = (a / 16) * Math.PI * 2; const x = M.x + Math.sin(ang) * 7.5; const z = M.z + Math.cos(ang) * 7.5; if (T.walkable(x, z)) tries.push([x, z]); }
     let wallAt = null; for (const [x, z] of tries) { const toward = Math.atan2(M.x - x, M.z - z); await page.evaluate(async ([x, z, y]) => { await window.PlazaWarp(x, z); window.PlazaDebug().setCamYaw(y); }, [x, z, toward]); await page.waitForTimeout(600); if ((await page.evaluate(() => window.PlazaSee()))?.buildingBlocked) { wallAt = [x, z]; break; } }
     expect(wallAt, '박물관 뒤 카메라').not.toBeNull();
-    await expect.poll(() => page.evaluate(() => window.PlazaSee().cliff), { timeout: 5000 }).toBe(1); /* (the building's hole) */
+    await expect.poll(() => page.evaluate(() => window.PlazaSee().faded), { timeout: 5000 }).toBeGreaterThan(0); expect(await page.evaluate(() => window.PlazaSee().cliff), '건물은 구멍 대신 반투명 (결정 328)').toBe(0);
     const w = await page.evaluate(() => { const v = window.PlazaDebug(); return { dist: v.camDist, zoom: v.zoom }; }); expect(w.dist, JSON.stringify(w)).toBeGreaterThan(w.zoom - 0.3); }
   const toggle = async () => { if (isMobile) await page.locator('#islandViewTab').click(); else { await page.locator('#plazaStage').focus(); await page.keyboard.press('KeyV'); } };
   await toggle(); await expect.poll(() => page.evaluate(() => window.PlazaDebug().view().mode)).toBe('first');

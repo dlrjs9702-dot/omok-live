@@ -11,31 +11,33 @@ import * as THREE from '/vendor/three/three.module.js';
 /* (380 사용자 「건물, 절벽 등에만」: `cliff` -- the coast's cliff models get the same hole, on while one stands on the line from the camera to me;
    on both islands, the trees' `on` still 별마루섬's only. The ground's own cliffs need none: the camera stays inside them and sees out
    (plaza-scene camFloor, 문제 기록 7)) */
-export const SEE = { center: { value: new THREE.Vector2(-1e5, -1e5) }, radius: { value: 0 }, depth: { value: 0 }, on: { value: 0 }, near: { value: 0 }, cliff: { value: 0 } };
+export const SEE = { center: { value: new THREE.Vector2(-1e5, -1e5) }, radius: { value: 0 }, depth: { value: 0 }, on: { value: 0 }, near: { value: 0 }, cliff: { value: 0 }, ghost: { value: 0 } }; /* (ghost: 결정 328 -- 달마루섬's coast cliffs, the whole of what is nearer than me thinned) */
 const NO_NEAR = { value: 0 };
-const copies = new WeakMap(); const cliffCopies = new WeakMap();
+const copies = new WeakMap(); const cliffCopies = new WeakMap(); const rockCopies = new WeakMap();
 /* (1.10.373 총괄 「방충망처럼 보여요」: the 4x4 Bayer grid read as a screen's mesh where it was half way -- a fine noise without a grid
    (interleaved gradient noise) in its place, and the near fade only round me on the screen (twice the hole's circle) -- a trunk by the
    camera off to the side stays whole; within 3.5 m of the camera; cut clean, never half way -- a dither half way, on a trunk lying along the
    view, is what looked like a screen) */
-const CHUNK = 'uniform vec2 uSeeC; uniform float uSeeR; uniform float uSeeD; uniform float uSeeOn; uniform float uSeeNear;\nfloat seeBayer(vec2 p) { return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715)))); }';
+const CHUNK = 'uniform vec2 uSeeC; uniform float uSeeR; uniform float uSeeD; uniform float uSeeOn; uniform float uSeeNear; uniform float uSeeGhost;\nfloat seeBayer(vec2 p) { return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715)))); }';
 /* (three's vViewPosition is -mvPosition: its z the distance in front of the camera) */
 /* (491 ③ 화면점검 「카메라가 큰 나무·덤불 안으로」: the near fade over the whole screen -- round me only, its circle's edge stood as a wall of
    leaves over half the screen; still cut clean, no half way) */
-const HOLE = '\n  { float seeZ = vViewPosition.z; float seeK = uSeeOn > 0.0 ? uSeeOn * (1.0 - smoothstep(uSeeR * 0.55, uSeeR, length(gl_FragCoord.xy - uSeeC))) * step(seeZ, uSeeD) : 0.0; seeK = max(seeK, uSeeNear * step(seeZ, 3.5)); if (seeK > 0.0 && seeK > seeBayer(gl_FragCoord.xy)) discard; }';
+const HOLE = '\n  { float seeZ = vViewPosition.z; float seeK = uSeeOn > 0.0 ? uSeeOn * (1.0 - smoothstep(uSeeR * 0.55, uSeeR, length(gl_FragCoord.xy - uSeeC))) * step(seeZ, uSeeD) : 0.0; seeK = max(seeK, uSeeNear * step(seeZ, 3.5)); seeK = max(seeK, uSeeGhost * 0.6 * step(seeZ, uSeeD)); if (seeK > 0.0 && seeK > seeBayer(gl_FragCoord.xy)) discard; }';
 // the hole put into a shader being compiled (`cliff`: on by SEE.cliff, without the near fade)
-function seePatch(sh, cliff = false) {
-  Object.assign(sh.uniforms, { uSeeC: SEE.center, uSeeR: SEE.radius, uSeeD: SEE.depth, uSeeOn: cliff ? SEE.cliff : SEE.on, uSeeNear: cliff ? NO_NEAR : SEE.near });
+// (`rock`, 결정 328: a coast cliff's -- the hole by SEE.cliff on 별마루섬's side of things, the whole of it thinned by SEE.ghost on 달마루섬; its batches are
+// shared and swapped by distance, so not occlusion.js's whole-object fade the buildings take)
+function seePatch(sh, cliff = false, rock = false) {
+  Object.assign(sh.uniforms, { uSeeC: SEE.center, uSeeR: SEE.radius, uSeeD: SEE.depth, uSeeOn: cliff ? SEE.cliff : SEE.on, uSeeNear: cliff ? NO_NEAR : SEE.near, uSeeGhost: rock ? SEE.ghost : NO_NEAR });
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${CHUNK}`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>${HOLE}`);
 }
 // a see-through copy of a material (one a source), its own patches kept
-export function seeThrough(m, cliff = false) {
+export function seeThrough(m, cliff = false) { /* (cliff: true a building's, 'rock' a coast cliff's) */
   if (!m || Array.isArray(m) || m.isShaderMaterial || m.userData?.seeThrough) return m;
-  const cache = cliff ? cliffCopies : copies; let f = cache.get(m); if (f) return f;
+  const rock = cliff === 'rock'; const cache = rock ? rockCopies : cliff ? cliffCopies : copies; let f = cache.get(m); if (f) return f;
   f = m.clone(); const base = m.onBeforeCompile; const key = m.customProgramCacheKey?.bind(m);
   f.userData = { ...m.userData, seeThrough: true };
-  f.onBeforeCompile = (sh, r) => { base?.call(f, sh, r); seePatch(sh, cliff); };
-  f.customProgramCacheKey = () => `${key ? key() : ''}|see${cliff ? '-cliff' : ''}`;
+  f.onBeforeCompile = (sh, r) => { base?.call(f, sh, r); seePatch(sh, Boolean(cliff), rock); };
+  f.customProgramCacheKey = () => `${key ? key() : ''}|see${rock ? '-rock' : cliff ? '-cliff' : ''}`;
   cache.set(m, f); return f;
 }
 // (380) the coast's cliffs' batches: by SEE.cliff

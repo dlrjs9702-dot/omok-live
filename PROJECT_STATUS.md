@@ -13,6 +13,11 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.513 — 달마루섬 가리는 큰 것 반투명 (결정 328)
+- 달마루섬 3인칭: 나를 가리는 건물(seeHolders, SEE_BUILDING_IDS)은 occlusion.js(방 안과 같은 방식)로 통째로 반투명(불투명도 0.3까지, 0.25초). 구멍(SEE.cliff)은 별마루섬에서만.
+- 해안 절벽은 묶음(instanced)으로 그려지고 거리마다 모델이 바뀌어 occlusion.js를 못 씀 → 셰이더 `SEE.ghost`로 나보다 카메라 쪽 부분 전체를 60% 성기게(구멍 없이 통째로). 그리기 횟수는 그대로.
+- 사진 모드 · 1인칭 · 성능 재기의 「구멍 없이」에서는 반투명도 끔. 323 A(가까운 잎 잘라내기) · 322(당기기 없음) 그대로.
+
 ## v1.10.512 — 카메라 당기기 없앰 (결정 322 B 변형 · 323 A, 스위치 없이)
 - 272 A 카메라 당기기(camWall · castWall 광선 · CAM_WALL_MIN · 290/#652 예외 · 디버그 setCamWall) 지움. 카메라 거리는 사용자 줌 그대로(v1.10.62).
 - 달마루섬 뚫어 보기 대상은 그대로: 건물(SEE_BUILDING_IDS) + 해안 절벽. 큰 벽(높이 2.5 m↑ · 길이 4 m↑) 후보를 GLB 크기로 찾았지만 달마루섬 바깥에는 없음(관공서 대리석 담 1.3 m, 눈 요새 벽 1.3 m, 마당 돌담 0.5 m, 채석장 바위벽은 바위). 3.6 m 울타리는 별마루섬 것.
