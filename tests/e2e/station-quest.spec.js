@@ -242,3 +242,32 @@ test('배트맨 배트모빌: 스위치, 마루에게 받기, 깃털 들고 다�
     await expectNoScriptError(page);
   } finally { await sw(false); await request.post('/api/test/roster', { data: { on: false } }).catch(() => {}); await who.context.close(); }
 });
+
+test('스파이더맨 거미줄: 은실 타래 들고 다리 문 밖, 거미줄은 밤 가로등 길에서만', async ({ browser, request }) => {
+  test.setTimeout(300000); test.skip(!T.dalmaru, '달마루섬');
+  const Q = require('../../lib/island-quests.js');
+  const admin = await adminToken(request); const sw = (on) => request.post('/api/admin/island/ability', { headers: { 'X-Session-Token': admin }, data: { id: 'web', on } });
+  const who = await shopper(browser, request, '거미줄', 50000000, 'male'); const { page } = who;
+  const track = async () => ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).find((t) => t.story === 'spider_web');
+  const warp = async (x, z, ms = 900) => { await page.evaluate(([a, b]) => window.PlazaWarp(a, b), [x, z]); await page.waitForTimeout(ms); };
+  const move = async (x, z, ms = 1000) => { await page.evaluate(([a, b]) => window.PlazaDebug().teleport(a, b), [x, z]); await page.waitForTimeout(ms); };
+  const ready = async () => { await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true); };
+  const space = async () => { await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); };
+  try {
+    expect((await post(request, '/api/skins/buy', who.token, { skinId: 'avatar_tf_spiderman' })).status).toBe(200);
+    await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); });
+    await sw(true); await post(request, '/api/test/quest/take', who.token, { stories: ['spider_web'], step: 3 });
+    // 4: the silk by the peak -- 우레 alone chases -- out by the bridge gate
+    await ready(); await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().fetch?.story || null), { timeout: 30000 }).toBe('spider_web');
+    const S = Q.SILK; await expect.poll(async () => { await warp(S.x, S.z + 1.5, 700); return page.evaluate(() => window.PlazaDebug().carInfo().doors); }, { timeout: 30000 }).toContain('fetch:pick');
+    await space(); await expect(page.locator('#toast')).toContainText('다리 문 밖까지', { timeout: 10000 });
+    await move(Q.BRIDGE_GATE.x - 14, Q.BRIDGE_GATE.z, 2500); await expect.poll(async () => (await track())?.ready, { timeout: 15000 }).toBe(true);
+    // 5: the web on 툇마루's street -- its door only when the lamps are lit (Seoul 20~5시), never off the street
+    await post(request, '/api/test/quest/take', who.token, { stories: ['spider_web'], step: 4 }); await ready();
+    await expect.poll(async () => (await page.evaluate(() => window.PlazaDebug().flyInfo())).trial?.kind || null, { timeout: 30000 }).toBe('reach');
+    const night = Q.isNight(Date.now()); const doors = () => page.evaluate(() => window.PlazaDebug().carInfo().doors);
+    await warp(Q.WEB_FROM.x + 2, Q.WEB_FROM.z - 3, 1500); expect((await doors()).includes('fly:toggle'), `밤 ${night}`).toBe(night);
+    await warp(0, -78, 1500); expect(await doors()).not.toContain('fly:toggle');
+    await expectNoScriptError(page);
+  } finally { await sw(false); await who.context.close(); }
+});

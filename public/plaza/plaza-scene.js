@@ -4328,7 +4328,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function stepCar() {
     const m = me.root.position; const F = carState.fetch;
     featherMesh.visible = Boolean(F && !F.carry && mySpace === 'island'); if (featherMesh.visible) { featherMesh.position.set(F.spot.x, heightAt(F.spot.x, F.spot.z), F.spot.z); featherMesh.rotation.y += 0.02; }
-    if (featherMesh.visible && Math.hypot(m.x - F.spot.x, m.z - F.spot.z) <= F.r) eventDoors['fetch:pick'] = { x: F.spot.x, z: F.spot.z, name: F.thing && F.thing !== '검은 깃털' ? `⚙️ ${F.thing} 줍기` : '🪶 깃털 줍기' }; else delete eventDoors['fetch:pick'];
+    if (featherMesh.visible && Math.hypot(m.x - F.spot.x, m.z - F.spot.z) <= F.r) eventDoors['fetch:pick'] = { x: F.spot.x, z: F.spot.z, name: F.thing && F.thing !== '검은 깃털' ? `${F.thing === '은실 타래' ? '🧶' : '⚙️'} ${F.thing} 줍기` : '🪶 깃털 줍기' } /* (PR4: the silk) */; else delete eventDoors['fetch:pick'];
     const canCar = mySpace === 'island' && !sitting && !gather && !fishing && !riding && !taxiRide && (carWorn() || carState.lap) && !abilityOffAt(m.x, m.z) && !globalThis.Isle2Props?.inSwamp(m.x, m.z);
     if (cycling === 'bat' || (canCar && !cycling)) eventDoors['car:toggle'] = { x: m.x, z: m.z, name: cycling === 'bat' ? '🦇 내리기' : '🦇 배트모빌' }; else delete eventDoors['car:toggle'];
     const L = carState.lap; const start = L?.points[0];

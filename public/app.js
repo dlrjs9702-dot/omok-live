@@ -3650,7 +3650,7 @@
   const sendMyPose = () => { const p = plaza.controller?.pose?.(); return p ? api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}) : null; };
   async function fetchPick() {
     await sendMyPose(); const story = plaza.controller?.fetchStory?.() || 'bat_car'; const r = await api('/api/island/quest/fetch', { method: 'POST', body: JSON.stringify({ story }) }).catch((error) => { showToast(error.message || '다시 해 봐요.'); return null; });
-    if (!r) return; showQuestTracker(r.track); plaza.controller?.setShield?.({ track: r.track }); showToast(story === 'bat_car' ? '🪶 호랑이 둘이 깼어요! 다리 문 밖까지 달려요' : '⚙️ 안개가 깼어요! 울타리 문 밖까지 달려요', 5000);
+    if (!r) return; showQuestTracker(r.track); plaza.controller?.setShield?.({ track: r.track }); showToast(story === 'bat_car' ? '🪶 호랑이 둘이 깼어요! 다리 문 밖까지 달려요' : story === 'spider_web' ? '🧶 우레가 깼어요! 다리 문 밖까지 달려요' : '⚙️ 안개가 깼어요! 울타리 문 밖까지 달려요', 5000); /* (PR4: the silk -- 우레, the bridge gate) */
   }
   async function lapStart() {
     await sendMyPose(); const r = await api('/api/island/quest/lap', { method: 'POST', body: JSON.stringify({ story: 'bat_car' }) }).catch((error) => { showToast(error.message || '다시 해 봐요.'); return null; });
