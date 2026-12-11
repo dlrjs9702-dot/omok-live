@@ -4307,8 +4307,11 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     return { path, back: p.back, out: p.back == null ? path : path.slice(0, p.back + 1) /* (the trial: the way out only) */, trial: shieldTrialHere() };
   }
   const TRAIL_MAT = new THREE.MeshBasicMaterial({ color: 0xc8343a, transparent: true, opacity: 0.35, depthWrite: false });
-  function shieldFly(path, ms, now = performance.now(), back = null, mine = false) { const m = mesh(SHIELD_GEO, SHIELD_MAT, 0, 0, 0, scene); m.position.set(path[0].x, heightAt(path[0].x, path[0].z) + 1.1, path[0].z);
-    const trail = [0, 1, 2].map((k) => { const g = mesh(SHIELD_GEO, TRAIL_MAT, 0, 0, 0, scene); g.scale.setScalar(0.85 - k * 0.2); g.visible = false; return g; }); /* (332: a short afterimage) */
+  /* (assets 194: the model in place of the drawn disc -- 0.75 of its 0.60 to look like the one in 캡틴's hand; the hit's r 0.3 the server's, unchanged) */
+  const SHIELD_LOOK = 0.75;
+  function shieldBody() { const g = new THREE.Group(); scene.add(g); const f = new THREE.Group(); mesh(SHIELD_GEO, SHIELD_MAT, 0, 0, 0, f); g.add(f); assets.attach('shield.throw', g, f); g.scale.setScalar(SHIELD_LOOK); return g; }
+  function shieldFly(path, ms, now = performance.now(), back = null, mine = false) { const m = shieldBody(); m.position.set(path[0].x, heightAt(path[0].x, path[0].z) + 1.1, path[0].z);
+    const trail = [0, 1, 2].map((k) => { const g = mesh(SHIELD_GEO, TRAIL_MAT, 0, 0, 0, scene); g.scale.setScalar((0.85 - k * 0.2) * SHIELD_LOOK); g.visible = false; return g; }); /* (332: a short afterimage) */
     shield.flying.push({ m, trail, path, t0: now + THROW_RELEASE, ms, back, mine, leg: 1 }); }
   /* 332: hit by someone's shield -- for `ms` no walking, jumping or doing (the server's word, 'shieldHit') */
   function shieldStun(ms = 1000) { stunUntil = performance.now() + ms; me.anim?.play?.('hitReact'); feelBurst('sparks', new THREE.Vector3(me.root.position.x, me.root.position.y + 1.4, me.root.position.z), 1); globalThis.IslandFeel?.sound?.('clink'); }
@@ -4321,7 +4324,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       s.m.rotation.y += 0.5;
       s.trail.forEach((g, k) => { const q = window.ThrowHit.pointAt(s.path, Math.max(0, (now - s.t0) - (k + 1) * 45), s.ms); g.visible = now > s.t0 + (k + 1) * 45 && u < 1; g.position.set(q.x, s.m.position.y, q.z); g.rotation.y = s.m.rotation.y; });
       { const q = window.ThrowHit.pointAt(s.path, now - s.t0, s.ms); if (now >= s.t0 && q.i > s.leg) { const c = s.path[s.leg]; if (s.leg !== s.back) { feelBurst('sparks', new THREE.Vector3(c.x, s.m.position.y, c.z), 0.8); if (s.mine || Math.hypot(c.x - me.root.position.x, c.z - me.root.position.z) < 25) globalThis.IslandFeel?.sound?.('clink'); } s.leg = q.i; } } /* (332: 쨍 -- each bounce) */
-      if (u >= 1) { scene.remove(s.m); s.trail.forEach((g) => scene.remove(g)); if (s.mine && s.back != null && Math.hypot(s.path.at(-1).x - me.root.position.x, s.path.at(-1).z - me.root.position.z) < 2.5) me.anim?.play?.('hitReact'); shield.flying.splice(i, 1); } }
+      if (u >= 1) { scene.remove(s.m); s.trail.forEach((g) => scene.remove(g)); if (s.mine && s.back != null && Math.hypot(s.path.at(-1).x - me.root.position.x, s.path.at(-1).z - me.root.position.z) < 2.5) { me.anim?.play?.('hitReact'); assets.hold(me, 'shield.throw', 350, { size: 0.6 * SHIELD_LOOK, rot: [Math.PI / 2, 0, 0] }); } /* (194: caught -- back in the hand for a moment) */ shield.flying.splice(i, 1); } }
   }
   /* 변신 1차 PR1 시나모롤 「떠 있기」 (notes ability-quests-20261207, 310 A switched on by the server): up 1.4 m in 0.6 s, drifting down
      to the ground by 4.2 s, walking as before (the walls as on foot); seen by everyone (the act 'float'). Off where every ability is

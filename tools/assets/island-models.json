@@ -9888,6 +9888,14 @@
       "precompressed": true
     },
     {
+      "out": "shield-v1/throw_shield.glb",
+      "src": "shield194:01. High/throw_shield.glb",
+      "sha256": "36de64412a7f823d02848cfed137a62690c52cfe818e0c1906ab0e54e426df9d",
+      "lowSrc": "shield194:02. Low/throw_shield_low.glb",
+      "lowSha256": "3414c24083bc9b82dc5d4eca66342784ea37c14fc1a6d0bc51f29b05d9f3ceaf",
+      "precompressed": true
+    },
+    {
       "out": "taxi-v1/taxi_island.glb",
       "src": "taxi183:01. High/taxi_island.glb",
       "sha256": "a5eaeb118feb3dba61023b6a31fa1071ee7275f82049775df8761a07a747b8ef",
@@ -16639,6 +16647,7 @@
     "morak177": "177. Game Island camp keeper Morak 2026-11-22",
     "trophies180": "180. Game Island solo game trophies 2026-11-23",
     "ironman181": "181. Game Island Iron Man flight 2026-11-23",
+    "shield194": "194. Game Island captain shield 2026-12-12",
     "webski182": "182. Game Island Spider-Man web ski 2026-11-23",
     "neckcam184": "184. Game Island binna neck camera 2026-11-29",
     "decay167": "167. Game Island decay overlay fix 2026-11-21",
