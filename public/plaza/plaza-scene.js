@@ -4354,7 +4354,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
      no SPACE or Shift: the height swings 1.5~4 m with the way gone (a swing a 14 m), off the street or by day it lets go */
   const WEB = { z: 239.3, x0: -124.7, x1: 123.7 }; let webLine = null; let webLamps = null;
   const webWorn = () => shield.abilities.includes('web') && me.look?.transform === 'spiderman';
-  const webMode = () => flight.trial?.story === 'spider_web' || (webWorn() && !(shield.abilities.includes('fly_jet') && me.look?.transform === 'ironman') && !(shield.abilities.includes('fly_cape') && me.look?.transform === 'superman'));
+  const webMode = () => (flight.trial ? flight.trial.story === 'spider_web' /* (676 검토: another story's flight trial flies as that one) */ : webWorn() && !(shield.abilities.includes('fly_jet') && me.look?.transform === 'ironman') && !(shield.abilities.includes('fly_cape') && me.look?.transform === 'superman'));
   const webHere = () => { const h = Math.floor(((Date.now() + serverOffset) / 3600000 + 9) % 24); const p = me.root.position; return (h >= 20 || h < 5) && Math.abs(p.z - WEB.z) < 14 && p.x > WEB.x0 && p.x < WEB.x1; };
   const flyWorn = () => (shield.abilities.includes('fly_jet') && me.look?.transform === 'ironman') || (shield.abilities.includes('fly_cape') && me.look?.transform === 'superman') || webWorn();
   const flyFree = () => mySpace === 'island' && !sitting && !cycling && !gather && !fishing && !riding && !taxiRide && !sledRun && !floatRun && !liftRide && (flyWorn() || Boolean(flight.trial)) && !abilityOffAt(me.root.position.x, me.root.position.z) && (!webMode() || webHere());
