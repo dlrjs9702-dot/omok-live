@@ -161,6 +161,8 @@ test('변신 1차 PR3 날기: 아이언맨 · 슈퍼맨 이야기, 날기 시험
   for (let k = 1; k <= 25; k += 1) { run = Q.flightCheck(run, soar, at(B.x, B.z, k === 10 ? 6 : 9), t0 + k * 1000); if (run.done) break; assert.ok(!run.error, run.error); }
   assert.equal(run.done, undefined, '중간에 8 m 아래로 내려오면 처음부터'); for (let k = 26; k <= 32; k += 1) run = run.done ? run : Q.flightCheck(run, soar, at(B.x, B.z, 9), t0 + k * 1000);
   assert.equal(run.done, true, '8 m 위 20초');
+  const both = { bat_car: { step: 2, taken: true, count: 0, v: 2 }, iron_fly: { step: 4, taken: true, count: 0, v: 2 } }; /* (검토 P2: two stories at their tiger_fetch) */
+  const one = Q.note(both, 'tiger_fetch', { only: 'iron_fly' }); assert.equal(one.iron_fly.count, 1); assert.equal(one.bat_car.count, 0, '엔진 부품이 깃털 단계를 채우지 않음');
 });
 
 test('501~510 검토: 내 자리 행동은 배트모빌이 맨 뒤 (P2), 바텐더 「흠…」은 방금 한 말을 안 덮음 (P3)', () => {

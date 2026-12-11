@@ -2373,7 +2373,7 @@ const tigerTicker = setInterval(() => {
     const p = plazaPresence.get(token); const G = IslandQuests.BRIDGE_GATE;
     if (!p || (p.space || 'island') !== 'island' || p.taxi || p.boat || p.ride || p.platform) { fetchRuns.delete(token); continue; }
     const out = run.exit === 'fence' ? !(IslandTerrain.onIsle2(p.x, p.z) && IslandTerrain.dalmaru.newIsleCoast(p.x, p.z) > 4) : !IslandTerrain.onIsle2(p.x, p.z); /* (PR3 아이언맨: out of the fence by its gate) */
-    if (out) { fetchRuns.delete(token); if (Math.hypot(p.x - G.x, p.z - G.z) <= 40) islandProgress('tiger_fetch', run.account, 1); }
+    if (out) { fetchRuns.delete(token); if (Math.hypot(p.x - G.x, p.z - G.z) <= 40) islandProgress('tiger_fetch', run.account, 1, { only: run.story }); }
   }
   if (!tigerSim.isOn()) return;
   const I = IslandTerrain.dalmaru?.NEW_ISLE; if (!I) return; const people = []; let near = false;
@@ -3236,6 +3236,7 @@ const fetchRuns = new Map(); const lapRuns = new Map(); const flightRuns = new M
 /* 변신 1차 PR3 날기 (결정 207 A · 208 A · 210 A): its switch on; worn with its story done (아이언맨 fly_jet, 슈퍼맨 fly_cape) or in that story's flight trial;
    never inside 별마루섬's fence -> the height off the ground the server keeps (0..12 m) */
 const FLIERS = Object.freeze({ fly_jet: { story: 'iron_fly', transform: 'ironman', trial: 'trial_reach' }, fly_cape: { story: 'super_fly', transform: 'superman', trial: 'trial_soar' } });
+const flyCap = (was) => (was?.fly || 0) + 3 * 1.25 * Math.min(5, Math.max(0, (nowMs() - (was?.poseAt || was?.at || 0)) / 1000)) + 0.5; /* (the client climbs 3 m a second) */
 function flyOk(account, look, x, z) {
   const st = questCache.get(account); if (!st || (IslandTerrain.onIsle2(x, z) && IslandTerrain.dalmaru.newIsleCoast(x, z) > 4)) return false;
   return Object.entries(FLIERS).some(([a, f]) => abilityOpen(a) && (Boolean(IslandQuests.stepOf(st.doc, f.story, f.trial, nowMs())) || (IslandQuests.abilitiesOf(st.doc).includes(a) && look?.transform === f.transform)));
@@ -6740,7 +6741,7 @@ async function requestHandler(req, res) {
     const poseAt = poseTime(body.t, plazaPresence.get(session.token)?.poseAt, receivedAt);
     const pet = await petFor(account, session.token);
     const bike = body.bike === 'bat' ? (!storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !homeInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && carOk(account, look, spot.x, spot.z) ? 'bat' : null) /* (변신 1차 배트모빌) */ : BIKE_COLORS.includes(body.bike) && !storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && (await bikeColors(account)).includes(body.bike) ? body.bike : null; // (자전거: theirs, out on the island)
-    const fly = Number(body.fly) > 0 && !bike && !storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !homeInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && flyOk(account, look, spot.x, spot.z) ? Math.round(Math.min(IslandQuests.FLY_MAX, Number(body.fly)) * 100) / 100 : 0; /* (변신 1차 PR3: up off the ground, seen by everyone) */
+    const fly = Number(body.fly) > 0 && !bike && !storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !homeInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && flyOk(account, look, spot.x, spot.z) ? Math.round(Math.min(IslandQuests.FLY_MAX, Number(body.fly), flyCap(plazaPresence.get(session.token))) * 100) / 100 : 0; /* (변신 1차 PR3: up off the ground, seen by everyone; 검토 P3: no higher than the climb since the last pose allows) */
     if (bike && !plazaPresence.get(session.token)?.bike) usage.hit('ride.bike', account); /* (1.10.469: getting on) */
     if (left()) return sendError(res, 409, 'PLAZA_LEFT', '광장을 떠났어요.'); // (Codex 검토 #4, after the last await)
     const held = heldNewer(); // (after the last await: where I am stays, answered as it is)
@@ -6775,7 +6776,7 @@ async function requestHandler(req, res) {
     { const fr = flightRuns.get(session.token); /* (변신 1차 PR3: a flight trial by the server's place, height and clock) */
       if (fr && !held) { const here = plazaPresence.get(session.token); const doc = questCache.get(account)?.doc || {}; const step = IslandQuests.stepOf(doc, fr.story, 'trial_reach', nowMs()) || IslandQuests.stepOf(doc, fr.story, 'trial_soar', nowMs());
         const r = !step || (here.space || 'island') !== 'island' ? { error: 'FLY_OFF' } : IslandQuests.flightCheck(fr.run, step, here, nowMs());
-        if (r.error || r.done) { flightRuns.delete(session.token); console.log(`[flight] ${r.done ? 'done' : r.error}`); if (r.done) islandProgress(step.kind, account, 1); } else fr.run = r; } }
+        if (r.error || r.done) { flightRuns.delete(session.token); console.log(`[flight] ${r.done ? 'done' : r.error}`); if (r.done) islandProgress(step.kind, account, 1, { only: fr.story }); } else fr.run = r; } }
     const corrected = !ride && !taxi && !boatSeat && !held && (spot.x !== wanted.x || spot.z !== wanted.z);
     const quests = questEntries(account); // v1.10.37 연계 퀘스트
     if (quests.track.some((t) => !t.ready && t.to && Math.hypot(t.to.x - spot.x, t.to.z - spot.z) <= 4.5)) (plazaPresence.get(session.token)?.fly > 1 ? null : islandProgress('at', account, 1, { x: spot.x, z: spot.z })) /* (결정 208: a place flown to does not count) */;
