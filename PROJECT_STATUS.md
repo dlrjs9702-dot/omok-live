@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.526 — 방패 처음 닿는 사람 · 정면 맞히기 고침
+
+- 캡틴 방패를 정면으로 던져도 사람과 호랑이가 제대로 맞게, 그리고 길에서 처음 닿는 사람이 맞게 고쳤어요.
+
 ## v1.10.525 — v1.10.525 문제 기록 f7349bc3: 땅 셰이더 실패를 [gl]로 알리고 새 키로 다시 만들기 · #687 손에 든 물건 충돌 모양 제외
 
 - 가끔 땅이 투명하게 보이던 것을 화면이 스스로 알아채고 다시 그리게 했어요.
