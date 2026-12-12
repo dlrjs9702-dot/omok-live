@@ -258,7 +258,7 @@ test('이벤트 알림판 관리자(330): 글 쓰기 → 로비에 보임 → �
     await ap.locator('#boardTitle').fill('화면에서 쓴 글'); await ap.locator('#boardHeadline').fill('내일 시작해요'); await ap.locator('#boardMessage').fill('관리자 화면 시험 글이에요.');
     await ap.locator('#boardStart').fill(day(1)); await ap.locator('#boardEnd').fill(day(2)); await ap.locator('#boardSave').click();
     await expect(ap.locator('#boardStatus')).toHaveText('올렸어요.'); const li = ap.locator('#boardOwn li', { hasText: '화면에서 쓴 글' }); await expect(li).toContainText('시작 전');
-    ap.once('dialog', (d) => d.accept()); await li.getByRole('button', { name: '지우기' }).click(); await expect(li).toHaveCount(0);
+    await li.getByRole('button', { name: '지우기' }).click(); await ap.locator('#askYesOk').click(); await expect(li).toHaveCount(0); /* (349 A: the game's own 「지울까요?」, not the browser's) */
     // (결정 334 A) 섬 운영 → 변신 능력 스위치: the five off for everyone; 점검용 능력 on my admin account, given once, taken back
     await ap.locator('#abilityBox summary').click(); await expect(ap.locator('#abilitySwitches input[data-ability="fly_jet"]')).not.toBeChecked();
     await ap.locator('#abilityTestGive').click(); await expect(ap.locator('#toast')).toContainText('점검용 능력 다섯을 받았어요');
