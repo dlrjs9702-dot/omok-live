@@ -5572,7 +5572,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.522' });
+    return sendJson(res, 200, { ok: true, version: '1.10.523' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -10498,8 +10498,15 @@ async function requestHandler(req, res) {
   }
   if (pathname === '/api/admin/island/ability-test' && req.method === 'POST') { /* 결정 334 A: the five abilities on my own admin account for the device check -- the switches and heroesOnAt untouched */
     const session = requireAdmin(req, res); if (!session) return; const account = pointAccountForSession(session); const on = (await parseJson(req)).on === true;
-    const out = await questApply(account, (doc) => { const next = on ? IslandQuests.adminGrant(doc) : IslandQuests.adminRevoke(doc); return next ? { doc: next, reward: 0 } : null; }, 'fixed');
+    /* (12-12 사용자 「관리자 계정에서 돈이 없어서 변신 시험을 못 하겠어」: the admin has no points to buy the outfits and 포인트 지급 lists guests only)
+       the five transformation outfits not yet owned come free with it, and only those go back on 거두기 */
+    const outfits = IslandQuests.TEST_STORIES.map((id) => SkinCatalog.transformSkinId(IslandQuests.STORIES[id].transform));
+    const owned = on ? new Set((await pointStore.skinState(account)).owned) : null; const gave = on ? outfits.filter((s) => !owned.has(s)) : []; let took = [];
+    const out = await questApply(account, (doc) => { const next = on ? IslandQuests.adminGrant(doc, gave) : IslandQuests.adminRevoke(doc); took = on ? [] : (doc?.adminTest?.skins || []); return next ? { doc: next, reward: 0 } : null; }, 'fixed');
     if (!out?.doc) return sendError(res, 409, on ? 'ALREADY_GIVEN' : 'NOT_GIVEN', on ? '이미 받았어요.' : '받은 점검용 능력이 없어요.');
+    if (gave.length) await pointStore.grantFreeSkins(account, gave);
+    if (took.length) { await pointStore.removeSkins(account, took); await loadEquippedSkins(account); }
+    if (gave.length || took.length) notifyAccount(account, 'skins', {});
     console.log(`[admin] 점검용 능력 ${on ? '받기' : '거두기'} ${String(session.plazaId || account).slice(0, 8)}`);
     return sendJson(res, 200, { ok: true, given: on, abilities: questEntries(account).abilities });
   }
@@ -12168,7 +12175,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.522 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.523 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

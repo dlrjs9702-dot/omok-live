@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.523 — 점검용 능력 받기에 변신 옷 다섯 벌(사용자 12-12 「관리자 계정에서 돈이 없어서 변신 시험을 못 하겠어」)
+
+- 관리자는 포인트 지급 대상이 아니라 변신 옷을 살 수 없었음 → `/api/admin/island/ability-test` 받기 때 없는 변신 옷(아이언맨·슈퍼맨·배트맨·스파이더맨·시나모롤)을 값 0으로 소유, 준 목록은 adminTest.skins에 두고 거두기 때 그 옷만(입고 있던 것 포함) 지움. 포인트·장부 변화 없음. point-store `grantFreeSkins`/`removeSkins`(JSON·Postgres).
+
 ## v1.10.522 — v1.10.522 문제 기록 작은 고침 묶음(216610c0 · d1678987 · 84117645 · 2a0c2fc9 · f8a81ca1 · cc07d978 · 7a35c234 · c1cdce86 · 3b285387 · 47b4efb4)
 
 - 눈덩이를 던질 때 보는 쪽으로 날아가요. 섬 채팅은 보낸 뒤에도 열려 있어요. 축제 선물 상자는 그날만 들고 있어요. 할 일에 재료마다 몇 개 모았는지 보여요. 택시 손님이 차와 함께 기울어요. 캡틴 방패 자리를 다듬었어요.
