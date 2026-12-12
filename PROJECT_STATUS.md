@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.522 — v1.10.522 문제 기록 작은 고침 묶음(216610c0 · d1678987 · 84117645 · 2a0c2fc9 · f8a81ca1 · cc07d978 · 7a35c234 · c1cdce86 · 3b285387 · 47b4efb4)
+
+- 눈덩이를 던질 때 보는 쪽으로 날아가요. 섬 채팅은 보낸 뒤에도 열려 있어요. 축제 선물 상자는 그날만 들고 있어요. 할 일에 재료마다 몇 개 모았는지 보여요. 택시 손님이 차와 함께 기울어요. 캡틴 방패 자리를 다듬었어요.
+
 ## v1.10.521 — 변신 5종 켜기 준비 · 관리자 점검용 능력(330 · 331 · 334, #682)
 
 - 관리자가 다섯 변신 능력을 켜면 그때부터 3일 동안 알림판에 소식이 떠요. 관리자는 기기 점검용으로 능력을 먼저 받아 볼 수 있어요.
