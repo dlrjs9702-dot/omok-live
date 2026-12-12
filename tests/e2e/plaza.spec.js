@@ -594,7 +594,8 @@ test('게임 아일랜드 채팅: Enter 입력·전송, 내 말풍선과 다른 
   const during = await state(page);
   expect(Math.hypot(during.x - before.x, during.z - before.z)).toBeLessThan(0.01);
   await page.keyboard.press('Enter');
-  await expect(page.locator('#islandChatForm')).toBeHidden();
+  await expect(page.locator('#islandChatInput')).toHaveValue(''); await expect(page.locator('#islandChatInput')).toBeFocused(); /* (2a0c2fc9: sent, still open) */
+  await page.keyboard.press('Enter'); await expect(page.locator('#islandChatForm')).toBeHidden(); /* (Enter on it empty closes it) */
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().bubble), { timeout: 8000 }).toBe('안녕하세요 섬 친구들');
   await expect.poll(() => b.page.evaluate((id) => (window.PlazaDebug().others || []).find((o) => o.id === id)?.bubble, aId), { timeout: 8000 }).toBe('안녕하세요 섬 친구들');
   // walking works again right after sending

@@ -2644,7 +2644,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   };
   // v1.10.2 시점 회전: dragging with the left button turns the camera around my character (a press that hardly moves
   // stays a click on a facility). The arrow keys follow the view, so ↑ always walks into the screen.
-  let camYaw = 0; let drag = null; let dragged = false;
+  let camYaw = 0; let drag = null; let dragged = false; let walkingNow = false;
+  /* (216610c0: standing, a throw goes where the camera looks -- turned the camera, I'd face the other way; walking, where I go) */
+  const aimYaw = () => { if (walkingNow || fpNow()) return me.root.rotation.y; const y = camYaw + Math.PI; me.root.rotation.y = y; me.targetYaw = y; return y; };
   // V1 시점 (gamecenter-notes docs/view-modes-20261029.md): out on the island the third person (this camera) unless the first
   // is chosen, indoors the first unless the third -- each side chosen apart, kept on this device (gc.view.out / gc.view.in).
   // The first: at my eyes, my own body hidden, 75°, no bob; W/A/S/D walk (the view turns by dragging -- on a phone the right
@@ -4306,7 +4308,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function shieldThrow() { // -> { path, trial } thrown, or null
     if (mySpace !== 'island' || sitting || cycling || gather || fishing || !(shieldTrialHere() || shieldWorn())) return null; /* (네온 471~481 P1) */
     const now = performance.now(); if (now - (shield.at || 0) < 900) return null; shield.at = now;
-    const p = throwPath('shield', me.root.rotation.y, me.root.position.x, me.root.position.z, true); me.anim?.play?.('fishCast');
+    const p = throwPath('shield', aimYaw(), me.root.position.x, me.root.position.z, true); me.anim?.play?.('fishCast');
     shieldFly(p.path, p.ms, now, p.back, true);
     const path = p.path.map((q) => ({ x: +q.x.toFixed(2), z: +q.z.toFixed(2) })); shield.thrown = { n: Math.max((shield.thrown?.n || 0) + 1, Date.now() % 1e9) /* (678 검토 P3: by the clock -- a reloaded page doesn't start again at 1) */, at: now, ms: p.ms, path, back: p.back }; /* (331: in my pose for the others) */
     return { path, back: p.back, out: p.back == null ? path : path.slice(0, p.back + 1) /* (the trial: the way out only) */, trial: shieldTrialHere() };
@@ -4522,7 +4524,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function snowThrow() { // -> { d } thrown, or null
     if (!xmas?.play?.root.visible || sledRun || mySpace !== 'island' || sitting) return null;
     const now = performance.now(); if (now - snowThrowAt < XP.THROW.gap) return null; snowThrowAt = now;
-    const m = me.root.position; let yaw = me.root.rotation.y; let d = 0; let best = Infinity;
+    const m = me.root.position; let yaw = aimYaw(); let d = 0; let best = Infinity;
     for (const o of others.values()) { // (aimed: the nearest one before me, within 35° and reach)
       if (!o.c.root.visible || (o.space || 'island') !== 'island') continue; const dx = o.c.root.position.x - m.x; const dz = o.c.root.position.z - m.z; const dist = Math.hypot(dx, dz);
       const off = Math.atan2(Math.sin(Math.atan2(dx, dz) - me.root.rotation.y), Math.cos(Math.atan2(dx, dz) - me.root.rotation.y));
@@ -7604,7 +7606,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     turnCamera(camDt); // v1.10.21
     if (viewSide() !== viewSideWas) { viewSideWas = viewSide(); pitchGoal = 0; camPitch = 0; } // (V1: in or out -- level again)
     if (fpNow() && !talkView) me.targetYaw = camYaw + Math.PI; // (V1: the first -- facing where I look)
-    const moving = ix !== 0 || iz !== 0;
+    const moving = ix !== 0 || iz !== 0; walkingNow = moving;
     if (moving && emoting.has(me)) emoteEnd(me, false); /* (v1.10.263: walking cuts a feeling after its 0.3 s) */
     if (moving) {
       const len = Math.hypot(ix, iz); ix /= len; iz /= len;
