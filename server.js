@@ -2427,7 +2427,7 @@ function stepShields(now = nowMs()) {
     const near = (x, z) => { const sx = q.x - a.x; const sz = q.z - a.z; const L2 = sx * sx + sz * sz; const u = L2 ? Math.max(0, Math.min(1, ((x - a.x) * sx + (z - a.z) * sz) / L2)) : 0; return Math.hypot(a.x + sx * u - x, a.z + sz * u - z); }; /* (swept: 1.6 m a tick at 16 m/s -- never past one between two looks) */
     /* (station-quest:301 CI 3회: the first one the shield reaches this tick, not the first in the list -- on a shared test server another
        test's player further along the path was hit and the one before it never) */
-    let hit = null; let first = Infinity; for (const [token, p] of plazaPresence) { if (token === run.token || shieldFree(token, p, now) || !Number.isFinite(p.x)) continue; if (near(p.x, p.z) <= R + SHIELD_BODY) { const along = Math.hypot(p.x - a.x, p.z - a.z); if (along < first) { first = along; hit = () => shieldHitPlayer(token, p, run.by, now); } } }
+    let hit = null; let first = Infinity; for (const [token, p] of plazaPresence) { if (token === run.token || shieldFree(token, p, now) || !Number.isFinite(p.x)) continue; if (near(p.x, p.z) <= R + SHIELD_BODY) { const along = (p.x - a.x) * (q.x - a.x) + (p.z - a.z) * (q.z - a.z); /* (#691 review: how far along this tick's sweep, not straight from its start) */ if (along < first) { first = along; hit = () => shieldHitPlayer(token, p, run.by, now); } } }
     if (!hit && tigerSim.isOn()) for (const tg of tigerSim.state()) if (tg.placed && near(tg.x, tg.z) <= R + TIGER_BODY) { hit = () => { tigerSim.stun(tg.id, now, 3000); console.log(`[shield] hit tiger ${tg.id}`); }; break; }
     if (hit) { hit(); shieldRuns.delete(key); }
   }
