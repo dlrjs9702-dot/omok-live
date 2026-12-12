@@ -89,7 +89,7 @@ test('산타 썰매 (1.10.333 M6): 24일 21~22시만, 2분에 한 바퀴', () =>
 // 478 2027 달력: the three again a year on, their own ids and every date moved
 test('478 2027 달력 — 수확제 · 크리스마스 · 카운트다운 한 해 뒤', () => {
   const C = require('../public/plaza/island-calendar.js'); const at = (s) => Date.parse(`${s}+09:00`);
-  assert.equal(C.nextFestival(at('2027-01-02T12:00:00'))?.id, 'harvest-2027');
+  assert.equal(C.nextFestival(at('2027-01-02T12:00:00'))?.id, 'seollal-2027'); /* (설날 2-01 now the next) */ assert.equal(C.nextFestival(at('2027-03-02T12:00:00'))?.id, 'harvest-2027');
   const x = C.festivalAt(at('2027-12-24T21:30:00')); assert.equal(x.id, 'christmas-2027'); assert.deepEqual(x.snow.white, ['2027-12-24', '2027-12-25']);
   assert.ok(C.sleighOf(x, at('2027-12-24T21:30:00'))); assert.equal(C.lightingOf(x, at('2027-12-01T12:00:00')).state, 'dark');
   const c = C.festivalAt(at('2027-12-31T20:00:00')); assert.equal(c.id, 'countdown-2027'); assert.equal(C.countdownText(at('2027-12-31T20:00:00'), c).text, '2027 → 2028');
@@ -111,4 +111,19 @@ test('겨울방학 1-02~01-31: 눈사람 · 눈싸움 · 섬 대회 도장, 가�
   assert.equal(AE.catchMult(peak, 'fish_rare', at('2027-01-30T12:00:00')), 1.5); assert.equal(AE.catchMult([...peak, { id: 'a', kind: 'catch', target: 'fish_rare', mult: 2, startAt: 0, endAt: at('2027-02-01T00:00:00') }], 'fish_rare', at('2027-01-30T12:00:00')), 2, '관리자 이벤트와 겹치면 큰 쪽');
   assert.equal(C.peakEvents(at('2027-01-30T12:00:00'), { 'winter-2027': { off: true } }).length, 0, '관리자가 행사를 끄면 절정도 꺼짐');
   assert.equal(C.festivalAt(at('2028-01-10T12:00:00')).id, 'winter-2028'); assert.equal(C.festivalAt(at('2028-01-10T12:00:00')).shop.find((g) => g.id === 'title_winter').from, '2028-01-23');
+});
+
+// 설날 (결정 230 A · 231 A · 234): February, 노을; the 섬 대회's stamp; the four pieces (assets 191) and the title a week at a time (N1);
+// the holidays 2-06~09 its peak (N2); a year on its own id
+test('설날 2-01~02-28: 노을 주최, 섬 대회 도장, 가게 주마다 열림(N1), 연휴 2-06~09 절정 배수(N2), 이듬해도', () => {
+  const C = require('../public/plaza/island-calendar.js'); const F = require('../lib/island-festival.js'); const at = (s) => Date.parse(`${s}+09:00`);
+  assert.equal(C.festivalAt(at('2027-01-31T23:59:00'))?.id, 'winter-2027'); const s = C.festivalAt(at('2027-02-01T00:00:00'));
+  assert.equal(s.id, 'seollal-2027'); assert.equal(s.host, '노을'); assert.equal(s.feastDay, '2027-02-07'); assert.equal(C.festivalAt(at('2027-02-28T23:59:00'))?.id, 'seollal-2027'); assert.equal(C.festivalAt(at('2027-03-01T00:00:00')), null);
+  assert.deepEqual(Object.keys(s.tasks), ['islandContest']);
+  assert.deepEqual(s.shop.map((g) => [g.id, g.stamps, g.from || null]), [['seollal_bok_pouch', 8, null], ['seollal_kite_deco', 10, null], ['seollal_tteokguk_table', 14, '2027-02-08'], ['seollal_hanbok_rack', 16, '2027-02-08'], ['title_seollal', 20, '2027-02-15']]);
+  for (const g of s.shop) assert.ok(g.kind === 'title' ? C.TITLES[g.title] : /^seollal_.*__plain$/.test(g.good), g.id);
+  const early = at('2027-02-03T12:00:00'); assert.equal(F.buy(s, { stamps: 50 }, 'seollal_hanbok_rack', early).error, 'NOT_YET'); assert.ok(F.buy(s, { stamps: 50 }, 'seollal_hanbok_rack', at('2027-02-08T00:00:00')).good, '2-08부터');
+  assert.ok(F.buy(s, { stamps: 50 }, 'seollal_bok_pouch', early).good, '첫 주부터');
+  assert.equal(C.peakAt(at('2027-02-05T23:00:00')), null); assert.equal(C.peakAt(at('2027-02-07T12:00:00'))?.fest.id, 'seollal-2027'); assert.equal(C.peakAt(at('2027-02-10T00:30:00')), null);
+  assert.equal(C.festivalAt(at('2028-02-07T12:00:00'))?.id, 'seollal-2028');
 });

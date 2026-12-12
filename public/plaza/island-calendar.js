@@ -37,6 +37,12 @@
     xmas_gingerbread_shelf: { name: '진저브레드 선반', kind: 'furniture', good: 'xmas_gingerbread_shelf__plain' },
     xmas_rug_snowflake: { name: '크리스마스 러그', kind: 'furniture', good: 'xmas_rug_snowflake__plain' },
     title_winter: { name: '칭호 「겨울방학」', kind: 'title', title: 'title_event_winter' }, // (308 A 겨울방학: the year's own title)
+    // 설날 (결정 230 A, assets 191 seollal-v1): the stamp shop's four and its title
+    seollal_bok_pouch: { name: '복주머니', kind: 'furniture', good: 'seollal_bok_pouch__plain' },
+    seollal_kite_deco: { name: '연 장식', kind: 'furniture', good: 'seollal_kite_deco__plain' },
+    seollal_tteokguk_table: { name: '떡국상', kind: 'furniture', good: 'seollal_tteokguk_table__plain' },
+    seollal_hanbok_rack: { name: '한복 걸이', kind: 'furniture', good: 'seollal_hanbok_rack__plain' },
+    title_seollal: { name: '칭호 「복 많이」', kind: 'title', title: 'title_event_seollal' },
   });
   const FESTIVAL_2026 = [
     Object.freeze({
@@ -102,6 +108,19 @@
         .map(([id, stamps, from]) => Object.freeze({ id, stamps, ...(from ? { from } : {}), ...GOODS[id] }))),
       peak: Object.freeze({ from: '2027-01-29', to: '2027-01-31', catch: Object.freeze([Object.freeze({ target: 'fish_rare', mult: 1.5 }), Object.freeze({ target: 'insect_rare', mult: 1.5 }), Object.freeze({ target: 'pick', mult: 1.5 })]) }),
     }),
+    // 설날 (결정 230 A · 231 A · 234, notes events-2027-framework): February, 설날 2-07 -- 노을 hosts; the 섬 대회's stamp; the shop's
+    // four (assets 191) and the title a week's more at a time (N1); the holidays 2-06 to 2-09 its peak (N2: the rare catches x1.5).
+    // (윷놀이 · 세배 · 떡국 -- 결정 344, their ways still to be chosen -- join `tasks` then)
+    Object.freeze({
+      id: 'seollal-2027', name: '설날', start: '2027-02-01', end: '2027-02-28', feastDay: '2027-02-07',
+      host: '노을', say: '새해 복 많이 받으렴! 섬 대회도 나가고, 노을 할미 가게에서 설 물건도 구경하렴.',
+      tasks: Object.freeze({
+        islandContest: { name: '섬 대회 참가', stamps: 1, perDay: 1 },
+      }),
+      shop: Object.freeze([['seollal_bok_pouch', 8], ['seollal_kite_deco', 10], ['seollal_tteokguk_table', 14, '2027-02-08'], ['seollal_hanbok_rack', 16, '2027-02-08'], ['title_seollal', 20, '2027-02-15']]
+        .map(([id, stamps, from]) => Object.freeze({ id, stamps, ...(from ? { from } : {}), ...GOODS[id] }))),
+      peak: Object.freeze({ from: '2027-02-06', to: '2027-02-09', catch: Object.freeze([Object.freeze({ target: 'fish_rare', mult: 1.5 }), Object.freeze({ target: 'insect_rare', mult: 1.5 }), Object.freeze({ target: 'pick', mult: 1.5 })]) }),
+    }),
   ];
   // 478 2027 달력 (결정 224 · 226): the same three a year on -- every date of theirs (days, white days, the lighting, the sleigh)
   // one year later, their own ids (stamps are a festival's own)
@@ -113,6 +132,7 @@
     title_event_harvest: { name: '풍년' },
     title_event_christmas: { name: '메리 크리스마스' },
     title_event_winter: { name: '겨울방학' },
+    title_event_seollal: { name: '복 많이' }, // (설날)
     title_event_newyear: { name: '해피 뉴 이어' }, // (X2 카운트다운: round the board at midnight)
     title_story_lighthouse: { name: '등대의 이웃' }, // (S2 섬 이야기: the last chapter's)
     title_star_1: { name: '별 줍는 사람' }, title_star_2: { name: '별을 모으는 사람' }, title_star_3: { name: '별빛 수집가' }, // (1.10.457 게임관 별 10 · 25 · 40)

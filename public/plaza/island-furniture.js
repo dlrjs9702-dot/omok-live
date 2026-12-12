@@ -57,6 +57,7 @@
     ['xmas_stocking', 'plain', '양말 걸이', 'xmas.stocking', 'wall'], ['xmas_gingerbread_house', 'plain', '과자 집', 'xmas.gingerbread_house'],
     ['star_lamp', 'plain', '별빛 램프', 'star.lamp'], ['star_mobile', 'plain', '별 모빌', 'star.mobile'], ['star_rug', 'plain', '별자리 러그', 'star.rug'], // (366 별 가구: made from star fragments at the 손보기 상자, assets 154)
     ['xmas_check_sofa', 'plain', '빨간 체크 소파', 'xmas.check_sofa'], ['xmas_gift_pile', 'plain', '선물 상자 더미', 'xmas.gift_pile'], ['xmas_rocking_reindeer', 'plain', '루돌프 흔들목마', 'xmas.rocking_reindeer'], ['xmas_snowman_lamp', 'plain', '눈사람 램프', 'xmas.snowman_lamp'], ['xmas_gingerbread_shelf', 'plain', '진저브레드 선반', 'xmas.gingerbread_shelf'], ['xmas_rug_snowflake', 'plain', '크리스마스 러그', 'xmas.rug_snowflake'], // (1.10.338 사용자 128A, assets 149)
+    ['seollal_bok_pouch', 'plain', '복주머니', 'seollal.bok_pouch'], ['seollal_hanbok_rack', 'plain', '한복 걸이', 'seollal.hanbok_rack'], ['seollal_tteokguk_table', 'plain', '떡국상', 'seollal.tteokguk_table'], ['seollal_kite_deco', 'plain', '연 장식', 'seollal.kite_deco'], // (설날 230 A, assets 191)
   ].map(([shape, variant, name, model, kind = 'floor']) => Object.freeze({ id: `${shape}__${variant}`, shape, variant, name, zone: 'event', rarity: 'event', kind, model, event: true })));
   // v1.10.225 마당 꾸미기 (assets 70 yard-v1): the yard's twelve, always on the 「마당」 shelf, kept in the 가구 창고 with the
   // furniture but placed only outside (island-yard.js) -- priced by economy yard:<shape>

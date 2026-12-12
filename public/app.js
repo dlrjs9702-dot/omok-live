@@ -3493,7 +3493,7 @@
     await refreshTree(); draw();
   }
   // a festival or a contest day: told once a day on coming to the island (this device), the last day with its stamps' warning
-  const festEmoji = (id = '') => (id.startsWith('christmas') ? '🎄' : id.startsWith('winter') ? '☃️' : id.startsWith('countdown') ? '🎆' : '🌾'); /* (308 A 겨울방학) */
+  const festEmoji = (id = '') => (id.startsWith('christmas') ? '🎄' : id.startsWith('winter') ? '☃️' : id.startsWith('seollal') ? '🧧' : id.startsWith('countdown') ? '🎆' : '🌾'); /* (308 A 겨울방학) */
   const mdOf = (day) => `${Number(day.slice(5, 7))}월 ${Number(day.slice(8, 10))}일`;
   // N8 이달의 행사 안내: the board's first card -- the festival, its days, what earns stamps now, the stall's pieces new this week (or
   // coming), the peak days
