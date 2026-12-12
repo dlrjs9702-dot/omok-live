@@ -2413,7 +2413,7 @@ tigerTicker.unref?.();
    tiger it reaches (where the server has them now) stops it: a player can't move for 1 s (then 5 s not again), a tiger stands 3 s. Never one
    fishing, gathering, sitting or riding; never the thrower */
 const shieldLast = new Map(); const shieldRuns = new Map(); const shieldStun = new Map(); const shieldSeen = new Map(); /* (plaza id -> until: the others' screens show the hit) */ const SHIELD_BODY = 0.45; const TIGER_BODY = 1.0; const SHIELD_RELEASE_MS = 380;
-const shieldFree = (token, p, now) => !p || (p.space || 'island') !== 'island' || p.checking || p.ride || p.platform || p.taxi || p.boat || p.bike || p.seat || p.act === 'sit' || p.fish || fishCasts.has(token) || (resourcePulls.get(token) && !resourcePulls.get(token).result) || trainRiders.has(token) || taxiRides.has(token) || (shieldStun.get(token)?.free || 0) > now;
+const shieldFree = (token, p, now) => !p || (p.space || 'island') !== 'island' || p.checking || p.ride || p.platform || p.taxi || p.boat || p.bike || p.seat || p.act === 'sit' || p.fish || fishCasts.has(token) || [resourcePulls, weedPulls, quarryPulls].some((m) => { const q = m.get(token); return q && !q.result && now - q.at < 15000; }) /* (Codex 511~520 A8: weeding and mining as protected as picking -- the busy check's own) */ || trainRiders.has(token) || taxiRides.has(token) || (shieldStun.get(token)?.free || 0) > now;
 function shieldOk(account, look) { const st = questCache.get(account); return abilityOpen('shield') && Boolean(st) && (Boolean(IslandQuests.stepOf(st.doc, 'cap_shield', 'trial_hit', nowMs())) || (IslandQuests.abilitiesOf(st.doc).includes('shield') && look?.transform === 'captainamerica')); }
 function shieldHitPlayer(token, p, by, now) {
   const session = sessions.get(token); if (!session) return; shieldStun.set(token, { until: now + 1000, free: now + 6000 }); shieldSeen.set(session.plazaId, now + 1000); plazaDirty = true;
@@ -10444,7 +10444,7 @@ async function requestHandler(req, res) {
     const back = body.back == null ? null : Number(body.back); const bad = ThrowHit.check(body.path, 'shield', p, back);
     if (bad) return sendError(res, 400, bad, '다시 던져 봐요.');
     const path = body.path.map((q) => ({ x: q.x, z: q.z })); const ms = Math.round((ThrowHit.lengthOf(path) / ThrowHit.KINDS.shield.speed) * 1000);
-    shieldRuns.set(session.token, { token: session.token, by: session.plazaId, path, ms, at: now, t0: now + SHIELD_RELEASE_MS }); shieldLast.set(session.token, now); if (shieldLast.size > 500) for (const [k, v] of shieldLast) if (now - v > 60000) shieldLast.delete(k);
+    shieldRuns.set(`${session.token}:${now}`, { token: session.token, /* (Codex 511~520 A5: one record a throw -- a second throw while the first flies no longer wipes its judging) */ by: session.plazaId, path, ms, at: now, t0: now + SHIELD_RELEASE_MS }); shieldLast.set(session.token, now); if (shieldLast.size > 500) for (const [k, v] of shieldLast) if (now - v > 60000) shieldLast.delete(k);
     return sendJson(res, 200, { ok: true, ms });
   }
   if (pathname === '/api/island/quest/throw' && req.method === 'POST') { /* 1.10.481 능력 시험: a shield's path, its numbers checked here */
