@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.521 — 변신 5종 켜기 준비 · 관리자 점검용 능력(330 · 331 · 334, #682)
+
+- 관리자가 다섯 변신 능력을 켜면 그때부터 3일 동안 알림판에 소식이 떠요. 관리자는 기기 점검용으로 능력을 먼저 받아 볼 수 있어요.
+
 ## v1.10.520 — 변신 날기 자세 · 배트모빌(에셋 193, #681)
 
 - 아이언맨 · 슈퍼맨이 날 때 전용 자세를 쓰고, 배트맨은 진짜 배트모빌을 타요(능력이 켜지면 보여요).
