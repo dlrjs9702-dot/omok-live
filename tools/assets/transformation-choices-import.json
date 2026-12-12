@@ -35,9 +35,9 @@
       "lod": "high",
       "out": "characters/ip-characters/superman.glb",
       "source": "ip-characters/models/superman.current.high.glb",
-      "sha256": "5fc4ed0ab326851340548ca68856fe1c11bd44434a50acd74ae52cb93b5c55c5",
-      "triangles": 47402,
-      "bytes": 2292120
+      "sha256": "e188ac88e09cbbde248e436d39809de655ae47e800df5f8f002ac9496d99265a",
+      "triangles": 47374,
+      "bytes": 2292524
     },
     {
       "id": "superman",
@@ -45,9 +45,9 @@
       "lod": "low",
       "out": "characters/ip-characters/superman_low.glb",
       "source": "ip-characters/models/superman.current.low.glb",
-      "sha256": "19340ddb597b2b0dc1e56f015fd22bcbfc98a1488fda97b35787d2ee75d43f54",
-      "triangles": 16520,
-      "bytes": 844612
+      "sha256": "71c6b32b00debae5b95ef600fb046f11345ca707966fc8cacadae9cad350028f",
+      "triangles": 16518,
+      "bytes": 844480
     },
     {
       "id": "batman",
@@ -75,9 +75,9 @@
       "lod": "high",
       "out": "characters/ip-characters/spiderman.glb",
       "source": "ip-characters/models/spiderman.current.high.glb",
-      "sha256": "6ff616ba32257e46c0b5071170c59dba9c04499e7ff342bd38683cd19b760161",
-      "triangles": 64330,
-      "bytes": 3082740
+      "sha256": "f9474fb15c9b6705c7f246cb34035c3266bb2456a3954356473817a4d45e0280",
+      "triangles": 63622,
+      "bytes": 3053460
     },
     {
       "id": "spiderman",
@@ -85,9 +85,9 @@
       "lod": "low",
       "out": "characters/ip-characters/spiderman_low.glb",
       "source": "ip-characters/models/spiderman.current.low.glb",
-      "sha256": "a1da160d6a986ed58a0e677ca76de7e4ec31811796ca54ae372672adab0fc022",
-      "triangles": 24404,
-      "bytes": 1237204
+      "sha256": "49dd29b57a4ef48e1de3f2d9e364058dc3568ae1838f7c722d7f2ef50d0bb37c",
+      "triangles": 24294,
+      "bytes": 1232252
     },
     {
       "id": "captainamerica",

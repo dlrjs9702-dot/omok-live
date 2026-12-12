@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.526 — v1.10.526 에셋 197 (341 A): 스파이더맨·슈퍼맨 High/Low 겹침 고침
+
+- 스파이더맨과 슈퍼맨 옷의 보이지 않는 겹친 면을 정리했어요. 모양은 그대로예요.
+
 ## v1.10.525 — v1.10.525 문제 기록 f7349bc3: 땅 셰이더 실패를 [gl]로 알리고 새 키로 다시 만들기 · #687 손에 든 물건 충돌 모양 제외
 
 - 가끔 땅이 투명하게 보이던 것을 화면이 스스로 알아채고 다시 그리게 했어요.
