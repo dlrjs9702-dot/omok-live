@@ -895,7 +895,7 @@ html[data-theme="light"].sidePipLayout,html[data-theme="light"].sidePipLayout bo
 :root[data-theme="light"] .questLine.ready span{color:#2f6b25}
 :root[data-theme="light"] .questLineOpen{background:var(--isle-paper);border:1px solid var(--isle-line)}
 :root[data-theme="light"] .questLineOpen .questLine{box-shadow:none}
-:root[data-theme="light"] .questLineOpen .ghost{color:var(--isle-soft)}
+:root[data-theme="light"] .questLineOpen .ghost{color:var(--isle-ink);background:var(--isle-card);border:1px solid var(--isle-line)}
 :root[data-theme="light"] .questNote p{color:var(--isle-soft)}
 :root[data-theme="light"] .questDoneWhat{color:var(--isle-soft)}
 :root[data-theme="light"] .questDoneGot{color:var(--isle-ink)}
