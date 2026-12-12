@@ -301,6 +301,7 @@ test('남에게도 보이기(331): 다른 사람이 던진 방패가 내 화면�
 test('캡틴 방패 강화(332): 던진 방패가 다른 사람에 맞으면 1초 멈춤, 그 뒤 5초는 다시 안 걸림, 길은 서버가 확인', async ({ browser, request }) => {
   test.skip(!T.dalmaru, '달마루섬');
   const me = await shopper(browser, request, '맞는이', 0, 'male'); const cap = await shopper(browser, request, '캡틴', 0, 'female'); const { page } = me;
+  let far = null;
   try {
     await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); }); await page.reload();
     await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
@@ -313,6 +314,8 @@ test('캡틴 방패 강화(332): 던진 방패가 다른 사람에 맞으면 1�
     expect((await post(request, '/api/island/shield/throw', me.token, { path: [{ x: 6, z: -72 }, { x: 6, z: -60 }] })).status, '방패 없는 사람').toBe(409);
     const at = (await get(request, '/api/test/plaza-snapshot', me.token)).data.players.find((q) => Math.hypot(q.x - 6, q.z + 72) < 3); expect(at, '맞을 사람이 서 있음').toBeTruthy();
     const aim = (px, pz) => { const dx = px - 6; const dz = pz + 78; const L = Math.hypot(dx, dz) || 1; return { x: 6 + (dx / L) * 20, z: -78 + (dz / L) * 20 }; };
+    /* (CI 3회 실패: another one further along the shield's way -- the first it reaches is the one hit, as on a shared test server) */
+    far = await shopper(browser, request, '뒤쪽', 0, 'male'); await post(request, '/api/plaza/state', far.token, { x: (6 + at.x) / 2 + (at.x - 6) * 0.9, z: (-78 + at.z) / 2 + (at.z + 78) * 0.9, yaw: 0, moving: false });
     await page.evaluate(() => { window.sawStun = false; window.stunWatch = setInterval(() => { if (window.PlazaDebug()?.stunned()) window.sawStun = true; }, 20); }); /* (a slow page: 1 s can pass between two evaluates) */
     const r = await throwAt([{ x: 6, z: -78 }, aim(at.x, at.z), { x: 6, z: -78 }], 1); expect(r.status, JSON.stringify(r.data)).toBe(200);
     await expect.poll(() => page.evaluate(() => window.sawStun), { timeout: 5000, intervals: [100] }).toBe(true); await page.evaluate(() => clearInterval(window.stunWatch));
@@ -327,5 +330,5 @@ test('캡틴 방패 강화(332): 던진 방패가 다른 사람에 맞으면 1�
     expect((await throwAt([{ x: tr.x, z: tr.z }, { x: tr.x + ux * (d + 0.2), z: tr.z + uz * (d + 0.2) }, { x: tr.x, z: tr.z }], 1)).status).toBe(200);
     await expect.poll(async () => (await get(request, '/api/test/island/events', cap.token)).data.events.find((e) => e.id === tr.id)?.state || 'gone', { timeout: 6000 }).not.toBe('open');
     await expectNoScriptError(page);
-  } finally { await me.context.close(); await cap.context.close(); }
+  } finally { await me.context.close(); await cap.context.close(); await far?.context.close(); }
 });
