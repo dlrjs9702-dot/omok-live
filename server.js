@@ -3282,6 +3282,7 @@ const contestRanksFor = (rows, account) => rows.map((r, i) => ({ rank: i + 1, na
 // hold it) and the titles an event gave (owned for good, worn like the others)
 /* 변신 1차 (310 A): an ability merged switched off -- on for everyone only after the phones' check; the admin's switch (world `abilitySwitch`) */
 const ABILITY_DEFAULT = Object.freeze({ shield: true, float: false, car: false, fly_jet: false, fly_cape: false, web: false }); let abilitySwitch = { ...ABILITY_DEFAULT };
+let abilityTestChain = Promise.resolve(); /* (#685) 점검용 능력 받기/거두기, one at a time */
 const abilityOpen = (a, account = null) => abilitySwitch[a] !== false || account === 'admin'; /* (12-12 총괄: the administrator's own account has them all with the switches off -- the device check before everyone) */ /* 변신 1차 배트맨: the feather carried (token -> { account, story, tigers }), the lap under way (token -> { account, story, run }) */
 /* 결정 327 기기 점검: while it runs the account stands still on the server at the spot it pressed in 대청마당 -- its poses and island actions refused,
    no trial, arrival, tiger or catch counted, the others shown it there 「점검 중」; the end, a cancel or leaving puts it back there. 3 min at most, once in 10 */
@@ -10500,13 +10501,22 @@ async function requestHandler(req, res) {
     const session = requireAdmin(req, res); if (!session) return; const account = pointAccountForSession(session); const on = (await parseJson(req)).on === true;
     /* (12-12 사용자 「관리자 계정에서 돈이 없어서 변신 시험을 못 하겠어」: the admin has no points to buy the outfits and 포인트 지급 lists guests only)
        the five transformation outfits not yet owned come free with it, and only those go back on 거두기 */
-    const outfits = IslandQuests.TEST_STORIES.map((id) => SkinCatalog.transformSkinId(IslandQuests.STORIES[id].transform));
-    const owned = on ? new Set((await pointStore.skinState(account)).owned) : null; const gave = on ? outfits.filter((s) => !owned.has(s)) : []; let took = [];
-    const out = await questApply(account, (doc) => { const next = on ? IslandQuests.adminGrant(doc, gave) : IslandQuests.adminRevoke(doc); took = on ? [] : (doc?.adminTest?.skins || []); return next ? { doc: next, reward: 0 } : null; }, 'fixed');
+    /* (#685 읽기 P3) one 받기/거두기 at a time; 거두기 takes the outfits off before the record goes, so a failure leaves it to be pressed again */
+    const run = abilityTestChain.then(async () => {
+      const outfits = IslandQuests.TEST_STORIES.map((id) => SkinCatalog.transformSkinId(IslandQuests.STORIES[id].transform));
+      if (on) {
+        const owned = new Set((await pointStore.skinState(account)).owned); const gave = outfits.filter((s) => !owned.has(s));
+        const out = await questApply(account, (doc) => { const next = IslandQuests.adminGrant(doc, gave); return next ? { doc: next, reward: 0 } : null; }, 'fixed');
+        if (!out?.doc) return null;
+        if (gave.length) { await pointStore.grantFreeSkins(account, gave); notifyAccount(account, 'skins', {}); }
+        return out;
+      }
+      const took = (await questState(account)).doc?.adminTest?.skins || [];
+      if (took.length) { await pointStore.removeSkins(account, took); await loadEquippedSkins(account); notifyAccount(account, 'skins', {}); }
+      return questApply(account, (doc) => { const next = IslandQuests.adminRevoke(doc); return next ? { doc: next, reward: 0 } : null; }, 'fixed');
+    });
+    abilityTestChain = run.catch(() => {}); const out = await run;
     if (!out?.doc) return sendError(res, 409, on ? 'ALREADY_GIVEN' : 'NOT_GIVEN', on ? '이미 받았어요.' : '받은 점검용 능력이 없어요.');
-    if (gave.length) await pointStore.grantFreeSkins(account, gave);
-    if (took.length) { await pointStore.removeSkins(account, took); await loadEquippedSkins(account); }
-    if (gave.length || took.length) notifyAccount(account, 'skins', {});
     console.log(`[admin] 점검용 능력 ${on ? '받기' : '거두기'} ${String(session.plazaId || account).slice(0, 8)}`);
     return sendJson(res, 200, { ok: true, given: on, abilities: questEntries(account).abilities });
   }
