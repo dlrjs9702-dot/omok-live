@@ -5253,17 +5253,17 @@
     byId('loadingTipForm')?.addEventListener('submit', (event) => { event.preventDefault(); const v = byId('loadingTipInput').value.trim(); if (!v) return; send({ add: v }).then(() => { byId('loadingTipInput').value = ''; }); });
   }
   { // 330 관리자 「이벤트 알림판」: write a notice (no points), change, hide or remove my own; the code's ones listed read-only
-    let editing = null; const local = (iso) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+    let editing = null; let editN = 0; let boardBusy = false; let boardAsk = null; /* (Codex 516 B6: one save at a time, a new post's request id kept over a resend; B7: which edit a late answer belongs to) */ const local = (iso) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
     const say = (t) => { byId('boardStatus').textContent = t; };
     const send = async (body, done) => { try { draw(await api('/api/admin/board', { method: 'POST', body: JSON.stringify(body) })); say(done); return true; } catch (error) { say(error.message); return false; } };
-    const reset = () => { editing = null; byId('boardForm').reset(); byId('boardSave').textContent = '새 글 올리기'; byId('boardCancel').classList.add('hidden'); };
+    const reset = () => { editing = null; editN += 1; boardAsk = null; byId('boardForm').reset(); byId('boardSave').textContent = '새 글 올리기'; byId('boardCancel').classList.add('hidden'); };
     const when = (e) => `${new Date(e.startAt).toLocaleString('ko-KR')} ~ ${new Date(e.endAt).toLocaleString('ko-KR')}`;
     const STATUS = { open: '보이는 중', upcoming: '시작 전', ended: '끝남', inactive: '숨김' };
     const row = (e) => {
       const li = document.createElement('li'); li.dataset.id = e.id; li.append(`[${STATUS[e.status] || e.status}] ${e.title} · ${e.headline} · ${when(e)}`);
       if (e.own) {
         const b = (t, fn, cls = 'ghost tiny') => { const x = document.createElement('button'); x.type = 'button'; x.className = cls; x.textContent = t; x.addEventListener('click', fn); li.append(' ', x); };
-        b('고치기', () => { editing = e; byId('boardTitle').value = e.title; byId('boardHeadline').value = e.headline; byId('boardMessage').value = e.message; byId('boardStart').value = local(e.startAt); byId('boardEnd').value = local(e.endAt); byId('boardSave').textContent = '고친 글 저장'; byId('boardCancel').classList.remove('hidden'); });
+        b('고치기', () => { editing = e; editN += 1; byId('boardTitle').value = e.title; byId('boardHeadline').value = e.headline; byId('boardMessage').value = e.message; byId('boardStart').value = local(e.startAt); byId('boardEnd').value = local(e.endAt); byId('boardSave').textContent = '고친 글 저장'; byId('boardCancel').classList.remove('hidden'); });
         b(e.active ? '숨기기' : '보이기', () => send({ id: e.id, active: !e.active }, e.active ? '숨겼어요.' : '다시 보여요.'));
         b('지우기', async () => { if (await askYes(`「${e.title}」 글을 지울까요?`, '지우기', true)) send({ id: e.id, remove: true }, '지웠어요.'); }, 'danger tiny');
       }
@@ -5275,8 +5275,10 @@
     byId('boardForm')?.addEventListener('submit', async (event) => {
       event.preventDefault(); const start = new Date(byId('boardStart').value); const end = new Date(byId('boardEnd').value);
       if (!(end > start)) { say('끝이 시작보다 뒤여야 해요.'); return; }
-      const body = { title: byId('boardTitle').value.trim(), headline: byId('boardHeadline').value.trim(), message: byId('boardMessage').value.trim(), startAt: start.toISOString(), endAt: end.toISOString(), ...(editing ? { id: editing.id } : {}) };
-      if (await send(body, editing ? '고쳤어요.' : '올렸어요.')) reset();
+      if (boardBusy) return; if (!editing) boardAsk ||= crypto.randomUUID();
+      const body = { title: byId('boardTitle').value.trim(), headline: byId('boardHeadline').value.trim(), message: byId('boardMessage').value.trim(), startAt: start.toISOString(), endAt: end.toISOString(), ...(editing ? { id: editing.id } : { requestId: boardAsk }) };
+      const n = editN; boardBusy = true; byId('boardSave').disabled = true;
+      try { if (await send(body, editing ? '고쳤어요.' : '올렸어요.') && n === editN) reset(); } finally { boardBusy = false; byId('boardSave').disabled = false; } /* (B7: a late answer clears the form only if it is still the one sent) */
     });
   }
   { // 364 관리자 「섬 이벤트」 (notes docs/admin-island-events-20261118.md): open one (now or at a time), the list, end one at once
