@@ -155,7 +155,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     registry: islandAssetRegistry(), off: window.GameBoot?.manifest?.assetsOff || [],
     importLoader: () => import('./asset-loader.js'),
     // v1.10.27: the season day (island-terrain.js seasonDay: every zone's season), corrected to the server clock below
-    options: { assetUrl: (path) => window.GameBoot?.assetUrl(path) ?? path, walkSpeed: SPEED, tier: 2, day: globalThis.IslandTerrain.seasonDay(Date.now()), fade: !TEST_DRAW /* (v1.10.290: the High/Low cross-fade; the tests switch at once) */, onSwapped: (holder) => { physicsSwaps += 1; if (soonNear(holder) < SOON_NEAR && !physicsSoon.includes(holder)) physicsSoon.push(holder); } /* (the far ones the slow pass's, as before) */ /* (0946e771) */ },
+    options: { assetUrl: (path) => window.GameBoot?.assetUrl(path) ?? path, walkSpeed: SPEED, tier: 2, day: globalThis.IslandTerrain.seasonDay(Date.now()), fade: !TEST_DRAW /* (v1.10.290: the High/Low cross-fade; the tests switch at once) */, onSwapped: (holder) => { physicsSwaps += 1; let on = false; try { on = Boolean(physics); } catch { } /* (review 687 P3: no physics, nothing kept) */ if (on && soonNear(holder) < SOON_NEAR && !physicsSoon.includes(holder)) { physicsSoon.push(holder); holder.userData.soonFrom = { x: soonAt.x, y: soonAt.y, z: soonAt.z, t: performance.now() }; } } /* (the far ones the slow pass's, as before) */ /* (0946e771) */ },
   });
   /* (1.10.376 N2a-2 별마루섬 호랑이: tigers-view.js -- the server's two, drawn near 별마루섬; the far files on the lowest quality) */
   const tigerView = createTigerView({ scene, assets, heightAt: (x, z) => heightAt(x, z), serverNow: () => Date.now() + serverOffset, lowFiles: () => quality < 1 });
@@ -6893,8 +6893,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function shapeSoon(budget) {
     const until = performance.now() + budget;
     while (physicsSoon.length && performance.now() < until) {
-      let k = 0; let kd = Infinity; for (let i = 0; i < physicsSoon.length; i += 1) { const d = physicsSoon[i].parent ? soonNear(physicsSoon[i]) : -1; if (d < kd) { kd = d; k = i; } } /* (the nearest first; one taken off -- gone -- at once) */
-      const holder = physicsSoon[k]; if (!holder.parent || kd > SOON_NEAR * 1.5) { physicsSoon.splice(k, 1); continue; }
+      /* (review 687 P2: shaped only once it has stood 0.3 s where it came in -- a car or a boat swapped while driving moved, and is left to the scan's still-check) */
+      let k = -1; let kd = Infinity; const now = performance.now(); for (let i = 0; i < physicsSoon.length; i += 1) { const h = physicsSoon[i]; const f = h.userData.soonFrom; const d = h.parent ? soonNear(h) : -1; const moved = d >= 0 && f && Math.hypot(soonAt.x - f.x, soonAt.y - f.y, soonAt.z - f.z) > 0.01; if (d >= 0 && !moved && now - (f?.t || 0) < 300) continue; if (moved) { physicsSoon.splice(i, 1); i -= 1; continue; } if (d < kd) { kd = d; k = i; } } /* (the nearest first; one taken off -- gone -- at once) */
+      if (k < 0) return; const holder = physicsSoon[k]; if (!holder.parent || kd > SOON_NEAR * 1.5) { physicsSoon.splice(k, 1); continue; }
       const todo = [holder]; let done = true;
       while (todo.length) { const o = todo.pop(); const v = physicsVisit(o, until, true); if (v === false) { done = false; break; } if (v !== 'skip') for (const c of o.children) todo.push(c); }
       if (!done) return; physicsSoon.splice(k, 1); physicsLastSwap = holder; /* (the last one shaped this way, for the tests) */
