@@ -656,9 +656,12 @@
   function plazaProps() {
     const busy = (x, z, gap) => Object.values(SPOTS).some((s) => Math.hypot(s.x - x, s.z - z) < gap);
     const at = (a, r) => ({ x: PLAZA_C.x + Math.cos(a) * r, z: PLAZA_C.z + Math.sin(a) * r });
-    const benches = [0.38, -0.38, Math.PI - 0.38, Math.PI + 0.38].map((a) => { const p = at(a, 5); return { ...p, r: 0.9, yaw: Math.atan2(PLAZA_C.x - p.x, PLAZA_C.z - p.z) }; }); // (facing the fountain: the bench and its seat alike)
+    /* (345 대청마당 네모 배치: the yard is square -- the four benches east and west of the fountain square to its edges, facing straight in; the
+       eight lamps in two rows along the north and south edges' line, x ±4.59 and ±11.09 -- the inner two each side where the ring had them, the
+       garland's posts) */
+    const benches = [[1, -1], [1, 1], [-1, 1], [-1, -1]].map(([sx, sz]) => ({ x: PLAZA_C.x + sx * 4.64, z: PLAZA_C.z + sz * 1.85, r: 0.9, yaw: (-sx * Math.PI) / 2 }));
     const lamps = [];
-    for (let k = 0; k < 8; k += 1) { const p = at(Math.PI / 8 + (k * Math.PI) / 4, 12); if (!busy(p.x, p.z, 3)) lamps.push({ ...p, r: 0.35 }); }
+    for (const [x, z] of [[11.09, 11.09], [4.59, 11.09], [-4.59, 11.09], [-11.09, 11.09], [-11.09, -11.09], [-4.59, -11.09], [4.59, -11.09], [11.09, -11.09]]) { const p = { x: PLAZA_C.x + x, z: PLAZA_C.z + z }; if (!busy(p.x, p.z, 3)) lamps.push({ ...p, r: 0.35 }); }
     const beds = []; // (묶음 1 광장 소품 정리: the wooden planters round the lamps gave way to assets 59's gardens and disc)
     // (문제 기록 3회차 13 「중앙 광장 주변이 좀 황량해」) along the rim inside the kerbs -- south, east and west -- every 14 m a
     // group: a flower bed 3 m in, a bench each side of it facing the fountain's side, a lamp behind it by the kerb; none

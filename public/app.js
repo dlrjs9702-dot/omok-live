@@ -2281,7 +2281,7 @@
   // the 관리자 창's card: newest first, by state; a state changed, a record removed, the open ones copied as Markdown
   const ISSUE_KIND = { bug: '버그', odd: '어색함', idea: '개선', device: '기기 점검' }; const ISSUE_STATE = { open: '열림', doing: '고치는 중', done: '해결' };
   const issueCard = document.createElement('details'); issueCard.id = 'issueCard'; issueCard.className = 'economyBox issueCard';
-  issueCard.innerHTML = '<summary>문제 기록</summary><div class="issueTools"><select id="issueWho" aria-label="쓴 사람"></select><select id="issueFilter" aria-label="상태"><option value="open">열림</option><option value="doing">고치는 중</option><option value="done">해결</option><option value="">전체</option></select><select id="issueKindFilter" aria-label="종류"><option value="">종류 전체</option><option value="device">기기 점검</option><option value="bug">버그</option><option value="odd">어색함</option><option value="idea">개선</option></select><button id="issueNewBtn" type="button" class="ghost tiny">새로 적기</button><button id="issueCopyBtn" type="button" class="ghost tiny">열린 것 복사</button></div><div id="issueList" class="issueList" role="list"></div>';
+  issueCard.innerHTML = '<summary>개선 제안</summary><div class="issueTools"><select id="issueWho" aria-label="쓴 사람"></select><select id="issueFilter" aria-label="상태"><option value="open">열림</option><option value="doing">고치는 중</option><option value="done">해결</option><option value="">전체</option></select><select id="issueKindFilter" aria-label="종류"><option value="">종류 전체</option><option value="device">기기 점검</option><option value="bug">버그</option><option value="odd">어색함</option><option value="idea">개선</option></select><button id="issueNewBtn" type="button" class="ghost tiny">새로 적기</button><button id="issueCopyBtn" type="button" class="ghost tiny">열린 것 복사</button></div><div id="issueList" class="issueList" role="list"></div>';
   adminPanel.querySelector('.adminTab[data-tab="status"]').append(issueCard); /* (293: in the 현황 tab) */
   let issues = [];
   const issueBy = (i) => i.by?.label || '관리자';
@@ -6182,7 +6182,7 @@
   }
   function denRaidSeen(raid) {
     plaza.controller?.setDenRaid?.(raid); clearTimeout(denHintTimer); denHintTimer = 0;
-    if (raid) { const wait = raid.hintAt - (plaza.controller?.serverNow?.() ?? Date.now()); if (wait > -3000) denHintTimer = setTimeout(() => { if (plaza.controller?.space?.() === 'den') showToast('…위층에서 테드가 헛기침을 해요. 등불이 깜빡여요.', 5000); }, Math.max(0, wait)); }
+    /* (문제 기록 3eb49600: 테드's cough notice gone -- 밤결 the bartender coughs in his bubble and runs to his hatch) */
   }
   async function openTed() {
     tedTalk(); const d = await refreshDen(); if (!d) return;
@@ -8078,7 +8078,7 @@
     adminEntryKeys = data.entryKeys === true; byId('issueFileForm').classList.toggle('hidden', !adminEntryKeys); byId('reissueNote').classList.toggle('hidden', !adminEntryKeys);
     renderNoId((data.keys || []).filter((k) => !k.loginId && !k.revokedAt && !k.pendingAt));
     renderGuestKeys(data.keys || [], data.tags || []);
-    api('/api/admin/issues').then((r) => { const day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); const today = (r.issues || []).filter((i) => new Date(Date.parse(i.at) + 9 * 3600000).toISOString().slice(0, 10) === day).length; const open = (r.issues || []).filter((i) => i.status === 'open').length; byId('adminIssueCount').textContent = `문제 기록 오늘 ${today} · 열림 ${open}`; }).catch(() => {}); /* (293 현황: 오늘 문제 기록 수) */
+    api('/api/admin/issues').then((r) => { const day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); const today = (r.issues || []).filter((i) => new Date(Date.parse(i.at) + 9 * 3600000).toISOString().slice(0, 10) === day).length; const open = (r.issues || []).filter((i) => i.status === 'open').length; byId('adminIssueCount').textContent = `개선 제안 오늘 ${today} · 열림 ${open}`; }).catch(() => {}); /* (293 현황: 오늘 문제 기록 수) */
     renderSignups((await api('/api/admin/signups')).signups || []);
     loadStorage().catch(() => {});
   }
@@ -8221,7 +8221,7 @@
       if (adminEntryKeys) acts.append(act('재발급', () => reissueKey(k.id, k.label), 'ghost'));
     }
     const bottom = aaEl('div', 'accountDanger'); bottom.append(k.revokedAt ? act('권한 복구', () => restoreKey(k.id, k.label)) : act('권한 취소', () => revokeKey(k.id, k.label), 'danger')); if (k.revokedAt) bottom.append(act('영구 삭제', () => deleteKey(k.id, k.label), 'danger'));
-    box.replaceChildren(head, basic, island, group('분류', toggles, memo), group('권한', sw('메신저', 'messenger'), sw('문제 기록', 'issues'), sw('관리자 취급', 'issueOwner')), group('할 일', acts), bottom);
+    box.replaceChildren(head, basic, island, group('분류', toggles, memo), group('권한', sw('메신저', 'messenger'), sw('개선 제안', 'issues'), sw('관리자 취급', 'issueOwner')), group('할 일', acts), bottom);
   }
   async function resetPassword(k) { // v1.10.63 비밀번호 분실: a temporary password, shown once to tell the player
     if (!window.confirm(`${k.label}(${k.loginId})의 비밀번호를 임시 비밀번호로 바꿀까요?`)) return;

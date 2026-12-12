@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.530 — 대청마당 네모 배치(345 A) + 작은 셋
+
+- 대청마당 벤치와 가로등을 네모난 광장 모양으로 다시 놓았어요. 택시에 탄 펫이 옆자리에 앉고, 「문제 기록」은 「개선 제안」으로 이름을 바꿨어요.
+
 ## v1.10.529 — 버튼 통일 14곳(349 A)
 
 - 섬의 고르는 단추와 색 고르기 동그라미를 한 모양으로 맞췄어요. 창마다 닫기는 오른쪽 위 하나만 남겼어요.
