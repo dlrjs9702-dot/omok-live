@@ -3637,7 +3637,7 @@
     if (!thrown.trial) return;
     const r = await api('/api/island/quest/throw', { method: 'POST', body: JSON.stringify({ story: 'cap_shield', path: thrown.out }) }).catch((error) => { showToast(error.message || '다시 던져 봐요.'); return null; });
     if (!r) return; showQuestTracker(r.track); plaza.controller?.setShield?.({ track: r.track });
-    if (r.done) showToast('🛡️ 표적 3개! 의상실에 알려 줘요', 4000); else if (r.fresh?.length) showToast(`🎯 맞혔어요 ${r.hit.length}/3`, 2500); else showToast('벽에 한 번 튕겨서 맞혀 봐요', 2500);
+    if (r.done) showToast('🛡️ 표적 3개! 관공서 앞 마루에게 알려 줘요', 4000); else if (r.fresh?.length) showToast(`🎯 맞혔어요 ${r.hit.length}/3`, 2500); else showToast('벽에 한 번 튕겨서 맞혀 봐요', 2500);
   }
   // 변신 1차 시나모롤 「떠 있기」: on my screen at once; in the stage's trial the time aloft goes to the server
   async function floatUp() {
@@ -6427,14 +6427,16 @@
   function showQuestTracker(list = questTrack) {
     questTrack = list; plaza.controller?.setVisitTasks?.(list); // (206: a visit's things where it is)
     const story = storyTrack ? [{ key: `s:${storyTrack.n}:${storyTrack.c}`, who: globalThis.IslandCast?.RESIDENTS[storyTrack.n]?.name || '이야기', /* (Q2 사용자 「할 일에 오탐정이라고 나와」: the name, as on the tag) */ text: storyTrack.ready ? '✓ 돌아가 말해요' : storyLine(storyTrack), count: '', ready: storyTrack.ready, drop: { chapter: true }, title: storyTrack.title }] : [];
-    const items = [...list.slice(0, Math.max(0, 3 - (errandTrack.length ? 1 : 0) - story.length)).map((t) => ({ key: `q:${t.story}`, who: t.name, text: t.ready ? '✓ 돌아가 말해요' : t.label, /* (the name is the line's own column) */ count: t.need > 1 && !t.ready ? `${t.count}/${t.need}` : t.ready ? '' : '0/1', ready: t.ready, drop: { story: t.story } })),
-      ...story, ...errandTrack.map((e) => ({ key: `e:${e.id}`, who: '심부름', text: e.label, count: '', ready: false, drop: { id: e.id }, title: e.title }))].slice(0, 3);
+    const g = festivalView?.festival?.gift; /* (84117645: the gift in my hands -- for whom, in the list too; back to the sack at the day's end) */
+    const gift = g ? [{ key: `g:${g.n}`, who: '선물 배달', text: `${globalThis.IslandCast?.RESIDENTS[g.n]?.name || ''}에게 갖다주기`, count: '', ready: false, drop: null, title: '오늘 안에 못 주면 선물은 자루로 돌아가요' }] : [];
+    const items = [...list.slice(0, Math.max(0, 3 - (errandTrack.length ? 1 : 0) - story.length - gift.length)).map((t) => ({ key: `q:${t.story}`, who: t.name, text: t.ready ? '✓ 돌아가 말해요' : t.parts || t.label, /* (the name is the line's own column; f8a81ca1: each thing's own count) */ count: t.parts || t.ready ? '' : t.need > 1 ? `${t.count}/${t.need}` : '0/1', ready: t.ready, drop: { story: t.story } })),
+      ...story, ...gift, ...errandTrack.map((e) => ({ key: `e:${e.id}`, who: '심부름', text: e.label, count: '', ready: false, drop: { id: e.id }, title: e.title }))].slice(0, 3);
     if (storyTrack?.ready && storyReady === false) showToast(`✓ ${globalThis.IslandCast?.RESIDENTS[storyTrack.n]?.name || ''}에게 돌아가 말해요`, 4000);
     storyReady = storyTrack ? storyTrack.ready : null;
     if (questReady) for (const t of list) if (t.ready && !questReady.has(t.story)) showToast(`✓ ${t.name}에게 돌아가 말해요`, 4000);
     questReady = new Set(list.filter((t) => t.ready).map((t) => t.story));
     // (Q2 사용자 「내 할 일이 지금 3가지만 … 나머지 전체를 조회할 수 있는 칸」: every one, grouped, in 「내 할 일」)
-    const all = [...story.map((it) => ({ ...it, group: '이야기' })), ...list.map((t) => ({ key: `q:${t.story}`, who: t.name, text: t.ready ? '✓ 돌아가 말해요' : t.label, count: t.need > 1 ? `${t.count}/${t.need}` : '', ready: t.ready, drop: { story: t.story }, title: t.title, group: '주민 부탁' })),
+    const all = [...story.map((it) => ({ ...it, group: '이야기' })), ...gift.map((it) => ({ ...it, group: '축제' })), ...list.map((t) => ({ key: `q:${t.story}`, who: t.name, text: t.ready ? '✓ 돌아가 말해요' : t.parts || t.label, count: t.need > 1 && !t.parts ? `${t.count}/${t.need}` : '', ready: t.ready, drop: { story: t.story }, title: t.title, group: '주민 부탁' })),
       ...errandTrack.map((e) => ({ key: `e:${e.id}`, who: '심부름', text: e.label, count: '', ready: false, drop: { id: e.id }, title: e.title, group: '심부름' }))];
     const more = all.length - items.length;
     // (Q2, CI #351: every place update drew the card again -- a button replaced under the finger, never still to press; drawn
@@ -6454,6 +6456,7 @@
     if (questOpen !== it.key) return line;
     const box = document.createElement('div'); box.className = 'questLineOpen'; box.append(line);
     if (it.title && it.title !== it.text) { const d = document.createElement('p'); d.className = 'smallMuted questLineWhat'; d.textContent = it.title; box.append(d); }
+    if (!it.drop) return box;
     const stop = document.createElement('button'); stop.type = 'button'; stop.className = 'ghost tiny'; stop.textContent = '그만둘래요';
     stop.addEventListener('click', () => dropQuest(it)); box.append(stop); return box;
   }
@@ -6467,7 +6470,7 @@
   }
   function drawQuestList() {
     const card = document.getElementById('questListCard'); if (!card) return;
-    const groups = ['이야기', '주민 부탁', '심부름'].map((g) => [g, questAll.filter((it) => it.group === g)]).filter(([, l]) => l.length);
+    const groups = ['이야기', '축제', '주민 부탁', '심부름'].map((g) => [g, questAll.filter((it) => it.group === g)]).filter(([, l]) => l.length);
     card.replaceChildren(...(groups.length ? groups.flatMap(([g, l]) => { const h = document.createElement('h4'); h.textContent = g; const box = document.createElement('div'); box.className = 'questListGroup'; box.append(...l.map((it) => questRow(it, drawQuestList))); return [h, box]; }) : [Object.assign(document.createElement('p'), { className: 'emptyState', textContent: '지금 할 일이 없어요.' })]));
   }
   function openQuestList() { const card = document.createElement('section'); card.className = 'card questListCard'; card.id = 'questListCard'; openPlazaWindow('내 할 일', [card]); plazaDialog.classList.add('boardMode'); drawQuestList(); }
@@ -10519,7 +10522,7 @@
     const text = islandChatInput.value.trim();
     if (!text) { closeIslandChatInput(); return; }
     islandChatInput.disabled = true;
-    try { const r = await api('/api/lobby/chat', { method: 'POST', body: JSON.stringify({ text }) }); islandChatInput.disabled = false; closeIslandChatInput(); jailAnswer(r.jail); }
+    try { const r = await api('/api/lobby/chat', { method: 'POST', body: JSON.stringify({ text }) }); islandChatInput.disabled = false; islandChatInput.value = ''; islandChatInput.focus(); jailAnswer(r.jail); } /* (2a0c2fc9: sent, the box stays open for the next line -- Enter on it empty, or Esc, closes it) */
     catch (err) { islandChatInput.disabled = false; showToast(err.message, 3500); islandChatInput.focus(); }
   });
 

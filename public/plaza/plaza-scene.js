@@ -2004,7 +2004,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       if (o.ride) { const q = R.seatAt(o.ride.id, o.ride.seat, trainNow()); p.set(q.x, q.y, q.z); o.c.root.rotation.y = q.yaw; o.c.targetYaw = q.yaw; animate(o.c, dt, false, 0); continue; } // v1.10.47
       if (remoteSled(o)) { animate(o.c, dt, false, 0); continue; } /* (1.10.334: on the sled hill's run) */
       { const w = walkOns.get(o.c); if (w) { if (w.yaw != null) o.c.targetYaw = w.yaw; animate(o.c, dt, true, WALK_ON); continue; } } /* (435: walking onto a boat -- placed by stepBoats) */
-      if (o.taxi) { const q = taxiView.seatOf(o.taxi, taxiNow()); if (q.phase === 'exit' && !o.taxiOut) { o.taxiOut = true; o.taxiClips = taxiClipsOut(o.c, o.taxi); } if (q.phase !== 'done' && (o.taxiClips || q.phase !== 'exit')) { p.set(q.x, q.y, q.z); o.c.root.rotation.y = q.yaw; o.c.targetYaw = q.yaw; animate(o.c, dt, false, 0); continue; } } // v1.10.271 (their getting in and out as mine)
+      if (o.taxi) { const q = taxiView.seatOf(o.taxi, taxiNow()); if (q.phase === 'exit' && !o.taxiOut) { o.taxiOut = true; o.taxiClips = taxiClipsOut(o.c, o.taxi); } if (q.phase !== 'done' && (o.taxiClips || q.phase !== 'exit')) { p.set(q.x, q.y, q.z); o.c.root.rotation.set(q.pitch, q.yaw, q.roll, 'YXZ'); /* (c1cdce86: leaning with the car) */ o.c.targetYaw = q.yaw; animate(o.c, dt, false, 0); continue; } } // v1.10.271 (their getting in and out as mine)
       if (o.fly) p.y = heightAt(p.x, p.z) + o.fly; /* (PR3: up in the air) */
       if (o.web) { o.webLine ||= webLineMake(); webLineSet(o.webLine, p, o.web); } else if (o.webLine) o.webLine.visible = false; /* (331) */
       if (o.act === 'float') { if (o.floatN !== o.actN) { o.floatN = o.actN; o.floatT0 = performance.now(); } p.y = heightAt(p.x, p.z) + floatY(performance.now() - o.floatT0); } /* (변신 1차: their float, from when I saw it start) */
@@ -2644,7 +2644,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   };
   // v1.10.2 시점 회전: dragging with the left button turns the camera around my character (a press that hardly moves
   // stays a click on a facility). The arrow keys follow the view, so ↑ always walks into the screen.
-  let camYaw = 0; let drag = null; let dragged = false;
+  let camYaw = 0; let drag = null; let dragged = false; let walkingNow = false;
+  /* (216610c0: standing, a throw goes where the camera looks -- turned the camera, I'd face the other way; walking, where I go) */
+  const aimYaw = () => { if (walkingNow || fpNow()) return me.root.rotation.y; const y = camYaw + Math.PI; me.root.rotation.y = y; me.targetYaw = y; return y; };
   // V1 시점 (gamecenter-notes docs/view-modes-20261029.md): out on the island the third person (this camera) unless the first
   // is chosen, indoors the first unless the third -- each side chosen apart, kept on this device (gc.view.out / gc.view.in).
   // The first: at my eyes, my own body hidden, 75°, no bob; W/A/S/D walk (the view turns by dragging -- on a phone the right
@@ -4306,7 +4308,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function shieldThrow() { // -> { path, trial } thrown, or null
     if (mySpace !== 'island' || sitting || cycling || gather || fishing || !(shieldTrialHere() || shieldWorn())) return null; /* (네온 471~481 P1) */
     const now = performance.now(); if (now - (shield.at || 0) < 900) return null; shield.at = now;
-    const p = throwPath('shield', me.root.rotation.y, me.root.position.x, me.root.position.z, true); me.anim?.play?.('fishCast');
+    const p = throwPath('shield', aimYaw(), me.root.position.x, me.root.position.z, true); me.anim?.play?.('fishCast');
     shieldFly(p.path, p.ms, now, p.back, true);
     const path = p.path.map((q) => ({ x: +q.x.toFixed(2), z: +q.z.toFixed(2) })); shield.thrown = { n: Math.max((shield.thrown?.n || 0) + 1, Date.now() % 1e9) /* (678 검토 P3: by the clock -- a reloaded page doesn't start again at 1) */, at: now, ms: p.ms, path, back: p.back }; /* (331: in my pose for the others) */
     return { path, back: p.back, out: p.back == null ? path : path.slice(0, p.back + 1) /* (the trial: the way out only) */, trial: shieldTrialHere() };
@@ -4453,8 +4455,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const balls = xmas.snow?.balls?.length || 0; const rolling = Boolean(xmas.snow?.rolling);
     const name = rolling ? '눈덩이 내려놓기' : balls >= 3 ? '눈사람 꾸미기' : `눈덩이 굴리기 (${balls + 1}/3)`;
     eventDoors['fest:snow'] = inField ? { x: m.x, z: m.z, name } : { x: S.x, z: S.z + S.d / 2 + 0.4, name: `눈밭 · ${name}` };
-    xmas.ball.visible = rolling;
-    if (rolling) {
+    const nearField = Math.abs(m.x - S.x) <= S.w / 2 + 4 && Math.abs(m.z - S.z) <= S.d / 2 + 4; /* (cc07d978: walked off the field, the ball stays there -- not before me all over the island; back, it's before me again) */
+    xmas.ball.visible = rolling && nearField;
+    if (rolling && nearField) {
       const size = Math.min(1.1, 0.35 + (SNOW_RATE * Math.min(12000, performance.now() - xmas.rollFrom)) / 1000); const yaw = me.root.rotation.y; const d = 0.6 + size / 2;
       const x = m.x + Math.sin(yaw) * d; const z = m.z + Math.cos(yaw) * d; xmas.ball.position.set(x, heightAt(x, z), z); xmas.ball.scale.setScalar(size); xmas.ball.rotation.y = yaw;
     }
@@ -4522,7 +4525,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function snowThrow() { // -> { d } thrown, or null
     if (!xmas?.play?.root.visible || sledRun || mySpace !== 'island' || sitting) return null;
     const now = performance.now(); if (now - snowThrowAt < XP.THROW.gap) return null; snowThrowAt = now;
-    const m = me.root.position; let yaw = me.root.rotation.y; let d = 0; let best = Infinity;
+    const m = me.root.position; let yaw = aimYaw(); let d = 0; let best = Infinity;
     for (const o of others.values()) { // (aimed: the nearest one before me, within 35° and reach)
       if (!o.c.root.visible || (o.space || 'island') !== 'island') continue; const dx = o.c.root.position.x - m.x; const dz = o.c.root.position.z - m.z; const dist = Math.hypot(dx, dz);
       const off = Math.atan2(Math.sin(Math.atan2(dx, dz) - me.root.rotation.y), Math.cos(Math.atan2(dx, dz) - me.root.rotation.y));
@@ -6061,7 +6064,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         const u = (u0 + u1) / 2; const lu = u1 - u0; if (lu < 0.01) continue; const mats = lineMats;
         const box = (c, y, hh, t) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, transparent: true, opacity: 1 }); mats.push(m); const geo = alongX ? new THREE.BoxGeometry(lu, hh, t) : new THREE.BoxGeometry(t, hh, lu); return mesh(geo, m, alongX ? x + u : x, y, alongX ? z : z + u, parent); };
         box(col, (y0 + y1) / 2, y1 - y0, T);
-        box(band, y1 - 0.11, 0.22, T + 0.08); /* (the band at the top) */ if (y0 === 0) box(foot, footH / 2, footH, T + 0.04); /* (the skirting) */
+        box(band, y1 - 0.10, 0.22, T + 0.08); /* (the band at the top; 47b4efb4 · assets 195: 1 cm over the wall's top -- the same top flickered) */ if (y0 === 0) box(foot, footH / 2, footH, T + 0.04); /* (the skirting) */
       }
       const nx = alongX ? 0 : -Math.sign(x); const nz = alongX ? -Math.sign(z) : 0; /* (inward, room-local) */
       fadeWalls.push({ room, mats: lineMats, parent, lx: alongX ? 0 : x + nx * T / 2, lz: alongX ? z + nz * T / 2 : 0, nx, nz });
@@ -7604,7 +7607,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     turnCamera(camDt); // v1.10.21
     if (viewSide() !== viewSideWas) { viewSideWas = viewSide(); pitchGoal = 0; camPitch = 0; } // (V1: in or out -- level again)
     if (fpNow() && !talkView) me.targetYaw = camYaw + Math.PI; // (V1: the first -- facing where I look)
-    const moving = ix !== 0 || iz !== 0;
+    const moving = ix !== 0 || iz !== 0; walkingNow = moving;
     if (moving && emoting.has(me)) emoteEnd(me, false); /* (v1.10.263: walking cuts a feeling after its 0.3 s) */
     if (moving) {
       const len = Math.hypot(ix, iz); ix /= len; iz /= len;
@@ -8127,14 +8130,14 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const elapsed = Math.max(0, (TX.roadNow(ride, taxiNow()) - ride.startedAt - TX.durationOf(ride) + TX.EXIT) / 1000 /* (317: the road's clock) */);
     return Boolean(c.anim?.play?.('taxiExit', { ms: TX.EXIT, hold: true, elapsed })) || (c.anim?.play?.('standUp'), false);
   }
-  const taxiOff = (c) => { c.noTuck = false; c.anim?.release?.(); c.anim?.finishOnce?.(); c.tailTucked = false; c.tuckTail?.(false); assets.hat?.(c, false); /* (v1.10.285: out of the car, the hat back) */ };
+  const taxiOff = (c) => { c.root.rotation.x = 0; c.root.rotation.z = 0; c.noTuck = false; c.anim?.release?.(); c.anim?.finishOnce?.(); c.tailTucked = false; c.tuckTail?.(false); assets.hat?.(c, false); /* (v1.10.285: out of the car, the hat back) */ };
   function stepTaxi() {
     const rides = taxiRides; rides.length = 0; const onFoot = taxiFoot; onFoot.length = 0; /* (1.10.353 ③: the arrays and each rider's { key, ride } kept) */
     if (taxiRide) { taxiMine.ride = taxiRide.ride; rides.push(taxiMine); } else onFoot.push(me.root.position);
     for (const [id, o] of others) { if (o.taxi) { let r = taxiOthers.get(id); if (!r) taxiOthers.set(id, (r = { key: id, ride: null })); r.ride = o.taxi; rides.push(r); } else onFoot.push(o.c.root.position); } /* (v1.10.285: who a car honks at) */
     if (taxiOthers.size > others.size + 8) for (const id of taxiOthers.keys()) if (!others.has(id)) taxiOthers.delete(id);
     taxiView.setNight(phase === 'night'); taxiView.step(taxiNow(), rides, onFoot, taxiStops); taxiCars = taxiView.cars(); /* (294 7: the server's stops -- their cars out, there and back) */
-    if (taxiTrace && taxiRide && taxiTrace.length < 4000) { const q0 = taxiView.seatOf(taxiRide.ride, taxiNow()); const cr = taxiCars.find((c) => c.key === taxiRide.ride.car); taxiTrace.push({ t: performance.now(), x: q0.x, z: q0.z, y: q0.y, yaw: q0.yaw, car: cr ? { x: cr.x, z: cr.z, yaw: cr.yaw, slope: cr.slope } : null, was: { x: me.root.position.x, z: me.root.position.z, corr: Boolean(correction) } /* (436 ca8229cf: the seat against the car drawn the same frame; where the frame before left me) */, phase: q0.phase, off: viewOffset, srv: serverOffset, cells: pilot?.counts?.().made ?? null, fades: assets.debug?.().fade?.started ?? null }); }
+    if (taxiTrace && taxiRide && taxiTrace.length < 4000) { const q0 = taxiView.seatOf(taxiRide.ride, taxiNow()); const cr = taxiCars.find((c) => c.key === taxiRide.ride.car); taxiTrace.push({ t: performance.now(), x: q0.x, z: q0.z, y: q0.y, yaw: q0.yaw, lean: [q0.pitch, q0.roll] /* (c1cdce86: the rider's lean -- the car's) */, car: cr ? { x: cr.x, z: cr.z, yaw: cr.yaw, slope: cr.slope } : null, was: { x: me.root.position.x, z: me.root.position.z, corr: Boolean(correction) } /* (436 ca8229cf: the seat against the car drawn the same frame; where the frame before left me) */, phase: q0.phase, off: viewOffset, srv: serverOffset, cells: pilot?.counts?.().made ?? null, fades: assets.debug?.().fade?.started ?? null }); }
     if (!taxiRide && mySpace === 'island') taxiPush(taxiCars);
     if (!taxiRide) return;
     const q = taxiView.seatOf(taxiRide.ride, taxiNow()); const out = TX.arrivalOf(taxiRide.ride);
@@ -8151,7 +8154,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
        only mine -- getting in, on the way and out the game turns it never (1.10.336 turned it with the car, and swung it behind
        the car at the start); it only follows where the car is. carYaw: the car's heading, kept for the tests' look) */
     taxiRide.carYaw = q.yaw;
-    me.root.rotation.y = q.yaw; me.targetYaw = q.yaw;
+    me.root.rotation.set(q.pitch, q.yaw, q.roll, 'YXZ'); me.targetYaw = q.yaw; /* (c1cdce86: leaning with the car) */
   }
   function setPlatform(result) {
     trainChangedAt = Date.now(); const prev = platform; platform = result.platform || null;

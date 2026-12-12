@@ -42,7 +42,9 @@ export function taxiScene({ scene, assets, mark = null, tag = null }) { /* (294 
     const hf = groundY(x + s * A, z + c * A); const hb = groundY(x - s * A, z - c * A); const hl = groundY(x + c * W, z - s * W); const hr = groundY(x - c * W, z + s * W);
     return { pitch: lim(-Math.atan2(hf - hb, 2 * A)), roll: lim(Math.atan2(hl - hr, 2 * W)) }; }; /* (+pitch: the front down; +roll: its +x side up -- 'YXZ', the front +z) */
   function placeCar(rec, pose) {
-    const sl = slopeOf(pose.x, pose.z, pose.yaw); rec.slope = sl;
+    /* (c1cdce86: the lean eased -- at a low frame rate a step over a kerb or the bridge tipped it 0.5 rad from one frame to the next) */
+    const want = slopeOf(pose.x, pose.z, pose.yaw); const t = performance.now(); const k = rec.slope && rec.slopeAt ? 1 - Math.exp(-Math.min(0.5, (t - rec.slopeAt) / 1000) * 8) : 1;
+    const sl = rec.slope ? { pitch: rec.slope.pitch + (want.pitch - rec.slope.pitch) * k, roll: rec.slope.roll + (want.roll - rec.slope.roll) * k } : want; rec.slope = sl; rec.slopeAt = t;
     rec.h.position.set(pose.x, groundY(pose.x, pose.z), pose.z); rec.h.rotation.set((pose.pitch || 0) + sl.pitch, pose.yaw, (pose.roll || 0) + sl.roll, 'YXZ');
     const open = X.doorOf(pose.phase, Math.min(1, Math.max(0, pose.k || 0))); /* (assets 99 motions.json: TaxiEnter opens 0~0.14 and shuts 0.86~1, TaxiExit 0~0.12 and 0.80~1) */
     for (const d of rec.doors) d.o.rotation.y = d.yaw0 + d.side * open * 1.22;
@@ -168,9 +170,13 @@ export function taxiScene({ scene, assets, mark = null, tag = null }) { /* (294 
     lamp.emissiveIntensity = night ? 1.2 : 0; for (const m of markGlows) m.visible = night; /* (399) */
   }
   // where a rider sits in a ride's car now (their pose then: seated, facing the car's way)
+  /* (문제 기록 c1cdce86 「택시에서 머리를 앞뒤로 헤드뱅잉」: the seat on the car as it leans (its slope, placeCar's) -- an upright rider in a
+     car that tips with each rise looked to nod against it, the more at a low frame rate) */
+  const seatE = new THREE.Euler(0, 0, 0, 'YXZ'); const seatV = new THREE.Vector3();
   function seatOf(ride, now) {
-    const p = X.poseAt(ride, now); const c = Math.cos(p.yaw); const s = Math.sin(p.yaw);
-    return { x: p.x + SEAT.x * c + SEAT.z * s, y: groundY(p.x, p.z) + SEAT.y, z: p.z - SEAT.x * s + SEAT.z * c, yaw: p.yaw, phase: p.phase, k: p.k, pose: p };
+    const p = X.poseAt(ride, now); const sl = moving.get(ride.car)?.slope || slopeOf(p.x, p.z, p.yaw); /* (the car's own lean as drawn) */ const pitch = (p.pitch || 0) + sl.pitch; const roll = (p.roll || 0) + sl.roll;
+    seatV.set(SEAT.x, SEAT.y, SEAT.z).applyEuler(seatE.set(pitch, p.yaw, roll, 'YXZ'));
+    return { x: p.x + seatV.x, y: groundY(p.x, p.z) + seatV.y, z: p.z + seatV.z, yaw: p.yaw, pitch, roll, phase: p.phase, k: p.k, pose: p };
   }
   const setNight = (on) => { night = Boolean(on); };
   const dispose = () => { scene.remove(group); for (const m of made) m.dispose?.(); };

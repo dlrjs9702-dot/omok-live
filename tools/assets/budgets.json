@@ -570,12 +570,12 @@
     },
     "characters/ip-characters/captainamerica.glb": {
       "triangles": 68930,
-      "sourceSha256": "163d1e9c81124457ea7a85e988520514215a16ccaaa435e753b4908326ffcfc2",
+      "sourceSha256": "4536e952f143b1488ee68b4c4056041d04418518da0bff5f5e3aea773d38e455",
       "reason": "User-authorized transformation fidelity exception, pack30; global character budget unchanged"
     },
     "characters/ip-characters/captainamerica_low.glb": {
       "triangles": 23470,
-      "sourceSha256": "d5fa5ee9081110976f53d7ed837eeb8fc17ca7f344fa741c48c924ef13fe8f16",
+      "sourceSha256": "3a82269331c11f52e5372f2f75a27e6f1c22161fabb5df15925fd22c6a59b28a",
       "reason": "User-authorized transformation fidelity exception, pack30; global character budget unchanged"
     },
     "characters/ip-characters/kuromi_current.glb": {

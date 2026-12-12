@@ -25,6 +25,7 @@ test('할 일 전체 보기·카드 이름·채팅 단추 색만', async ({ brow
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${test.info().project.name}-quest-list.png` });
   // one dropped in the window: both one less
   const last = list.locator('.questLine').last(); const key = await last.getAttribute('data-key'); await last.click();
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${test.info().project.name}-quest-stop.png` }); /* (7a35c234) */
   await list.getByRole('button', { name: '그만둘래요' }).click();
   await page.locator('#askYesOk').click(); /* (449: the island's paper, not the browser's confirm) */
   await expect(list.locator('.questLine')).toHaveCount(n - 1); await expect(list.locator(`.questLine[data-key="${key}"]`)).toHaveCount(0);

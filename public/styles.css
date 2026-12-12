@@ -1693,7 +1693,7 @@ body.touchIsland .islandChatGrip{width:28px;height:28px}.islandChatAlpha{display
 .questLine b{color:var(--isle-soft);font-size:.78rem;white-space:nowrap}.questLine span{flex:1}.questLine small{color:var(--isle-soft);font-weight:800}
 .questLine.ready{border-color:#6aa84f;background:#f1f8e6}.questLine.ready span{color:#2f6b25}
 .questLineOpen{display:grid;gap:6px;padding:6px;border-radius:16px;background:var(--isle-paper);border:1px solid var(--isle-line)}
-.questLineOpen .questLine{box-shadow:none}.questLineOpen .ghost{justify-self:end;color:var(--isle-soft)}
+.questLineOpen .questLine{box-shadow:none}.questLineOpen .ghost{justify-self:end;color:var(--isle-ink);font-weight:700;font-size:.82rem;padding:6px 16px;border-radius:999px;background:var(--isle-card);border:1px solid var(--isle-line)}
 /* (Q 부탁 쪽지: what, where, what it pays, until when) */
 .questNote{display:grid;gap:4px;margin:6px 0;padding:10px 14px;border-radius:16px;flex:1 0 100%}.questNote strong{font-size:1rem}.questNote p{margin:0;font-size:.88rem;color:var(--isle-soft)}
 /* (Q 끝내기: 「부탁 완료!」 in the middle, the red stamp pressed on; a story's step a smaller card) */
