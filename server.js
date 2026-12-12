@@ -10506,7 +10506,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/admin/island/ability' && (req.method === 'GET' || req.method === 'POST')) { /* 310 A: an ability on or off for everyone */
     if (!requireAdmin(req, res)) return;
     if (req.method === 'POST') { const body = await parseJson(req); if (!(String(body.id) in ABILITY_DEFAULT) || typeof body.on !== 'boolean') return sendError(res, 400, 'BAD_ABILITY', '능력과 켜기/끄기를 골라 주세요.');
-      abilitySwitch = { ...abilitySwitch, [body.id]: body.on }; await pointStore.setWorldValue('abilitySwitch', abilitySwitch); console.log(`[ability] ${body.id} ${body.on ? 'on' : 'off'}`); await heroesMark(); }
+      abilitySwitch = { ...abilitySwitch, [body.id]: body.on }; await pointStore.setWorldValue('abilitySwitch', abilitySwitch); console.log(`[ability] ${body.id} ${body.on ? 'on' : 'off'}`); await heroesMark().catch((error) => console.error('[ability] 켠 시각 저장 실패:', error.message)); } /* (682 검토 P3: the switch saved stays saved -- the moment tried again on the next one) */
     return sendJson(res, 200, { ok: true, abilities: { ...abilitySwitch } });
   }
   if (pathname === '/api/island/visit' && req.method === 'POST') {
