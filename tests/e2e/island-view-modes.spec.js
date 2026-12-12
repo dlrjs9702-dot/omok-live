@@ -233,6 +233,9 @@ test('로딩 화면: 게임 접속 뒤 처음 섬에 들어갈 때 그림·제�
     /* (474 결정 206: Rapier on -- the cover's 「땅·충돌 준비」 ended only once its world stood) */
     if (process.env.PHYSICS !== 'circles') { expect(ph.on).toBe(true); if (t['땅·충돌 준비']) expect(t['땅·충돌 준비']).toBeGreaterThanOrEqual(ph.onAt - 50) /* (the step's end is the frame's own time, taken as it began -- Rapier's end, in a timer of that same frame, may come a few ms after it: one frame of slack) */; }
     const order = ['shown', '받기', '모델', '땅·충돌 준비', '입장', 'lifted'].map((k) => t[k]); expect(order.every((v, i) => Number.isFinite(v) && (!i || v >= order[i - 1])), JSON.stringify(t)).toBe(true); expect(t.timedOut).toBeUndefined(); }
+  if (process.env.PHYSICS !== 'circles') { /* (문제 기록 0946e771 「벽을 뚫고 출발해」: a model swapped in near me -- its stand-in or Low gone -- shaped for walking at once, ahead of the slow pass's two) */
+    await expect.poll(async () => { const w = await page.evaluate(() => window.PlazaDebug().physics('swap')); return w.swaps > 0 && w.soon === 0 && w.attached; }, { timeout: 60000 }).toBe(true);
+    const w = await page.evaluate(() => window.PlazaDebug().physics('swap')); expect(w.made, JSON.stringify(w)).toBe(w.meshes); }
   await expect(page.locator('#loadingCards')).toBeHidden();
   await who.context.unroute(HOLD);
   // a reload (not after 「게임 접속」): only the short cover -- no tip -- and only while not ready

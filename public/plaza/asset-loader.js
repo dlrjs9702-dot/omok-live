@@ -15,7 +15,7 @@ import { preparePlatformSurfaces, prepareTownhallSurfaces } from './platform-sur
 
 const P = globalThis.AssetPipeline;
 
-export function createIslandAssets({ registry, off = [], assetUrl = (path) => path, walkSpeed = 1, tier = 2, day = null, fogColor = 0xd7efff, fade = true, onError = () => {} }) {
+export function createIslandAssets({ registry, off = [], assetUrl = (path) => path, walkSpeed = 1, tier = 2, day = null, fogColor = 0xd7efff, fade = true, onError = () => {}, onSwapped = null }) {
   // v1.10.27: a thing's season is its zone's today (island-terrain.js); the neutral plaza shows NEUTRAL_LOOK. Without
   // a day (or the terrain) every target uses its plain `url`.
   const T = globalThis.IslandTerrain;
@@ -251,7 +251,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     if (rec.object) { rec.holder.remove(rec.object); const i = lods.indexOf(rec.object); if (i >= 0) lods.splice(i, 1); for (const g of fittedOwn.get(rec.object) || []) g.dispose(); }
     rec.object = object; if (object) rec.holder.add(object);
     if (rec.procedural) { rec.procedural.visible = !object; parkProcedural(rec, Boolean(object)); } invalidateOcclusion(rec.holder);
-    rec.onSwap?.(object ? entry : null);
+    rec.onSwap?.(object ? entry : null); if (object) onSwapped?.(rec.holder); /* (0946e771: its new model shaped for walking at once -- the old one's shape goes at the slow pass's end) */
     rec.snowEntry = object && entry?.snow ? entry : null; rec.snow = null; applySnow(rec);
   }
 
