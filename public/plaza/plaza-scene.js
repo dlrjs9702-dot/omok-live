@@ -6009,7 +6009,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       if (d > 0.02) { c.root.position.x += (dx / d) * s; c.root.position.z += (dz / d) * s; c.targetYaw = Math.atan2(dx, dz); animate(c, dt, true, BT.walk); return false; }
       c.root.position.set(to.lx, 0, to.lz); c.targetYaw = to.yaw; return true; };
     if (b.phase === 'post') {
-      if (raid) { if (!b.t0) { c.root.visible = false; c.root.position.set(BT.hide.lx, 0, BT.hide.lz); lid(true); b.phase = 'hidden'; return; } if (!(b.quietAt && b.quietAt - now > 1000)) barSay('콜록, 콜록… 흠흠!'); /* (문제 기록 3eb49600: the warning is his cough, then off to his hatch -- 테드's notice gone) (501~510 검토 P3: not over a line of the last 2.5 s -- 누가 찔렀다는군) */ c.anim?.release?.(); b.phase = 'toHide'; return; } /* (came down mid-raid: already below) */
+      if (raid) { if (!b.t0) { c.root.visible = false; c.root.position.set(BT.hide.lx, 0, BT.hide.lz); lid(true); b.phase = 'hidden'; return; } if (!b.coughed) { b.coughed = true; barSay('콜록, 콜록… 흠흠!'); } /* (#694 review: once a raid, even right after another line) */ /* (문제 기록 3eb49600: the warning is his cough, then off to his hatch -- 테드's notice gone) (501~510 검토 P3: not over a line of the last 2.5 s -- 누가 찔렀다는군) */ c.anim?.release?.(); b.phase = 'toHide'; return; } /* (came down mid-raid: already below) */
       b.t0 ||= now; if (c.anim && c.anim.held !== 'polishGlass') c.anim.loop('polishGlass');
       if (now > (b.glanceAt ||= now + 9000)) { b.glanceAt = now + 12000 + Math.random() * 10000; c.anim?.play?.('glanceGuest'); }
       animate(c, dt, false); return;
@@ -6018,7 +6018,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (b.phase === 'down') { animate(c, dt, false); if (now - b.t0 > BT.downMs) { c.root.visible = false; b.phase = 'hidden'; } return; }
     if (b.phase === 'hidden') { if (raid) return; c.root.visible = true; c.root.position.set(BT.hide.lx, 0, BT.hide.lz); c.root.rotation.y = c.targetYaw = BT.hide.yaw; c.anim?.play?.('comeUp'); b.phase = 'up'; b.t0 = now; }
     if (b.phase === 'up') { animate(c, dt, false); if (now - b.t0 > BT.upMs) { b.phase = 'back'; lid(false); } return; }
-    if (b.phase === 'back' && go(BT.post)) { b.phase = 'post'; b.glanceAt = now + 9000; }
+    if (b.phase === 'back' && go(BT.post)) { b.phase = 'post'; b.glanceAt = now + 9000; b.coughed = false; }
   }
   function denChipsDone() { const b = den?.bartender; if (!b || b.phase !== 'post') return; b.c.anim?.play?.('chipExchange'); barSay('칩이오.'); b.said = (b.said || 0) + 1; } /* (D3: the bar's exchange -- he pushes them over) */
   // the day's note on its bench (the island), read with SPACE

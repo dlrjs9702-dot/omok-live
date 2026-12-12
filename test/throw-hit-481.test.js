@@ -148,5 +148,5 @@ test('501~510 검토: 내 자리 행동은 배트모빌이 맨 뒤 (P2), 바텐�
   const order = JSON.parse(src.match(/const SELF_DOORS = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
   assert.equal(order.at(-1), 'car:toggle', '배트모빌 한 바퀴가 남아도 방패 · 떠 있기 · 날기가 먼저');
   for (const k of ['shield:throw', 'float:up', 'fly:toggle']) assert.ok(order.indexOf(k) < order.indexOf('car:toggle'), k);
-  assert.match(src, /if \(!\(b\.quietAt && b\.quietAt - now > 1000\)\) barSay\('콜록, 콜록… 흠흠!'\)/, '최근 2.5초 안에 한 말이 있으면 기침 건너뜀 (3eb49600: 테드 알림 대신 밤결 말풍선)');
+  assert.match(src, /if \(!b\.coughed\) \{ b\.coughed = true; barSay\('콜록, 콜록… 흠흠!'\); \}/, '단속마다 한 번 기침 (3eb49600: 테드 알림 대신 밤결 말풍선)'); assert.match(src, /b\.phase = 'post'; b\.glanceAt = now \+ 9000; b\.coughed = false;/, '돌아오면 다음 단속에 다시');
 });
