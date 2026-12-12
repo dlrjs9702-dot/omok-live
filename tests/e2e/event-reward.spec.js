@@ -259,6 +259,12 @@ test('이벤트 알림판 관리자(330): 글 쓰기 → 로비에 보임 → �
     await ap.locator('#boardStart').fill(day(1)); await ap.locator('#boardEnd').fill(day(2)); await ap.locator('#boardSave').click();
     await expect(ap.locator('#boardStatus')).toHaveText('올렸어요.'); const li = ap.locator('#boardOwn li', { hasText: '화면에서 쓴 글' }); await expect(li).toContainText('시작 전');
     ap.once('dialog', (d) => d.accept()); await li.getByRole('button', { name: '지우기' }).click(); await expect(li).toHaveCount(0);
+    // (결정 334 A) 섬 운영 → 변신 능력 스위치: the five off for everyone; 점검용 능력 on my admin account, given once, taken back
+    await ap.locator('#abilityBox summary').click(); await expect(ap.locator('#abilitySwitches input[data-ability="fly_jet"]')).not.toBeChecked();
+    await ap.locator('#abilityTestGive').click(); await expect(ap.locator('#toast')).toContainText('점검용 능력 다섯을 받았어요');
+    await ap.locator('#abilityTestGive').click(); await expect(ap.locator('#toast')).toContainText('이미 받았어요');
+    await ap.locator('#abilityTestTake').click(); await expect(ap.locator('#toast')).toContainText('점검용 능력을 거뒀어요');
+    await expect(ap.locator('#abilitySwitches input[data-ability="fly_jet"]')).not.toBeChecked();
     await ap.context().close();
   } finally { await board({ id, remove: true }); await context.close(); }
 });
