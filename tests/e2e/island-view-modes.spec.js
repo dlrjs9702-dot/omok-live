@@ -238,6 +238,11 @@ test('로딩 화면: 게임 접속 뒤 처음 섬에 들어갈 때 그림·제�
     const w = await page.evaluate(() => window.PlazaDebug().physics('swap')); expect(w.made, JSON.stringify(w)).toBe(w.meshes); }
   await expect(page.locator('#loadingCards')).toBeHidden();
   await who.context.unroute(HOLD);
+  /* (f7349bc3 땅 투명: a ground program that does not link is told 문제 기록 and built again -- the ground drawn without going in and out) */
+  const told = page.waitForRequest((r) => r.url().includes('/api/client/report') && (r.postData() || '').includes('[gl] ground'), { timeout: 30000 });
+  await page.evaluate(() => window.PlazaDebug().breakGround());
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().glFail()), { timeout: 30000 }).toMatchObject({ ground: 1, heals: 1, runnable: true });
+  await told; await page.waitForTimeout(1500); expect(await page.evaluate(() => window.PlazaDebug().glFail())).toMatchObject({ ground: 1, runnable: true });
   // a reload (not after 「게임 접속」): only the short cover -- no tip -- and only while not ready
   await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaReady?.()?.ready ?? false), { timeout: 60000 }).toBe(true);
   await expect(cover).toBeHidden({ timeout: 15000 }); expect(await page.locator('#loadingTip').isVisible()).toBe(false);

@@ -56,7 +56,9 @@ test('17명 이야기: 빛나·김우성·마루 단짝까지, 마루폭포·관
       if (!(await dialog.isVisible()) || !(await talking())) await open();
       await lines().catch(() => {}); await skipErrand();
       if (await storyBtn.click({ timeout: 3000 }).then(() => true, () => false)) return true;
-      if (await done()) return true;
+      /* (CI #688: on a slow page the click went through after its 3 s -- the paper on its way, and the Escape below shut it, the 📖 gone for good:
+         a moment for it first) */
+      if (await expect.poll(done, { timeout: 5000, intervals: [250] }).toBe(true).then(() => true, () => false)) return true;
       await close().catch(() => {}); return false;
     }, { timeout: 120000, intervals: [300] }).toBe(true); };
     const intoJail = async () => {

@@ -15301,6 +15301,7 @@
     if (want && inGame()) show(false);
     window.addEventListener('gc:held', () => { if (active || !inGame()) return; setTimeout(() => { if (window.PlazaReady?.()?.held && !active) show(true); }, 300); }); /* (488: held 0.3 s -- a door's wait, a room's models: the short cover; a quick one no flash) */
     window.addEventListener('gc:place', () => { if (active || !inGame()) return; setTimeout(() => { const r = window.PlazaReady?.(); if (r && (!r.groundReady || r.shaped === false) && !active) show(true); }, 300); }); /* (482: or this place's shapes not made in 0.3 s -- no flash when they are) */
+    window.addEventListener('gc:gl-fail', (e) => { const d = e.detail || {}; reportError(`[gl] ${d.what} · 빛 ${d.lights} 그림자 ${d.shadows} 샘플러 ${d.samplers}/${d.max} 화질 ${d.quality} · ${d.gpu} · ${d.log}`); /* (the server keeps 200 letters: the log last) */ }); /* (f7349bc3 땅 투명) */
     window.addEventListener('gc:shape-slow', (e) => reportError(`[충돌 준비 8초] ${e.detail?.space || ''}`)); /* (CI #519: only when the ground is not in -- the user's bare pink ground; models stream in as before) */
   }
   { // v1.10.258 (총괄, 폴드) 「앱으로 설치」 on the first screen and in ☰ -- the messenger's: shown only when Chrome offers the

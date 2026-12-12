@@ -1781,7 +1781,10 @@ test('앉기·인사·게임 초대: 벤치에 앉고 다른 화면에도 보이
   await a.page.keyboard.press('Enter'); await expect(a.page.locator('#islandChatInput')).toBeFocused();
   await a.page.waitForTimeout(400); expect((await a.page.evaluate(() => window.PlazaDebug().act())).sitting).toBe(true);
   await a.page.keyboard.type('앉아서 한마디'); await a.page.keyboard.press('Enter');
-  await expect(a.page.locator('#islandChatInput')).not.toBeFocused(); await a.page.waitForTimeout(400);
+  /* (2a0c2fc9: sent, the box stays open for the next line -- the reply puts the caret back; Enter on it empty closes it. CI #688: the
+     check ran while the box was disabled for the send, then the reply took the caret and the W below went into the chat) */
+  await expect(a.page.locator('#islandChatInput')).toBeFocused(); await expect(a.page.locator('#islandChatInput')).toHaveValue('');
+  await a.page.keyboard.press('Enter'); await expect(a.page.locator('#islandChatInput')).not.toBeFocused(); await a.page.waitForTimeout(400);
   expect((await a.page.evaluate(() => window.PlazaDebug().act())).sitting).toBe(true);
   // an arrow stands me up and frees the seat on both screens
   await a.page.keyboard.down('KeyW'); await a.page.waitForTimeout(300); await a.page.keyboard.up('KeyW');
