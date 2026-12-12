@@ -19,7 +19,7 @@ test('엔진 ①: 따라가기 속도는 탈것마다(배트모빌 18), 12로 �
 });
 
 test('엔진 ①: 서버 밀어내기는 보낸 자리 기준 차이로(3 m 넘으면 서버 자리 그대로), 날면 잡초·채석·심기·눈싸움 거절', () => {
-  assert.match(read('public/app.js'), /const cur = Math\.hypot\(dx, dz\) > 3 \? null : c\.pose\(\); plaza\.controller\?\.correctTo\?\.\(cur \? cur\.x \+ dx : data\.x, cur \? cur\.z \+ dz : data\.z\);/);
+  assert.match(read('public/app.js'), /const again = Date\.now\(\) - plazaCorrectedAt < 1500; plazaCorrectedAt = Date\.now\(\); const cur = again \|\| Math\.hypot\(dx, dz\) > 3 \? null : c\.pose\(\);[^]*? plaza\.controller\?\.correctTo\?\.\(cur \? cur\.x \+ dx : data\.x, cur \? cur\.z \+ dz : data\.z\);/);
   const sv = read('server.js');
   assert.equal((sv.match(/flying\((session\.token|t)\)\) return sendError\(res, 409, 'FLYING'/g) || []).length, 5, 'weed · quarry tap · quarry start · plant · snowball');
 });
