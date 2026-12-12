@@ -1693,7 +1693,7 @@ body.touchIsland .islandChatGrip{width:28px;height:28px}.islandChatAlpha{display
 .questLine b{color:var(--isle-soft);font-size:.78rem;white-space:nowrap}.questLine span{flex:1}.questLine small{color:var(--isle-soft);font-weight:800}
 .questLine.ready{border-color:#6aa84f;background:#f1f8e6}.questLine.ready span{color:#2f6b25}
 .questLineOpen{display:grid;gap:6px;padding:6px;border-radius:16px;background:var(--isle-paper);border:1px solid var(--isle-line)}
-.questLineOpen .questLine{box-shadow:none}.questLineOpen .ghost{justify-self:end;color:var(--isle-ink);font-weight:700;font-size:.82rem;padding:6px 16px;border-radius:999px;background:var(--isle-card);border:1px solid var(--isle-line)}
+.questLineOpen .questLine{box-shadow:none}.questLineOpen .pill{justify-self:end}
 /* (Q 부탁 쪽지: what, where, what it pays, until when) */
 .questNote{display:grid;gap:4px;margin:6px 0;padding:10px 14px;border-radius:16px;flex:1 0 100%}.questNote strong{font-size:1rem}.questNote p{margin:0;font-size:.88rem;color:var(--isle-soft)}
 /* (Q 끝내기: 「부탁 완료!」 in the middle, the red stamp pressed on; a story's step a smaller card) */
@@ -3506,7 +3506,7 @@ body.plazaMode .rankingDialog.isle-sheet .rankingControls select{background:var(
 .placeBar .placeBtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 14px;border-radius:14px;font:inherit;font-size:1rem;font-weight:800;background:var(--isle-paper,var(--isle-paper));color:var(--isle-ink,#5a4632);border:1px solid var(--isle-tag,#8a6a4a);box-shadow:none;cursor:pointer}
 .placeBar .placeBtn:hover{background:var(--isle-hover,#f7e7c6)}.placeBar .placeBtn .placeIc:empty{display:none}
 .placeBar .placeBtn.main{background:var(--isle-btn,#9c5f14);color:#fff;border-color:var(--isle-btn,#9c5f14)}.placeBar .placeBtn.main:hover{filter:brightness(.9)}
-.placeBar .placeBtn.placePiece.selected{background:var(--isle-btn,#9c5f14);color:#fff;border-color:var(--isle-btn,#9c5f14)}
+.placeBar .placeBtn.placePiece.selected{background:var(--isle-select);color:var(--isle-ink);border-color:var(--isle-tag)} /* (349 A: picked = the one honey) */
 .placeBar .placeBtn:disabled{opacity:.45;cursor:default}.placeBar .placeBtn[hidden]{display:none}
 /* (5-1: placing, the placing alone -- the island's buttons, the chat and messenger, ☰, the errand chips, the minimap, the quick
    bar away; a note at the top) */
@@ -3983,7 +3983,7 @@ body.islandMining .quickBar,body.islandMining #toast{visibility:hidden}
 /* 364 📲 게임 설치: the guide card (this device's steps first, the others folded) */
 .installGuide h3{margin:0 0 6px}.installGuideSteps{margin:10px 0;padding-left:1.4em;display:grid;gap:6px;font-weight:700}.installGuideList{margin:8px 0 0;display:grid;gap:4px}.installGuideList dt{font-weight:800;margin-top:6px}.installGuideList dd{margin:0;opacity:.85}.installGuide #installGuideClose{width:100%;margin-top:14px}
 /* 364 관리자 섬 이벤트: the line on the island's top while one runs, the band when one starts, the sell window's note */
-.islandEventLine{position:absolute;top:calc(env(safe-area-inset-top,0px) + 54px);left:50%;transform:translateX(-50%);z-index:6;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:min(92vw,720px);pointer-events:none}.islandEventItem{background:#7c2d12e6;color:#fff7ed;border:1px solid #fdba74;border-radius:999px;padding:4px 12px;font:inherit;font-size:.85rem;font-weight:800;box-shadow:0 4px 14px #0006;pointer-events:auto;cursor:pointer;min-height:32px}.placeEventMult{font-size:.75rem;font-weight:800;color:#c2410c;background:#ffedd5;border-radius:999px;padding:1px 8px;white-space:nowrap}.islandEventItem:focus-visible{outline:3px solid #fde68a;outline-offset:2px}@media (pointer:coarse){.islandEventItem{min-height:44px}}.islandEventBand.pinned{pointer-events:auto;animation:none}.islandEventBand .islandEventClose{justify-self:center;margin-top:6px;min-height:44px;padding:0 22px;color:#fff;border-color:#ffffffaa}
+.islandEventLine{position:absolute;top:calc(env(safe-area-inset-top,0px) + 54px);left:50%;transform:translateX(-50%);z-index:6;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:min(92vw,720px);pointer-events:none}.islandEventItem{background:#7c2d12e6;color:#fff7ed;border:1px solid #fdba74;border-radius:999px;padding:4px 12px;font:inherit;font-size:.85rem;font-weight:800;box-shadow:0 4px 14px #0006;pointer-events:auto;cursor:pointer;min-height:32px}.placeEventMult{font-size:.75rem;font-weight:800;color:#c2410c;background:#ffedd5;border-radius:999px;padding:1px 8px;white-space:nowrap}.islandEventItem:focus-visible{outline:3px solid #fde68a;outline-offset:2px}@media (pointer:coarse){.islandEventItem{min-height:44px}}.islandEventBand.pinned{pointer-events:auto;animation:none}.islandEventBand .islandEventClose{justify-self:center;margin-top:6px;min-height:44px;padding:0 22px}
 .islandEventBand{position:absolute;top:calc(env(safe-area-inset-top,0px) + 92px);left:50%;transform:translateX(-50%);z-index:7;display:grid;gap:4px;text-align:center;width:min(92vw,560px);padding:14px 18px;border-radius:18px;background:linear-gradient(135deg,#f97316,#db2777);color:#fff;box-shadow:0 12px 40px #0008;pointer-events:none;animation:islandEventIn .45s ease-out}.islandEventBand strong{font-size:1.35rem}.islandEventBand small{opacity:.9}
 @keyframes islandEventIn{from{transform:translate(-50%,-14px);opacity:0}to{transform:translateX(-50%);opacity:1}}
 .islandPlaceEvent{margin:2px 0 6px;color:#fb923c;font-weight:800}
@@ -4125,14 +4125,10 @@ body.plazaMode #adminPanel :is(.economyBox,.islandEnvBox,.opsSwitches,.issueCard
 body.plazaMode #adminPanel .economyStatsTable :is(td,th){border-color:var(--isle-line)}
 /* 1.10.450 집 꾸미기 ① 색: by my door, a band over the island -- the right side on a PC, the bottom on a phone; the house seen past it */
 .homeDecorBand{position:fixed;z-index:60;right:16px;top:84px;width:min(320px,calc(100vw - 32px));max-height:calc(100vh - 120px);overflow:auto;padding:12px 14px;border-radius:14px;display:flex;flex-direction:column;gap:10px}
-.homeDecorHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.homeDecorHead h3{margin:0;font-size:1rem}
+.homeDecorBand .recordsDialogHead{margin:0}
 .homeDecorTabs{display:flex;flex-wrap:wrap;gap:6px}
-.homeDecorTabs button[aria-pressed="true"]{background:var(--isle-select);border-color:var(--isle-ink)}
 .homeDecorSwatches{display:flex;flex-wrap:wrap;gap:10px}
-.homeDecorSwatches .decorSwatch{width:40px;height:40px;min-width:40px;padding:0;border-radius:50%;border:2px solid var(--isle-line);cursor:pointer}
-.homeDecorSwatches .decorSwatch[aria-pressed="true"]{outline:3px solid var(--isle-ink);outline-offset:2px}
-.homeDecorNeed{margin:0;padding-left:18px;font-size:.86rem;line-height:1.5}
+.homeDecorSwatches .homeDecorSwatches .homeDecorNeed{margin:0;padding-left:18px;font-size:.86rem;line-height:1.5}
 .homeDecorNeed li.short{color:var(--isle-danger);font-weight:700}
 .homeDecorButtons{display:flex;justify-content:flex-end;gap:8px}
 body.touchIsland .homeDecorBand{top:auto;right:8px;left:8px;bottom:8px;width:auto;max-height:46vh} /* (a phone -- the game's touch layout, upright or on its side: the bottom) */
@@ -4155,8 +4151,8 @@ body.plazaMode .dressBar :is(.dressWear,.dressGift,.dressClose)::before{filter:b
 .treeCard{display:grid;gap:10px;padding:12px 14px}
 .treeKinds{display:flex;flex-wrap:wrap;gap:6px}
 .treeColors{display:flex;gap:8px;min-height:30px}
-.treeColor{width:30px;height:30px;border-radius:50%;border:2px solid rgba(0,0,0,.25);padding:0}
-.treeColor.on{border:3px solid #222;box-shadow:0 0 0 2px #fff inset}
+.pill{color:var(--isle-ink);font-weight:700;font-size:.82rem;padding:6px 16px;border-radius:999px;background:var(--isle-card);border:1px solid var(--isle-line);cursor:pointer}.pill.selected,.pill[aria-pressed="true"]{background:var(--isle-select);border-color:var(--isle-tag);color:var(--isle-ink)} /* (349 A: the one chip -- 그만둘래요's look, picked = the bag tab's honey) */
+.swatch{width:40px;height:40px;min-width:40px;padding:0;border-radius:50%;border:2px solid var(--isle-line);cursor:pointer}.swatch.selected,.swatch[aria-pressed="true"]{border:3px solid var(--isle-ink);box-shadow:0 0 0 2px var(--isle-card) inset} /* (349 A: the one colour dot -- trees and the house) */
 .treeMap{position:relative;height:min(46vh,300px);border-radius:12px;background:linear-gradient(#cfe3d4,#2f6b45);overflow:hidden}
 .treeSpot{position:absolute;width:24px;height:24px;margin:0 0 -12px -12px;border-radius:50%;border:2px dashed rgba(255,255,255,.8);background:rgba(255,255,255,.15);padding:0;font-size:13px;line-height:20px}
 .treeSpot.taken{border-style:solid;background:rgba(255,255,255,.85)}

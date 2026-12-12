@@ -257,7 +257,7 @@ test('마당 농사·집 손보기: 텃밭 칸 SPACE → 심기 → 다 자라�
     await post(request, '/api/test/home/farm-time', token, { level: 3 }); /* (its 'homes' broadcast draws it again) */
     await expect.poll(() => page.evaluate((id) => window.PlazaDebug().houseLook(id), lot), { timeout: 30000 }).toMatchObject({ decay: 'broken', dress: false });
     await expect(page.locator('#plazaDialog .todayNotice')).toContainText('내 집 · 부서짐', { timeout: 20000 }); await expect(page.locator('#plazaDialog .todayNotice')).toContainText('수리비 20,000P'); await shot('today-notice', 800);
-    await page.locator('#plazaDialog .todayNotice button', { hasText: '닫기' }).click();
+    await page.locator('#plazaCloseBtn').click(); /* (349 A: the window's own 닫기 only) */
     await expect.poll(() => page.evaluate((k) => window.PlazaDebug().bugs().find((s) => s.key === k)?.n, `yard:${lot}`), { timeout: 20000 }).toBe(15);
     await expectNoScriptError(page);
   } finally { if (lot) await post(request, '/api/test/home/release', token, { lot }).catch(() => {}); await a.context.close(); }

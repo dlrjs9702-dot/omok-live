@@ -31,7 +31,7 @@ test('모바일 아일랜드: 조이스틱으로 걷고, 근처 안내를 눌러
   await expect(page.locator('#controlsHint')).toContainText('막대 걷기');
   await page.locator('#controlsHint').getByRole('button', { name: '조작법' }).tap();
   await expect(page.locator('.controlsCard .controlsCol h3').first()).toHaveText('폰 (지금 기기)'); expect(await page.evaluate(() => { const d = document.getElementById('plazaDialog'); return d.scrollWidth <= d.clientWidth; })).toBe(true);
-  await page.locator('.controlsCard').getByRole('button', { name: '닫기' }).tap();
+  await page.locator('#plazaCloseBtn').tap(); /* (349 A: the window's own 닫기 only) */
   await page.locator('#controlsHint').getByRole('button', { name: '조작 안내 띠 닫기' }).tap(); await expect(page.locator('#controlsHint')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('gc.hintClosed'))).toBe('1');
 
