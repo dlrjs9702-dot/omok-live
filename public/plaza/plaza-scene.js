@@ -2022,11 +2022,16 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       if (remoteSled(o)) { animate(o.c, dt, false, 0); continue; } /* (1.10.334: on the sled hill's run) */
       { const w = walkOns.get(o.c); if (w) { if (w.yaw != null) o.c.targetYaw = w.yaw; animate(o.c, dt, true, WALK_ON); continue; } } /* (435: walking onto a boat -- placed by stepBoats) */
       if (o.taxi) { const q = taxiView.seatOf(o.taxi, taxiNow()); if (q.phase === 'exit' && !o.taxiOut) { o.taxiOut = true; o.taxiClips = taxiClipsOut(o.c, o.taxi); } if (q.phase !== 'done' && (o.taxiClips || q.phase !== 'exit')) { p.set(q.x, q.y, q.z); o.c.root.rotation.set(q.pitch, q.yaw, q.roll, 'YXZ'); /* (c1cdce86: leaning with the car) */ o.c.targetYaw = q.yaw; animate(o.c, dt, false, 0); continue; } } // v1.10.271 (their getting in and out as mine)
-      if (o.fly) p.y = heightAt(p.x, p.z) + o.fly; /* (PR3: up in the air) */
+      if (o.fly) { const g = heightAt(p.x, p.z); o.flyBase = o.flyBase == null || g > o.flyBase ? g : o.flyBase + (g - o.flyBase) * (1 - Math.exp(-dt * 6)); p.y = o.flyBase + o.fly; } else o.flyBase = null; /* (PR3: up in the air; 9e648b0e: the ground under them eased as mine) */
       if (o.web) { o.webLine ||= webLineMake(); webLineSet(o.webLine, p, o.web); } else if (o.webLine) o.webLine.visible = false; /* (331) */
       if (o.act === 'float') { if (o.floatN !== o.actN) { o.floatN = o.actN; o.floatT0 = performance.now(); } p.y = heightAt(p.x, p.z) + floatY(performance.now() - o.floatT0); } /* (변신 1차: their float, from when I saw it start) */
       animate(o.c, dt, o.act !== 'sit' && f.speed > 0.4, o.act === 'sit' ? 0 : f.speed);
       bikeOf(o.c, o.bike, f.speed, dt); // (자전거: theirs too)
+      { /* (Codex 511~520 B8: their flight as mine -- 아이언맨's jets and clips, 슈퍼맨's cape clips, hovering under HOVER_BELOW) */
+        const kind = o.fly && !o.web ? (o.look?.transform === 'ironman' ? 'jet' : o.look?.transform === 'superman' ? 'cape' : null) : null; const fast = f.speed > HOVER_BELOW;
+        if (kind) { o.c.anim?.loop?.(kind === 'cape' ? (fast ? 'flyCape' : 'flyCapeHover') : fast ? 'flyJet' : 'flyJetHover'); o.flyClip = true; } else if (o.flyClip) { o.flyClip = false; o.c.anim?.release?.(); }
+        if (kind === 'jet' || o.jet) { o.jet ||= { c: { model: () => o.c.assetRoot || null, get root() { return o.c.root; } }, jetScale: 2.5 }; petJets(o.jet, kind === 'jet', fast ? Math.max(0, Math.min(1, (f.speed - HOVER_BELOW) / (FLY_FAST - HOVER_BELOW))) : 0); }
+      }
     }
   }
   // CI 3차 검토: t never goes back (the server keeps the newest pose by it) -- a better clock reading can move serverOffset back
@@ -2557,7 +2562,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     cycling = color && bikes.includes(color) ? color : bikes[0]; return 'on';
   }
   function bikeOf(c, color, speed, dt) { // a rider's bike (or none), turning as it goes
-    if (c.bike && c.bike.color !== color) { const was = c.bike; was.group.removeFromParent(); c.bike = null; if (was.lift) was.lift.position.y = was.liftY; if (c.anim?.held?.startsWith('bike') || (was.color === 'bat' && ['carDrive', 'sitIdle'].includes(c.anim?.held))) c.anim.release(); }
+    if (c.bike && c.bike.color !== color) { const was = c.bike; was.group.removeFromParent(); c.bike = null; if (was.lift) was.lift.position.y = was.liftY; if (was.color === 'bat') { c.root.rotation.x = c.root.rotation.z = 0; c.carSlope = null; } /* (92b82a18: level again off the car) */ if (c.anim?.held?.startsWith('bike') || (was.color === 'bat' && ['carDrive', 'sitIdle'].includes(c.anim?.held))) c.anim.release(); }
     if (!color) return;
     if (color === 'bat') { /* (assets 193 A: 배트맨's own car -- the seat's mark 0.56 behind its middle, so the car 0.56 ahead of the rider and the rider
        0.10 up (root = seat - 0.26); its four wheels turned by the pace (r 0.36), the jet behind lit going, CarDrive at the yoke) */
@@ -2565,6 +2570,13 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       const b = c.bike;
       if ((b.wheels?.length || 0) < 8) { const w = []; b.group.traverse((o) => { if (/^wheel_?(fl|fr|rl|rr)$/.test(o.name)) w.push(o); }); if (w.length && w.length % 4 === 0) b.wheels = w; } /* (High and Low each their four, the Low in later) */
       if (b.wheels) for (const w of b.wheels) w.rotation.x -= (speed / 0.36) * dt;
+      { /* (문제 기록 92b82a18 「바닥은 경사졌는데 배트모빌은 경사져 있지 않아」 + 헤드뱅잉: the car and its driver along the ground's slope under the car -- its
+           middle 0.56 ahead, wheels 1.3 front and back, 0.75 each side -- eased as the taxi's (c1cdce86), so a low frame rate doesn't tip it frame to frame) */
+        const yaw = c.root.rotation.y; const co = Math.cos(yaw); const si = Math.sin(yaw); const cx = c.root.position.x + si * 0.56; const cz = c.root.position.z + co * 0.56; const A = 1.3; const W = 0.75; const lim = (v) => Math.max(-0.35, Math.min(0.35, v));
+        const want = { pitch: lim(-Math.atan2(heightAt(cx + si * A, cz + co * A) - heightAt(cx - si * A, cz - co * A), 2 * A)), roll: lim(Math.atan2(heightAt(cx + co * W, cz - si * W) - heightAt(cx - co * W, cz + si * W), 2 * W)) };
+        const k = c.carSlope ? 1 - Math.exp(-Math.min(0.5, dt) * 8) : 1; const s = c.carSlope || want; c.carSlope = { pitch: s.pitch + (want.pitch - s.pitch) * k, roll: s.roll + (want.roll - s.roll) * k };
+        c.root.rotation.order = 'YXZ'; c.root.rotation.x = c.carSlope.pitch; c.root.rotation.z = c.carSlope.roll;
+      }
       if (!b.flame) { b.flame = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.7, 10, 1, true).translate(0, 0.35, 0).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); b.flame.position.set(0, 0.36, -1.88); b.group.add(b.flame); }
       b.flame.visible = speed > 0.4; if (b.flame.visible) b.flame.scale.z = Math.min(1.6, 0.6 + speed / 18) * (0.85 + 0.15 * Math.random());
       if (c.assetRoot && b.lift !== c.assetRoot) { if (b.lift) b.lift.position.y = b.liftY; b.lift = c.assetRoot; b.liftY = c.assetRoot.position.y; c.assetRoot.position.y += 0.10; }
@@ -4427,8 +4439,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (me.gripOf !== me.assetRoot) { me.gripOf = me.assetRoot; me.gripBones = [handBone('LowerArmR'), handBone('HandR')]; }
     const [a, b] = me.gripBones || []; if (!a || !b) return false; a.getWorldPosition(jetA); b.getWorldPosition(out); out.addScaledVector(jetA.subVectors(out, jetA).normalize(), 0.07 * me.root.scale.x); return true;
   };
-  function flyLand() { const r = flight.run; flight.webAt = null; flight.swing = 0; webShow(false); flight.on = false; flight.y = 0; flight.up = false; flight.down = false; flight.run = null; flight.px = null; flight.sp = 0; flight.hover = true; petJets(meJet, false); if (FLY_CLIPS.test(me.anim?.held || '')) me.anim.release(); me.root.position.y = heightAt(me.root.position.x, me.root.position.z); if (r) window.dispatchEvent(new CustomEvent('gc:flight', { detail: { ok: false } })); }
-  const flyInfo = () => ({ on: flight.on, y: +flight.y.toFixed(2), can: flyFree(), trial: flight.trial, run: Boolean(flight.run), asked: flight.asked, clip: me.anim?.held || null, jets: Boolean(meJet.jets?.visible) /* (193 B) */});
+  function flyLand() { const r = flight.run; flight.base = null; flight.webAt = null; flight.swing = 0; webShow(false); flight.on = false; flight.y = 0; flight.up = false; flight.down = false; flight.run = null; flight.px = null; flight.sp = 0; flight.hover = true; petJets(meJet, false); if (FLY_CLIPS.test(me.anim?.held || '')) me.anim.release(); me.root.position.y = heightAt(me.root.position.x, me.root.position.z); if (r) window.dispatchEvent(new CustomEvent('gc:flight', { detail: { ok: false } })); }
+  const flyInfo = () => ({ on: flight.on, y: +flight.y.toFixed(2), at: +me.root.position.y.toFixed(2) /* (9e648b0e: the height drawn) */, web: webMode(), can: flyFree(), trial: flight.trial, run: Boolean(flight.run), asked: flight.asked, clip: me.anim?.held || null, jets: Boolean(meJet.jets?.visible) /* (193 B) */});
   function stepFly() {
     const m = me.root.position; if (!flight.on) { flight.asked = false; webShow(false); if (flyFree()) eventDoors['fly:toggle'] = { x: m.x, z: m.z, name: webMode() ? '🕸 거미줄' : '🦸 날기' }; else delete eventDoors['fly:toggle']; return; }
     delete eventDoors['fly:toggle']; if (!flyFree()) { webShow(false); flyLand(); return; }
@@ -4437,7 +4449,10 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     else {
     const climb = flight.up || flight.y < flight.lift; if (flight.y >= flight.lift) flight.lift = 0;
     flight.y = Math.max(0, Math.min(FLY.max, flight.y + ((climb ? FLY.rise : 0) - (flight.down ? FLY.fall : 0)) * dt)); }
-    if (flight.y <= 0) { flyLand(); return; } m.y = heightAt(m.x, m.z) + flight.y; flyPose(dt);
+    /* (문제 기록 9e648b0e 「날 때 아주 심하게 덜덜」: the ground under a flyer eased -- off 윤슬다리's side the deck (1.9 m) and the shore under it (0.3 m)
+       swapped from one frame to the next as the rail slid me along it; up at once (never into the ground), down over ~0.3 s) */
+    const g = heightAt(m.x, m.z); flight.base = flight.base == null || g > flight.base ? g : flight.base + (g - flight.base) * (1 - Math.exp(-dt * 6));
+    if (flight.y <= 0) { flyLand(); return; } m.y = flight.base + flight.y; flyPose(dt);
     const T = flight.trial; if (!T) return; const from = T.from;
     if (!flight.run && !flight.asked && Math.hypot(m.x - from.x, m.z - from.z) <= T.r && flight.y > 0.5) { flight.asked = true; window.dispatchEvent(new CustomEvent('gc:flight-start', { detail: { story: T.story } })); }
     const R = flight.run; if (!R) return; const t = performance.now() - R.t0;
@@ -5671,7 +5686,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     me.anim?.play('furnTurn'); standAtGrab(); return null;
   }
   // the phone's 상호작용 button: held before a piece it grabs, a tap does what a tap did (and lets go of a held one)
-  function actDown() { if (flight.on) { flight.up = true; return; } /* (PR3: flying, SPACE · 상호작용 held lifts) */ if (showSkip()) return; /* (v1.10.257: SPACE skips the 자랑 -- casts nothing) */ if (netAimStart()) return; /* (v1.10.260: held, the net aims) */ if (grab) { endGrab(); return; } if (grabCandidate()) { grabDownAt = performance.now(); return; } if (!isBlocked() && near) interact(near); }
+  function actDown() { if (flight.on) { if (webMode()) { flyLand(); return; } /* (Codex 511~520 B5: on the web, SPACE · 상호작용 lets go -- up and down did nothing and the door was gone) */ flight.up = true; return; } /* (PR3: flying, SPACE · 상호작용 held lifts) */ if (showSkip()) return; /* (v1.10.257: SPACE skips the 자랑 -- casts nothing) */ if (netAimStart()) return; /* (v1.10.260: held, the net aims) */ if (grab) { endGrab(); return; } if (grabCandidate()) { grabDownAt = performance.now(); return; } if (!isBlocked() && near) interact(near); }
   function actUp() { if (flight.on) { flight.up = false; return; } if (netAimEnd()) { if (!isBlocked()) interact('tool:swing'); return; } /* (v1.10.260: let go, it swings) */ if (!grabDownAt) return; const held = performance.now() - grabDownAt >= GRAB_HOLD_MS; grabDownAt = 0; if (held) startGrab(); else if (!isBlocked() && near) interact(near); }
   function stepGrabHold() { if (grabDownAt && performance.now() - grabDownAt >= GRAB_HOLD_MS) { grabDownAt = 0; startGrab(); } } // (held on: grabbed without waiting for the release)
   function stepHome(dt) {

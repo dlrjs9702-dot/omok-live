@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.528 — 변신 피드백(배트모빌 기울기 · 슈퍼맨 떨림 · 시나모롤 능력 빼기) + Codex B3 B4 B5 B8 B10
+
+- 배트모빌이 비탈과 계단에서 차 밑 땅을 따라 기울어요. 슈퍼맨이 윤슬다리 옆을 날 때 떨리던 것을 고쳤어요. 시나모롤은 모습만 남기고 능력은 뺐어요. 남이 나는 모습도 날기 자세로 보이고, 거미줄에서 스페이스로 놓고 내려올 수 있어요.
+
 ## v1.10.527 — 에셋 197 스파이더맨·슈퍼맨 겹침 정리 + 주민 말투 103줄
 
 - 스파이더맨과 슈퍼맨 옷의 보이지 않는 겹친 면을 정리했어요. 모양은 그대로예요. 주민들이 평소 말투와 다르게 말하던 대사 103줄을 각자 말투로 고쳤어요.
