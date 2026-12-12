@@ -5221,6 +5221,12 @@
   }
   byId('economyStatsBox')?.addEventListener('toggle', (event) => { if (event.target.open) api('/api/admin/economy/stats').then(drawEconomyStats).catch((error) => showToast(error.message)); });
   byId('economyStatsMask')?.addEventListener('change', () => drawEconomyStats());
+  { // (결정 334 A · 310 A) 변신 능력 스위치 and the admin's own test abilities
+    const box = byId('abilitySwitches'); const draw = (a) => { for (const c of box?.querySelectorAll('input[data-ability]') || []) c.checked = a[c.dataset.ability] === true; };
+    byId('abilityBox')?.addEventListener('toggle', (event) => { if (event.target.open) api('/api/admin/island/ability').then((d) => draw(d.abilities)).catch((error) => showToast(error.message)); });
+    box?.addEventListener('change', async (event) => { const c = event.target.closest('input[data-ability]'); if (!c) return; try { draw((await api('/api/admin/island/ability', { method: 'POST', body: JSON.stringify({ id: c.dataset.ability, on: c.checked }) })).abilities); showToast(`${c.parentElement.textContent.trim()}: ${c.checked ? '켬' : '끔'}`); } catch (error) { c.checked = !c.checked; showToast(error.message); } });
+    for (const [id, on] of [['abilityTestGive', true], ['abilityTestTake', false]]) byId(id)?.addEventListener('click', async () => { try { await api('/api/admin/island/ability-test', { method: 'POST', body: JSON.stringify({ on }) }); showToast(on ? '점검용 능력 다섯을 받았어요. 섬에 다시 들어가면 써 볼 수 있어요.' : '점검용 능력을 거뒀어요.'); } catch (error) { showToast(error.message); } });
+  }
   // v1.10.90 운영 스위치: read when the admin panel shows, each box saved as it changes
   const opsBox = byId('opsSwitches');
   const drawSwitches = (sw) => { for (const c of opsBox?.querySelectorAll('input[data-switch]') || []) c.checked = sw[c.dataset.switch] !== false; };

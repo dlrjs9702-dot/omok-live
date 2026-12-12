@@ -10496,6 +10496,13 @@ async function requestHandler(req, res) {
     const quests = questEntries(account);
     return sendJson(res, 200, { ok: true, ...(fetch ? {} : { lap: { ms: step.ms, points: step.points, r: step.r } }), track: quests.track });
   }
+  if (pathname === '/api/admin/island/ability-test' && req.method === 'POST') { /* 결정 334 A: the five abilities on my own admin account for the device check -- the switches and heroesOnAt untouched */
+    const session = requireAdmin(req, res); if (!session) return; const account = pointAccountForSession(session); const on = (await parseJson(req)).on === true;
+    const out = await questApply(account, (doc) => { const next = on ? IslandQuests.adminGrant(doc) : IslandQuests.adminRevoke(doc); return next ? { doc: next, reward: 0 } : null; }, 'fixed');
+    if (!out?.doc) return sendError(res, 409, on ? 'ALREADY_GIVEN' : 'NOT_GIVEN', on ? '이미 받았어요.' : '받은 점검용 능력이 없어요.');
+    console.log(`[admin] 점검용 능력 ${on ? '받기' : '거두기'} ${String(session.plazaId || account).slice(0, 8)}`);
+    return sendJson(res, 200, { ok: true, given: on, abilities: questEntries(account).abilities });
+  }
   if (pathname === '/api/admin/island/ability' && (req.method === 'GET' || req.method === 'POST')) { /* 310 A: an ability on or off for everyone */
     if (!requireAdmin(req, res)) return;
     if (req.method === 'POST') { const body = await parseJson(req); if (!(String(body.id) in ABILITY_DEFAULT) || typeof body.on !== 'boolean') return sendError(res, 400, 'BAD_ABILITY', '능력과 켜기/끄기를 골라 주세요.');
