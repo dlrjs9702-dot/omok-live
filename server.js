@@ -7705,7 +7705,7 @@ async function requestHandler(req, res) {
     const body = await parseJson(req); const requestId = String(body.requestId || '');
     if (!/^[A-Za-z0-9_-]{8,64}$/.test(requestId)) return sendError(res, 400, 'BAD_REQUEST', '주문 번호가 올바르지 않아요.');
     if (inArrears(account)) return sendError(res, 409, 'IN_ARREARS', ARREARS_WORD); /* (1.10.350 체납: no buying or selling -- what one holds stays) */
-    const payKey = `stock:${crypto.createHash('sha1').update(account).digest('hex').slice(0, 16)}:${requestId}`; const stockMarket = await stocksMarket();
+    const payKey = `stock:${crypto.createHash('sha1').update(account).digest('hex').slice(0, 16)}:${requestId}`; if (await pointStore.hasKey(payKey)) return sendError(res, 409, 'PAID', STOCK_ERRORS.PAID || '주문하지 못했어요.'); /* (흔들림: the same order told PAID first -- not the order's own error of the moment) */ const stockMarket = await stocksMarket();
     const out = await pointStore.questApply(account, 'stocks', (doc) => { const r = IslandStocks.order(stockMarket, doc, { code: String(body.code || ''), side: body.side, qty: body.qty }, now); return r.error ? { error: r.error } : { doc: r.doc, cost: r.cost || 0, reward: r.reward || 0, payKey, reason: r.cost ? 'stock_buy' : 'stock_sell', price: r.price, fee: r.fee, name: r.name, side: body.side, qty: Number(body.qty) }; });
     if (out?.error) return sendError(res, out.error === 'PAID' ? 409 : 400, out.error, STOCK_ERRORS[out.error] || '주문하지 못했어요.');
     const { doc } = await pointStore.questDoc(account, 'stocks');
