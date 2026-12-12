@@ -188,7 +188,7 @@ test('아이언맨 · 슈퍼맨 날기: 엔진 부품 울타리 문 밖, 우레 
 });
 
 test('배트맨 배트모빌: 스위치, 마루에게 받기, 깃털 들고 다리 문 밖, 배트모빌 한 바퀴', async ({ browser, request }) => {
-  test.setTimeout(420000); test.skip(!T.dalmaru, '달마루섬');
+  test.setTimeout(600000 /* (the lap up to three times) */); test.skip(!T.dalmaru, '달마루섬');
   const Q = require('../../lib/island-quests.js');
   const admin = await adminToken(request); const sw = (on) => request.post('/api/admin/island/ability', { headers: { 'X-Session-Token': admin }, data: { id: 'car', on } });
   expect((await request.post('/api/test/roster', { data: { on: true } })).ok()).toBe(true);
@@ -228,14 +228,20 @@ test('배트맨 배트모빌: 스위치, 마루에게 받기, 깃털 들고 다�
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().doors), { timeout: 15000 }).toContain('car:toggle');
     await space(); await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().cycling), { timeout: 5000 }).toBe('bat');
     await expect.poll(async () => { const c = await page.evaluate(() => window.PlazaDebug().carInfo()); return [c.wheels >= 4, c.clip]; }, { timeout: 20000 }).toEqual([true, 'carDrive']); /* (193 A: its own car, four wheels apart, CarDrive at the yoke) */
-    await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().doors), { timeout: 5000 }).toContain('lap:start');
-    await space(); await expect(page.locator('#toast')).toContainText('🏁 출발', { timeout: 10000 });
     const N = require('../../public/plaza/island-npcs.js'); const stops = [{ x: 4, z: -78 }, { x: -88.3, z: 140.3 }, { x: 55, z: -105 }, { x: 0, z: -80 }]; /* (the residents' paths: round the yards -- the car is off in someone else's) */
     const way = [stops[0], ...stops.slice(1).flatMap((to, i) => [...(N.findPath(stops[i], to) || []), to])]; const marks = []; /* (every 17 m along the whole way -- 20 m/s, under the server's 22.5) */
     for (let i = 1, left = 0; i < way.length; i += 1) { const a = way[i - 1]; const b = way[i]; const d = Math.hypot(b.x - a.x, b.z - a.z); let u = 17 - left; while (u <= d) { marks.push({ x: a.x + ((b.x - a.x) * u) / d, z: a.z + ((b.z - a.z) * u) / d }); u += 17; } left = d - (u - 17); }
-    marks.push(stops[3]); const t0 = Date.now(); /* (CI: each mark at its own time from the start -- a slow page's own time inside it, never added on: 60 marks, 51 s of the 75) */
-    for (const [i, q] of marks.entries()) { await move(q.x, q.z, Math.max(0, t0 + (i + 1) * 850 - Date.now())); if (i % 10 === 9 && q !== stops[3]) expect(await page.evaluate(() => window.PlazaDebug().carInfo().cycling), JSON.stringify(q)).toBe('bat'); }
-    await expect.poll(async () => (await track())?.ready, { timeout: 15000 }).toBe(true); /* (the server's count; the trial's car then off -- 시험이 끝나) */
+    marks.push(stops[3]);
+    let lapDone = false; /* (CI 시간 2차: #685 chromium-3 three times -- a slow page's marks bunched as it caught up, LAP_FAST, or ran past 75 s, LAP_LATE; the client's lap ends at the start anyway, so the lap again, at most three) */
+    for (let lapTry = 0; lapTry < 3 && !lapDone; lapTry += 1) {
+    if (lapTry) await move(stops[3].x, stops[3].z, 1500);
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().doors), { timeout: 15000 }).toContain('lap:start');
+    await space(); await expect(page.locator('#toast')).toContainText('🏁 출발', { timeout: 10000 });
+    const t0 = Date.now(); let tPrev = t0; /* (CI: each mark at its own time from the start -- a slow page's own time inside it, never added on: 60 marks, 51 s of the 75) */
+    for (const [i, q] of marks.entries()) { const wait = Math.max(780 - (Date.now() - tPrev), t0 + (i + 1) * 850 - Date.now(), 0); await page.waitForTimeout(wait); tPrev = Date.now(); await move(q.x, q.z, 0); /* (never under 780 ms a mark: 21.8 m/s, under the server's 22.5 even catching up) */ if (i % 10 === 9 && q !== stops[3]) expect(await page.evaluate(() => window.PlazaDebug().carInfo().cycling), JSON.stringify(q)).toBe('bat'); }
+    lapDone = await expect.poll(async () => (await track())?.ready, { timeout: 15000 }).toBe(true).then(() => true, () => false); /* (the server's count; the trial's car then off -- 시험이 끝나) */
+    }
+    expect(lapDone, '세 번 안에 한 바퀴').toBe(true);
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().cycling), { timeout: 15000 }).toBe(null);
     await warp(g.x, g.z, 1500); await expect.poll(async () => { await talk(false); return Boolean(await track()); }, { timeout: 30000, intervals: [1500] }).toBe(false);
     // worn: 배트모빌 anywhere outside
