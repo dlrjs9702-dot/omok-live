@@ -3631,9 +3631,11 @@
   // server -- the fifth the stamp 「눈싸움 한 판」 (no score)
   // 1.10.481 캡틴 방패: thrown on my screen at once; in the trial the path goes to the server, which says which targets it touched
   async function shieldThrow() {
-    const thrown = plaza.controller?.shieldThrow?.(); if (!thrown?.trial) return;
+    const thrown = plaza.controller?.shieldThrow?.(); if (!thrown) return;
     const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); /* (where I stand, before the server looks) */
-    const r = await api('/api/island/quest/throw', { method: 'POST', body: JSON.stringify({ story: 'cap_shield', path: thrown.path }) }).catch((error) => { showToast(error.message || '다시 던져 봐요.'); return null; });
+    api('/api/island/shield/throw', { method: 'POST', body: JSON.stringify({ path: thrown.path, back: thrown.back }) }).catch(() => {}); /* (332: its flight judged by the server -- who it hits) */
+    if (!thrown.trial) return;
+    const r = await api('/api/island/quest/throw', { method: 'POST', body: JSON.stringify({ story: 'cap_shield', path: thrown.out }) }).catch((error) => { showToast(error.message || '다시 던져 봐요.'); return null; });
     if (!r) return; showQuestTracker(r.track); plaza.controller?.setShield?.({ track: r.track });
     if (r.done) showToast('🛡️ 표적 3개! 의상실에 알려 줘요', 4000); else if (r.fresh?.length) showToast(`🎯 맞혔어요 ${r.hit.length}/3`, 2500); else showToast('벽에 한 번 튕겨서 맞혀 봐요', 2500);
   }
@@ -9892,6 +9894,8 @@
     if (event === 'contest') { refreshContest(); return; } // A4 섬 대회, every day (soon, start, end)
     if (event === 'den') { denRaidEvents += 1; denRaidSeen(parsed.raid || null); return; } // (1.10.341: a raid begun or over)
     if (event === 'townhallOut') { if (plaza.controller?.space?.() === 'townhall') { closeIslandWindows(); plaza.controller?.setSpace?.('island', parsed.x, parsed.z); document.body.classList.remove('townhallRoom'); } showToast('관공서가 갑자기 문을 닫았어요. 「잠시 자리 비움」', 5000); return; }
+    if (event === 'shieldFruit') { if (parsed.who === plazaMyId) showToast(parsed.fail ? (parsed.fail === 'full' ? '🛡️ 열매가 떨어졌지만 가방이 가득 찼어요' : '🛡️ 오늘은 더 받을 수 없어요') : `🛡️ 쨍! ${parsed.icon || '🍎'} ${parsed.name} ${parsed.qty}개가 떨어졌어요`, 3000); return; } /* (332: a tree hit) */
+    if (event === 'shieldHit') { if (parsed.who === plazaMyId) plaza.controller?.shieldStun?.(Math.min(2000, Number(parsed.ms) || 1000)); return; } /* (332: someone's shield -- 1 s still) */
     if (event === 'tigerLost') { if (parsed.bag) drawIslandBag(parsed.bag); showToast(`${parsed.by || '호랑이'}에게 잡혔을 때: ${tigerLostText(parsed)}`, 7000); return; } /* (tiger review #4: the bag's loss saved late) */
     if (event === 'tigerCaught') { /* (1.10.376 N2a-2 잡히면, 사용자 「집이 있든 없든 시장님앞으로」: whatever I was doing ends, in front of 마루 시장님 at the 관공서 -- his word and what the tiger took) */
       /* (tiger review #4·#6: once a catch (its id) a page; `who` -- only the screen caught is moved, the account's other screens are told; `again` -- one the

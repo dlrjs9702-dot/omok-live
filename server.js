@@ -92,6 +92,7 @@ const petOf = new Map(); // B 47 반려동물: account -> { kind, name } | null 
 const PET_KINDS = ['puppy', 'kitten', 'bird'];
 const IslandPlants = require('./lib/island-plants'); // B 45 꽃·나무 심기 // v1.10.72 게임방 AI 자리
 const IslandQuests = require('./lib/island-quests'); // v1.10.37 연계 퀘스트
+const ThrowHit = require('./public/plaza/throw-hit'); /* (332: the shield's flight on the server) */
 const IslandErrands = require('./lib/island-errands'); // v1.10.91 주민 심부름
 const Economy = require('./lib/economy'); // v1.10.91 경제 값 관리
 require('./lib/island-items').setPriceHook(Economy.priceOf);
@@ -2330,7 +2331,7 @@ function plazaSnapshot() {
   // v1.10.2: chatId (the same public id lobby chat messages carry) lets each screen put a message over its sender
   // t is the sender's bounded, server-aligned draw time (old clients use receipt time).
   // Authoritative freshness and interactions still use entry.at, the server receipt time.
-  return { trainService: trainService(), taxiStops: taxiStopsView() /* (Codex 311-320 #7: the cars going back empty, their road clocks, to every screen at once) */, players: [...plazaPresence.values()].map(({ id, chatId, name, look, title, champion, hoguking, x, z, yaw, moving, at, poseAt, carry, act, actN, actAt, actMs, actTarget, seat, ride, platform, space, delinquent, fish, pet, bike, home, held, taxi, boat, snack, activeAt, run, checking, fly, thr, web }) => ({ run: Boolean(run) || undefined, away: checking ? 'check' /* (결정 327) */ : plazaAway({ activeAt, ride, taxi, boat, platform }) /* (380 자리 비움) */, snack: snack && nowMs() < snack.until ? snack.id : null, id, chatId, name, look, title, champion: Boolean(champion), hoguking: Boolean(hoguking), delinquent: Boolean(delinquent), ride: ride || null, taxi: taxi || null, boat: boat || null /* (1.10.390: which boat, which seat) */, platform: platform || null, space: space || 'island', x, z, yaw, moving, t: poseAt || at, carry: carry || null, act: act || null, actN: actN || 0, actAt, actMs, actTarget, seat: seat || null, fish: fish || null, pet: pet || null, bike: bike || null, home: home || null, held: held || null, fly: fly || 0, thr: thr || null, web: web || null /* (331: seen by the others) */ })) }; // (자전거: the colour ridden; 묶음 4: whose house)
+  return { trainService: trainService(), taxiStops: taxiStopsView() /* (Codex 311-320 #7: the cars going back empty, their road clocks, to every screen at once) */, players: [...plazaPresence.values()].map(({ id, chatId, name, look, title, champion, hoguking, x, z, yaw, moving, at, poseAt, carry, act, actN, actAt, actMs, actTarget, seat, ride, platform, space, delinquent, fish, pet, bike, home, held, taxi, boat, snack, activeAt, run, checking, fly, thr, web }) => ({ run: Boolean(run) || undefined, away: checking ? 'check' /* (결정 327) */ : plazaAway({ activeAt, ride, taxi, boat, platform }) /* (380 자리 비움) */, snack: snack && nowMs() < snack.until ? snack.id : null, id, chatId, name, look, title, champion: Boolean(champion), hoguking: Boolean(hoguking), delinquent: Boolean(delinquent), ride: ride || null, taxi: taxi || null, boat: boat || null /* (1.10.390: which boat, which seat) */, platform: platform || null, space: space || 'island', x, z, yaw, moving, t: poseAt || at, carry: carry || null, act: act || null, actN: actN || 0, actAt, actMs, actTarget, seat: seat || null, fish: fish || null, pet: pet || null, bike: bike || null, home: home || null, held: held || null, fly: fly || 0, thr: thr || null, web: web || null /* (331: seen by the others) */, stun: (shieldSeen.get(id) || 0) > nowMs() || undefined /* (332: hit by a shield) */ })) }; // (자전거: the colour ridden; 묶음 4: whose house)
 }
 function dropPlazaPresence(token) { checkEnd(token); const session = sessions.get(token); if (session) session.plazaGeneration = (session.plazaGeneration || 0) + 1; if (session && islandEvents.residentBye(`talk:${session.plazaId}`)) broadcastIsland('residents', { list: islandEvents.residents() }); /* (A-6: off the island, the talk ends) */ weedPulls.delete(token); unstuckAt.delete(token); quarryPulls.delete(token); resourcePulls.delete(token); freeSeat(token); trainRiders.delete(token); trainVisitors.delete(token); townhallInside.delete(token); storeInside.delete(token); furnitureInside.delete(token); petshopInside.delete(token); fashionInside.delete(token); homeInside.delete(token); homeFloor.delete(token); jailInside.delete(token); museumInside.delete(token); exchangeInside.delete(token); denInside.delete(token); jailInmates.delete(token); jailFreed.delete(token); jailEssays.delete(token);
   /* (1.10.395 Codex 10: off the island -- a room, gone -- one waiting on a boat that has not left lets their seat and their place in a queue go;
@@ -2405,6 +2406,46 @@ const tigerTicker = setInterval(() => {
   for (const e of events) if (e.type === 'giveup') { const s = sessions.get(e.token); if (s) islandProgress('tiger_chase', pointAccountForSession(s), 1); } /* (481 캡틴 4단계: chased the whole 25 s, inside, never caught) */
 }, TIGER_TICK_MS);
 tigerTicker.unref?.();
+/* 332 캡틴 방패 강화: every shield thrown flies here too, by its path's own clock (the page's path, its numbers checked) -- the first player or
+   tiger it reaches (where the server has them now) stops it: a player can't move for 1 s (then 5 s not again), a tiger stands 3 s. Never one
+   fishing, gathering, sitting or riding; never the thrower */
+const shieldLast = new Map(); const shieldRuns = new Map(); const shieldStun = new Map(); const shieldSeen = new Map(); /* (plaza id -> until: the others' screens show the hit) */ const SHIELD_BODY = 0.45; const TIGER_BODY = 1.0; const SHIELD_RELEASE_MS = 380;
+const shieldFree = (token, p, now) => !p || (p.space || 'island') !== 'island' || p.checking || p.ride || p.platform || p.taxi || p.boat || p.bike || p.seat || p.act === 'sit' || p.fish || fishCasts.has(token) || (resourcePulls.get(token) && !resourcePulls.get(token).result) || trainRiders.has(token) || taxiRides.has(token) || (shieldStun.get(token)?.free || 0) > now;
+function shieldOk(account, look) { const st = questCache.get(account); return abilityOpen('shield') && Boolean(st) && (Boolean(IslandQuests.stepOf(st.doc, 'cap_shield', 'trial_hit', nowMs())) || (IslandQuests.abilitiesOf(st.doc).includes('shield') && look?.transform === 'captainamerica')); }
+function shieldHitPlayer(token, p, by, now) {
+  const session = sessions.get(token); if (!session) return; shieldStun.set(token, { until: now + 1000, free: now + 6000 }); shieldSeen.set(session.plazaId, now + 1000); plazaDirty = true;
+  notifyAccount(pointAccountForSession(session), 'shieldHit', { who: session.plazaId, ms: 1000, by }); console.log('[shield] hit player');
+}
+function stepShields(now = nowMs()) {
+  for (const [token, until] of shieldStun) if (until.free <= now) shieldStun.delete(token); for (const [id, until] of shieldSeen) if (until <= now) shieldSeen.delete(id);
+  for (const [key, run] of shieldRuns) {
+    const t = now - run.t0; if (t > run.ms + 200) { shieldRuns.delete(key); continue; } if (t < 0) continue;
+    const q = ThrowHit.pointAt(run.path, t, run.ms); const R = ThrowHit.KINDS.shield.r; const a = run.last || run.path[0]; run.last = q; shieldTrees(run, q, now);
+    const near = (x, z) => { const sx = q.x - a.x; const sz = q.z - a.z; const L2 = sx * sx + sz * sz; const u = L2 ? Math.max(0, Math.min(1, ((x - a.x) * sx + (z - a.z) * sz) / L2)) : 0; return Math.hypot(a.x + sx * u - x, a.z + sz * u - z); }; /* (swept: 1.6 m a tick at 16 m/s -- never past one between two looks) */
+    let hit = null; for (const [token, p] of plazaPresence) { if (token === run.token || shieldFree(token, p, now) || !Number.isFinite(p.x)) continue; if (near(p.x, p.z) <= R + SHIELD_BODY) { hit = () => shieldHitPlayer(token, p, run.by, now); break; } }
+    if (!hit && tigerSim.isOn()) for (const tg of tigerSim.state()) if (tg.placed && near(tg.x, tg.z) <= R + TIGER_BODY) { hit = () => { tigerSim.stun(tg.id, now, 3000); console.log(`[shield] hit tiger ${tg.id}`); }; break; }
+    if (hit) { hit(); shieldRuns.delete(key); }
+  }
+}
+/* 332 나무: a shield that reaches a fruit tree drops its fruit into the thrower's bag -- the picking's own claim, give and settle (the same
+   generation's claim id, daily cap, bag room and growing back); a tree once per throw, then 10 s for any shield */
+const shieldTreeAt = new Map(); const SHIELD_TREE_R = 0.8; const SHIELD_TREE_GAP_MS = 10000;
+async function shieldPickTree(run, e, now) {
+  const session = sessions.get(run.token); if (!session || e.busy || e.state !== 'open') return; const account = pointAccountForSession(session); if (!account) return;
+  shieldTreeAt.set(e.id, now); const generation = e.generation; const claimed = islandEvents.claim(e.id, account, { x: e.x, z: e.z }); if (claimed.error || !claimed.item) { if (!claimed.error) islandEvents.settle(claimed, false, account); return; }
+  let outcome; try { outcome = await pointStore.islandGive({ userId: account, claimId: `event:${e.id}:${generation}`, itemId: claimed.item, qty: claimed.qty, meta: claimed.meta || null, dexEntry: null }, nowMs()); } catch (error) { islandEvents.settle(claimed, false, account); console.error('[shield] 열매 실패:', error.message); return; }
+  if (outcome.reason) { islandEvents.settle(claimed, false, account); notifyAccount(account, 'shieldFruit', { who: session.plazaId, fail: outcome.reason }); return; }
+  const done = islandEvents.settle(claimed, true, account); if (done?.removed) broadcastIslandRemoved([done.removed]);
+  if (outcome.applied && IslandGather.KINDS[claimed.event?.type] && gatherRestored) await pointStore.setWorldValue('gatherGrowing', islandEvents.gatherGrowing()).catch(() => {});
+  if (outcome.applied && claimed.event?.type) islandProgress(claimed.event.type, account, 1);
+  const def = IslandItems.itemDef(claimed.item); notifyAccount(account, 'shieldFruit', { who: session.plazaId, name: def?.name || '', icon: def?.icon || '', qty: claimed.qty, at: { x: e.tree.x, z: e.tree.z } }); console.log('[shield] tree fruit');
+}
+function shieldTrees(run, q, now) {
+  for (const e of islandEvents.events.values()) { if (!e.tree || e.state !== 'open' || (run.trees ||= new Set()).has(e.id) || now - (shieldTreeAt.get(e.id) || 0) < SHIELD_TREE_GAP_MS) continue;
+    if (Math.hypot(e.tree.x - q.x, e.tree.z - q.z) <= SHIELD_TREE_R + ThrowHit.KINDS.shield.r) { run.trees.add(e.id); shieldPickTree(run, e, now).catch((error) => console.error('[shield] 열매 실패:', error.message)); } }
+  if (shieldTreeAt.size > 200) for (const [id, at] of shieldTreeAt) if (now - at >= SHIELD_TREE_GAP_MS) shieldTreeAt.delete(id);
+}
+const shieldTicker = setInterval(() => { if (shieldRuns.size || shieldStun.size || shieldSeen.size) try { stepShields(); } catch (error) { console.error('[shield] tick:', error.message); shieldRuns.clear(); } }, 100); shieldTicker.unref?.();
 const tigerSpot = () => { const TH = IslandTerrain.TOWNHALL; const p = IslandTerrain.townhallWorld(0, TH.yard.z1 + 3.2); return { x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100 }; }; /* (before the mayor in his gate, facing him) */
 /* (383 Codex 371~380 #2: one catch an account at a time -- both tigers' paws in one tick, or a second within the 8 s after, never takes two more) */
 const tigerCaughtAt = new Map(); const TIGER_CATCH_GAP_MS = 8000;
@@ -3261,7 +3302,7 @@ const nearSpot = (q, spot, r) => q && Number.isFinite(q.x) && Number.isFinite(q.
 const heroThrAt = new Map(); /* (678 검토 P3: a new throw passed on at most once in 0.85 s per sender -- the shield's own gap -- so a page can't flood the others with shields) */
 function heroSeen(body, spot, fly, token = null) {
   const t = body.thr; const was = token ? heroThrAt.get(token) : null; const now = nowMs(); if (t && was && t.n !== was.n && now - was.at < 850) return { thr: null, web: heroWeb(body, spot, fly) };
-  const thr = t && Number.isSafeInteger(t.n) && Number.isFinite(t.ms) && t.ms >= 100 && t.ms <= 6000 && Array.isArray(t.path) && t.path.length >= 2 && t.path.length <= 12 && t.path.every((q) => nearSpot(q, spot, 45)) ? { n: t.n, ms: Math.round(t.ms), path: t.path.map((q) => ({ x: Math.round(q.x * 100) / 100, z: Math.round(q.z * 100) / 100 })) } : null;
+  const thr = t && Number.isSafeInteger(t.n) && Number.isFinite(t.ms) && t.ms >= 100 && t.ms <= 6000 && Array.isArray(t.path) && t.path.length >= 2 && t.path.length <= 12 && t.path.every((q) => nearSpot(q, spot, 45)) ? { n: t.n, ms: Math.round(t.ms), path: t.path.map((q) => ({ x: Math.round(q.x * 100) / 100, z: Math.round(q.z * 100) / 100 })), back: Number.isInteger(t.back) && t.back > 0 && t.back < t.path.length ? t.back : null } : null;
   if (thr && token && thr.n !== was?.n) { heroThrAt.set(token, { n: thr.n, at: now }); if (heroThrAt.size > 500) for (const [k, v] of heroThrAt) if (now - v.at > 60000) heroThrAt.delete(k); }
   return { thr, web: heroWeb(body, spot, fly) };
 }
@@ -5528,7 +5569,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.518' });
+    return sendJson(res, 200, { ok: true, version: '1.10.519' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -9806,7 +9847,7 @@ async function requestHandler(req, res) {
     broadcastIslandRemoved(islandEvents.expire()); return sendJson(res,200,{ok:true});
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/island/events' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, events: [...islandEvents.events.values()].map(({ id, type, x, z, npc, state, carrier }) => ({ id, type, x, z, npc: npc || null, state, carrier })) });
+    return sendJson(res, 200, { ok: true, events: [...islandEvents.events.values()].map(({ id, type, x, z, npc, state, carrier, tree }) => ({ id, type, x, z, npc: npc || null, state, carrier, tree: tree ? { x: tree.x, z: tree.z } : null })) });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/island/star-now' && req.method === 'POST') { // a star falling now
     const t = nowMs(); let slot = Math.floor(t / IslandStars.SLOT_MS) + 1; while (!IslandStars.starOf(slot)) slot += 1;
@@ -10388,6 +10429,18 @@ async function requestHandler(req, res) {
   // (Q 「그만둘래요」) a story step under way let go: the islander asks it again (what was paid stays paid)
   // 206 구경 C안 (gamecenter-notes docs/interact-quests-20261029.md 2-1): a visit's small task, one act at a time where I stand --
   // the pick checked against the one drawn when the step was taken, a timing by the server's clock, the train by its timetable
+  if (pathname === '/api/island/shield/throw' && req.method === 'POST') { /* 332: every throw -- its flight judged by the server (stepShields) */
+    const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
+    if (!checkRateLimit(`shield-throw:${session.token}`, 80, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
+    const body = await parseJson(req); const p = plazaPresence.get(session.token); const now = nowMs();
+    if (!p || (p.space || 'island') !== 'island' || !shieldOk(account, p.look)) return sendError(res, 409, 'NO_SHIELD', '방패를 던질 수 없어요.');
+    if (now - (shieldLast.get(session.token) || 0) < 850) return sendError(res, 429, 'TOO_SOON', '조금 뒤에 던져요.'); /* (679 검토 P3: its own time -- the run goes on a hit) */
+    const back = body.back == null ? null : Number(body.back); const bad = ThrowHit.check(body.path, 'shield', p, back);
+    if (bad) return sendError(res, 400, bad, '다시 던져 봐요.');
+    const path = body.path.map((q) => ({ x: q.x, z: q.z })); const ms = Math.round((ThrowHit.lengthOf(path) / ThrowHit.KINDS.shield.speed) * 1000);
+    shieldRuns.set(session.token, { token: session.token, by: session.plazaId, path, ms, at: now, t0: now + SHIELD_RELEASE_MS }); shieldLast.set(session.token, now); if (shieldLast.size > 500) for (const [k, v] of shieldLast) if (now - v > 60000) shieldLast.delete(k);
+    return sendJson(res, 200, { ok: true, ms });
+  }
   if (pathname === '/api/island/quest/throw' && req.method === 'POST') { /* 1.10.481 능력 시험: a shield's path, its numbers checked here */
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
     if (!checkRateLimit(`island-throw:${session.token}`, 40, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
@@ -12104,7 +12157,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.518 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.519 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
