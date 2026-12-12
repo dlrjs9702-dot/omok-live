@@ -202,7 +202,7 @@ test('시점: 밖 3인칭 기본 → 1인칭, 실내 1인칭 기본, 밖·안 �
 // 366 로딩 화면 (notes docs/install-button-20261118.md): the first island entry after 「게임 접속」 (its flag) -- the island picture,
 // 「섬으로 가는 중…」, the bar and a tip over the page, lifted once the island runs smooth (20 s at most). PC and phone.
 test('로딩 화면: 게임 접속 뒤 처음 섬에 들어갈 때 그림·제목·막대·팁이 덮였다가 걷힌다', async ({ browser, request, isMobile }) => {
-  test.setTimeout(120000);
+  test.setTimeout(240000); /* (CI #688: the swap and ground steps added -- the reload's check ran past 120 s on a slow runner) */
   const who = await shopper(browser, request, isMobile ? '로딩m' : '로딩', 0, 'female'); const { page } = who;
   // (368 로딩 안정화, 사용자 「로딩창 중 다 안정화 되고 넘어가게」: one ground picture held back 3 s -- out of the resource cache, so it
   // comes from the network -- and the cover stays up until it is in; the old rule lifted on 1.5 s of quiet with the ground bare)
@@ -244,7 +244,7 @@ test('로딩 화면: 게임 접속 뒤 처음 섬에 들어갈 때 그림·제�
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().glFail()), { timeout: 30000 }).toMatchObject({ ground: 1, heals: 1, runnable: true });
   await told; await page.waitForTimeout(1500); expect(await page.evaluate(() => window.PlazaDebug().glFail())).toMatchObject({ ground: 1, runnable: true });
   // a reload (not after 「게임 접속」): only the short cover -- no tip -- and only while not ready
-  await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaReady?.()?.ready ?? false), { timeout: 60000 }).toBe(true);
+  await page.reload(); await expect.poll(() => page.evaluate(() => { const r = window.PlazaReady?.(); return r ? { running: r.running, textures: r.textures, files: r.files, compiled: r.compiled, physics: r.physics, ready: r.ready } : { ready: false }; }), { timeout: 60000 }).toMatchObject({ ready: true }); /* (what holds it, if it does) */
   await expect(cover).toBeHidden({ timeout: 15000 }); expect(await page.locator('#loadingTip').isVisible()).toBe(false);
   await expectNoScriptError(page); await who.context.close();
 });
