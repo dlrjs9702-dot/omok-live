@@ -511,15 +511,15 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       const group = new THREE.Group(); group.position.set(PLAZA_C.x, PH, PLAZA_C.z); scene.add(group); const overlays = []; // (the plaza's middle)
       const put = (file, x, y, z, ry = 0, parent = group, s = 1) => { const root = new THREE.Group(); root.position.set(x, y, z); root.rotation.y = ry; root.scale.setScalar(s); parent.add(root); const stand = new THREE.Group(); root.add(stand); assets.attach(`winter.${file}`, root, stand); return root; };
       put('landmark_winter_base', 0, 0, 0); const tree = put('landmark_winter_tree', 0, 0.12, 0);
-      for (const [f, x, y, z, ry] of [['snowman_classic', -8, 0, -6, 0], ['snowman_little', -9.7, 0, -6.5, 0], ['sleigh', 8, 0, 5.5, -0.6], ['candy_cane', -9, 0, 5.8, 0], ['candy_cane', 9, 0, -6, 0], ['snow_pile_round', -9, 0, -7.8, 0], ['snow_pile_long', 9, 0, 7, 0], ['gift_box_red', 8, 0, 4, 0], ['gift_box_green', 9.1, 0, 4.2, 0.3], ['gift_box_blue', 7.4, 0, 5.3, -0.2]]) put(f, x, y, z, ry); // (the pack's garland, wreath and string lights hang on a rail this plaza does not have: left out -- the lamps' own ribbons say it)
+      for (const [f, x, y, z, ry] of [['snowman_classic', -8, 0, -6, 0], ['snowman_little', -9.7, 0, -6.5, 0], ['sleigh', 8, 0, 5.5, -Math.PI / 2], ['candy_cane', -9, 0, 5.8, 0], ['candy_cane', 9, 0, -6, 0], ['snow_pile_round', -9, 0, -7.8, 0], ['snow_pile_long', 9, 0, 7, 0], ['gift_box_red', 8, 0, 4, 0], ['gift_box_green', 9.1, 0, 4.2, 0.3], ['gift_box_blue', 7.4, 0, 5.3, -0.2]]) put(f, x, y, z, ry); // (the pack's garland, wreath and string lights hang on a rail this plaza does not have: left out -- the lamps' own ribbons say it)
       /* (491 확인: fitted to 111's bench_path -- its back at -z, the seat's top 0.5 m, the back's 1.18; the snow's back at its +z, turned round, taller) */
       for (const h of benchHolders) { const o = put('bench_snow', 0, 0.5, 0.085, Math.PI, h, 0.85); o.scale.y = 1.13; overlays.push(o); }
       for (const h of lampHolders) overlays.push(put('lamp_winter', 0, 1.5025 * 0.85, -0.14 * 0.85, 0, h, 0.85));
       /* 1.10.483 광장 크리스마스 (assets 192 xmas-v4, 결정 242 A+): six more pieces off the ways in and the walk round the fountain (r 10.4~16.9: out past it, diagonal); what
          blocks: the gift tower, the big snowman, the two deer, the arch's two posts (the garland hangs between two ring lamps; the snow bank on the west long garden --
          lie on the long gardens). [file, x, y, z, yaw] in the plaza group; circles [x, z, r] in the piece's frame */
-      const XMAS_PLAZA = [['garland', 0, 2.7, 11.09, 0, [], 9.18 / 8.04], ['arch', 0, 0, 27, 0, [[-1.8, 0, 0.32], [1.8, 0, 0.32]]], ['gift_tower', -15, 0, 13, 0.6, [[0, 0.1, 1.15]]], ['snowman_big', 13, 0, -15, -0.6, [[0, 0, 0.85]]],
-        ['reindeer_lights', 15, 0, 13, -0.8, [[-0.75, 0, 0.6], [0.75, 0, 0.6]]], ['snow_bank', -18, 0.35, 18, 0, []]];
+      const XMAS_PLAZA = [['garland', 0, 2.7, 11.09, 0, [], 9.18 / 8.04], ['arch', 0, 0, 27, 0, [[-1.8, 0, 0.32], [1.8, 0, 0.32]]], ['gift_tower', -15, 0, 13, Math.PI / 2, [[0, 0.1, 1.15]]], ['snowman_big', 13, 0, -15, -Math.PI / 2, [[0, 0, 0.85]]], /* (345: square, to the yard's middle line) */
+        ['reindeer_lights', 15, 0, 13, -Math.PI / 2, [[-0.75, 0, 0.6], [0.75, 0, 0.6]]], ['snow_bank', -18, 0.35, 18, 0, []]];
       const xmasSolids = [];
       for (const [fl, x, y, z, ry, circles, sx = 1] of XMAS_PLAZA) {
         const root = new THREE.Group(); root.userData.noPhysics = true; /* (483: its circles block -- 36k triangles made Rapier shapes took the first entry's 땅·충돌 준비 to 40 s on CI) */ root.position.set(x, y, z); root.rotation.y = ry; root.scale.x = sx; /* (the garland's ends a · b on the two north ring lamps, 9.18 m apart) */ group.add(root); const stand = new THREE.Group(); root.add(stand);
@@ -1315,7 +1315,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     // the channels and gardens walked round (dalmaru-island's pavingSolids)
     if (T.paving) {
       const V = T.paving(); const y = T.dalmaru.PLAZA.h + 0.035; const none = () => new THREE.Group();
-      piece('plaza.medallion', V.disc.x, y, V.disc.z, 0, none(), true); piece('plaza.band_ring', V.disc.x, y, V.disc.z, 0, none(), true);
+      piece('plaza.medallion', V.disc.x, y, V.disc.z, 0, none(), true); /* (345 네모 배치: the band ring round the disc left out -- the yard square) */
       for (const k of V.corners) piece('plaza.curb_corner', k.x, y - 0.015, k.z, k.yaw, none(), true);
       const im = new THREE.InstancedMesh(new THREE.BoxGeometry(3.98, 0.14, 0.36).translate(0, 0.07, 0), mat(0xc9bfae), V.curbs.length); const m4 = new THREE.Matrix4(); const q = new THREE.Quaternion(); const up = new THREE.Vector3(0, 1, 0); const one = new THREE.Vector3(1, 1, 1);
       const matrices = V.curbs.map((k, i) => { m4.compose(new THREE.Vector3(k.x, y - 0.015, k.z), q.setFromAxisAngle(up, k.yaw), one); im.setMatrixAt(i, m4); return m4.clone(); });
@@ -3642,6 +3642,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       if (p.nightMats) { const k = wayDark ? PET_NIGHT : 0; if (p.nightK !== k) { p.nightK = k; for (const m of p.nightMats) m.color.copy(m.userData.base).multiplyScalar(1 + k); } }
       { const bs = key === 'me' ? myBoat : others.get(key)?.boatSeat; p.boat = bs && !walkOns.has(owner) && boatOf(bs.id)?.pose ? bs : null; /* (435 3faca5e1: its owner seated in a boat -- on its back deck, placed by stepBoats) */
         if (p.boat) { p.c.play('Sit'); p.c.step?.(dt); petLinesOff(p); flyEnd(p); p.last = null; continue; } }
+      if (key === 'me' ? taxiRide : others.get(key)?.taxi) { /* (문제 기록 4ee720e2 「펫도 택시 타게」: beside its owner on the seat, sitting, as on the boat) */
+        const o = owner.root.position; const yaw = owner.root.rotation.y; p.c.root.position.set(o.x + Math.cos(yaw) * 0.45, o.y + 0.05, o.z - Math.sin(yaw) * 0.45); p.c.root.rotation.y = yaw; p.c.play('Sit'); p.c.step?.(dt); petLinesOff(p); flyEnd(p); p.last = null; continue; }
       const yaw = owner.root.rotation.y; const fx = Math.sin(yaw); const fz = Math.cos(yaw); // (game yaw 0 faces +z)
       // (387: how the owner goes -- riding, running (its pace over the last moments, held 1.5 s), else walking)
       { const o = owner.root.position; if (p.last && dt > 0) { const v = Math.hypot(o.x - p.last.x, o.z - p.last.z) / dt; p.speed = (p.speed || 0) * 0.8 + Math.min(v, 30) * 0.2; } p.last = { x: o.x, z: o.z }; if (key === 'me' ? myRun() : others.get(key)?.run) p.runUntil = now + 1500; } /* (running as the owner means it -- mine, or as they sent it; held 1.5 s) */
@@ -6007,7 +6009,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       if (d > 0.02) { c.root.position.x += (dx / d) * s; c.root.position.z += (dz / d) * s; c.targetYaw = Math.atan2(dx, dz); animate(c, dt, true, BT.walk); return false; }
       c.root.position.set(to.lx, 0, to.lz); c.targetYaw = to.yaw; return true; };
     if (b.phase === 'post') {
-      if (raid) { if (!b.t0) { c.root.visible = false; c.root.position.set(BT.hide.lx, 0, BT.hide.lz); lid(true); b.phase = 'hidden'; return; } if (!(b.quietAt && b.quietAt - now > 1000)) barSay('흠…'); /* (501~510 검토 P3: not over a line of the last 2.5 s -- 누가 찔렀다는군) */ c.anim?.release?.(); b.phase = 'toHide'; return; } /* (came down mid-raid: already below) */
+      if (raid) { if (!b.t0) { c.root.visible = false; c.root.position.set(BT.hide.lx, 0, BT.hide.lz); lid(true); b.phase = 'hidden'; return; } if (!(b.quietAt && b.quietAt - now > 1000)) barSay('콜록, 콜록… 흠흠!'); /* (문제 기록 3eb49600: the warning is his cough, then off to his hatch -- 테드's notice gone) (501~510 검토 P3: not over a line of the last 2.5 s -- 누가 찔렀다는군) */ c.anim?.release?.(); b.phase = 'toHide'; return; } /* (came down mid-raid: already below) */
       b.t0 ||= now; if (c.anim && c.anim.held !== 'polishGlass') c.anim.loop('polishGlass');
       if (now > (b.glanceAt ||= now + 9000)) { b.glanceAt = now + 12000 + Math.random() * 10000; c.anim?.play?.('glanceGuest'); }
       animate(c, dt, false); return;

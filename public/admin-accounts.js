@@ -12,7 +12,7 @@
   const DAY = 86400000; const seenAt = (k) => (k.lastSeenAt ? Date.parse(k.lastSeenAt) : NaN);
   const daysSince = (k, now) => (Number.isFinite(seenAt(k)) ? (now - seenAt(k)) / DAY : Infinity);
   // the chips (a tag's: 'tag:<id>'); 「취소됨」 shows only the revoked, every other only the live ones
-  const CHIPS = Object.freeze([['all', '전체'], ['online', '접속 중'], ['today', '오늘 옴'], ['week', '7일 안'], ['away', '30일 넘게 안 옴'], ['jail', '구치소'], ['debt', '체납'], ['messenger', '메신저 허용'], ['issues', '문제 기록 허용'], ['noid', '아이디 없음'], ['revoked', '취소됨']]);
+  const CHIPS = Object.freeze([['all', '전체'], ['online', '접속 중'], ['today', '오늘 옴'], ['week', '7일 안'], ['away', '30일 넘게 안 옴'], ['jail', '구치소'], ['debt', '체납'], ['messenger', '메신저 허용'], ['issues', '개선 제안 허용'], ['noid', '아이디 없음'], ['revoked', '취소됨']]);
   const sameDay = (a, b) => new Date(a + 9 * 3600000).toISOString().slice(0, 10) === new Date(b + 9 * 3600000).toISOString().slice(0, 10);
   function inChip(k, chip, now = Date.now()) {
     if (chip === 'revoked') return Boolean(k.revokedAt); if (k.revokedAt || k.pendingAt) return false;
