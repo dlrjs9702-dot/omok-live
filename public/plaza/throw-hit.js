@@ -22,7 +22,7 @@
     while (left > EPS) {
       const h = cast(x, z, dx, dz, left);
       if (!h || !(h.d < left)) { x += dx * left; z += dz * left; path.push({ x, z }); break; }
-      const d = Math.max(0, h.d - EPS); x += dx * d; z += dz * d; left -= d; path.push({ x, z });
+      const d = h.stop ? h.d : Math.max(0, h.d - EPS); /* (Codex 511~520 B1: a person or a tiger hit -- the way ends on them, not 0.05 short, where the server's reach 0.75 missed a straight hit) */ x += dx * d; z += dz * d; left -= d; path.push({ x, z });
       const n = Math.hypot(h.nx, h.nz); if (h.stop) return { path, bounces, back: null, stop: h.o || true, ms: Math.round((lengthOf(path) / K.speed) * 1000) };
       if (n < 0.3 || bounces >= K.bounces) break; /* (ground, or no wall's side to turn off) */
       const nx = h.nx / n; const nz = h.nz / n; const dot = dx * nx + dz * nz; dx -= 2 * dot * nx; dz -= 2 * dot * nz; bounces += 1;
@@ -31,7 +31,7 @@
     if (home && Number.isFinite(home.x) && Number.isFinite(home.z)) {
       const e = path[path.length - 1]; const L = Math.hypot(home.x - e.x, home.z - e.z);
       if (L > EPS && L <= K.range) { const ux = (home.x - e.x) / L; const uz = (home.z - e.z) / L; const h = cast(e.x, e.z, ux, uz, L); back = path.length - 1;
-        const d = h && h.d < L ? Math.max(0, h.d - EPS) : L; path.push({ x: e.x + ux * d, z: e.z + uz * d }); if (h && h.d < L) stop = h.o || true; }
+        const d = h && h.d < L ? (h.stop ? h.d : Math.max(0, h.d - EPS)) : L; path.push({ x: e.x + ux * d, z: e.z + uz * d }); if (h && h.d < L) stop = h.o || true; }
     }
     return { path, bounces, back, ...(stop ? { stop } : {}), ms: Math.round((lengthOf(path) / K.speed) * 1000) };
   }

@@ -2413,7 +2413,7 @@ tigerTicker.unref?.();
    tiger it reaches (where the server has them now) stops it: a player can't move for 1 s (then 5 s not again), a tiger stands 3 s. Never one
    fishing, gathering, sitting or riding; never the thrower */
 const shieldLast = new Map(); const shieldRuns = new Map(); const shieldStun = new Map(); const shieldSeen = new Map(); /* (plaza id -> until: the others' screens show the hit) */ const SHIELD_BODY = 0.45; const TIGER_BODY = 1.0; const SHIELD_RELEASE_MS = 380;
-const shieldFree = (token, p, now) => !p || (p.space || 'island') !== 'island' || p.checking || p.ride || p.platform || p.taxi || p.boat || p.bike || p.seat || p.act === 'sit' || p.fish || fishCasts.has(token) || (resourcePulls.get(token) && !resourcePulls.get(token).result) || trainRiders.has(token) || taxiRides.has(token) || (shieldStun.get(token)?.free || 0) > now;
+const shieldFree = (token, p, now) => !p || (p.space || 'island') !== 'island' || p.checking || p.ride || p.platform || p.taxi || p.boat || p.bike || p.seat || p.act === 'sit' || p.fish || fishCasts.has(token) || [resourcePulls, weedPulls, quarryPulls].some((m) => { const q = m.get(token); return q && !q.result && now - q.at < 15000; }) /* (Codex 511~520 A8: weeding and mining as protected as picking -- the busy check's own) */ || trainRiders.has(token) || taxiRides.has(token) || (shieldStun.get(token)?.free || 0) > now;
 function shieldOk(account, look) { const st = questCache.get(account); return abilityOpen('shield') && Boolean(st) && (Boolean(IslandQuests.stepOf(st.doc, 'cap_shield', 'trial_hit', nowMs())) || (IslandQuests.abilitiesOf(st.doc).includes('shield') && look?.transform === 'captainamerica')); }
 function shieldHitPlayer(token, p, by, now) {
   const session = sessions.get(token); if (!session) return; shieldStun.set(token, { until: now + 1000, free: now + 6000 }); shieldSeen.set(session.plazaId, now + 1000); plazaDirty = true;
@@ -2425,7 +2425,9 @@ function stepShields(now = nowMs()) {
     const t = now - run.t0; if (t > run.ms + 200) { shieldRuns.delete(key); continue; } if (t < 0) continue;
     const q = ThrowHit.pointAt(run.path, t, run.ms); const R = ThrowHit.KINDS.shield.r; const a = run.last || run.path[0]; run.last = q; shieldTrees(run, q, now);
     const near = (x, z) => { const sx = q.x - a.x; const sz = q.z - a.z; const L2 = sx * sx + sz * sz; const u = L2 ? Math.max(0, Math.min(1, ((x - a.x) * sx + (z - a.z) * sz) / L2)) : 0; return Math.hypot(a.x + sx * u - x, a.z + sz * u - z); }; /* (swept: 1.6 m a tick at 16 m/s -- never past one between two looks) */
-    let hit = null; for (const [token, p] of plazaPresence) { if (token === run.token || shieldFree(token, p, now) || !Number.isFinite(p.x)) continue; if (near(p.x, p.z) <= R + SHIELD_BODY) { hit = () => shieldHitPlayer(token, p, run.by, now); break; } }
+    /* (station-quest:301 CI 3회: the first one the shield reaches this tick, not the first in the list -- on a shared test server another
+       test's player further along the path was hit and the one before it never) */
+    let hit = null; let first = Infinity; for (const [token, p] of plazaPresence) { if (token === run.token || shieldFree(token, p, now) || !Number.isFinite(p.x)) continue; if (near(p.x, p.z) <= R + SHIELD_BODY) { const along = (p.x - a.x) * (q.x - a.x) + (p.z - a.z) * (q.z - a.z); /* (#691 review: how far along this tick's sweep, not straight from its start) */ if (along < first) { first = along; hit = () => shieldHitPlayer(token, p, run.by, now); } } }
     if (!hit && tigerSim.isOn()) for (const tg of tigerSim.state()) if (tg.placed && near(tg.x, tg.z) <= R + TIGER_BODY) { hit = () => { tigerSim.stun(tg.id, now, 3000); console.log(`[shield] hit tiger ${tg.id}`); }; break; }
     if (hit) { hit(); shieldRuns.delete(key); }
   }
@@ -5573,7 +5575,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.525' });
+    return sendJson(res, 200, { ok: true, version: '1.10.526' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -10442,7 +10444,7 @@ async function requestHandler(req, res) {
     const back = body.back == null ? null : Number(body.back); const bad = ThrowHit.check(body.path, 'shield', p, back);
     if (bad) return sendError(res, 400, bad, '다시 던져 봐요.');
     const path = body.path.map((q) => ({ x: q.x, z: q.z })); const ms = Math.round((ThrowHit.lengthOf(path) / ThrowHit.KINDS.shield.speed) * 1000);
-    shieldRuns.set(session.token, { token: session.token, by: session.plazaId, path, ms, at: now, t0: now + SHIELD_RELEASE_MS }); shieldLast.set(session.token, now); if (shieldLast.size > 500) for (const [k, v] of shieldLast) if (now - v > 60000) shieldLast.delete(k);
+    shieldRuns.set(`${session.token}:${now}`, { token: session.token, /* (Codex 511~520 A5: one record a throw -- a second throw while the first flies no longer wipes its judging) */ by: session.plazaId, path, ms, at: now, t0: now + SHIELD_RELEASE_MS }); shieldLast.set(session.token, now); if (shieldLast.size > 500) for (const [k, v] of shieldLast) if (now - v > 60000) shieldLast.delete(k);
     return sendJson(res, 200, { ok: true, ms });
   }
   if (pathname === '/api/island/quest/throw' && req.method === 'POST') { /* 1.10.481 능력 시험: a shield's path, its numbers checked here */
@@ -12185,7 +12187,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.525 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.526 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
