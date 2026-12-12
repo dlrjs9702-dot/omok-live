@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.529 — 버튼 통일 14곳(349 A)
+
+- 섬의 고르는 단추와 색 고르기 동그라미를 한 모양으로 맞췄어요. 창마다 닫기는 오른쪽 위 하나만 남겼어요.
+
 ## v1.10.528 — 변신 피드백(배트모빌 기울기 · 슈퍼맨 떨림 · 시나모롤 능력 빼기) + Codex B3 B4 B5 B8 B10
 
 - 배트모빌이 비탈과 계단에서 차 밑 땅을 따라 기울어요. 슈퍼맨이 윤슬다리 옆을 날 때 떨리던 것을 고쳤어요. 시나모롤은 모습만 남기고 능력은 뺐어요. 남이 나는 모습도 날기 자세로 보이고, 거미줄에서 스페이스로 놓고 내려올 수 있어요.

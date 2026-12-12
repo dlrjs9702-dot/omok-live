@@ -1928,8 +1928,7 @@
     const col = (title, rows) => { const box = el('section', 'controlsCol'); const dl = el('dl'); for (const [k, v] of rows) dl.append(el('dt', null, k), el('dd', null, v)); box.append(el('h3', null, title), dl); return box; };
     const card = el('div', 'mirrorCard controlsCard'); const grid = el('div', 'controlsGrid'); grid.append(col(touchIsland ? '폰 (지금 기기)' : '폰', CONTROLS_PHONE), col(touchIsland ? 'PC' : 'PC (지금 기기)', CONTROLS_PC));
     if (!touchIsland) grid.prepend(grid.lastChild); /* (this device's column first) */
-    const close = el('button', 'secondary', '닫기'); close.type = 'button'; close.addEventListener('click', () => plazaDialog.close());
-    card.append(grid, close); openPlazaWindow('🎮 조작법', [card]);
+    card.append(grid); openPlazaWindow('🎮 조작법', [card]);
   }
   byId('controlsBtn').addEventListener('click', () => { byId('gameMenuDialog').close(); openControls(); });
   function showControlsHint() {
@@ -2232,7 +2231,7 @@
     if (!c?.checkRun || !document.body.classList.contains('plazaMode') || !p || !window.IslandTerrain?.inPlaza?.(p.x, p.z)) { showToast('대청마당에서 눌러 주세요.'); return; }
     if (!matchMedia('(pointer: coarse)').matches) { startDeviceCheck(); return; }
     const note = Object.assign(document.createElement('p'), { className: 'lookMeta', textContent: '와이파이에서 해 주세요. 1분 30초쯤 다섯 곳을 돌며 섬을 새로 불러와요. 화면을 누르면 멈춰요.' });
-    const go = Object.assign(document.createElement('button'), { type: 'button', className: 'primary', textContent: '🔧 점검 시작' }); go.addEventListener('click', () => { plazaDialog.close(); startDeviceCheck(); }, { once: true });
+    const go = Object.assign(document.createElement('button'), { type: 'button', className: 'primary', innerHTML: '<svg class="ico" aria-hidden="true"><use href="#i-wrench"/></svg>점검 시작' }); go.addEventListener('click', () => { plazaDialog.close(); startDeviceCheck(); }, { once: true });
     openPlazaWindow('기기 점검', [note, go], 's');
   }
   async function startDeviceCheck() {
@@ -3471,8 +3470,8 @@
     const EMOJI = { ball: '🔴', ribbon: '🎀', bell: '🔔', candy: '🍭', bulb: '💡', star_small: '⭐' };
     const draw = () => {
       const v = treeView; if (!v) { card.replaceChildren(el('p', 'emptyState', '지금은 트리를 꾸밀 수 없어요.')); return; }
-      const kinds = el('div', 'treeKinds'); for (const [id, K] of Object.entries(TR.KINDS)) { const b = el('button', id === kind ? 'primary tiny' : 'secondary tiny', `${EMOJI[id]} ${K.name} · ${K.price.toLocaleString()}P`); b.type = 'button'; b.addEventListener('click', () => { if (busy) return; /* (482~490 검토 B3: the choice held while it hangs) */ kind = id; color = K.colors[0] || null; draw(); }); kinds.append(b); }
-      const colors = el('div', 'treeColors'); for (const c of TR.KINDS[kind].colors) { const b = el('button', `treeColor${c === color ? ' on' : ''}`); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', c); b.addEventListener('click', () => { if (busy) return; color = c; draw(); }); colors.append(b); }
+      const kinds = el('div', 'treeKinds'); for (const [id, K] of Object.entries(TR.KINDS)) { const b = el('button', id === kind ? 'pill selected' : 'pill', `${EMOJI[id]} ${K.name} · ${K.price.toLocaleString()}P`); b.type = 'button'; b.addEventListener('click', () => { if (busy) return; /* (482~490 검토 B3: the choice held while it hangs) */ kind = id; color = K.colors[0] || null; draw(); }); kinds.append(b); }
+      const colors = el('div', 'treeColors'); for (const c of TR.KINDS[kind].colors) { const b = el('button', `swatch${c === color ? ' selected' : ''}`); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', c); b.addEventListener('click', () => { if (busy) return; color = c; draw(); }); colors.append(b); }
       /* (the places: round the tree left to right, low to high -- a front-on map of the 80; a taken one shows who) */
       const map = el('div', 'treeMap'); const P = TR.PLACES;
       for (let n = 0; n < TR.SLOTS; n += 1) {
@@ -4122,7 +4121,7 @@
   function drawHomeDecor() {
     const o = decorOpen; const lot = homesState?.lots?.find((l) => l.id === o.lot && l.mine); if (!lot) { closeHomeDecor(); return; }
     const E = globalThis.IslandHome.EXT; const cur = E.lookOf({ roof: lot.roof, ext: lot.ext }); const curShape = E.shapeOf({ ext: { shape: lot.ext?.shape } }); const work = lot.ext?.work;
-    const head = document.createElement('div'); head.className = 'homeDecorHead'; const h = document.createElement('h3'); h.textContent = '집 꾸미기'; head.append(h, btn('닫기', 'ghost tiny', closeHomeDecor));
+    const head = document.createElement('div'); head.className = 'recordsDialogHead'; const h = document.createElement('h2'); h.textContent = '집 꾸미기'; head.append(h, btn('닫기', 'ghost tiny', closeHomeDecor));
     o.band.replaceChildren(head);
     if (work) { o.band.append(line(`${work.size === 'small' ? '칠하는 중' : '공사 중'} · ${Math.max(1, Math.ceil(work.left / 60000))}분 남았어요`, 'lookMeta homeDecorWork')); plaza.controller?.previewHome?.(null); o.wasWork = true; return; }
     /* (461 Codex P2-10 · #605: the work done while the band stayed open -- the picks are the house as it stands now, the bag read again) */
@@ -4134,19 +4133,19 @@
     const curAdd = { ...(lot.ext?.add || {}) }; const curMat = lot.ext?.mat || 'plaster';
     const preview = () => plaza.controller?.previewHome?.(o.lot, o.pick, o.shapePick, o.addPick, o.matPick);
     const tabs = document.createElement('div'); tabs.className = 'homeDecorTabs'; tabs.setAttribute('role', 'tablist');
-    for (const z of E.ZONES) { const b = btn(`${E.ZONE_NAME[z]} 색`, 'ghost tiny', () => { o.zone = z; o.status = ''; drawHomeDecor(); }); b.dataset.zone = z; b.setAttribute('aria-pressed', String(o.zone === z)); tabs.append(b); }
-    for (const p of E.PARTS) { const b = btn(E.PART_NAME[p], 'ghost tiny', () => { o.zone = `part:${p}`; o.status = ''; drawHomeDecor(); }); b.dataset.part = p; b.setAttribute('aria-pressed', String(o.zone === `part:${p}`)); tabs.append(b); } /* (452: the shapes' tabs -- the roof's and the door's apart from their colours') */
-    for (const [t, name] of [['add', '붙이는 것'], ...(n > 1 ? [['mat', '외벽 재질']] : [])]) { const b = btn(name, 'ghost tiny', () => { o.zone = t; o.status = ''; drawHomeDecor(); }); b.dataset.tab = t; b.setAttribute('aria-pressed', String(o.zone === t)); tabs.append(b); }
+    for (const z of E.ZONES) { const b = btn(`${E.ZONE_NAME[z]} 색`, 'ghost tiny', () => { o.zone = z; o.status = ''; drawHomeDecor(); }); b.className = 'pill'; b.dataset.zone = z; b.setAttribute('aria-pressed', String(o.zone === z)); tabs.append(b); }
+    for (const p of E.PARTS) { const b = btn(E.PART_NAME[p], 'ghost tiny', () => { o.zone = `part:${p}`; o.status = ''; drawHomeDecor(); }); b.className = 'pill'; b.dataset.part = p; b.setAttribute('aria-pressed', String(o.zone === `part:${p}`)); tabs.append(b); } /* (452: the shapes' tabs -- the roof's and the door's apart from their colours') */
+    for (const [t, name] of [['add', '붙이는 것'], ...(n > 1 ? [['mat', '외벽 재질']] : [])]) { const b = btn(name, 'ghost tiny', () => { o.zone = t; o.status = ''; drawHomeDecor(); }); b.className = 'pill'; b.dataset.tab = t; b.setAttribute('aria-pressed', String(o.zone === t)); tabs.append(b); }
     const sw = document.createElement('div'); sw.className = 'homeDecorSwatches';
     if (isAdd) { /* (453: the places, then the add-ons of that place) */
       const places = document.createElement('div'); places.className = 'homeDecorTabs homeDecorSlots';
-      for (const s of slots) { const b = btn(E.SLOT_NAME[s], 'ghost tiny', () => { o.slot = s; o.status = ''; drawHomeDecor(); }); b.dataset.slot = s; b.setAttribute('aria-pressed', String(o.slot === s)); places.append(b); }
+      for (const s of slots) { const b = btn(E.SLOT_NAME[s], 'ghost tiny', () => { o.slot = s; o.status = ''; drawHomeDecor(); }); b.className = 'pill'; b.dataset.slot = s; b.setAttribute('aria-pressed', String(o.slot === s)); places.append(b); }
       sw.append(places);
-      for (const a of [{ id: null, name: '없음' }, ...E.ADDONS.filter((x) => x.slot === o.slot)]) { const b = btn(`${a.name}${a.id && owned.has(`add:${a.id}`) ? ' · 가짐' : ''}`, 'ghost tiny decorShape', () => { o.addPick[o.slot] = a.id; o.status = ''; preview(); drawHomeDecor(); }); b.dataset.addon = a.id || 'none'; b.setAttribute('aria-pressed', String((o.addPick[o.slot] || null) === a.id)); sw.append(b); }
-    } else if (isMat) for (const m of E.WALLS) { const b = btn(`${E.WALL_NAME[m]}${m !== 'plaster' && owned.has(`mat:${m}`) ? ' · 가짐' : ''}`, 'ghost tiny decorShape', () => { o.matPick = m; o.status = ''; preview(); drawHomeDecor(); }); b.dataset.mat = m; b.setAttribute('aria-pressed', String(o.matPick === m)); sw.append(b); }
-    else if (!isPart) for (const c of E.COLORS[o.zone]) { const b = btn('', 'decorSwatch', () => { o.pick[o.zone] = c.id; o.status = ''; preview(); drawHomeDecor(); }); b.style.background = c.hex; b.dataset.color = c.id; b.title = c.name; b.setAttribute('aria-label', `${E.ZONE_NAME[o.zone]} ${c.name}`); b.setAttribute('aria-pressed', String(o.pick[o.zone] === c.id)); sw.append(b); }
+      for (const a of [{ id: null, name: '없음' }, ...E.ADDONS.filter((x) => x.slot === o.slot)]) { const b = btn(`${a.name}${a.id && owned.has(`add:${a.id}`) ? ' · 가짐' : ''}`, 'pill decorShape', () => { o.addPick[o.slot] = a.id; o.status = ''; preview(); drawHomeDecor(); }); b.dataset.addon = a.id || 'none'; b.setAttribute('aria-pressed', String((o.addPick[o.slot] || null) === a.id)); sw.append(b); }
+    } else if (isMat) for (const m of E.WALLS) { const b = btn(`${E.WALL_NAME[m]}${m !== 'plaster' && owned.has(`mat:${m}`) ? ' · 가짐' : ''}`, 'pill decorShape', () => { o.matPick = m; o.status = ''; preview(); drawHomeDecor(); }); b.dataset.mat = m; b.setAttribute('aria-pressed', String(o.matPick === m)); sw.append(b); }
+    else if (!isPart) for (const c of E.COLORS[o.zone]) { const b = btn('', 'swatch', () => { o.pick[o.zone] = c.id; o.status = ''; preview(); drawHomeDecor(); }); b.style.background = c.hex; b.dataset.color = c.id; b.title = c.name; b.setAttribute('aria-label', `${E.ZONE_NAME[o.zone]} ${c.name}`); b.setAttribute('aria-pressed', String(o.pick[o.zone] === c.id)); sw.append(b); }
     /* (452: a shape -- 「가짐」 when mine (the first of each always); tried on my house at once either way) */
-    else for (const s of E.SHAPES[part]) { const b = btn(`${s.name}${mine(part, s.id) ? ' · 가짐' : ''}`, 'ghost tiny decorShape', () => { o.shapePick[part] = s.id; o.status = ''; preview(); drawHomeDecor(); }); b.dataset.shape = s.id; b.setAttribute('aria-pressed', String(o.shapePick[part] === s.id)); sw.append(b); }
+    else for (const s of E.SHAPES[part]) { const b = btn(`${s.name}${mine(part, s.id) ? ' · 가짐' : ''}`, 'pill decorShape', () => { o.shapePick[part] = s.id; o.status = ''; preview(); drawHomeDecor(); }); b.dataset.shape = s.id; b.setAttribute('aria-pressed', String(o.shapePick[part] === s.id)); sw.append(b); }
     const extra = [];
     const shown = isPart ? (!mine(part, o.shapePick[part]) ? `${part}:${o.shapePick[part]}` : null) : isAdd ? (o.addPick[o.slot] && !owned.has(`add:${o.addPick[o.slot]}`) ? `add:${o.addPick[o.slot]}` : null) : isMat ? (o.matPick !== 'plaster' && !owned.has(`mat:${o.matPick}`) ? `mat:${o.matPick}` : null) : null;
     if (shown) { /* (not mine yet: its materials, what the box holds, 재료 넣기 -- one target a box at a time; 453 an add-on or a wall too) */
@@ -4231,7 +4230,7 @@
       if (notes.length) { const s = part('📢 공지·이벤트'); for (const e of notes.slice(0, 4)) { const row = document.createElement('div'); row.className = 'todayNoticeRow'; row.append(line(e.title), btn('보기', 'secondary', () => { plazaDialog.close(); eventAccount = ev.account; openEventDialog(e); })); s.append(row); } }
       if (!card.children.length) { if (force) showToast('새 알림이 없어요', 2000); return; }
       try { localStorage.setItem(key, '1'); } catch {} /* (#637 네온: done for the day only once it shows) */
-      card.append(btn('닫기', 'primary', () => plazaDialog.close())); openPlazaWindow('오늘 알림', [card]);
+      openPlazaWindow('오늘 알림', [card]);
     } finally { todayNoticeBusy = false; }
   }
   // (318 내 마당 잡초, 사용자 3B 「이웃 주민 한마디」: once a day, my yard's weeds many -- a neighbour says so)
@@ -5263,10 +5262,10 @@
     const row = (e) => {
       const li = document.createElement('li'); li.dataset.id = e.id; li.append(`[${STATUS[e.status] || e.status}] ${e.title} · ${e.headline} · ${when(e)}`);
       if (e.own) {
-        const b = (t, fn) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'ghost'; x.textContent = t; x.addEventListener('click', fn); li.append(' ', x); };
+        const b = (t, fn, cls = 'ghost tiny') => { const x = document.createElement('button'); x.type = 'button'; x.className = cls; x.textContent = t; x.addEventListener('click', fn); li.append(' ', x); };
         b('고치기', () => { editing = e; byId('boardTitle').value = e.title; byId('boardHeadline').value = e.headline; byId('boardMessage').value = e.message; byId('boardStart').value = local(e.startAt); byId('boardEnd').value = local(e.endAt); byId('boardSave').textContent = '고친 글 저장'; byId('boardCancel').classList.remove('hidden'); });
         b(e.active ? '숨기기' : '보이기', () => send({ id: e.id, active: !e.active }, e.active ? '숨겼어요.' : '다시 보여요.'));
-        b('지우기', () => { if (confirm(`「${e.title}」 글을 지울까요?`)) send({ id: e.id, remove: true }, '지웠어요.'); });
+        b('지우기', async () => { if (await askYes(`「${e.title}」 글을 지울까요?`, '지우기', true)) send({ id: e.id, remove: true }, '지웠어요.'); }, 'danger tiny');
       }
       return li;
     };
@@ -6458,7 +6457,7 @@
     const box = document.createElement('div'); box.className = 'questLineOpen'; box.append(line);
     if (it.title && it.title !== it.text) { const d = document.createElement('p'); d.className = 'smallMuted questLineWhat'; d.textContent = it.title; box.append(d); }
     if (!it.drop) return box;
-    const stop = document.createElement('button'); stop.type = 'button'; stop.className = 'ghost tiny'; stop.textContent = '그만둘래요';
+    const stop = document.createElement('button'); stop.type = 'button'; stop.className = 'pill'; stop.textContent = '그만둘래요';
     stop.addEventListener('click', () => dropQuest(it)); box.append(stop); return box;
   }
   async function dropQuest(it) {
@@ -9839,7 +9838,7 @@
   const eventClock = (ms) => new Date(ms).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
   function openIslandEventCard(only) {
     const band = byId('islandEventBand'); if (!band) return; const list = only ? [only] : islandEventsRunning(); if (!list.length) return;
-    clearTimeout(islandEventBandTimer); const close = sEl('button', 'ghost islandEventClose', '닫기'); close.type = 'button';
+    clearTimeout(islandEventBandTimer); const close = sEl('button', 'secondary tiny islandEventClose', '닫기'); close.type = 'button';
     close.addEventListener('click', () => { band.classList.add('hidden'); band.classList.remove('pinned'); plazaStage?.focus?.({ preventScroll: true }); });
     band.replaceChildren(...list.flatMap((e) => [sEl('strong', '', `🎉 ${e.label}`), ...(e.text && e.text !== e.label ? [sEl('span', '', e.text)] : []), sEl('small', '', `${eventClock(e.startLocal)} ~ ${eventClock(e.endLocal)} · 남은 ${islandEventLeft(e)}`)]), close);
     band.classList.add('pinned'); band.classList.remove('hidden'); close.focus({ preventScroll: true });

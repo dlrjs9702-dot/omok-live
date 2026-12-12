@@ -895,7 +895,6 @@ html[data-theme="light"].sidePipLayout,html[data-theme="light"].sidePipLayout bo
 :root[data-theme="light"] .questLine.ready span{color:#2f6b25}
 :root[data-theme="light"] .questLineOpen{background:var(--isle-paper);border:1px solid var(--isle-line)}
 :root[data-theme="light"] .questLineOpen .questLine{box-shadow:none}
-:root[data-theme="light"] .questLineOpen .ghost{color:var(--isle-ink);background:var(--isle-card);border:1px solid var(--isle-line)}
 :root[data-theme="light"] .questNote p{color:var(--isle-soft)}
 :root[data-theme="light"] .questDoneWhat{color:var(--isle-soft)}
 :root[data-theme="light"] .questDoneGot{color:var(--isle-ink)}
@@ -1558,7 +1557,7 @@ html[data-theme="light"].sidePipLayout,html[data-theme="light"].sidePipLayout bo
 :root[data-theme="light"] .placeBar .placeBtn{background:var(--isle-paper,var(--isle-paper));color:var(--isle-ink,#5a4632);border:1px solid var(--isle-tag,#8a6a4a);box-shadow:none}
 :root[data-theme="light"] .placeBar .placeBtn:hover{background:var(--isle-hover,#f7e7c6)}
 :root[data-theme="light"] .placeBar .placeBtn.main{background:var(--isle-btn,#9c5f14);color:#fff;border-color:var(--isle-btn,#9c5f14)}
-:root[data-theme="light"] .placeBar .placeBtn.placePiece.selected{background:var(--isle-btn,#9c5f14);color:#fff;border-color:var(--isle-btn,#9c5f14)}
+:root[data-theme="light"] .placeBar .placeBtn.placePiece.selected{background:var(--isle-select);color:var(--isle-ink);border-color:var(--isle-tag)}
 :root[data-theme="light"] body.placing.placeHand .fpDot{background:transparent;box-shadow:none;background-image:linear-gradient(#fff,#fff),linear-gradient(#fff,#fff)}
 @media (max-width:760px){:root[data-theme="light"] .placeBar .placeWhy:not(.hidden){background:var(--isle-paper,#fff6e3);color:#b3261e;border:1px solid var(--isle-line,#d9c3a0);box-shadow:0 4px 12px rgba(0,0,0,.14)}
 :root[data-theme="light"] .placeBar .placeStatus,:root[data-theme="light"] .placeBar .placeStatus.bad{color:inherit}
@@ -1755,7 +1754,6 @@ html[data-theme="light"].sidePipLayout,html[data-theme="light"].sidePipLayout bo
 :root[data-theme="light"] .islandEventItem{background:#7c2d12e6;color:#fff7ed;border:1px solid #fdba74;box-shadow:0 4px 14px #0006}
 :root[data-theme="light"] .placeEventMult{color:#c2410c;background:#ffedd5}
 :root[data-theme="light"] .islandEventItem:focus-visible{outline:3px solid #fde68a}
-:root[data-theme="light"] .islandEventBand .islandEventClose{color:#fff;border-color:#ffffffaa}
 :root[data-theme="light"] .islandEventBand{background:linear-gradient(135deg,#f97316,#db2777);color:#fff;box-shadow:0 12px 40px #0008}
 :root[data-theme="light"] .islandPlaceEvent{color:#fb923c}
 :root[data-theme="light"] .loadingCover{background:#f4ede0}
@@ -1831,18 +1829,16 @@ html[data-theme="light"].sidePipLayout,html[data-theme="light"].sidePipLayout bo
 :root[data-theme="light"] body.plazaMode .pointGrantDialog .pointGrantConfirm :is(p,b,strong,span){color:var(--isle-ink)}
 :root[data-theme="light"] body.plazaMode #adminPanel :is(.economyBox,.islandEnvBox,.opsSwitches,.issueCard){border-color:var(--isle-line)}
 :root[data-theme="light"] body.plazaMode #adminPanel .economyStatsTable :is(td,th){border-color:var(--isle-line)}
-:root[data-theme="light"] .homeDecorTabs button[aria-pressed="true"]{background:var(--isle-select);border-color:var(--isle-ink)}
-:root[data-theme="light"] .homeDecorSwatches .decorSwatch{border:2px solid var(--isle-line)}
-:root[data-theme="light"] .homeDecorSwatches .decorSwatch[aria-pressed="true"]{outline:3px solid var(--isle-ink)}
 :root[data-theme="light"] .homeDecorNeed li.short{color:var(--isle-danger)}
 :root[data-theme="light"] body.plazaMode .guidePanel{background:var(--isle-paper);color:var(--isle-ink);border:1px solid var(--isle-line);box-shadow:0 6px 20px rgba(74,56,40,.25)}
 :root[data-theme="light"] body.plazaMode .guidePanel .guideStep{color:var(--isle-value)}
 :root[data-theme="light"] body.plazaMode .dressDetail{background:var(--isle-card);color:var(--isle-ink);border:1px solid var(--isle-line)}
 :root[data-theme="light"] body.plazaMode .dressDetail p{color:var(--isle-soft)}
-:root[data-theme="light"] .homeDecorSwatches .decorShape[aria-pressed="true"]{background:var(--isle-select);border-color:var(--isle-ink)}
 :root[data-theme="light"] .loadingCards{border:1px solid #ffffff33;background:#0b1220c7;color:#fff}
-:root[data-theme="light"] .treeColor{border:2px solid rgba(0,0,0,.25)}
-:root[data-theme="light"] .treeColor.on{border:3px solid #222;box-shadow:0 0 0 2px #fff inset}
+:root[data-theme="light"] .pill{color:var(--isle-ink);background:var(--isle-card);border:1px solid var(--isle-line)}
+:root[data-theme="light"] .pill.selected,:root[data-theme="light"] .pill[aria-pressed="true"]{background:var(--isle-select);border-color:var(--isle-tag);color:var(--isle-ink)}
+:root[data-theme="light"] .swatch{border:2px solid var(--isle-line)}
+:root[data-theme="light"] .swatch.selected,:root[data-theme="light"] .swatch[aria-pressed="true"]{border:3px solid var(--isle-ink);box-shadow:0 0 0 2px var(--isle-card) inset}
 :root[data-theme="light"] .treeMap{background:linear-gradient(#cfe3d4,#2f6b45)}
 :root[data-theme="light"] .treeSpot{border:2px dashed rgba(255,255,255,.8);background:rgba(255,255,255,.15)}
 :root[data-theme="light"] .treeSpot.taken{background:rgba(255,255,255,.85)}
