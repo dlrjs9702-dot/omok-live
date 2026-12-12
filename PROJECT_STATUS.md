@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.525 — v1.10.525 문제 기록 f7349bc3: 땅 셰이더 실패를 [gl]로 알리고 새 키로 다시 만들기 · #687 손에 든 물건 충돌 모양 제외
+
+- 가끔 땅이 투명하게 보이던 것을 화면이 스스로 알아채고 다시 그리게 했어요.
+
 ## v1.10.524 — v1.10.524 문제 기록 0946e771: 바뀌어 들어온 모델의 충돌 모양을 곧바로
 
 - 모델이 바뀌어 들어오는 순간 벽이 잠깐 비어 지나갈 수 있던 것을 고쳤어요.
