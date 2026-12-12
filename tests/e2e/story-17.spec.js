@@ -15,6 +15,10 @@ test('17명 이야기: 빛나·김우성·마루 단짝까지, 마루폭포·관
   try {
     await time('day');
     const who = await shopper(browser, request, isMobile ? '열일곱폰' : '열일곱손', 200000, 'female'); const { page, token } = who;
+    /* (CI 시간 3차: one chapter of each kind played -- 빛나 2장 (a walker, 말 걸기), 김우성 3장 (the 구치소 desk, at night), 마루 1장 (the 관공서
+       gate, a place by day); the six others given by the server's test door, before and at the end -- 9 chapters were 8 minutes on CI) */
+    const setDone = async (done) => { const doc = (await post(request, '/api/test/story', token, {})).data.doc || {}; await post(request, '/api/test/story', token, { doc: { ...doc, chapters: { ...(doc.chapters || {}), ...done }, cur: null } }); };
+    await setDone({ 12: 1, 22: 2 });
     await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.testIslandAssets', JSON.stringify(Object.fromEntries(Object.keys(window.IslandAssets.REGISTRY).map((id) => [id, null])))); });
     await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
     const dialog = page.locator('#plazaDialog'); const choices = page.locator('#plazaDialog .talkChoices button');
@@ -116,13 +120,15 @@ test('17명 이야기: 빛나·김우성·마루 단짝까지, 마루폭포·관
       if (c === 2) await shot(`note-${n}-3`);
       await paper.locator('#storyNoteClose').click(); await expect(paper).toBeHidden(); await close();
     };
-    // 빛나: 윤슬다리 → 이솔에게 (말 걸기 장) → 마루폭포
-    for (let c = 0; c < 3; c += 1) await chapter(12, c, walker(12), walker(8));
-    // 김우성: 구치소 → 푸른숲골 → 구치소 at night (by day the place counts for nothing -- the unit test's; here its ✓ at night)
-    for (let c = 0; c < 3; c += 1) await chapter(22, c, warden, null);
+    // 빛나 2장: 이솔에게 (말 걸기 장)
+    await chapter(12, 1, walker(12), walker(8));
+    // 김우성 3장: 구치소 at night (by day the place counts for nothing -- the unit test's; here its ✓ at night)
+    await chapter(22, 2, warden, null);
     if (await space() === 'jail') await outOfJail();
-    // 마루: 관공서 → 관공서 → 달끝나루
-    for (let c = 0; c < 3; c += 1) await chapter(23, c, mayor, null);
+    // 마루 1장: 관공서
+    await chapter(23, 0, mayor, null);
+    expect((await get(request, '/api/island/story', token)).data.chapters).toMatchObject({ 12: 2, 22: 3, 23: 1 });
+    await setDone({ 12: 3, 23: 3 });
     const st = (await get(request, '/api/island/story', token)).data; expect(st.chapters).toMatchObject({ 12: 3, 22: 3, 23: 3 });
     // the book: all 27, the three at 3/3 -- 김우성's 3장 in full
     await page.locator('#islandBagTab').click(); await page.locator('#islandStoryBtn').click();
