@@ -497,6 +497,14 @@
     "yard-v2/winter/arch_vines.glb": {
       "triangles": 15000
     },
+    "transform-v1/bat_car.glb": {
+      "meshes": 3,
+      "nodes": 12
+    },
+    "transform-v1/bat_car_low.glb": {
+      "meshes": 3,
+      "nodes": 12
+    },
     "taxi-v1/taxi_island.glb": {
       "meshes": 23,
       "nodes": 74,

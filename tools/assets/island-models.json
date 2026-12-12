@@ -9896,6 +9896,20 @@
       "precompressed": true
     },
     {
+      "out": "transform-v1/bat_car.glb",
+      "src": "flight193:01. High/bat_car.glb",
+      "sha256": "6e9a1db28d4c2d7adde5e94bb8eb10b70a9b68e993a2ec7cc8945bfd003df24f",
+      "lowSrc": "flight193:02. Low/bat_car_low.glb",
+      "lowSha256": "c66abdbacd9ee3a3529d8a5aa2c8744f24919bed9e003642f34bc01796c56445",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/CarDrive.glb",
+      "src": "flight193:01. High/motions/CarDrive.glb",
+      "sha256": "db6c4c8d967c40e3a065ce118dc0aa82db61754da4a9cec2ca8ffac9555e2b80",
+      "precompressed": true
+    },
+    {
       "out": "taxi-v1/taxi_island.glb",
       "src": "taxi183:01. High/taxi_island.glb",
       "sha256": "a5eaeb118feb3dba61023b6a31fa1071ee7275f82049775df8761a07a747b8ef",
@@ -16274,6 +16288,36 @@
       "precompressed": true
     },
     {
+      "out": "characters/motions/FlyJetHover.glb",
+      "src": "flight193:01. High/motions/FlyJetHover.glb",
+      "sha256": "6978d385b77f1694b342fe08578cddb102cef26e3c7eba61f24bff80324089da",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/FlyJet.glb",
+      "src": "flight193:01. High/motions/FlyJet.glb",
+      "sha256": "3fc894bf80fadc33abd34e086951c9edb35ce5dd9e9adab76dc9cce3b7bf62fe",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/FlyCapeHover.glb",
+      "src": "flight193:01. High/motions/FlyCapeHover.glb",
+      "sha256": "1368ec535481778364510ac183886f7816c2621011aa94c98f9a2684404d4e91",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/FlyCape.glb",
+      "src": "flight193:01. High/motions/FlyCape.glb",
+      "sha256": "97731bb2b8664707b3f11458a9b102bd09a407aaca86a34b5c96d9a65254fc14",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/WebHang.glb",
+      "src": "flight193:01. High/motions/WebHang.glb",
+      "sha256": "b2ecb8ac1fd6de6077bbf749ac47b1da9c89c3f2411ba3f1616b3b6428900d68",
+      "precompressed": true
+    },
+    {
       "out": "characters/motions/WebSki.glb",
       "src": "webski182:01. High/motions/WebSki.glb",
       "sha256": "1b40981e58f92195d82f9cf2fd069bcfee84d1dc361ff03e4d9b5498b6c078df",
@@ -16649,6 +16693,7 @@
     "ironman181": "181. Game Island Iron Man flight 2026-11-23",
     "shield194": "194. Game Island captain shield 2026-12-12",
     "webski182": "182. Game Island Spider-Man web ski 2026-11-23",
+    "flight193": "193. Game Island hero flight batmobile 2026-12-11",
     "neckcam184": "184. Game Island binna neck camera 2026-11-29",
     "decay167": "167. Game Island decay overlay fix 2026-11-21",
     "home162": "162. Game Island home exterior colours 2026-11-20",

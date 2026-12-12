@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.520 — 변신 날기 자세 · 배트모빌(에셋 193, #681)
+
+- 아이언맨 · 슈퍼맨이 날 때 전용 자세를 쓰고, 배트맨은 진짜 배트모빌을 타요(능력이 켜지면 보여요).
+
 ## v1.10.519 — 캡틴 방패 부메랑 · 맞음 판정 · 나무 열매 · 방패 모델(332, #679)
 
 - 캡틴 아메리카 방패가 부메랑처럼 돌아오고, 맞은 사람은 잠깐 멈추고, 나무에 맞히면 열매가 떨어져요.
