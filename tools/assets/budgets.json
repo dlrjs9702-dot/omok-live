@@ -539,14 +539,14 @@
       "reason": "User-authorized transformation fidelity exception, pack30; global character budget unchanged; 1.10.401 assets 169 (batman cape_spread morph, ironman softer metal -- triangles unchanged); 1.10.402 decision 60-1 A: the helmet face's hidden under-faces cut (overlap 177 -> 10 cm²)"
     },
     "characters/ip-characters/superman.glb": {
-      "triangles": 47402,
-      "sourceSha256": "5fc4ed0ab326851340548ca68856fe1c11bd44434a50acd74ae52cb93b5c55c5",
-      "reason": "User-authorized transformation fidelity exception, pack30; global character budget unchanged"
+      "triangles": 47374,
+      "sourceSha256": "e188ac88e09cbbde248e436d39809de655ae47e800df5f8f002ac9496d99265a",
+      "reason": "User-authorized transformation fidelity exception, pack30; global character budget unchanged; assets 197 (decision 341 A): hidden under-faces cut"
     },
     "characters/ip-characters/superman_low.glb": {
-      "triangles": 16520,
-      "sourceSha256": "19340ddb597b2b0dc1e56f015fd22bcbfc98a1488fda97b35787d2ee75d43f54",
-      "reason": "User-authorized transformation fidelity exception, pack30; global character budget unchanged"
+      "triangles": 16518,
+      "sourceSha256": "71c6b32b00debae5b95ef600fb046f11345ca707966fc8cacadae9cad350028f",
+      "reason": "User-authorized transformation fidelity exception, pack30; global character budget unchanged; assets 197 (decision 341 A): hidden under-faces cut"
     },
     "characters/ip-characters/batman.glb": {
       "triangles": 54722,
@@ -559,14 +559,14 @@
       "reason": "User-authorized transformation fidelity exception, pack30; global character budget unchanged; 1.10.401 assets 169 (batman cape_spread morph, ironman softer metal -- triangles unchanged)"
     },
     "characters/ip-characters/spiderman.glb": {
-      "triangles": 64330,
-      "sourceSha256": "6ff616ba32257e46c0b5071170c59dba9c04499e7ff342bd38683cd19b760161",
-      "reason": "User-authorized transformation fidelity exception, pack30; global character budget unchanged"
+      "triangles": 63622,
+      "sourceSha256": "f9474fb15c9b6705c7f246cb34035c3266bb2456a3954356473817a4d45e0280",
+      "reason": "User-authorized transformation fidelity exception, pack30; global character budget unchanged; assets 197 (decision 341 A): hidden under-faces cut"
     },
     "characters/ip-characters/spiderman_low.glb": {
-      "triangles": 24404,
-      "sourceSha256": "a1da160d6a986ed58a0e677ca76de7e4ec31811796ca54ae372672adab0fc022",
-      "reason": "User-authorized transformation fidelity exception, pack30; global character budget unchanged"
+      "triangles": 24294,
+      "sourceSha256": "49dd29b57a4ef48e1de3f2d9e364058dc3568ae1838f7c722d7f2ef50d0bb37c",
+      "reason": "User-authorized transformation fidelity exception, pack30; global character budget unchanged; assets 197 (decision 341 A): hidden under-faces cut"
     },
     "characters/ip-characters/captainamerica.glb": {
       "triangles": 68930,

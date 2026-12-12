@@ -3261,9 +3261,9 @@
     {
       "out": "characters/ip-characters/superman.glb",
       "src": "transformationChoices:ip-characters/models/superman.current.high.glb",
-      "sha256": "5fc4ed0ab326851340548ca68856fe1c11bd44434a50acd74ae52cb93b5c55c5",
+      "sha256": "e188ac88e09cbbde248e436d39809de655ae47e800df5f8f002ac9496d99265a",
       "lowSrc": "transformationChoices:ip-characters/models/superman.current.low.glb",
-      "lowSha256": "19340ddb597b2b0dc1e56f015fd22bcbfc98a1488fda97b35787d2ee75d43f54",
+      "lowSha256": "71c6b32b00debae5b95ef600fb046f11345ca707966fc8cacadae9cad350028f",
       "precompressed": true
     },
     {
@@ -3285,9 +3285,9 @@
     {
       "out": "characters/ip-characters/spiderman.glb",
       "src": "transformationChoices:ip-characters/models/spiderman.current.high.glb",
-      "sha256": "6ff616ba32257e46c0b5071170c59dba9c04499e7ff342bd38683cd19b760161",
+      "sha256": "f9474fb15c9b6705c7f246cb34035c3266bb2456a3954356473817a4d45e0280",
       "lowSrc": "transformationChoices:ip-characters/models/spiderman.current.low.glb",
-      "lowSha256": "a1da160d6a986ed58a0e677ca76de7e4ec31811796ca54ae372672adab0fc022",
+      "lowSha256": "49dd29b57a4ef48e1de3f2d9e364058dc3568ae1838f7c722d7f2ef50d0bb37c",
       "precompressed": true
     },
     {
