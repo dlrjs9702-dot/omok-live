@@ -99,7 +99,7 @@ test('Esc 메뉴: 섬에서 Esc로 열고 닫기, 입력 중에는 열리지 않
     // U4 조작법: PC (this device) and phone side by side
     await page.locator('#controlsBtn').click(); const card = page.locator('.controlsCard'); await expect(card).toBeVisible();
     await expect(card.locator('.controlsCol h3')).toHaveText(['PC (지금 기기)', '폰']); await expect(card.locator('dt').first()).toHaveText('W A S D · 방향키');
-    await card.getByRole('button', { name: '닫기' }).click(); await expect(card).toBeHidden();
+    await page.locator('#plazaCloseBtn').click(); await expect(card).toBeHidden(); /* (349 A: the window's own 닫기 only) */
     // U5 지금 자리 over the minimap, U3 막혔을 때 (364: the nearest free spot within 15 m, not 대청마당): from far off, moved a little
     await expect.poll(() => page.locator('.islandPlaceChip span').textContent(), { timeout: 10000 }).toMatch(/^대청마당/);
     await page.evaluate(() => window.PlazaDebug().teleport(-60, -30)); await expect.poll(() => page.evaluate(() => window.PlazaDebug().placeNow().words), { timeout: 10000 }).toMatch(/^이웃골/);
