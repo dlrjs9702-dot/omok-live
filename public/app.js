@@ -7188,7 +7188,7 @@
         plaza.controller?.setResidents?.(data.residents);
         plaza.controller?.setServerTime?.(data.now, sentAt, Date.now()); // v1.10.12: the islanders walk on the server's clock
         if (data.id && data.id !== plazaMyId) { plazaMyId = data.id; showPlazaPlayers(); }
-        if (data.corrected && sentAt > (plaza.controller?.trainChangedAt?.() || 0)) { plaza.controller?.correctTo?.(data.x, data.z); plazaLastSent = null; } // discard a correction sent before boarding/alighting
+        if (data.corrected && sentAt > (plaza.controller?.trainChangedAt?.() || 0)) { const dx = data.x - p.x; const dz = data.z - p.z; const cur = Math.hypot(dx, dz) > 3 ? null : c.pose(); plaza.controller?.correctTo?.(cur ? cur.x + dx : data.x, cur ? cur.z + dz : data.z); plazaLastSent = null; } /* (348 A: a push is the server's change to the place I sent -- moved on since (a car 18 m/s, an answer 0.2 s late = 3.6 m), the same push from where I am now, not a jump back; a far one stays the server's place) */ // discard a correction sent before boarding/alighting
         if (typeof data.townhallPass === 'boolean') plaza.controller?.setTownhallPass?.(data.townhallPass); // v1.10.41 the mayor's leave
         plaza.controller?.setTaxiStops?.(data.taxiStops); /* (294 7: one car a stop -- every screen draws it there and back) */
         plaza.controller?.setTaxiRide?.(data.taxi); /* (317: my car's road clock and wait, as the server moves them) */

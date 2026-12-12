@@ -1993,6 +1993,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       // on through a short gap, a changed path blended in by how far off it is, a warp at once (remote-motion.js)
       const p = o.c.root.position; const at = o.track.at(now); const f = o.follow;
       if (!at) continue;
+      f.maxSpeed = o.bike === 'bat' ? 18 : o.fly ? 14 : 12; /* (348 A: the batmobile and a flyer go past a Shift bike -- held to 12 they slid behind and jumped) */
       f.step(at, dt);
       const warped = Math.hypot(f.x - p.x, f.z - p.z) > 6;
       p.x = f.x; p.z = f.z;
@@ -2946,7 +2947,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   }
   function lockForClip(played) { actLock = performance.now() + Math.min(3000, (played && me.anim?.onceLeft?.() * 1000) || 900); }
   function startGather({ kind, id = null, ms, anim = 'gather', at = null, onStep = null, waitServer = false, fruit = false, clock = false, onDone }) {
-    if (gather) return false;
+    if (gather || flight.on) return false; /* (348 A: not from the air) */
     gather = { kind, id, ms, anim, fruit, t: 0, startedAt: performance.now(), onStep, onDone, waitServer, clock, pending: false }; /* (clock: by the wall clock, as the server times it -- 1.10.323 mining) */
     if (at) { me.targetYaw = Math.atan2(at.x - me.root.position.x, at.z - me.root.position.z); if(waitServer) me.root.rotation.y=me.targetYaw; }
     if (anim && !me.anim?.play(anim, waitServer ? { ms, hold: true } : {})) me.hop = 1;
@@ -6682,6 +6683,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   }
   function interact(id) {
     if (photoMode || !canInteract(id)) return; // (v1.10.81: nothing started or finished from the photo mode)
+    if (flight.on && id !== 'fly:toggle') return; /* (348 A: in the air only landing -- no picking, mining or doors from 8 m up) */
     if (cycling && id !== 'lap:start' && id !== 'car:toggle') { cycling = null; onBike?.(false, null); } // (자전거: off to do it; 변신 1차: the car's own -- on it)
     if (!id.startsWith('weed:') && !eventDoors[id]?.resource) keys.clear();
     const door = doorOf(id);
@@ -7824,6 +7826,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     // (문제 기록 3회차 공통 오류 「reading 'name' at step」: best may still be last frame's grab:hold or fish:spot, taken
     // away just above when the piece was let go or the line pulled in)
     if (best && !doorOf(best)) best = null; if (held() || afterHold()) best = null; /* (488 CI: no prompt while a press would be let go -- the place still coming in, and the half second after) */
+    if (flight.on && best !== 'fly:toggle') best = eventDoors['fly:toggle'] ? 'fly:toggle' : null; /* (348 A: flying, no guide but landing) */
     if (best !== near || (best && doorOf(best)?.name !== nearName)) { near = best; nearName = near ? doorOf(near).name : null; onNear?.(near ? { id: near, name: nearName, short: doorOf(near).short || null, plain: Boolean(doorOf(near).plain) } : null); }
     stepTargetRing(); /* (v1.10.218 B6) */
     me.lookAt = near && !talkView ? Math.atan2(doorOf(near).x - me.root.position.x, doorOf(near).z - me.root.position.z) : null;
@@ -8106,7 +8109,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // v1.10.47 관광열차: on board (the server gave me train k's seat), I sit on it wherever the train is -- the arrows do nothing,
   // the camera turns as ever; SPACE at a stop gets off (app: /api/island/train/alight) onto that stop's boarding spot
   const R = globalThis.IslandTrain; let platform = null; let liftRide = null; let trainChangedAt = 0; let trainShift = 0; // tests only: the server moved the trains' clock
-  const trainNow = () => Date.now() + serverOffset + trainShift;
+  const trainNow = () => viewNow() + trainShift; /* (348 A: the eased clock, as the taxi's -- a new clock answer no longer jumps the train) */
   function board(id, seat) {
     if (riding || !R.TRAINS.some((t) => t.id === id) || !R.SEATS[seat]) return false;
     if (sitting) standUp(); if (gather) endGather(false); if (fishing) fishStop?.(); actLock = 0;
