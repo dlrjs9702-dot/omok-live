@@ -200,7 +200,7 @@ test('썰매 언덕·눈싸움: 썰매 타기(꼭대기에서 내려옴, 옆 사
     // the snowballs: a in the west fort, b in the east one, a facing b
     const [W, E] = X.FORTS; const aw = X.turn(W, 0, 1); const be = X.turn(E, 0, 1);
     await standAt(request, a, aw.x, aw.z); await standAt(request, b, be.x, be.z);
-    await a.page.evaluate((y) => window.PlazaDebug().faceYaw(y), Math.atan2(be.x - aw.x, be.z - aw.z));
+    await a.page.evaluate((y) => { const d = window.PlazaDebug(); d.faceYaw(y); d.setCamYaw(y + Math.PI); }, Math.atan2(be.x - aw.x, be.z - aw.z)); /* (216610c0: a standing throw goes where the camera looks -- turn it as a player does) */
     for (let k = 0; k < 5; k += 1) {
       const answered = a.page.waitForResponse((r) => r.url().includes('/api/island/festival/snowball'));
       await expect.poll(() => spaceOn(a.page, 'fest:snowball'), { timeout: 15000 }).toBe(true); expect((await answered).status()).toBe(200);
