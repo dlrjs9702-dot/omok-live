@@ -168,9 +168,13 @@ export function taxiScene({ scene, assets, mark = null, tag = null }) { /* (294 
     lamp.emissiveIntensity = night ? 1.2 : 0; for (const m of markGlows) m.visible = night; /* (399) */
   }
   // where a rider sits in a ride's car now (their pose then: seated, facing the car's way)
+  /* (문제 기록 c1cdce86 「택시에서 머리를 앞뒤로 헤드뱅잉」: the seat on the car as it leans (its slope, placeCar's) -- an upright rider in a
+     car that tips with each rise looked to nod against it, the more at a low frame rate) */
+  const seatE = new THREE.Euler(0, 0, 0, 'YXZ'); const seatV = new THREE.Vector3();
   function seatOf(ride, now) {
-    const p = X.poseAt(ride, now); const c = Math.cos(p.yaw); const s = Math.sin(p.yaw);
-    return { x: p.x + SEAT.x * c + SEAT.z * s, y: groundY(p.x, p.z) + SEAT.y, z: p.z - SEAT.x * s + SEAT.z * c, yaw: p.yaw, phase: p.phase, k: p.k, pose: p };
+    const p = X.poseAt(ride, now); const sl = slopeOf(p.x, p.z, p.yaw); const pitch = (p.pitch || 0) + sl.pitch; const roll = (p.roll || 0) + sl.roll;
+    seatV.set(SEAT.x, SEAT.y, SEAT.z).applyEuler(seatE.set(pitch, p.yaw, roll, 'YXZ'));
+    return { x: p.x + seatV.x, y: groundY(p.x, p.z) + seatV.y, z: p.z + seatV.z, yaw: p.yaw, pitch, roll, phase: p.phase, k: p.k, pose: p };
   }
   const setNight = (on) => { night = Boolean(on); };
   const dispose = () => { scene.remove(group); for (const m of made) m.dispose?.(); };
