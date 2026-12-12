@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.531 — 알림판 저장 고침(Codex 516 A1 A2 A15 B6 B7)
+
+- 관리자 알림판 글이 두 번 올라가거나 저장 실패 때 사라지지 않게 고쳤어요.
+
 ## v1.10.530 — 대청마당 네모 배치(345 A) + 작은 셋
 
 - 대청마당 벤치와 가로등을 네모난 광장 모양으로 다시 놓았어요. 택시에 탄 펫이 옆자리에 앉고, 「문제 기록」은 「개선 제안」으로 이름을 바꿨어요.
