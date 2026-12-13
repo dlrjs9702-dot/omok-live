@@ -1138,6 +1138,9 @@ html[data-theme="light"].sidePipLayout,html[data-theme="light"].sidePipLayout bo
 :root[data-theme="light"] .festivalBadge{background:#f3e3c3;color:#4a3208}
 :root[data-theme="light"] .festivalToday{background:#dfeed3;color:#24421a}
 :root[data-theme="light"] .festivalTaskHow{color:#5b4127}
+:root[data-theme="light"] .festGoal{background:#fffdf8;border:1px solid #e3d6bd}
+:root[data-theme="light"] .festGoalSteps{color:#8a7a62}
+:root[data-theme="light"] .festGoalSteps span.on{color:#2f6b20}
 :root[data-theme="light"] .festivalTasks li.done{background:#eef6e6}
 :root[data-theme="light"] .festivalTasks li.done .festivalTaskName::after{color:#2f6b20}
 :root[data-theme="light"] .festivalPick,:root[data-theme="light"] .plazaDialog .festivalCard select.festivalPick{border:1px solid #c9a46f;background:#fffdf8;color:#3a2716}
