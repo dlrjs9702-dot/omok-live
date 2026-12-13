@@ -61,3 +61,11 @@ test('N5 지점 지나기: 하루 한 번씩, 다 지나면 할 일 끝(도장),
   assert.equal(F.passPoint(fest, {}, 'moon', 0, noon).error, 'TASK_CLOSED', '낮에는 달맞이 안 됨'); assert.equal(C.taskOpen(fest, 'moon', Date.parse('2027-03-10T21:00:00+09:00')), true);
   const v = F.view(fest, s.doc, noon); const w = v.tasks.find((t) => t.id === 'walk'); assert.deepEqual([w.points.length, w.passed], [3, [1, 0, 2]]);
 });
+
+test('N3 계절 장식 · 날림: 행사가 정하면 그 기간에만, 정하지 않은 지금 행사는 없음(옛 규칙 그대로)', () => {
+  const C = require('../public/plaza/island-calendar');
+  const fest = { start: '2027-03-01', end: '2027-03-31', decor: 'winter', fall: 'spring' }; const at = (d) => Date.parse(`${d}T12:00:00+09:00`);
+  assert.deepEqual([C.decorOf(fest, at('2027-03-10')), C.fallOf(fest, at('2027-03-10'))], ['winter', 'spring']);
+  assert.deepEqual([C.decorOf(fest, at('2027-04-01')), C.fallOf(fest, at('2027-04-01'))], [null, null], '기간 밖');
+  for (const f of C.FESTIVALS) assert.deepEqual([C.decorOf(f, at(f.start)), C.fallOf(f, at(f.start))], [null, null], `${f.id}: 아직 정한 행사 없음`);
+});

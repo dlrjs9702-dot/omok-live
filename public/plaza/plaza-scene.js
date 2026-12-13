@@ -422,7 +422,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     // (every few seconds) the decorations, then the light of this time of day
     phase = previewTime || (halloweenOverride != null ? (halloweenOverride ? 'night' : 'day') : timeMode === 'auto' ? phaseAt(now) : timeMode); /* (1.10.332: a preview's own time of day, this screen only) */
     if (decorOn !== halloweenOn) { decorOn = halloweenOn; halloween.visible = halloweenOn; decor.setOn(halloweenOn); }
-    const winterOn = !halloweenOn && (Boolean(xmasPreview) || decorMode === 'winter' || (decorMode === 'auto' && globalThis.IslandTerrain.isWinterFest(now))); setWinter(winterOn);
+    const winterOn = !halloweenOn && (Boolean(xmasPreview) || decorMode === 'winter' || (decorMode === 'auto' && (globalThis.IslandTerrain.isWinterFest(now) || globalThis.IslandCalendar?.decorOf?.(festSky?.fest, festNow()) === 'winter'))); setWinter(winterOn); /* (N3: a festival's own winter decor too) */
     setMarket(winterOn && (Boolean(xmasPreview) || decorMode === 'winter' || globalThis.IslandTerrain.isXmasMarket(now))); /* (결정 189 A: the market shut at 1/1 01:00, the decor on to March) */ /* (1.10.332: a preview's decor, this screen only) */
     fountain.visible = !halloweenOn && !winterOn; // (the pumpkin or the tree stands on the fountain's spot)
     const dark = phase === 'night'; const lit = dark || phase === 'evening'; const wet = weatherKind === 'rain' && !indoors; const key = `${phase}:${halloweenOn}:${wet}`;
@@ -8016,7 +8016,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     farCull(camera.position.x, camera.position.z);
     drops.forEach((d) => { const t = (ambientClock * 0.7 + d.userData.phase) % 1; const a = d.userData.phase * TAU; d.position.set(Math.cos(a) * t * 1.4, dropTop + Math.sin(t * Math.PI) * 0.9 - t * 1.6, Math.sin(a) * t * 1.4); }); stepFountainWater(ambientClock);
     lamps.forEach((l, i) => { l.material.emissiveIntensity = (night ? 1.7 : 0.55) + Math.sin(ambientClock * 1.5 + i) * 0.05; }); lampPools.visible = Boolean(night) && mySpace === 'island'; /* (1.10.423: their pools at night) */ shopGlow.value = night ? 1.7 : 0.55; beaconStep(clock); // (S2: 초승등대 at night)
-    if (clock - halloweenCheckedAt > 5) { halloweenCheckedAt = clock; setIsland(halloweenOverride ?? (decorMode === 'halloween' ? true : decorMode === 'auto' ? isHalloween(Date.now() + serverOffset) : false), Date.now() + serverOffset); } // (A5: the administrator's decorations)
+    if (clock - halloweenCheckedAt > 5) { halloweenCheckedAt = clock; setIsland(halloweenOverride ?? (decorMode === 'halloween' ? true : decorMode === 'auto' ? isHalloween(Date.now() + serverOffset) || globalThis.IslandCalendar?.decorOf?.(festSky?.fest, festNow()) === 'halloween' : false), Date.now() + serverOffset); assets.ambientAll?.(globalThis.IslandCalendar?.fallOf?.(festSky?.fest, festNow())); } /* (N3: a festival's own decor and fall) */ // (A5: the administrator's decorations)
     decor.step(clock, camera, Boolean(lessMotion?.matches));
     yard.step(dt, me, animate); // v1.10.41 the mayor
     train.step(trainNow()); // v1.10.47 the three trains, where the server clocks have them
