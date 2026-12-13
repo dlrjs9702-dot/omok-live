@@ -187,6 +187,17 @@ test('크리스마스 마켓: 겨울 장식이면 가판대 셋, 앞에서 SPACE
     expect((await get(request, '/api/points', token)).data.balance).toBe(mid - 500);
     expect((await get(request, '/api/island/tree', token)).data.tree.slots[String(pick)]).toMatchObject({ kind: 'ball', name: '마켓손님' });
     await shoot(page, 'xmas-tree-window'); await expectNoScriptError(page);
+    /* 344 A 설날 (310: on for this, then as it was): in February the 군고구마 stall's place a 떡국 shop -- SPACE buys a bowl, then 「떡국 먹기」's stamp */
+    const cal0 = (await get(request, '/api/admin/calendar', admin)).data.override || {}; const { contest: cal0Contest, ...cal0Fest } = cal0;
+    try {
+      expect((await post(request, '/api/admin/calendar', admin, { override: { ...cal0Fest, 'seollal-2027': { off: false } }, contest: cal0Contest })).status).toBe(200);
+      await post(request, '/api/admin/island/decor', admin, { mode: 'auto' }); expect((await post(request, '/api/test/festival/clock', null, { at: Date.parse('2027-02-03T12:00:00+09:00') })).status).toBe(200);
+      await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug?.()?.running), { timeout: 60000 }).toBe(true);
+      await expect.poll(() => page.evaluate(() => Object.keys(window.PlazaDebug().doors).filter((k) => k === 'market:tteokguk' || k === 'market:sweetpotato')), { timeout: 30000 }).toEqual(['market:tteokguk']); /* (in the 군고구마 stall's place; this page's own clock still December, its market up) */
+      const tk = C.PLACES.tteokguk; await look(page, { x: tk.x - Math.sin(tk.yaw) * 1.13, z: tk.z - Math.cos(tk.yaw) * 1.13 }, tk); await shoot(page, 'seollal-tteokguk');
+      await expect.poll(() => spaceOn(page, 'market:tteokguk', isMobile), { timeout: 20000 }).toBe(true);
+      await expect(page.locator('#toast')).toContainText('떡국 먹기 · 도장 +1', { timeout: 15000 }); await expectNoScriptError(page);
+    } finally { await post(request, '/api/admin/calendar', admin, { override: cal0Fest, contest: cal0Contest }); }
     await who.context.close();
   } finally { await post(request, '/api/admin/island/decor', admin, { mode: 'auto' }); await post(request, '/api/test/festival/clock', null, { at: 0 }); }
 });

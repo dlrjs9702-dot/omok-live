@@ -635,7 +635,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   var marketFx = null; /* (var: setWinter may run before this line -- setIsland's first call) */
   const stallGroups = new Map(); let tteokOn = false; /* (344 A 설날: the 떡국 shop open -- the festival view's task) */
   function setMarket(on) {
-    const T = globalThis.IslandCalendar?.PLACES?.tteokguk; const M = globalThis.IslandCalendar?.PLACES?.market && T ? [...globalThis.IslandCalendar.PLACES.market, T] : null; if (!M) return; const shown = (m) => (m === T ? tteokOn && !on : on);
+    const T = globalThis.IslandCalendar?.PLACES?.tteokguk; const M = globalThis.IslandCalendar?.PLACES?.market && T ? [...globalThis.IslandCalendar.PLACES.market, T] : null; if (!M) return; const shown = (m) => (m === T ? tteokOn : on && !(tteokOn && m.id === T.look)); /* (the 떡국 shop in the 군고구마 stall's place) */
     const MARKET_CIRCLES = [[-0.65, -0.27, 0.43], [0, -0.27, 0.43], [0.65, -0.27, 0.43], [-1.05, 0.52, 0.09], [1.05, 0.52, 0.09]]; /* (124 solids: the counter, the back posts) */
     if ((on || tteokOn) && !marketFx) {
       const group = new THREE.Group(); scene.add(group); const added = [];
