@@ -35,16 +35,16 @@ export async function createRapierWalk({ load, radius, doorRadius = radius, soli
     const fresh = new Set(); const middle = new Map(); const ownersOf = new Map(); /* (#629 검토: a model for two circles is either's) */
     const settle = () => { for (const o of fresh) { if (!modelled.has(o) || columns.has(o) || !solidSet.has(o)) continue; /* (네온 471~481 P1: a room owner (PHYS_ROOMS) is no circle -- never its whole-room column) */ let p = middle.get(o.r); if (!p) { p = new RAPIER.Cylinder(TALL, Math.max(0.05, o.r * 0.3)); middle.set(o.r, p); } let mine = false; world.intersectionsWithShape({ x: o.x, y: 0, z: o.z }, ROT, p, (c) => { if (owner.get(c.handle) === o || ownersOf.get(c.handle)?.includes(o)) { mine = true; return false; } return true; }); if (!mine) { cylOwned(o); dirty = true; } } fresh.clear(); };
     /* (472) the ground's tiles: rows along z, columns along x, about the tile's middle (rapier heightfield) */
-    const tiles = new Map(); let tileAt = '';
+    const tiles = new Map(); let tileAt = ''; let tileMs = 0; /* (366 A 엔진 ② 측정: the ground tiles' making time, all told) */
     const groundAt = (x, z) => {
-      const tx = Math.floor(x / TILE); const tz = Math.floor(z / TILE); const key = `${tx},${tz}`; if (key === tileAt) return; tileAt = key;
+      const tx = Math.floor(x / TILE); const tz = Math.floor(z / TILE); const key = `${tx},${tz}`; if (key === tileAt) return; tileAt = key; const tt0 = now();
       for (let dx = -1; dx <= 1; dx += 1) for (let dz = -1; dz <= 1; dz += 1) {
         const k = `${tx + dx},${tz + dz}`; if (tiles.has(k)) continue;
         const x0 = (tx + dx) * TILE; const z0 = (tz + dz) * TILE; const n = TILE; const h = new Float32Array((n + 1) * (n + 1));
         for (let c = 0; c <= n; c += 1) for (let rw = 0; rw <= n; rw += 1) h[rw + c * (n + 1)] = ground(x0 + c, z0 + rw);
         tiles.set(k, world.createCollider(RAPIER.ColliderDesc.heightfield(n, n, h, { x: TILE, y: 1, z: TILE }).setTranslation(x0 + TILE / 2, 0, z0 + TILE / 2)));
       }
-      for (const [k, c] of tiles) { const [a, b] = k.split(',').map(Number); if (Math.abs(a - tx) > 2 || Math.abs(b - tz) > 2) { world.removeCollider(c, false); tiles.delete(k); } } /* (5 x 5 kept at most) */
+      for (const [k, c] of tiles) { const [a, b] = k.split(',').map(Number); if (Math.abs(a - tx) > 2 || Math.abs(b - tz) > 2) { world.removeCollider(c, false); tiles.delete(k); } } tileMs += now() - tt0; /* (5 x 5 kept at most) */
       dirty = true;
     };
     const modelled = new Map(); const solidSet = new Set(solids);
@@ -62,7 +62,7 @@ export async function createRapierWalk({ load, radius, doorRadius = radius, soli
     let dirty = true; const pred = (c) => { const o = owner.get(c.handle); return !o || blocks(o); }; /* (#627 검토: the ground's tiles never stop the wall check -- rapier's shape overlap does not report a heightfield, tried: a 55° slope climbed, unit test) */ const at = { x: 0, y: 0, z: 0 }; const step = { x: 0, y: 0, z: 0 };
     const ready = Math.round((now() - t1) * 10) / 10; const loadMs = Math.round((t1 - t0) * 10) / 10;
     return {
-      loadMs, readyMs: ready,
+      loadMs, readyMs: ready, stats: () => ({ tileMs }),
       /* (473: flat -- a room's floor, y itself: no ground tiles there) */
       move(px, pz, nx, nz, y = 0, flat = false, slim = false) {
         const body = slim ? meSlim : meWide; if (body !== me) { me.setTranslation(PARK); me = body; probe = slim ? probeSlim : probeWide; dirty = true; }

@@ -40,3 +40,12 @@ test('439 [perf] 줄: 관리자만, 숫자와 다섯 곳 이름만(계정 · 이
   assert.deepEqual(Object.keys(j.rows[0]).sort(), ['calls', 'fps', 'js', 'long', 'over50', 'p50', 'p95', 'place', 'see', 'tier', 'tris']);
   assert.ok(!/누군가|성능손님|"who"|"name"/.test(line), 'no name, no account');
 });
+
+test('366 A 엔진 ② 준비 측정: 구간(서 있기 · 걷기 · 탈것 · 비행)마다 충돌 모양 · Rapier 등록 · 땅 타일 · 그리기 · 서버 보정, 하네스 --zones', () => {
+  const s = read('public/plaza/plaza-scene.js'); const w = read('public/plaza/rapier-walk.js'); const h = read('tools/perf-run.cjs');
+  assert.match(s, /function perfZones\(cmd = 'read', kind = null\)/); assert.match(s, /perfZones \/\* \(366 A\) \*\//);
+  assert.match(s, /const ta = zoneOn \? performance\.now\(\) : 0; const m = physics\.addModel/, 'Rapier 등록은 따로');
+  assert.match(s, /if \(zoneOn\) zoneFrame\(real, performance\.now\(\) - tr\);/, '그리기 시간'); assert.match(s, /if \(zoneOn && d > 0\.05\) zCorr \+= 1;/, '서버 보정');
+  assert.match(w, /stats: \(\) => \(\{ tileMs \}\)/, '땅 타일'); assert.match(h, /const ZONES = process\.argv\.includes\('--zones'\);/);
+  assert.match(h, /await leg\('stand', 0, 6000\); await leg\('walk', 4\.2, 10000\); await leg\('ride', 12, 10000\); await leg\('fly', 16, 10000\);/);
+});
