@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.536 — 행사 언덕 2부 큰 눈밭 (꺼진 채)
+
+- 썰매 언덕 아래에 큰 눈밭을 준비했어요(관리자가 언덕을 켜면 함께 열려요). 거기서도 눈사람을 굴릴 수 있어요.
+
 ## v1.10.535 — Codex 521~530 고침 (358 A)
 
 - 관리자 점검 기능과 방패 · 날기 · 거미줄의 작은 문제들을 고쳤어요.

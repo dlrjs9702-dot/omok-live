@@ -252,6 +252,11 @@ test('썰매 언덕·눈싸움: 썰매 타기(꼭대기에서 내려옴, 옆 사
     const top = B.y(0); expect((await P(a)).peak).toBeGreaterThan(top - 0.5); /* (from the top) */
     const fin = await a.page.evaluate(() => { const d = window.PlazaDebug(); return { x: d.x, z: d.z }; }); const fl = X.bigLocal(fin.x, fin.z);
     expect(fl.s).toBeGreaterThan(B.len); expect(Math.abs(fl.u)).toBeLessThan(0.5); /* (past the slope, on the run-out) */
+    /* 2부 큰 눈밭: the snow cover by the run-out, SPACE rolls a ball there as on 대청마당's */
+    expect((await P(a)).bigField).toBe(true); const F = X.bigFieldAt(); await standAt(request, a, F.x, F.z);
+    const rolled = a.page.waitForResponse((r) => r.url().includes('/api/island/festival/snowman'));
+    await expect.poll(() => spaceOn(a.page, 'fest:snow'), { timeout: 15000 }).toBe(true); expect((await rolled).status()).toBe(200);
+    if (process.env.SHOT_DIR) { await a.page.waitForTimeout(1500); await shoot(a.page, 'fest-hill-field'); }
     for (const who of [a, b]) { await expectNoScriptError(who.page); await who.context.close(); }
   } finally { await post(request, '/api/test/festival/clock', null, { at: 0 }); const admin = await adminToken(request); await post(request, '/api/admin/switches', admin, { festHill: false }); }
 });

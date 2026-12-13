@@ -45,3 +45,24 @@ test('행사 언덕 서버: 스위치 꺼져 있으면 안 나옴, 켜면 크리
   assert.equal((await req('/api/admin/switches', server.admin, { festHill: true })).data.switches.festHill, true);
   assert.equal(await hill('2026-12-20'), true, '크리스마스'); assert.equal(await hill('2027-01-20'), true, '겨울방학'); assert.equal(await hill('2026-11-05'), false, '다른 행사 · 없는 날');
 });
+
+test('행사 언덕 2부 큰 눈밭: 썰매 길 옆, 걷는 길에서 들어가기 쉽고, 나무 · 바위 없음 · 켜져 있을 때만 서버가 굴리기 받아 줌', async (t) => {
+  const F = X.bigFieldAt(); const B = X.BIG();
+  for (const [a, b] of [[0, 0], [F.w / 2, F.d / 2], [-F.w / 2, F.d / 2], [F.w / 2, -F.d / 2], [-F.w / 2, -F.d / 2]]) { const x = F.x + Math.sin(F.yaw) * a + Math.cos(F.yaw) * b; const z = F.z + Math.cos(F.yaw) * a - Math.sin(F.yaw) * b; assert.ok(T.walkable(x, z), '설 수 있는 땅'); assert.ok(!X.onBig(x, z, 0.5), '썰매 길과 안 겹침'); }
+  assert.deepEqual(T.natureSolids().filter((o) => X.inBigField(o.x, o.z, (o.r || 0) + 0.3)), [], '나무 · 바위 없음');
+  assert.ok(T.walkDist(F.x, F.z) < 15, '걷는 길 가까이'); void B;
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'fest-field-')); rmAtExit(dir);
+  const server = await boot(t, dir); const { req } = server; const a = await server.enter(await server.issue('눈밭손님'));
+  await req('/api/test/festival/clock', null, { at: Date.parse('2026-12-20T12:00:00+09:00') });
+  assert.equal((await req('/api/plaza/state', a, { x: F.x, z: F.z, yaw: 0, moving: false })).status, 200);
+  const roll = () => req('/api/island/festival/snowman', a, { step: 'roll' });
+  assert.equal((await roll()).data.error, 'TOO_FAR', '꺼져 있으면 큰 눈밭 아님');
+  await req('/api/admin/switches', server.admin, { festHill: true });
+  const r = await roll(); assert.equal(r.status, 200, JSON.stringify(r.data));
+});
+
+test('#700 검토: 첫 눈덩이 내려놓은 자리(at0)를 서버가 기억, 다음 공에도 그대로', () => {
+  const F = require('../lib/island-festival.js'); const fest = { tasks: { snowman: { perDay: 1 } } }; const ms = Date.parse('2026-12-20T12:00:00+09:00');
+  let doc = F.rollStart(fest, {}, ms, 0, { x: 1, z: 1 }).doc; doc = F.rollEnd(doc, 60000, { x: 9, z: 1 }).doc; assert.deepEqual(doc.snow.at0, { x: 9, z: 1 });
+  doc = F.rollStart(fest, doc, ms, 70000, { x: 20, z: 1 }).doc; doc = F.rollEnd(doc, 130000, { x: 30, z: 1 }).doc; assert.deepEqual(doc.snow.at0, { x: 9, z: 1 }); assert.equal(doc.snow.balls.length, 2);
+});
