@@ -3304,7 +3304,7 @@ const contestRanksFor = (rows, account) => rows.map((r, i) => ({ rank: i + 1, na
 // E1 계절 행사: the administrator's override of the calendar (read once, then from memory), the festival's clock (tests may
 // hold it) and the titles an event gave (owned for good, worn like the others)
 /* 변신 1차 (310 A): an ability merged switched off -- on for everyone only after the phones' check; the admin's switch (world `abilitySwitch`) */
-const ABILITY_DEFAULT = Object.freeze({ shield: true, car: false, fly_jet: false, fly_cape: false, web: false }); let abilitySwitch = { ...ABILITY_DEFAULT };
+const ABILITY_DEFAULT = Object.freeze({ shield: true, car: false, fly_jet: false, fly_cape: false, web: false }); let abilitySwitch = { ...ABILITY_DEFAULT }; let abilityQueue = Promise.resolve(); /* (#701: the ability switches' changes, one at a time) */
 let abilityTestChain = Promise.resolve(); /* (#685) 점검용 능력 받기/거두기, one at a time */
 const abilityOpen = (a, account = null) => abilitySwitch[a] !== false || account === 'admin'; /* (12-12 총괄: the administrator's own account has them all with the switches off -- the device check before everyone) */ /* 변신 1차 배트맨: the feather carried (token -> { account, story, tigers }), the lap under way (token -> { account, story, run }) */
 /* 결정 327 기기 점검: while it runs the account stands still on the server at the spot it pressed in 대청마당 -- its poses and island actions refused,
@@ -10574,7 +10574,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/admin/island/ability' && (req.method === 'GET' || req.method === 'POST')) { /* 310 A: an ability on or off for everyone */
     if (!requireAdmin(req, res)) return;
     if (req.method === 'POST') { const body = await parseJson(req); if (!(String(body.id) in ABILITY_DEFAULT) || typeof body.on !== 'boolean') return sendError(res, 400, 'BAD_ABILITY', '능력과 켜기/끄기를 골라 주세요.');
-      const next = { ...abilitySwitch, [body.id]: body.on }; await pointStore.setWorldValue('abilitySwitch', next); abilitySwitch = next; /* (Codex 521~530 A14: kept in memory only once saved) */ console.log(`[ability] ${body.id} ${body.on ? 'on' : 'off'}`); await heroesMark().catch((error) => console.error('[ability] 켠 시각 저장 실패:', error.message)); } /* (682 검토 P3: the switch saved stays saved -- the moment tried again on the next one) */
+      const step = abilityQueue.then(async () => { const next = { ...abilitySwitch, [body.id]: body.on }; await pointStore.setWorldValue('abilitySwitch', next); abilitySwitch = next; }); abilityQueue = step.catch(() => {}); await step; /* (Codex 521~530 A14: kept in memory only once saved; #701: one change after another -- two at once each built on the same old switches, the second's save undid the first's) */ console.log(`[ability] ${body.id} ${body.on ? 'on' : 'off'}`); await heroesMark().catch((error) => console.error('[ability] 켠 시각 저장 실패:', error.message)); } /* (682 검토 P3: the switch saved stays saved -- the moment tried again on the next one) */
     return sendJson(res, 200, { ok: true, abilities: { ...abilitySwitch } });
   }
   if (pathname === '/api/island/visit' && req.method === 'POST') {

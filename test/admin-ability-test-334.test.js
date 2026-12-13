@@ -48,3 +48,10 @@ test('Codex 521~530 A1: 점검용 옷 거둘 때 그사이 산 옷은 그대로 
   await store.removeSkins(user, ['avatar_tf_batman', 'avatar_tf_ironman']);
   assert.deepEqual((await store.skinState(user)).owned, ['avatar_tf_ironman']);
 });
+
+test('#701: 변신 스위치 둘을 한꺼번에 켜도 둘 다 켜짐 (A14 뒤 나중 저장이 앞 것을 지우던 것)', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ability-race-')); rmAtExit(dir);
+  const { req, admin } = await boot(t, dir);
+  await Promise.all(['fly_jet', 'fly_cape', 'web'].map((id) => req('/api/admin/island/ability', admin, { id, on: true })));
+  const now = (await req('/api/admin/island/ability', admin)).data.abilities; assert.deepEqual([now.fly_jet, now.fly_cape, now.web], [true, true, true], JSON.stringify(now));
+});
