@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.543 — 1.10.543 N4 섬 전체 목표(꺼진 채, 스위치 festGoal): 도장 합 3단계(100·250·450), 단계마다 보탠 사람 +2, 남은 도장 넣기
+
+- 행사 도장을 모두 함께 모으는 섬 전체 목표를 준비했어요. 관리자 확인 뒤에 켜져요.
+
 ## v1.10.542 — 1.10.542 Codex 531~540 고침(375 A): A1 · B2 · A2 · B3 · B4 · B8 · B5 · A7 · B1 · B7
 
 - 크리스마스 마켓 간식이 결제 중에 사라지던 일을 고쳤어요. 마켓 가판대를 더는 뚫고 지나가지 않아요.
