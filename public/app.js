@@ -3556,7 +3556,7 @@
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api(`/api/island/festival/${action}`, { method: 'POST', body: JSON.stringify(body) });
-      if (r.festival) { festivalView = { ...(festivalView || {}), festival: r.festival, ...(r.snowmen ? { snowmen: r.snowmen } : {}) }; plaza.controller?.setFestival?.({ ...festivalView, contest: weekView?.contest }); }
+      if (r.festival) { const hadIds = new Set((festivalView?.festival?.shop || []).filter((g) => g.had).map((g) => g.id)); for (const g of r.festival.shop || []) if (hadIds.has(g.id) && !g.owned) g.had = true; /* (N7: a POST's view carries no 「가짐」 -- kept from the GET's) */ festivalView = { ...(festivalView || {}), festival: r.festival, ...(r.snowmen ? { snowmen: r.snowmen } : {}) }; plaza.controller?.setFestival?.({ ...festivalView, contest: weekView?.contest }); }
       return r;
     } catch (error) { showToast(error.message); return null; } finally { festivalBusy = false; }
   }
