@@ -6,7 +6,9 @@
 //   node tools/perf-run.cjs --phone      -- an Android phone on USB (adb on PATH, USB debugging on): adb reverse for the page,
 //                                           Chrome's remote debugging over adb forward; only a new tab of the phone's Chrome is used
 // options: --out file.json, --tiers 0,2, --ms 3000 (per place), --port 4316
-//   --zones   366 A 엔진 ② 준비 측정: instead of the places, one walk from 대청마당 -- standing 6 s, walking, a bike, flying (10 s each, W held) --
+//   --zones   366 A 엔진 ② 준비 측정: instead of the places, one walk from 대청마당 -- standing 6 s, then 10 s each of teleport steps every 100 ms
+//             at walking (4.2 m/s), bike (12) and flight (16) speeds, labelled walk / ride / fly. The ride and fly rows are that speed's
+//             loading and collision load only: no bike or flight is really on (no bike model, flight camera or ride physics drawn) --
 //             with PlazaDebug().perfZones: per kind the frame p50/p95, the share over 50 ms, and per frame the collision triangles' making,
 //             Rapier's registering, the ground tiles, the drawing, and the server's corrections
 const path = require('node:path'); const fs = require('node:fs'); const os = require('node:os'); const crypto = require('node:crypto');
