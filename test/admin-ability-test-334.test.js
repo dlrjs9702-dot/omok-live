@@ -25,6 +25,7 @@ test('점검용 능력(334 A): 관리자만, 받기 → 다섯 능력, 거두기
   const outfits = () => req('/api/skins', admin).then((r) => r.data.owned.filter((id) => id.startsWith('avatar_tf_')).sort());
   const TF = ['avatar_tf_batman', 'avatar_tf_captainamerica', 'avatar_tf_ironman', 'avatar_tf_spiderman', 'avatar_tf_superman'].sort();
   assert.equal((await req('/api/admin/island/ability-test', guest, { on: true })).status, 403);
+  assert.equal((await req('/api/admin/island/ability-test', admin, { on: 'yes' })).status, 400, 'Codex 521~530 A13: 참·거짓만');
   const got = await req('/api/admin/island/ability-test', admin, { on: true }); assert.equal(got.status, 200, JSON.stringify(got.data));
   assert.deepEqual([...got.data.abilities].sort(), ['car', 'fly_cape', 'fly_jet', 'shield', 'web']);
   assert.deepEqual(await outfits(), TF, '(12-12 사용자 「돈이 없어서 변신 시험을 못 하겠어」) 변신 옷 다섯 벌도 무료로');
@@ -35,4 +36,15 @@ test('점검용 능력(334 A): 관리자만, 받기 → 다섯 능력, 거두기
   assert.deepEqual(await outfits(), [], '거두면 그때 준 옷도 다시 가져감');
   assert.equal((await req('/api/skins', admin)).data.equipped.avatar?.transform, undefined, '입고 있던 변신도 벗겨짐');
   assert.equal((await req('/api/admin/island/ability-test', admin, { on: false })).data.error, 'NOT_GIVEN');
+});
+
+test('Codex 521~530 A1: 점검용 옷 거둘 때 그사이 산 옷은 그대로 (무료로 받은 것만)', async (t) => {
+  const { JsonPointStore } = require('../lib/point-store');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'skin-take-')); rmAtExit(dir);
+  const store = new JsonPointStore(path.join(dir, 'points.json'), { initialGrant: 300000 }); await store.init(); const user = 'guest:00000000-0000-4000-8000-0000000000c1';
+  await store.getAccount(user);
+  assert.deepEqual(await store.grantFreeSkins(user, ['avatar_tf_batman']), ['avatar_tf_batman']);
+  assert.equal((await store.buySkin({ userId: user, skinId: 'avatar_tf_ironman', price: 1000, requestId: 'buy-tf-0001', title: 'tf' })).applied, true);
+  await store.removeSkins(user, ['avatar_tf_batman', 'avatar_tf_ironman']);
+  assert.deepEqual((await store.skinState(user)).owned, ['avatar_tf_ironman']);
 });

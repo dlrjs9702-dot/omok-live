@@ -2415,7 +2415,7 @@ tigerTicker.unref?.();
    fishing, gathering, sitting or riding; never the thrower */
 const shieldLast = new Map(); const shieldRuns = new Map(); const shieldStun = new Map(); const shieldSeen = new Map(); /* (plaza id -> until: the others' screens show the hit) */ const SHIELD_BODY = 0.45; const TIGER_BODY = 1.0; const SHIELD_RELEASE_MS = 380;
 const shieldFree = (token, p, now) => !p || (p.space || 'island') !== 'island' || p.checking || p.ride || p.platform || p.taxi || p.boat || p.bike || p.seat || p.act === 'sit' || p.fish || fishCasts.has(token) || [resourcePulls, weedPulls, quarryPulls].some((m) => { const q = m.get(token); return q && !q.result && now - q.at < 15000; }) /* (Codex 511~520 A8: weeding and mining as protected as picking -- the busy check's own) */ || trainRiders.has(token) || taxiRides.has(token) || (shieldStun.get(token)?.free || 0) > now;
-function shieldOk(account, look) { const st = questCache.get(account); return abilityOpen('shield') && Boolean(st) && (Boolean(IslandQuests.stepOf(st.doc, 'cap_shield', 'trial_hit', nowMs())) || (IslandQuests.abilitiesOf(st.doc).includes('shield') && look?.transform === 'captainamerica')); }
+function shieldOk(account, look) { const st = questCache.get(account); return abilityOpen('shield', account) && /* (Codex 521~530 A12: the admin's own too) */ Boolean(st) && (Boolean(IslandQuests.stepOf(st.doc, 'cap_shield', 'trial_hit', nowMs())) || (IslandQuests.abilitiesOf(st.doc).includes('shield') && look?.transform === 'captainamerica')); }
 function shieldHitPlayer(token, p, by, now) {
   const session = sessions.get(token); if (!session) return; shieldStun.set(token, { until: now + 1000, free: now + 6000 }); shieldSeen.set(session.plazaId, now + 1000); plazaDirty = true;
   notifyAccount(pointAccountForSession(session), 'shieldHit', { who: session.plazaId, ms: 1000, by }); console.log('[shield] hit player');
@@ -2424,13 +2424,13 @@ function stepShields(now = nowMs()) {
   for (const [token, until] of shieldStun) if (until.free <= now) shieldStun.delete(token); for (const [id, until] of shieldSeen) if (until <= now) shieldSeen.delete(id);
   for (const [key, run] of shieldRuns) {
     const t = now - run.t0; if (t > run.ms + 200) { shieldRuns.delete(key); continue; } if (t < 0) continue;
-    const q = ThrowHit.pointAt(run.path, t, run.ms); const R = ThrowHit.KINDS.shield.r; const a = run.last || run.path[0]; run.last = q; shieldTrees(run, q, now);
+    const q = ThrowHit.pointAt(run.path, t, run.ms); const R = ThrowHit.KINDS.shield.r; const a = run.last || run.path[0]; run.last = q;
     const near = (x, z) => { const sx = q.x - a.x; const sz = q.z - a.z; const L2 = sx * sx + sz * sz; const u = L2 ? Math.max(0, Math.min(1, ((x - a.x) * sx + (z - a.z) * sz) / L2)) : 0; return Math.hypot(a.x + sx * u - x, a.z + sz * u - z); }; /* (swept: 1.6 m a tick at 16 m/s -- never past one between two looks) */
     /* (station-quest:301 CI 3회: the first one the shield reaches this tick, not the first in the list -- on a shared test server another
        test's player further along the path was hit and the one before it never) */
-    let hit = null; let first = Infinity; for (const [token, p] of plazaPresence) { if (token === run.token || shieldFree(token, p, now) || !Number.isFinite(p.x)) continue; if (near(p.x, p.z) <= R + SHIELD_BODY) { const along = (p.x - a.x) * (q.x - a.x) + (p.z - a.z) * (q.z - a.z); /* (#691 review: how far along this tick's sweep, not straight from its start) */ if (along < first) { first = along; hit = () => shieldHitPlayer(token, p, run.by, now); } } }
+    let hit = null; let first = Infinity; for (const [token, p] of plazaPresence) { if (token === run.token || shieldFree(token, p, now) || !Number.isFinite(p.x)) continue; if (near(p.x, p.z) <= R + SHIELD_BODY + 0.02) { /* (Codex 521~530 B2: the screen's path sent to 1 cm -- a dead-on hit may round past the edge) */ const along = (p.x - a.x) * (q.x - a.x) + (p.z - a.z) * (q.z - a.z); /* (#691 review: how far along this tick's sweep, not straight from its start) */ if (along < first) { first = along; hit = () => shieldHitPlayer(token, p, run.by, now); } } }
     if (!hit && tigerSim.isOn()) for (const tg of tigerSim.state()) if (tg.placed && near(tg.x, tg.z) <= R + TIGER_BODY) { hit = () => { tigerSim.stun(tg.id, now, 3000); console.log(`[shield] hit tiger ${tg.id}`); }; break; }
-    if (hit) { hit(); shieldRuns.delete(key); }
+    if (hit) { hit(); shieldRuns.delete(key); } else shieldTrees(run, q, now); /* (Codex 521~530 A7: stopped by someone first -- no tree's fruit at the tick's end) */
   }
 }
 /* 332 나무: a shield that reaches a fruit tree drops its fruit into the thrower's bag -- the picking's own claim, give and settle (the same
@@ -6889,11 +6889,11 @@ async function requestHandler(req, res) {
     { const lap = lapRuns.get(session.token); /* (변신 1차 배트맨 시험: the lap, one pose at a time by the server's own place and clock) */
       if (lap && !held) { const here = plazaPresence.get(session.token); const step = IslandQuests.stepOf(questCache.get(account)?.doc || {}, lap.story, 'trial_lap', nowMs());
         const r = !step || here?.bike !== 'bat' ? { error: 'LAP_OFF' } : IslandQuests.lapCheck(lap.run, step, here, nowMs());
-        if (r.error || r.done) { lapRuns.delete(session.token); console.log(`[lap] ${r.done ? 'done' : r.error}`); if (r.done) islandProgress('trial_lap', account, 1); } else lap.run = r; } }
+        if (r.error || r.done) { lapRuns.delete(session.token); const kept = r.done ? (await islandProgress('trial_lap', account, 1)) !== false : true; console.log(`[lap] ${r.done ? (kept ? 'done' : 'done, not saved') : r.error}`); } else lap.run = r; } } /* (Codex 521~530 A4: waited for -- a failed save logged, the trial run again) */
     { const fr = flightRuns.get(session.token); /* (변신 1차 PR3: a flight trial by the server's place, height and clock) */
       if (fr && !held) { const here = plazaPresence.get(session.token); const doc = questCache.get(account)?.doc || {}; const step = IslandQuests.stepOf(doc, fr.story, 'trial_reach', nowMs()) || IslandQuests.stepOf(doc, fr.story, 'trial_soar', nowMs());
         const r = !step || (here.space || 'island') !== 'island' ? { error: 'FLY_OFF' } : IslandQuests.flightCheck(fr.run, step, here, nowMs());
-        if (r.error || r.done) { flightRuns.delete(session.token); flightEnds.set(session.token, { end: r.done ? 'done' : r.error, at: nowMs() }); /* (Codex B4: the page told the server's word -- kept 10 s, an aborted answer no loss, #692 review) */ console.log(`[flight] ${r.done ? 'done' : r.error}`); if (r.done) islandProgress(step.kind, account, 1, { only: fr.story }); } else fr.run = r; } }
+        if (r.error || r.done) { flightRuns.delete(session.token); const kept = r.done ? (await islandProgress(step.kind, account, 1, { only: fr.story })) !== false : true; flightEnds.set(session.token, { end: r.done ? (kept ? 'done' : 'SAVE_FAILED') : r.error, at: nowMs() }); /* (Codex 521~530 A4: 'done' only once the step is saved) */ /* (Codex B4: the page told the server's word -- kept 10 s, an aborted answer no loss, #692 review) */ console.log(`[flight] ${r.done ? (kept ? 'done' : 'done, not saved') : r.error}`); } else fr.run = r; } }
     const corrected = !ride && !taxi && !boatSeat && !held && (spot.x !== wanted.x || spot.z !== wanted.z);
     const quests = questEntries(account); // v1.10.37 연계 퀘스트
     if (quests.track.some((t) => !t.ready && t.to && Math.hypot(t.to.x - spot.x, t.to.z - spot.z) <= 4.5)) (plazaPresence.get(session.token)?.fly > 1 ? null : islandProgress('at', account, 1, { x: spot.x, z: spot.z })) /* (결정 208: a place flown to does not count) */;
@@ -10549,7 +10549,7 @@ async function requestHandler(req, res) {
     return sendJson(res, 200, { ok: true, ...(fetch ? {} : { lap: { ms: step.ms, points: step.points, r: step.r } }), track: quests.track });
   }
   if (pathname === '/api/admin/island/ability-test' && req.method === 'POST') { /* 결정 334 A: the five abilities on my own admin account for the device check -- the switches and heroesOnAt untouched */
-    const session = requireAdmin(req, res); if (!session) return; const account = pointAccountForSession(session); const on = (await parseJson(req)).on === true;
+    const session = requireAdmin(req, res); if (!session) return; const account = pointAccountForSession(session); const on = (await parseJson(req)).on; if (typeof on !== 'boolean') return sendError(res, 400, 'BAD_REQUEST', '받기/거두기를 골라 주세요.'); /* (Codex 521~530 A13) */
     /* (12-12 사용자 「관리자 계정에서 돈이 없어서 변신 시험을 못 하겠어」: the admin has no points to buy the outfits and 포인트 지급 lists guests only)
        the five transformation outfits not yet owned come free with it, and only those go back on 거두기 */
     /* (#685 읽기 P3) one 받기/거두기 at a time; 거두기 takes the outfits off before the record goes, so a failure leaves it to be pressed again */
@@ -10558,7 +10558,7 @@ async function requestHandler(req, res) {
       if (on) {
         const owned = new Set((await pointStore.skinState(account)).owned); const gave = outfits.filter((s) => !owned.has(s));
         const out = await questApply(account, (doc) => { const next = IslandQuests.adminGrant(doc, gave); return next ? { doc: next, reward: 0 } : null; }, 'fixed');
-        if (!out?.doc) return null;
+        if (!out?.doc) { const kept = (await questState(account)).doc?.adminTest?.skins || []; if (kept.length) { await pointStore.grantFreeSkins(account, kept); notifyAccount(account, 'skins', {}); } return null; } /* (Codex 521~530 A2: given before but the outfits lost on the way -- pressed again, they come) */
         if (gave.length) { await pointStore.grantFreeSkins(account, gave); notifyAccount(account, 'skins', {}); }
         return out;
       }
@@ -10574,7 +10574,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/admin/island/ability' && (req.method === 'GET' || req.method === 'POST')) { /* 310 A: an ability on or off for everyone */
     if (!requireAdmin(req, res)) return;
     if (req.method === 'POST') { const body = await parseJson(req); if (!(String(body.id) in ABILITY_DEFAULT) || typeof body.on !== 'boolean') return sendError(res, 400, 'BAD_ABILITY', '능력과 켜기/끄기를 골라 주세요.');
-      abilitySwitch = { ...abilitySwitch, [body.id]: body.on }; await pointStore.setWorldValue('abilitySwitch', abilitySwitch); console.log(`[ability] ${body.id} ${body.on ? 'on' : 'off'}`); await heroesMark().catch((error) => console.error('[ability] 켠 시각 저장 실패:', error.message)); } /* (682 검토 P3: the switch saved stays saved -- the moment tried again on the next one) */
+      const next = { ...abilitySwitch, [body.id]: body.on }; await pointStore.setWorldValue('abilitySwitch', next); abilitySwitch = next; /* (Codex 521~530 A14: kept in memory only once saved) */ console.log(`[ability] ${body.id} ${body.on ? 'on' : 'off'}`); await heroesMark().catch((error) => console.error('[ability] 켠 시각 저장 실패:', error.message)); } /* (682 검토 P3: the switch saved stays saved -- the moment tried again on the next one) */
     return sendJson(res, 200, { ok: true, abilities: { ...abilitySwitch } });
   }
   if (pathname === '/api/island/visit' && req.method === 'POST') {

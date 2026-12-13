@@ -2618,7 +2618,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   const onKeyDown = (event) => {
     if (editView && running && (event.code === 'KeyQ' || event.code === 'KeyE') && !event.ctrlKey && !event.metaKey && !event.altKey && !isTyping(event.target)) { event.preventDefault(); yawGoal += (event.code === 'KeyQ' ? 1 : -1) * (Math.PI / 12); return; } // (v1.10.315 꾸미기: Q/E turn the room or yard round, 15° a press -- its window open too)
     if (isBlocked() || isTyping(event.target) || (placeAim && placeAim.kind !== 'island' && !placeAim.hand)) return;
-    if (flight.on && event.code === 'Space') { event.preventDefault(); flight.up = true; return; } /* (PR3: flying, SPACE held lifts -- the press that took off not in the way) */
+    if (flight.on && event.code === 'Space') { event.preventDefault(); if (webMode()) { if (!event.repeat) flyLand(); return; } flight.up = true; return; } /* (Codex 521~530 B1: on the web, the PC's SPACE lets go too -- as actDown) */ /* (PR3: flying, SPACE held lifts -- the press that took off not in the way) */
     if (held() || (event.code === 'Space' && afterHold())) { if (event.code === 'Space' || WALK_KEYS[event.code]) event.preventDefault(); return; } /* (488) */ /* (455: held in the hand -- walking about; SPACE · Q · E are app.js's then) */ // (v1.10.232: the tool's keys are app.js's; 443 A1: on the island one walks about while placing)
     if (event.code === 'Space' && event.target.closest?.('button')) return;
     if (showOff && WALK_KEYS[event.code]) showSkip(); // (v1.10.257: a step skips the 자랑)
