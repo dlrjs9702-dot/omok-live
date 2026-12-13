@@ -67,6 +67,9 @@
     return { s, x: p.x, z: p.z, y: B.y(s), pitch: Math.atan((B.y(s - 0.2) - B.y(s + 0.2)) / 0.4), done };
   }
   const bigLocal = (x, z) => { const B = BIG(); const dx = x - B.x; const dz = z - B.z; return { s: dx * B.ux + dz * B.uz, u: dx * B.uz - dz * B.ux }; };
+  // 행사 언덕 2부: the big snow field by the run-out (sledHill.field: its middle s along, u across -- the trail's side -- w along, d across)
+  const bigFieldAt = () => { const B = BIG(); const F = B.field; return { x: B.x + B.ux * F.s + B.uz * F.u, z: B.z + B.uz * F.s - B.ux * F.u, w: F.w, d: F.d, yaw: B.yaw }; };
+  const inBigField = (x, z, m = 0) => { const B = BIG(); const F = B.field; const l = bigLocal(x, z); return Math.abs(l.s - F.s) <= F.w / 2 + m && Math.abs(l.u - F.u) <= F.d / 2 + m; };
   const onBig = (x, z, m = 0) => { const B = BIG(); const l = bigLocal(x, z); return Math.abs(l.u) <= B.half + m && l.s >= -2 - m && l.s <= B.len + B.run + m; };
   // the hill's model point (x across, z along) on the island
   const hillPoint = (x, z) => turn(HILL.at, x, z);
@@ -98,5 +101,5 @@
   // the act a throw is seen by (its metres, whole, so the others draw the same arc)
   const throwAct = (d) => `snow:throw:${Math.max(THROW.near, Math.min(THROW.far, Math.round(d || THROW.far)))}`;
   const ACTS = Object.freeze(['snow:hit', 'sled', ...Array.from({ length: THROW.far - THROW.near + 1 }, (_, k) => `snow:throw:${THROW.near + k}`)]);
-  return { BIG, bigAt, bigLocal, onBig, HILL, FORTS, FORT_PIECES, FIGHT, THROW, RIDE, RUN, RIDE_MS, trackY, rideAt, hillPoint, hillLocal, onHill, solids, inFight, throwOf, ballAt, hits, throwAct, ACTS, turn };
+  return { BIG, bigAt, bigLocal, onBig, bigFieldAt, inBigField, HILL, FORTS, FORT_PIECES, FIGHT, THROW, RIDE, RUN, RIDE_MS, trackY, rideAt, hillPoint, hillLocal, onHill, solids, inFight, throwOf, ballAt, hits, throwAct, ACTS, turn };
 }));

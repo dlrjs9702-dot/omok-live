@@ -10286,7 +10286,7 @@ async function requestHandler(req, res) {
       return sendJson(res, 200, { ok: true, added: r.added, name: IslandCast.RESIDENTS[n].name, festival: await view() });
     }
     if (action === 'snowman' && fest.tasks.snowman) { // X2 눈사람 만들기: roll (from), set down (the ball's size by the server's clock), dress
-      const S = P.snow; const inField = Boolean(at) && (at.space || 'island') === 'island' && Math.abs(at.x - S.x) <= S.w / 2 + 1 && Math.abs(at.z - S.z) <= S.d / 2 + 1;
+      const S = P.snow; const inField = Boolean(at) && (at.space || 'island') === 'island' && ((Math.abs(at.x - S.x) <= S.w / 2 + 1 && Math.abs(at.z - S.z) <= S.d / 2 + 1) || (XmasPlay.inBigField(at.x, at.z, 1) && await festHillOn())); /* (행사 언덕 2부: the big field by the hill too, while it is out) */
       if (body.step !== 'finish' && !inField) return sendError(res, 409, 'TOO_FAR', '눈밭 안에서 굴려 주세요.');
       if (body.step === 'roll') { const r = await apply((doc) => IslandFestival.rollStart(fest, doc, now, nowMs(), at)); if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.'); return sendJson(res, 200, { ok: true, festival: await view() }); }
       if (body.step === 'drop') { const r = await apply((doc) => IslandFestival.rollEnd(doc, nowMs(), at)); if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.'); return sendJson(res, 200, { ok: true, size: r.size, festival: await view() }); }
