@@ -2341,7 +2341,7 @@ function dropPlazaPresence(token) { checkEnd(token); const session = sessions.ge
   /* (1.10.395 Codex 10: off the island -- a room, gone -- one waiting on a boat that has not left lets their seat and their place in a queue go;
      one already crossing keeps their seat, as a taxi's rider: back, they are where it took them) */
   { const r = IslandBoat.riderOf(boatFleet, token); if (!r || ['hold', 'back'].includes(r.boat.phase)) IslandBoat.leave(boatFleet, token, nowMs()); }
-  floatSeen.delete(token); fetchRuns.delete(token); lapRuns.delete(token); flightRuns.delete(token); flightEnds.delete(token); nearRuns.delete(token); if (plazaPresence.delete(token)) plazaDirty = true; }
+  floatSeen.delete(token); fetchRuns.delete(token); lapRuns.delete(token); flightRuns.delete(token); flightEnds.delete(token); sebaeActs.delete(token); nearRuns.delete(token); if (plazaPresence.delete(token)) plazaDirty = true; }
 // (사용자 제보 2026-10-25) a 「가까이」 refusal says, in the log, where the server had me: [near] what, my space and floor,
 // where I was and how far from the place, how old that pose was, and whether my lobby stream was open
 function nearLog(session, what, at, target) {
@@ -2697,6 +2697,25 @@ const POST_AT = { mall1: ['store', () => IslandStore.sectorPoint('mall:store')],
   museum: ['museum', () => IslandMuseum.world(IslandMuseum.TALK.lx, IslandMuseum.TALK.lz)] /* (1103 9: the day's 관장 before the desk) */ };
 POST_AT.works = ['island', () => { const w = projectsState?.works; return w ? IslandProjects.SITES[w.id]?.keeper || null : null; }]; // (v1.10.222)
 const atPost = (pos, post) => { const p = POST_AT[post]; const w = p?.[1](); return Boolean(pos && w && (pos.space || 'island') === p[0] && Math.hypot(pos.x - w.x, pos.z - w.z) <= 3); };
+/* 344 A 설날 세배: the islander I bowed to -- within 1.5 m of where they walk (a slow screen's few seconds behind too), or at their counter's
+   front; the nearest. Once a new bow (its actN), the stamp: one each islander a day, three a day, a 덕담 back */
+const sebaeActs = new Map(); // token -> the bow's actN last looked at
+function sebaeTo(pos) {
+  if (!pos) return null; const now = nowMs(); let best = null; let bestD = Infinity;
+  for (let n = 0; n < IslandCast.RESIDENTS.length; n += 1) {
+    if (!talkable(n)) continue; const post = postToday(n); const walking = islandEvents.residentWalkAt(n); const state = islandEvents.residents()[n]; const out = (pos.space || 'island') !== 'island';
+    const d = post ? (atPost(pos, post) ? 0 : Infinity) : out ? Infinity : walking ? Math.hypot(pos.x - walking.x, pos.z - walking.z) : Math.min(...[0, 1500, 3000].map((ms) => { const r = IslandNpcs.residentAt(n, now - ms, state); return r ? Math.hypot(pos.x - r.x, pos.z - r.z) : Infinity; }));
+    if (d <= 1.5 && d < bestD) { best = n; bestD = d; }
+  }
+  return best;
+}
+async function sebaeOf(session, actN) {
+  sebaeActs.set(session.token, actN); const fest = IslandCalendar.festivalAt(festivalNow(), await calendarOverride()); if (!fest?.tasks.sebae) return null;
+  const n = sebaeTo(plazaPresence.get(session.token)); if (n == null) return null;
+  const added = await festivalStamp(pointAccountForSession(session), 'sebae', n);
+  const say = String(IslandCast.MOODS.newyear?.[n] || '새해 복 많이 받아요!').replace('{me}', String(session.label || ''));
+  return { n, name: IslandCast.RESIDENTS[n].name, say, added: added || 0 };
+}
 function atDesk(session, at, desk) { // desk: 'civil' | 'tax' | 'bank'
   const R = IslandTerrain.TOWNHALL_ROOM; const near = (d) => { const w = IslandTerrain.roomWorld(R[d === 'civil' ? 'desk' : d].lx, R[d === 'civil' ? 'desk' : d].lz); return Math.hypot(at.x - w.x, at.z - w.z) <= 1.8; };
   if (!townhallInside.has(session.token) || !at) return false;
@@ -3495,6 +3514,19 @@ async function contestNote(account, session, contestId, kind, value) {
 // (v1.10.238 대회 천막: 「참가하기」 at the tent's keeper -- by the tent, the contest live -- gives this account a pass for the
 // contest; a contest round then opens on it (its game, its level), 「다시 하기」 too, from the game screen off the island)
 const contestPasses = new Map(); // account -> contest id (ponytail: in memory -- a restart asks for 「참가하기」 again)
+/* 344 A 설날: a festival's stamp for a task done somewhere else (윷놀이 · 세배 · 떡국) -- the stamps added, or null (no such task now, today's
+   done, or `key` already counted today: 세배 a different islander each time) */
+async function festivalStamp(account, task, key = null) {
+  try {
+    const now = festivalNow(); const fest = IslandCalendar.festivalAt(now, await calendarOverride()); if (!account || !fest?.tasks[task]) return null; const day = IslandCalendar.dayOf(now);
+    const out = await pointStore.questApply(account, `fest:${fest.id}`, (doc) => {
+      const seen = doc?.seen?.[task]?.day === day ? doc.seen[task].keys : []; if (key != null && seen.includes(key)) return { error: 'SEEN' };
+      const a = IslandFestival.award(fest, doc, task, now); if (a.error) return { error: a.error };
+      return { doc: key == null ? a.doc : { ...a.doc, seen: { ...(a.doc.seen || {}), [task]: { day, keys: [...seen, key] } } }, added: a.added };
+    });
+    return out?.error ? null : out?.added ?? null;
+  } catch (error) { console.error('행사 도장 실패:', task, error.message); return null; }
+}
 async function contestJoin(session) {
   const c = await contestState(); const at = plazaPresence.get(session.token); const K = IslandCalendar.PLACES.keeper;
   if (c.phase !== 'live') return { error: [409, 'CONTEST_CLOSED', '대회가 열려 있지 않아요.'] };
@@ -4092,6 +4124,7 @@ function settleRoomBet(room) {
 }
 const usageGames = new WeakMap(); /* (1.10.469: room -> the game last counted -- recordFinishedMatch runs again on a retry) */
 async function recordFinishedMatch(room) {
+  if (room.gameType === 'yut' && usageGames.get(room) !== room.game) for (const seat of recordSeats(room)) { const account = pointAccountForParticipant(holderOf(room, seat)); if (account && !room.participants[room.players[seat]]?.ai) festivalStamp(account, 'yut').then((n) => { if (n) notifyAccount(account, 'festStamp', { task: 'yut', added: n }); }); } /* (344 A 설날 윷놀이: won or lost, an AI game too -- once a day by the stamp's own count) */
   if (usageGames.get(room) !== room.game) { usageGames.set(room, room.game); const id = `game.${room.gameType || "room"}${room.ai || (room.bots && (room.game.humanStart || 0) < 2) ? ".ai" : ""}`; for (const seat of recordSeats(room)) usage.hit(id, pointAccountForParticipant(holderOf(room, seat))); }
   if (room.ai) { aiWinProgress(room); settleRoomBet(room); return false; } // v1.10.72: an AI game is practice -- no record, missions, achievements or ranking
   if (isGostop(room)) await settleGostopBonuses(room);
@@ -5577,7 +5610,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.532' });
+    return sendJson(res, 200, { ok: true, version: '1.10.533' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -6861,9 +6894,10 @@ async function requestHandler(req, res) {
     const quests = questEntries(account); // v1.10.37 연계 퀘스트
     if (quests.track.some((t) => !t.ready && t.to && Math.hypot(t.to.x - spot.x, t.to.z - spot.z) <= 4.5)) (plazaPresence.get(session.token)?.fly > 1 ? null : islandProgress('at', account, 1, { x: spot.x, z: spot.z })) /* (결정 208: a place flown to does not count) */;
     if ((plazaPresence.get(session.token)?.space || 'island') === 'island') storyArrive(account, spot); // (S1: a story's place)
+    const sebae = body.act === 'bow' && Number.isSafeInteger(body.actN) && sebaeActs.get(session.token) !== body.actN ? await sebaeOf(session, body.actN).catch(() => null) : null; /* (344 A 설날 세배) */
     const taxNote = await taxNoteOf(account); // (주민세 고지서: a bill whose last day is tomorrow -- said once that day)
     const stockNews = await stockNewsFor(session.token, account).catch(() => null); /* (102A: my companies' news, its hour posted) */
-    return sendJson(res, 200, { ok: true, taxNote, ...((fe) => (fe && nowMs() - fe.at < 10000 ? { flight: fe } : {}))(flightEnds.get(session.token)), ...(stockNews ? { stockNews } : {}), ...(denEscort.has(session.token) ? { escort: true } : {}) /* (D4) */, id: session.plazaId, x: spot.x, z: spot.z, corrected, taxiStops: taxiStopsView(), jail: jailInside.has(session.token) ? { inmate: jailMode(session.token) } : null, townhallPass: passesGate(session), ride: ride ? { id: ride.id, seat: ride.seat } : null, boat: boatSeat ? { id: boatSeat.boat.id, seat: boatSeat.seat, n: boatSeat.boat.n ?? 0 } : null, boatOut, boats: boatsView() /* (390: a page whose scene came after the stream's first `boats`) */, taxi: taxi || null /* (317: the ride itself -- its road clock, warp, and its wait, blockedAt, as the server moves them) */, ...(taxiDone ? { taxiDone } : {}), platform, trainShift, trainService: trainService(), events: [...islandEvents.nearby(spot.x, spot.z, account), ...quests.entries], residents: islandEvents.residents(), quests: quests.track, abilities: quests.abilities || [], now: nowMs() }); // v1.10.11: the events near me; v1.10.12: the server clock (islanders)
+    return sendJson(res, 200, { ok: true, taxNote, ...(sebae ? { sebae } : {}), ...((fe) => (fe && nowMs() - fe.at < 10000 ? { flight: fe } : {}))(flightEnds.get(session.token)), ...(stockNews ? { stockNews } : {}), ...(denEscort.has(session.token) ? { escort: true } : {}) /* (D4) */, id: session.plazaId, x: spot.x, z: spot.z, corrected, taxiStops: taxiStopsView(), jail: jailInside.has(session.token) ? { inmate: jailMode(session.token) } : null, townhallPass: passesGate(session), ride: ride ? { id: ride.id, seat: ride.seat } : null, boat: boatSeat ? { id: boatSeat.boat.id, seat: boatSeat.seat, n: boatSeat.boat.n ?? 0 } : null, boatOut, boats: boatsView() /* (390: a page whose scene came after the stream's first `boats`) */, taxi: taxi || null /* (317: the ride itself -- its road clock, warp, and its wait, blockedAt, as the server moves them) */, ...(taxiDone ? { taxiDone } : {}), platform, trainShift, trainService: trainService(), events: [...islandEvents.nearby(spot.x, spot.z, account), ...quests.entries], residents: islandEvents.residents(), quests: quests.track, abilities: quests.abilities || [], now: nowMs() }); // v1.10.11: the events near me; v1.10.12: the server clock (islanders)
   }
   // v1.9.4 상시 등반 도전 ------------------------------------------------------------------------------------
   if (pathname === '/api/climb' && req.method === 'GET') {
@@ -7522,11 +7556,12 @@ async function requestHandler(req, res) {
   if (pathname === '/api/island/market/buy' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const now = nowMs();
     const body = await parseJson(req); const requestId = String(body.requestId || ''); if (!/^[A-Za-z0-9_-]{8,64}$/.test(requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
-    const stall = IslandCalendar.PLACES.market.find((m) => m.id === String(body.stall || '')); if (!stall) return sendError(res, 404, 'NO_STALL', '그런 가판대는 없어요.');
-    const decor = (await pointStore.worldValue('decor'))?.mode || 'auto'; if (!(decor === 'winter' || (decor === 'auto' && IslandTerrain.isXmasMarket(now)))) return sendError(res, 409, 'CLOSED', '크리스마스 마켓은 겨울 장식이 있을 때 열려요.');
+    const T = IslandCalendar.PLACES.tteokguk; const stall = String(body.stall || '') === T.id ? T : IslandCalendar.PLACES.market.find((m) => m.id === String(body.stall || '')); if (!stall) return sendError(res, 404, 'NO_STALL', '그런 가판대는 없어요.');
+    if (stall === T) { if (!IslandCalendar.festivalAt(festivalNow(), await calendarOverride())?.tasks.tteokguk) return sendError(res, 409, 'CLOSED', '떡국집은 설날 행사 때 열려요.'); } /* (344 A: 설날's 떡국 shop, the 군고구마 stall's place) */
+    else { const decor = (await pointStore.worldValue('decor'))?.mode || 'auto'; if (!(decor === 'winter' || (decor === 'auto' && IslandTerrain.isXmasMarket(now)))) return sendError(res, 409, 'CLOSED', '크리스마스 마켓은 겨울 장식이 있을 때 열려요.'); }
     const at = plazaPresence.get(session.token); const buy = { x: stall.x - Math.sin(stall.yaw) * 1.13, z: stall.z - Math.cos(stall.yaw) * 1.13 };
     if (!at || (at.space && at.space !== 'island') || Math.hypot(at.x - buy.x, at.z - buy.z) > IslandCalendar.PLACES.MARKET_REACH) return sendError(res, 409, 'TOO_FAR', '가판대 앞에서 다시 시도해 주세요.');
-    const out = await pointStore.charge({ userId: account, claimId: `market:${crypto.createHash('sha1').update(account).digest('hex').slice(0, 16)}:${requestId}`, price: stall.price, title: `크리스마스 마켓 ${stall.name}` }).catch(() => null);
+    const out = await pointStore.charge({ userId: account, claimId: `market:${crypto.createHash('sha1').update(account).digest('hex').slice(0, 16)}:${requestId}`, price: stall.price, title: stall === T ? '설날 떡국' : `크리스마스 마켓 ${stall.name}` }).catch(() => null);
     if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
     if (!out.applied) return sendJson(res, 200, { ok: true, snack: at.snack || null, name: stall.name, balance: out.balanceAfter ?? null }); /* (487 보안 고침 #14: a request again -- no second snack) */
     at.snack = { id: stall.id, at: now, until: now + IslandCalendar.PLACES.SNACK_MS }; plazaDirty = true; notifyPointsChanged([account]);
@@ -10260,6 +10295,10 @@ async function requestHandler(req, res) {
       await apply((doc) => IslandFestival.snowmanShown(doc));
       return sendJson(res, 200, { ok: true, added: r.added, score: r.snowman.score, say: r.say, festival: await view(), snowmen: snowmenFor(account, await pointStore.worldValue(dayKey)) });
     }
+    if (action === 'tteokguk' && fest.tasks.tteokguk) { // 344 A 떡국 먹기: a bowl bought at 대청마당's 떡국 shop a moment ago
+      const s = plazaPresence.get(session.token)?.snack; if (!s || s.id !== 'tteokguk' || nowMs() - s.at > IslandCalendar.PLACES.SNACK_MS) return sendError(res, 409, 'NO_SNACK', '마당 떡국집에서 떡국을 사 주세요.');
+      return sendStamp(await stamp('tteokguk'));
+    }
     if (action === 'market' && fest.tasks.market) { // 1.10.325 P1 마켓 들르기: a snack bought at the 크리스마스 마켓 a moment ago
       const s = plazaPresence.get(session.token)?.snack; if (!s || nowMs() - s.at > IslandCalendar.PLACES.SNACK_MS) return sendError(res, 409, 'NO_SNACK', '크리스마스 마켓에서 간식을 사 주세요.');
       return sendStamp(await stamp('market'));
@@ -10358,7 +10397,7 @@ async function requestHandler(req, res) {
     const dir = n ? `${dz > 3 ? '북' : dz < -3 ? '남' : ''}${dx > 3 ? '동' : dx < -3 ? '서' : ''}` || '가운데' : null;
     return sendJson(res, 200, { ok: true, day: t.day, word: t.word, note: n ? { id: n.id, x: n.x, z: n.z, where: `대청마당 분수에서 ${dir}쪽 ${Math.round(Math.hypot(dx, dz))} m · 벤치 ${n.id}` } : null });
   }
-  if (pathname === '/api/admin/calendar' && req.method === 'GET') { if (!requireAdmin(req, res)) return; return sendJson(res, 200, { ok: true, override: await calendarOverride(), festivals: IslandCalendar.FESTIVALS.map((f) => ({ id: f.id, name: f.name, start: f.start, end: f.end })) }); }
+  if (pathname === '/api/admin/calendar' && req.method === 'GET') { if (!requireAdmin(req, res)) return; return sendJson(res, 200, { ok: true, override: await calendarOverride(), festivals: IslandCalendar.FESTIVALS.map((f) => ({ id: f.id, name: f.name, start: f.start, end: f.end, defaultOff: Boolean(f.defaultOff) })) }); }
   if (pathname === '/api/admin/calendar' && req.method === 'POST') { // 관리자: a festival switched off or its days moved ({ [id]: { off, start, end } }); the contests' forced days
     if (!requireAdmin(req, res)) return; const body = await parseJson(req); const ok = /^\d{4}-\d\d-\d\d$/;
     const override = {}; for (const f of IslandCalendar.FESTIVALS) { const o = body.override?.[f.id]; if (!o) continue; override[f.id] = { off: o.off === true, ...(ok.test(o.start) ? { start: o.start } : {}), ...(ok.test(o.end) ? { end: o.end } : {}) }; }
@@ -12203,7 +12242,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.532 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.533 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

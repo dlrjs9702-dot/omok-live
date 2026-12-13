@@ -633,25 +633,26 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // winter decor, three stalls east of the contest tent facing the fountain -- the name on each FACE, their counters solid
   // (124 solids), SPACE at the `buy` spot buys its snack (app.js) -- and the snack in a hand (mine or anyone's) while it lasts
   var marketFx = null; /* (var: setWinter may run before this line -- setIsland's first call) */
+  const stallGroups = new Map(); let tteokOn = false; /* (344 A 설날: the 떡국 shop open -- the festival view's task) */
   function setMarket(on) {
-    const M = globalThis.IslandCalendar?.PLACES?.market; if (!M) return;
+    const T = globalThis.IslandCalendar?.PLACES?.tteokguk; const M = globalThis.IslandCalendar?.PLACES?.market && T ? [...globalThis.IslandCalendar.PLACES.market, T] : null; if (!M) return; const shown = (m) => (m === T ? tteokOn : on && !(tteokOn && m.id === T.look)); /* (the 떡국 shop in the 군고구마 stall's place) */
     const MARKET_CIRCLES = [[-0.65, -0.27, 0.43], [0, -0.27, 0.43], [0.65, -0.27, 0.43], [-1.05, 0.52, 0.09], [1.05, 0.52, 0.09]]; /* (124 solids: the counter, the back posts) */
-    if (on && !marketFx) {
+    if ((on || tteokOn) && !marketFx) {
       const group = new THREE.Group(); scene.add(group); const added = [];
       for (const m of M) {
         const h = new THREE.Group(); h.position.set(m.x, heightAt(m.x, m.z), m.z); h.rotation.y = m.yaw; group.add(h);
-        const f = new THREE.Group(); mesh(new THREE.BoxGeometry(2.26, 0.9, 0.9), mat(0x9a6b45), 0, 0.45, -0.26, f); h.add(f); assets.attach(`xmas.market.${m.id}`, h, f);
+        const f = new THREE.Group(); mesh(new THREE.BoxGeometry(2.26, 0.9, 0.9), mat(0x9a6b45), 0, 0.45, -0.26, f); h.add(f); assets.attach(`xmas.market.${m.look || m.id}`, h, f); stallGroups.set(m, h);
         const c = document.createElement('canvas'); c.width = 352; c.height = 80; const g = c.getContext('2d'); g.fillStyle = '#f4ead2'; g.fillRect(0, 0, 352, 80); g.fillStyle = '#7a2a22'; g.font = 'bold 54px Pretendard, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m.name, 176, 44);
         const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; textures.push(tex);
         const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.15), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, ...SIGN_PUSH })); plate.position.set(0, 2.46, -0.693); plate.rotation.y = Math.PI; h.add(plate); /* (124 FACE: (0, 2.46), 0.66 x 0.15, its front z -0.691) */
-        const co = Math.cos(m.yaw); const si = Math.sin(m.yaw); for (const [cx, cz, r] of MARKET_CIRCLES) added.push({ x: m.x + cx * co + cz * si, z: m.z - cx * si + cz * co, r, market: true });
+        const co = Math.cos(m.yaw); const si = Math.sin(m.yaw); for (const [cx, cz, r] of MARKET_CIRCLES) added.push({ x: m.x + cx * co + cz * si, z: m.z - cx * si + cz * co, r, market: true, stall: m });
       }
       marketFx = { group, solids: added };
     }
     if (!marketFx) return;
-    marketFx.group.visible = on;
-    for (const s of marketFx.solids) { const i = solids.indexOf(s); if (on && i < 0) solids.push(s); else if (!on && i >= 0) solids.splice(i, 1); }
-    for (const m of M) { const key = `market:${m.id}`; if (on) doors[key] = { x: m.x - Math.sin(m.yaw) * 1.13, z: m.z - Math.cos(m.yaw) * 1.13, name: `${m.name} 사기 · ${m.price}P`, ...(m === M[1] ? { mapName: '크리스마스 마켓' } : {}) }; else delete doors[key]; }
+    marketFx.group.visible = true; for (const m of M) { const g = stallGroups.get(m); if (g) g.visible = shown(m); }
+    for (const s of marketFx.solids) { const v = shown(s.stall); const i = solids.indexOf(s); if (v && i < 0) solids.push(s); else if (!v && i >= 0) solids.splice(i, 1); }
+    for (const m of M) { const key = `market:${m.id}`; if (shown(m)) doors[key] = { x: m.x - Math.sin(m.yaw) * 1.13, z: m.z - Math.cos(m.yaw) * 1.13, name: `${m.name} 사기 · ${m.price}P`, ...(m === M[1] ? { mapName: '크리스마스 마켓' } : m === T ? { mapName: '떡국집' } : {}) }; else delete doors[key]; }
   }
   const SNACK_HOLD = { key: 'xmasSnack', bone: 'Hand.R', at: [0.012, -0.045, -0.108], rot: [-0.30, 0, 0] }; /* (assets 124 hold.json) */
   function snackLook(c, id) { assets.letGo(c, 'xmasSnack'); if (id) assets.hold(c, `xmas.snack.${id}`, 0, SNACK_HOLD); }
@@ -4628,7 +4629,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const m = me.root.position; if (XP.inFight(m.x, m.z)) eventDoors['fest:snowball'] = { x: m.x, z: m.z, name: snowRound.open ? `☃️ 눈덩이 던지기 (${snowRound.n}/${XP.THROW.round})` : '☃️ 눈덩이 던지기' };
   }
   function setFestival(view) {
-    const Cal = globalThis.IslandCalendar; const fest = view?.festival || null; const contest = view?.contest || null; const P = Cal?.PLACES; // (E1: a festival, or a contest day without one: the host and the stall all the same)
+    const Cal = globalThis.IslandCalendar; const fest = view?.festival || null; tteokOn = Boolean(fest?.tasks?.some?.((t) => t.id === 'tteokguk')); const contest = view?.contest || null; const P = Cal?.PLACES; // (E1: a festival, or a contest day without one: the host and the stall all the same)
     if (view) festSky = { fest: Cal?.FESTIVALS?.find((f) => f.id === fest?.id) || null, offset: Number.isFinite(view.now) ? view.now - Date.now() : festSky?.offset || 0 }; /* (1.10.329: its snow and the tree's lighting, by its clock) */
     for (const k of ['fest:host', 'fest:stall', 'fest:harvest', 'fest:feast', 'fest:sack', 'fest:gather']) delete eventDoors[k];
     if ((!fest && !contest) || !P) { if (festival) { festival.root.visible = false; festival.on = null; for (const s of festival.rings) s.r = 0; setXmas(null); } setCountdown(null, view); return; }
@@ -4657,7 +4658,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       const santa = Boolean(fest?.id.startsWith('christmas')); const hostN = fest ? globalThis.IslandRoster?.HOSTS[fest.id.split('-')[0]] : null; const hostLook = hostN != null ? globalThis.IslandAssets?.lookOf?.(hostN) : null;
       if (hostLook) { const h = festival.host; if (h.postN !== hostN) { if (h.assetRoot || h.assetPending) assets.release(h); assets.dress([hostLook.model, 'character.npc'], h); h.postN = hostN; h.headTop = hostLook.headTop; h.resident = hostLook.resident; h.root.userData.resident = hostLook.resident; fitTag(h); } } // (1103 9: 「수확제 · 한들」 -- the table rests them those days)
       else dressUp(festival.host, santa ? { gender: 'female', hat: 'avatar_winter_hat_santa', outfit: 'avatar_winter_outfit_santa' } : { gender: 'female', hat: 'avatar_hat_1' }, { shirt: 0xd9822b, hair: 0x4a3326, skin: 0xffe0c4, hat: 0xe2c27a });
-      festival.sign = boardText(fest ? `${fest.id.startsWith('christmas') ? '🎄' : fest.id.startsWith('winter') ? '☃️' : '🌾'} ${fest.name}` : `${contest.kind === 'fish' ? '🎣' : '🦋'} ${contest.name}`, 1.4, 0.36, 2.62, 0.295); festival.stall.add(festival.sign); festival.on = id;
+      festival.sign = boardText(fest ? `${fest.id.startsWith('christmas') ? '🎄' : fest.id.startsWith('winter') ? '☃️' : fest.id.startsWith('seollal') ? '🧧' : '🌾'} ${fest.name}` : `${contest.kind === 'fish' ? '🎣' : '🦋'} ${contest.name}`, 1.4, 0.36, 2.62, 0.295); festival.stall.add(festival.sign); festival.on = id;
     }
     const ahead = (p, d, sign) => ({ x: p.x + sign * Math.sin(p.yaw) * d, z: p.z + sign * Math.cos(p.yaw) * d }); // (a character's front is its +Z, the stall model's its -Z)
     const hostName = fest ? globalThis.IslandCast?.RESIDENTS[globalThis.IslandRoster?.HOSTS[fest.id.split('-')[0]]]?.name : null; // (1103 9: the host by name)

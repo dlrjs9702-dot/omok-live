@@ -14678,6 +14678,38 @@
       "precompressed": true
     },
     {
+      "out": "seollal-v1/seollal_bok_pouch.glb",
+      "src": "seollal191:01. High/seollal-v1/seollal_bok_pouch.glb",
+      "sha256": "b54279924d195e1ee90c062d3b42d61153954232e98c837963ab49bbc4223381",
+      "lowSrc": "seollal191:02. Low/seollal-v1/seollal_bok_pouch_low.glb",
+      "lowSha256": "3d9ca4886d23ad42db9b6ab799cbdbe63176d3ab5dca38d05e1c6bcf22e3b2b2",
+      "precompressed": true
+    },
+    {
+      "out": "seollal-v1/seollal_hanbok_rack.glb",
+      "src": "seollal191:01. High/seollal-v1/seollal_hanbok_rack.glb",
+      "sha256": "6a742dc1001d8dbc823ee1a6090e378d11f8838b9910078284b9c3970a3ae4e6",
+      "lowSrc": "seollal191:02. Low/seollal-v1/seollal_hanbok_rack_low.glb",
+      "lowSha256": "0978e97cca1ce1eacc439ad31a5a9f16c0872f4d2e78b1ff838640b6812aeef0",
+      "precompressed": true
+    },
+    {
+      "out": "seollal-v1/seollal_tteokguk_table.glb",
+      "src": "seollal191:01. High/seollal-v1/seollal_tteokguk_table.glb",
+      "sha256": "9ae6b9f6bfa1dbe089bc292b87aa7f4c46a218a6bbdd74b0e770d5d83a98850e",
+      "lowSrc": "seollal191:02. Low/seollal-v1/seollal_tteokguk_table_low.glb",
+      "lowSha256": "366d2ac385c189b3abc339308228436e57168e10b601ed8e9bbb59725cbacc37",
+      "precompressed": true
+    },
+    {
+      "out": "seollal-v1/seollal_kite_deco.glb",
+      "src": "seollal191:01. High/seollal-v1/seollal_kite_deco.glb",
+      "sha256": "1eda8aa5f1cd8da4969856f8e41cfc4c17b27b21c7b776d3dc1c57c6e07c98e3",
+      "lowSrc": "seollal191:02. Low/seollal-v1/seollal_kite_deco_low.glb",
+      "lowSha256": "21c48886dd4c2578331a24b7b86b7ae239221e72bcb068fb7817a4c648ecf2fc",
+      "precompressed": true
+    },
+    {
       "out": "auction-v1/auction_board.glb",
       "src": "auction137:01. High/auction-v1/auction_board.glb",
       "sha256": "6ec142ad3270a24f162f5c2673afa0139374fe9332013ad492416c7da90aee8a",
@@ -16650,6 +16682,7 @@
     "xmas128": "128. Game Island xmas sled hill fort 2026-11-15",
     "xmas138": "138. Game Island resident xmas hats scarves 2026-11-16",
     "xmas149": "149. Game Island xmas stamp shop furniture 2026-11-16",
+    "seollal191": "191. Game Island seollal furniture 2026-12-08",
     "fountain148": "148. Game Island fountain crescent 2026-11-16",
     "auction137": "137. Game Island auction board 2026-11-15",
     "flicker150": "150. Game Island flicker fixes 2026-11-16",

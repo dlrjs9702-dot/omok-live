@@ -3493,7 +3493,7 @@
     await refreshTree(); draw();
   }
   // a festival or a contest day: told once a day on coming to the island (this device), the last day with its stamps' warning
-  const festEmoji = (id = '') => (id.startsWith('christmas') ? '🎄' : id.startsWith('winter') ? '☃️' : id.startsWith('countdown') ? '🎆' : '🌾'); /* (308 A 겨울방학) */
+  const festEmoji = (id = '') => (id.startsWith('christmas') ? '🎄' : id.startsWith('winter') ? '☃️' : id.startsWith('seollal') ? '🧧' : id.startsWith('countdown') ? '🎆' : '🌾'); /* (308 A 겨울방학) */
   const mdOf = (day) => `${Number(day.slice(5, 7))}월 ${Number(day.slice(8, 10))}일`;
   // N8 이달의 행사 안내: the board's first card -- the festival, its days, what earns stamps now, the stall's pieces new this week (or
   // coming), the peak days
@@ -3714,7 +3714,7 @@
         body.append(el('p', 'smallMuted', `「${f.say}」 도장은 이 행사 가판대에서만 쓰고, 행사가 끝나면 사라져요${f.daysLeft <= 1 ? ' — 곧 끝나요!' : ''}.`));
         const list = el('ul', 'festivalTasks');
         /* (378 사용자 「잘 안읽혀」: each row its parts -- the task's name, its stamps, today's count, then where/how in a line of its own) */
-        for (const t of f.tasks) { const li = el('li', t.today >= t.perDay ? 'done' : ''); const how = t.id === 'feast' ? '마지막 날 저녁 6~10시, 잔칫상 둘레' : t.id === 'harvest' ? '밭에서 SPACE' : t.id === 'gift' ? '행사 주민 곁 선물 자루에서 받아, 적힌 이웃에게' : t.id === 'snowman' ? '대청마당 남서쪽 눈밭에서 굴리고 쌓고 꾸미기' : t.id === 'gather' ? '마지막 날 저녁 6~10시, 광장 트리 곁' : t.id === 'contest' ? '토·일 대회 날, 여기서 대회 시작' : t.id === 'islandContest' ? `매일 ${festivalView.contestTime || '14:00'} 섬 대회, 행사 가판대 옆 천막에서 참가해 기록을 남기면` /* (381) */ : t.id === 'market' ? '대회 천막 동쪽 크리스마스 마켓에서 간식 하나 사기' : t.id === 'snowfight' ? '대청마당 남쪽 눈 요새에서 눈덩이 다섯 번 던지기' /* (381 총괄: these two said 「요리 대회 칸에서」) */ : t.id === 'cook' ? '요리 대회 칸에서' : '';
+        for (const t of f.tasks) { const li = el('li', t.today >= t.perDay ? 'done' : ''); const how = t.id === 'feast' ? '마지막 날 저녁 6~10시, 잔칫상 둘레' : t.id === 'harvest' ? '밭에서 SPACE' : t.id === 'gift' ? '행사 주민 곁 선물 자루에서 받아, 적힌 이웃에게' : t.id === 'snowman' ? '대청마당 남서쪽 눈밭에서 굴리고 쌓고 꾸미기' : t.id === 'gather' ? '마지막 날 저녁 6~10시, 광장 트리 곁' : t.id === 'contest' ? '토·일 대회 날, 여기서 대회 시작' : t.id === 'islandContest' ? `매일 ${festivalView.contestTime || '14:00'} 섬 대회, 행사 가판대 옆 천막에서 참가해 기록을 남기면` /* (381) */ : t.id === 'market' ? '대회 천막 동쪽 크리스마스 마켓에서 간식 하나 사기' : t.id === 'yut' ? '게임관에서 윷놀이 한 판 끝내기(지거나 AI와 해도)' : t.id === 'sebae' ? '이웃 곁에서 절(감정 표현), 이웃마다 하루 한 번' : t.id === 'tteokguk' ? '대회 천막 동쪽 떡국집에서 떡국 한 그릇' : /* (344 A 설날) */ t.id === 'snowfight' ? '대청마당 남쪽 눈 요새에서 눈덩이 다섯 번 던지기' /* (381 총괄: these two said 「요리 대회 칸에서」) */ : t.id === 'cook' ? '요리 대회 칸에서' : '';
           li.append(el('strong', 'festivalTaskName', t.name), el('span', 'festivalBadge', t.id === 'cook' ? '도장 1~3개' : `도장 ${t.stamps}개`) /* (381 결정 15: the cooking's by its score) */, el('span', 'festivalBadge festivalToday', `오늘 ${t.today}/${t.perDay}`), el('small', 'festivalTaskHow', how)); list.append(li); }
         body.append(list);
       } else if (which === 'cook') {
@@ -4282,7 +4282,7 @@
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api('/api/island/market/buy', { method: 'POST', body: JSON.stringify({ stall, requestId: crypto.randomUUID() }) });
       plaza.controller?.setMySnack?.(r.snack?.id); loadPoints(); showToast(`${r.name}${josa(r.name, '을', '를')} 샀어요. 따뜻할 때 들고 다녀요!`, 3000);
-      api('/api/island/festival/market', { method: 'POST', body: '{}' }).then((f) => { if (f.added) showToast(`🎄 마켓 들르기 · 도장 +${f.added}`, 2600); }).catch(() => {}); /* (only in the festival) */
+      const tk = r.snack?.id === 'tteokguk'; api(`/api/island/festival/${tk ? 'tteokguk' : 'market'}`, { method: 'POST', body: '{}' }).then((f) => { if (f.added) showToast(tk ? `🍲 떡국 먹기 · 도장 +${f.added}` : `🎄 마켓 들르기 · 도장 +${f.added}`, 2600); }).catch(() => {}); /* (only in the festival) */
     } catch (error) { showToast(error.message, 3500); } finally { buyingSnack = false; }
   }
   async function openBedCell(id) {
@@ -5123,17 +5123,17 @@
   function drawCalendar(data) {
     const table = byId('calendarTable'); if (!table) return;
     table.replaceChildren(...data.festivals.map((f) => {
-      const o = data.override?.[f.id] || {}; const row = document.createElement('div'); row.className = 'economyRow calendarRow'; row.dataset.festival = f.id;
+      const o = data.override?.[f.id] || {}; const row = document.createElement('div'); row.className = 'economyRow calendarRow'; row.dataset.festival = f.id; if (f.defaultOff) row.dataset.defaultOff = '1';
       const name = document.createElement('span'); name.textContent = `${f.name} (원래 ${f.start} ~ ${f.end})`;
       const mk = (cls, value, label) => { const i = document.createElement('input'); i.type = 'date'; i.className = cls; i.value = value || ''; i.setAttribute('aria-label', `${f.name} ${label}`); return i; };
-      const off = document.createElement('label'); off.className = 'calOffLabel'; const box = document.createElement('input'); box.type = 'checkbox'; box.className = 'calOff'; box.checked = Boolean(o.off); off.append(box, ' 끄기');
+      const off = document.createElement('label'); off.className = 'calOffLabel'; const box = document.createElement('input'); box.type = 'checkbox'; box.className = 'calOff'; box.checked = 'off' in o ? Boolean(o.off) : Boolean(f.defaultOff); /* (310: a new festival off till turned on) */ off.append(box, ' 끄기');
       row.append(name, mk('calStart', o.start, '시작일'), mk('calEnd', o.end, '끝날'), off); return row;
     }));
   }
   byId('denAdminBox')?.addEventListener('toggle', (event) => { if (!event.target.open) return; const box = byId('denAdminInfo'); box.textContent = '불러오는 중…'; api('/api/admin/den/today').then((d) => { box.textContent = `${d.day} · 암호 「${d.word}」 · 쪽지: ${d.note?.where || '없음'}${d.note ? ` (${d.note.x}, ${d.note.z})` : ''}`; }).catch((error) => { box.textContent = error.message; }); }); // (1.10.346 154A)
   byId('calendarBox')?.addEventListener('toggle', (event) => { if (event.target.open) api('/api/admin/calendar').then(drawCalendar).catch((error) => showToast(error.message)); });
   byId('calendarSave')?.addEventListener('click', async () => {
-    const override = {}; for (const row of document.querySelectorAll('#calendarTable [data-festival]')) { const start = row.querySelector('.calStart').value; const end = row.querySelector('.calEnd').value; const off = row.querySelector('.calOff').checked; if (start || end || off) override[row.dataset.festival] = { ...(start ? { start } : {}), ...(end ? { end } : {}), off }; }
+    const override = {}; for (const row of document.querySelectorAll('#calendarTable [data-festival]')) { const start = row.querySelector('.calStart').value; const end = row.querySelector('.calEnd').value; const off = row.querySelector('.calOff').checked; if (start || end || off || row.dataset.defaultOff) override[row.dataset.festival] = { ...(start ? { start } : {}), ...(end ? { end } : {}), off }; }
     if (!window.confirm('행사 달력을 저장할까요? 섬에 바로 적용됩니다.')) return;
     try { await api('/api/admin/calendar', { method: 'POST', body: JSON.stringify({ override }) }); drawCalendar(await api('/api/admin/calendar')); showToast('행사 달력을 저장했습니다.'); } catch (error) { showToast(error.message, 4000); }
   });
@@ -7196,6 +7196,7 @@
         { const before = plaza.controller?.myBoat?.(); plaza.controller?.setMyBoat?.(data.boat || null); /* (1.10.390 탐방선: my seat -- or off at the other side) */
           if (!data.boat && data.boatOut && before !== undefined) showToast(`⛴ ${window.IslandBoat?.DOCKS?.[data.boatOut.dock]?.label || ''}에 내렸어요`, 2600); if (data.boat) plaza.controller?.setBoatPlace?.('dal', 0); if (data.boat) plaza.controller?.setBoatPlace?.('byeol', 0); }
         if (data.escort && !data.jail) startEscort(); /* (D4) */
+        if (data.sebae) showToast(`🧧 ${data.sebae.name}: ${data.sebae.say}${data.sebae.added ? ` · 도장 +${data.sebae.added}` : ''}`, 3500); /* (344 A 설날 세배) */
         if (data.jail) { jailedBy(data); if (jailState && data.jail.inmate !== jailState.inmate) refreshJail(); } // R4: put in the 구치소's cell (293: let out by the administrator -- seen at once)
         plaza.controller?.setTrainService?.(data.trainService); plaza.controller?.setTrainShift?.(data.trainShift || 0); // v1.10.47 관광열차 (moved only in tests)
         const riding = plaza.controller?.riding?.();
@@ -9908,6 +9909,7 @@
     if (event === 'den') { denRaidEvents += 1; denRaidSeen(parsed.raid || null); return; } // (1.10.341: a raid begun or over)
     if (event === 'townhallOut') { if (plaza.controller?.space?.() === 'townhall') { closeIslandWindows(); plaza.controller?.setSpace?.('island', parsed.x, parsed.z); document.body.classList.remove('townhallRoom'); } showToast('관공서가 갑자기 문을 닫았어요. 「잠시 자리 비움」', 5000); return; }
     if (event === 'shieldFruit') { if (parsed.who === plazaMyId) showToast(parsed.fail ? (parsed.fail === 'full' ? '🛡️ 열매가 떨어졌지만 가방이 가득 찼어요' : '🛡️ 오늘은 더 받을 수 없어요') : `🛡️ 쨍! ${parsed.icon || '🍎'} ${parsed.name} ${parsed.qty}개가 떨어졌어요`, 3000); return; } /* (332: a tree hit) */
+    if (event === 'festStamp') { if (parsed.task === 'yut' && parsed.added) showToast(`🧧 윷놀이 한 판 · 도장 +${parsed.added}`, 3000); return; } /* (344 A 설날) */
     if (event === 'shieldHit') { if (parsed.who === plazaMyId) plaza.controller?.shieldStun?.(Math.min(2000, Number(parsed.ms) || 1000)); return; } /* (332: someone's shield -- 1 s still) */
     if (event === 'tigerLost') { if (parsed.bag) drawIslandBag(parsed.bag); showToast(`${parsed.by || '호랑이'}에게 잡혔을 때: ${tigerLostText(parsed)}`, 7000); return; } /* (tiger review #4: the bag's loss saved late) */
     if (event === 'tigerCaught') { /* (1.10.376 N2a-2 잡히면, 사용자 「집이 있든 없든 시장님앞으로」: whatever I was doing ends, in front of 마루 시장님 at the 관공서 -- his word and what the tiger took) */

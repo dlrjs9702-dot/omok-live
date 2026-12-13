@@ -37,6 +37,12 @@
     xmas_gingerbread_shelf: { name: '진저브레드 선반', kind: 'furniture', good: 'xmas_gingerbread_shelf__plain' },
     xmas_rug_snowflake: { name: '크리스마스 러그', kind: 'furniture', good: 'xmas_rug_snowflake__plain' },
     title_winter: { name: '칭호 「겨울방학」', kind: 'title', title: 'title_event_winter' }, // (308 A 겨울방학: the year's own title)
+    // 설날 (결정 230 A, assets 191 seollal-v1): the stamp shop's four and its title
+    seollal_bok_pouch: { name: '복주머니', kind: 'furniture', good: 'seollal_bok_pouch__plain' },
+    seollal_kite_deco: { name: '연 장식', kind: 'furniture', good: 'seollal_kite_deco__plain' },
+    seollal_tteokguk_table: { name: '떡국상', kind: 'furniture', good: 'seollal_tteokguk_table__plain' },
+    seollal_hanbok_rack: { name: '한복 걸이', kind: 'furniture', good: 'seollal_hanbok_rack__plain' },
+    title_seollal: { name: '칭호 「복 많이」', kind: 'title', title: 'title_event_seollal' },
   });
   const FESTIVAL_2026 = [
     Object.freeze({
@@ -102,17 +108,35 @@
         .map(([id, stamps, from]) => Object.freeze({ id, stamps, ...(from ? { from } : {}), ...GOODS[id] }))),
       peak: Object.freeze({ from: '2027-01-29', to: '2027-01-31', catch: Object.freeze([Object.freeze({ target: 'fish_rare', mult: 1.5 }), Object.freeze({ target: 'insect_rare', mult: 1.5 }), Object.freeze({ target: 'pick', mult: 1.5 })]) }),
     }),
+    // 설날 (결정 230 A · 231 A · 234, notes events-2027-framework): February, 설날 2-07 -- 노을 hosts; the 섬 대회's stamp; the shop's
+    // four (assets 191) and the title a week's more at a time (N1); the holidays 2-06 to 2-09 its peak (N2: the rare catches x1.5).
+    // 344 A: 윷놀이 -- a 윷놀이 game in the game hall finished (won or lost, AI games too) once a day, two; 세배 -- the bow by an islander
+    // (1.5 m), one each, three islanders a day, a 덕담 back; 떡국 -- in February 대청마당's middle stall is a 떡국 shop, a bowl once a day
+    Object.freeze({
+      id: 'seollal-2027', name: '설날', start: '2027-02-01', end: '2027-02-28', feastDay: '2027-02-07', defaultOff: true /* (310: 관리자 행사 달력에서 「끄기」를 풀면 켜짐) */,
+      host: '노을', say: '새해 복 많이 받으렴! 윷놀이 한 판 하고, 이웃들한테 세배도 하고, 마당 떡국도 한 그릇 먹으렴.',
+      tasks: Object.freeze({
+        yut: { name: '윷놀이 한 판', stamps: 2, perDay: 1 },
+        sebae: { name: '세배', stamps: 1, perDay: 3 },
+        tteokguk: { name: '떡국 먹기', stamps: 1, perDay: 1 },
+        islandContest: { name: '섬 대회 참가', stamps: 1, perDay: 1 },
+      }),
+      shop: Object.freeze([['seollal_bok_pouch', 8], ['seollal_kite_deco', 10], ['seollal_tteokguk_table', 14, '2027-02-08'], ['seollal_hanbok_rack', 16, '2027-02-08'], ['title_seollal', 20, '2027-02-15']]
+        .map(([id, stamps, from]) => Object.freeze({ id, stamps, ...(from ? { from } : {}), ...GOODS[id] }))),
+      peak: Object.freeze({ from: '2027-02-06', to: '2027-02-09', catch: Object.freeze([Object.freeze({ target: 'fish_rare', mult: 1.5 }), Object.freeze({ target: 'insect_rare', mult: 1.5 }), Object.freeze({ target: 'pick', mult: 1.5 })]) }),
+    }),
   ];
   // 478 2027 달력 (결정 224 · 226): the same three a year on -- every date of theirs (days, white days, the lighting, the sleigh)
   // one year later, their own ids (stamps are a festival's own)
   const yearOn = (v) => (typeof v === 'string' ? v.replace(/\b20\d\d\b/g, (y) => String(Number(y) + 1)) : Array.isArray(v) ? Object.freeze(v.map(yearOn))
     : v && typeof v === 'object' ? Object.freeze(Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'name' || k === 'say' || k === 'host' ? x : yearOn(x)]))) : v);
-  const FESTIVALS = Object.freeze([...FESTIVAL_2026, ...FESTIVAL_2026.map(yearOn)]);
+  const FESTIVALS = Object.freeze([...FESTIVAL_2026, ...FESTIVAL_2026.filter((f) => !f.id.startsWith('seollal')).map(yearOn)]); /* (#697 review: 설날 is lunar -- 2028's on 1-26, its own entry then, not 2027's days a year on) */
   // titles the events give (worn like the others; owned once given)
   const TITLES = Object.freeze({
     title_event_harvest: { name: '풍년' },
     title_event_christmas: { name: '메리 크리스마스' },
     title_event_winter: { name: '겨울방학' },
+    title_event_seollal: { name: '복 많이' }, // (설날)
     title_event_newyear: { name: '해피 뉴 이어' }, // (X2 카운트다운: round the board at midnight)
     title_story_lighthouse: { name: '등대의 이웃' }, // (S2 섬 이야기: the last chapter's)
     title_star_1: { name: '별 줍는 사람' }, title_star_2: { name: '별을 모으는 사람' }, title_star_3: { name: '별빛 수집가' }, // (1.10.457 게임관 별 10 · 25 · 40)
@@ -139,9 +163,10 @@
 // 1.10.325 크리스마스 마켓 (notes christmas-boost-20261115 P1, plaza-relayout 54A, assets 124): three stalls east of the contest tent,
 // their fronts (the model's -Z) to the fountain; while the winter decor is up a snack is bought at each (its `buy` spot 1.13 m
 // before it) and held a while -- price 사용자 확인 필요
-market: Object.freeze([['cocoa', '핫초코', 27], ['sweetpotato', '군고구마', 31], ['fishbread', '붕어빵', 35]].map(([id, name, x]) => Object.freeze({ id, name, x, z: -104.5, yaw: Math.PI /* (486 3a2e4dbf: square to the paving, fronts +z -- not each to the fountain) */, price: 300 }))), MARKET_REACH: 2.2, SNACK_MS: 5 * 60000 });
+market: Object.freeze([['cocoa', '핫초코', 27], ['sweetpotato', '군고구마', 31], ['fishbread', '붕어빵', 35]].map(([id, name, x]) => Object.freeze({ id, name, x, z: -104.5, yaw: Math.PI /* (486 3a2e4dbf: square to the paving, fronts +z -- not each to the fountain) */, price: 300 }))),
+    tteokguk: Object.freeze({ id: 'tteokguk', name: '떡국', x: 31, z: -104.5, yaw: Math.PI, price: 300, look: 'sweetpotato' }), /* (344 A: in 설날 the 군고구마 stall's place a 떡국 shop) */ MARKET_REACH: 2.2, SNACK_MS: 5 * 60000 });
   // a festival's days with the administrator's override ({ [id]: { off, start, end } })
-  function festivalDays(f, override = {}) { const o = override[f.id] || {}; return { start: o.start || f.start, end: o.end || f.end, off: Boolean(o.off) }; }
+  function festivalDays(f, override = {}) { const o = override[f.id] || {}; return { start: o.start || f.start, end: o.end || f.end, off: 'off' in o ? Boolean(o.off) : Boolean(f.defaultOff) }; } /* (310 꺼진 채 합치기: a new one off till the admin turns it on) */
   const kstAt = (day, h = 0) => Date.parse(`${day}T${String(h).padStart(2, '0')}:00:00+09:00`);
   // on at `ms`: its days -- or, one by the hour, from its first day's hour to its last day's -- and over after them
   const festivalOn = (f, d, ms) => (f.fromHour == null ? dayOf(ms) >= d.start && dayOf(ms) <= d.end : ms >= kstAt(d.start, f.fromHour) && ms < kstAt(d.end, f.toHour));
