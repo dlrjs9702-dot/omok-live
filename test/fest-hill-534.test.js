@@ -60,3 +60,9 @@ test('행사 언덕 2부 큰 눈밭: 썰매 길 옆, 걷는 길에서 들어가�
   await req('/api/admin/switches', server.admin, { festHill: true });
   const r = await roll(); assert.equal(r.status, 200, JSON.stringify(r.data));
 });
+
+test('#700 검토: 첫 눈덩이 내려놓은 자리(at0)를 서버가 기억, 다음 공에도 그대로', () => {
+  const F = require('../lib/island-festival.js'); const fest = { tasks: { snowman: { perDay: 1 } } }; const ms = Date.parse('2026-12-20T12:00:00+09:00');
+  let doc = F.rollStart(fest, {}, ms, 0, { x: 1, z: 1 }).doc; doc = F.rollEnd(doc, 60000, { x: 9, z: 1 }).doc; assert.deepEqual(doc.snow.at0, { x: 9, z: 1 });
+  doc = F.rollStart(fest, doc, ms, 70000, { x: 20, z: 1 }).doc; doc = F.rollEnd(doc, 130000, { x: 30, z: 1 }).doc; assert.deepEqual(doc.snow.at0, { x: 9, z: 1 }); assert.equal(doc.snow.balls.length, 2);
+});

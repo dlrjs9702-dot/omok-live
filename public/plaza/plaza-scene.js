@@ -4214,7 +4214,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const balls = xmas.snow?.balls || []; const key = balls.join(',');
     if (key !== xmas.mineKey) { // (my stack, where my first ball was set down -- or the field's front)
       xmas.mineKey = key; xmas.mine.clear(); if (!balls.length) xmas.mineAt = null;
-      if (balls.length) { const S = P.snow; const here = me.root.position; const p = xmas.mineAt || (xmas.mineAt = festHill && XP.inBigField(here.x, here.z, 1) ? { x: here.x, z: here.z } : { x: S.x, z: S.z + S.d / 2 - 0.6 }); /* (2부: on the big field, where my first ball was set down) */ const m = snowmanModel(balls); m.position.set(p.x, heightAt(p.x, p.z), p.z); m.rotation.y = Math.atan2(P.tree.x - p.x, P.tree.z - p.z) + Math.PI; xmas.mine.add(m); }
+      if (balls.length) { const S = P.snow; const a0 = xmas.snow?.at0; const p = xmas.mineAt || (xmas.mineAt = a0 && XP.inBigField(a0.x, a0.z, 1) ? { x: a0.x, z: a0.z } : { x: S.x, z: S.z + S.d / 2 - 0.6 }); /* (2부: on the big field, where my first ball was set down -- the server's, so a reload keeps it) */ const m = snowmanModel(balls); m.position.set(p.x, heightAt(p.x, p.z), p.z); m.rotation.y = Math.atan2(P.tree.x - p.x, P.tree.z - p.z) + Math.PI; xmas.mine.add(m); }
     }
     if (Array.isArray(snowmen)) { // (the day's snowmen, mine among them; a new one in its place)
       const seen = new Set();
