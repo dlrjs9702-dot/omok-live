@@ -15,6 +15,10 @@ import { preparePlatformSurfaces, prepareTownhallSurfaces } from './platform-sur
 
 const P = globalThis.AssetPipeline;
 
+// 370 A 팔 내리기: each person's extra arm drop in degrees (asset-pipeline createAnimator armDrop) -- the new models' 45° rest; the rest 0, as they were.
+// (새 마루 25 goes in with its new model, after the asset session's arm fix)
+const ARM_DROP = Object.freeze({ barami: 25 });
+
 export function createIslandAssets({ registry, off = [], assetUrl = (path) => path, walkSpeed = 1, tier = 2, day = null, fogColor = 0xd7efff, fade = true, onError = () => {}, onSwapped = null }) {
   // v1.10.27: a thing's season is its zone's today (island-terrain.js); the neutral plaza shows NEUTRAL_LOOK. Without
   // a day (or the terrain) every target uses its plain `url`.
@@ -828,7 +832,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
          Run) -- looked up as Idle_Photo, nothing played and 빛나 glided. Each file's clip named by the key it was asked for) */
       const keyOf = new Map(Object.entries({ ...(base?.clips || {}), ...(preset?.clips || {}) }).map(([name, url]) => [url, name]));
       const clips = base ? motions.map((m, i) => { const a = m?.animations?.[0]; const name = keyOf.get(clipUrls[i]); if (!a || !name || a.name === name) return a; const named = a.clone(); named.name = name; return named; }).filter(Boolean) : gltf.animations;
-      const anim = P.createAnimator(THREE, object, clips, base ? { ...base.animations, ...(preset?.animations || {}) } : hit.entry.animations || {}, { walkSpeed, speeds: preset?.speeds || (base || hit.entry).speeds, rates: preset?.rates || base?.rates });
+      const anim = P.createAnimator(THREE, object, clips, base ? { ...base.animations, ...(preset?.animations || {}) } : hit.entry.animations || {}, { walkSpeed, speeds: preset?.speeds || (base || hit.entry).speeds, rates: preset?.rates || base?.rates, armDrop: ARM_DROP[who] || 0 });
       c.assetRoot = object; c.anim = anim; c.root.add(object); c.body.visible = false; invalidateOcclusion(c.root); shown[hit.id] = 'model';
     }).catch((error) => { shown[hit.id] = 'procedural'; onError(hit.id, error); });
   }
