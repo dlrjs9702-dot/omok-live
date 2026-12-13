@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.545 — 네온 541~544 4건 + 행사 코드 3건
+
+- 주민이 눈덩이에 맞는 자리, 크리스마스 간식 도장, 눈사람 눈밭, 카운트다운 칭호 복구를 바로잡았어요.
+
 ## v1.10.544 — N3 계절 장식·날림 / N5 지점 지나기 / N7 가짐 표시
 
 - 행사 가판대에 지난 행사에서 가진 물건은 「가짐」 표시가 붙어요. 행사에 깃발 지나기 · 계절 장식 · 꽃잎 날림을 쓸 수 있게 준비했어요(지금 행사엔 아직 없음).
