@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.535 — Codex 521~530 고침 (358 A)
+
+- 관리자 점검 기능과 방패 · 날기 · 거미줄의 작은 문제들을 고쳤어요.
+
 ## v1.10.534 — 행사 언덕 1부(355 A · 356 A, 꺼진 채) + 새 바람이(200)
 
 - 별마루섬 남쪽 언덕에 큰 썰매 길을 준비했어요(관리자가 켜면 크리스마스 · 겨울방학에 열려요, 그동안 언덕 둘레엔 호랑이가 안 와요). 바람이가 새 모습으로 바뀌었어요.
