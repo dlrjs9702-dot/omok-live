@@ -3489,10 +3489,12 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // standing where it was struck, facing me -- then on their way again (stepWanderers)
   const ANGRY_WORDS = ['아야! 뭐 하는 거예요!', '잠자리채로 치면 어떡해요!', '나 곤충 아니에요!'];
   // 맞히기 나머지 (229 A): a resident struck by a snowball or a shield only flinches (HitReact, a little puff) -- no anger, no word, nothing sent
-  function residentAt(p, by) { for (const r of [...wanderers.map((w) => w.c), ...npcs]) { const c = r?.root ? r : null; if (!c || c === by || !c.root.visible || c.hitUntil > performance.now()) continue; if (XP.hits(p, c.root.position)) return c; } return null; }
+  /* (네온 P2-2: an NPC inside a facility's group -- its world place, and hidden with a hidden parent) */
+  const inWorld = (o) => { for (; o; o = o.parent) { if (!o.visible) return false; if (o.isScene) return true; } return false; }; const residentPos = new THREE.Vector3();
+  function residentAt(p, by) { for (const r of [...wanderers.map((w) => w.c), ...npcs]) { const c = r?.root ? r : null; if (!c || c === by || !inWorld(c.root) || c.hitUntil > performance.now()) continue; if (XP.hits(p, c.root.getWorldPosition(residentPos))) return c; } return null; }
   const COLUMN_H = 6; /* (a bare circle's column with no height of its own -- most are trees: as tall as one) */
   let snowEnd = null; let flinchN = 0; /* (the debug's: where my last ball ended, how many flinched) */
-  function residentFlinch(c) { const now = performance.now(); if ((c.flinchAt || 0) > now - 900) return; c.flinchAt = now; flinchN += 1; c.anim?.play?.('hitReact'); feelBurst('dust', new THREE.Vector3(c.root.position.x, c.root.position.y + 1.0, c.root.position.z), 0.5); }
+  function residentFlinch(c) { const now = performance.now(); if ((c.flinchAt || 0) > now - 900) return; c.flinchAt = now; flinchN += 1; c.anim?.play?.('hitReact'); feelBurst('dust', c.root.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 1.0, 0)), 0.5); } /* (네온 P2-2: world place) */
   // a wall between me and (x, z) at chest height (Rapier on): the net's swing does not reach through it
   const wallBetween = (x, z) => { const m = me.root.position; const dx = x - m.x; const dz = z - m.z; const d = Math.hypot(dx, dz); if (!physics?.castSeg || d < 0.3) return false; const g = heightAt(m.x, m.z); const h = physics.castSeg(m.x, g + 1.0, m.z, dx / d, 0, dz / d, d - 0.25); return Boolean(h?.o && !(h.column && (h.o.h ?? COLUMN_H) < 1.0)); }; /* (#705 검토: the ground's tile no wall; a column only as tall as its thing) */
   function residentHit(n) {
@@ -4742,7 +4744,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   }
   function setFestival(view) {
     const Cal = globalThis.IslandCalendar; const fest = view?.festival || null; tteokOn = Boolean(fest?.tasks?.some?.((t) => t.id === 'tteokguk')); const contest = view?.contest || null; const P = Cal?.PLACES; // (E1: a festival, or a contest day without one: the host and the stall all the same)
-    if (view) festSky = { fest: Cal?.FESTIVALS?.find((f) => f.id === fest?.id) || null, offset: Number.isFinite(view.now) ? view.now - Date.now() : festSky?.offset || 0 }; /* (1.10.329: its snow and the tree's lighting, by its clock) */
+    if (view) festSky = { fest: ((f) => (f ? { ...f, start: fest.start || f.start, end: fest.end || f.end } : null))(Cal?.FESTIVALS?.find((f) => f.id === fest?.id)) /* (네온 P3-2: the server's days -- a festival moved by the administrator) */, offset: Number.isFinite(view.now) ? view.now - Date.now() : festSky?.offset || 0 }; /* (1.10.329: its snow and the tree's lighting, by its clock) */
     for (const k of ['fest:host', 'fest:stall', 'fest:harvest', 'fest:feast', 'fest:sack', 'fest:gather']) delete eventDoors[k]; for (const k of Object.keys(eventDoors)) if (k.startsWith('fest:pt:')) delete eventDoors[k]; if (view) { setFestHill(view.hill); setZip(view.zip); fishLineOn = view.fishLine === true; } /* (맞히기 나머지: the 「낚시 찌 길」 switch) */
     if ((!fest && !contest) || !P) { if (festival) { festival.root.visible = false; festival.on = null; for (const s of festival.rings) s.r = 0; setXmas(null); } setCountdown(null, view); return; }
     if (!festival) {

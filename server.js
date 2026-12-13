@@ -3368,9 +3368,10 @@ async function festGoalLook(account, fest) {
   if (!fest || !fest.shop?.length || ((await opsSwitches()).festGoal !== true && account !== 'admin')) return null;
   const key = `festgoal:${fest.id}`; let goal = null;
   await worldEdit(async () => { goal = (await pointStore.worldValue(key)) || { by: {} };
+    /* (네온 P2-1: my number set first, then paid -- the step my own stamps crossed paid in this same look; the bonus itself is not counted, goalMine) */
+    const next = IslandFestival.goalSet(goal, account, (await pointStore.questDoc(account, `fest:${fest.id}`)).doc); if (next !== goal) { goal = next; await pointStore.setWorldValue(key, goal); }
     const r = await pointStore.questApply(account, `fest:${fest.id}`, (doc) => { const p = IslandFestival.goalPay(goal, doc); return p.added ? { doc: p.doc, added: p.added } : { doc, added: 0 }; });
-    const doc = (await pointStore.questDoc(account, `fest:${fest.id}`)).doc; const next = IslandFestival.goalSet(goal, account, doc);
-    if (next !== goal) { goal = next; await pointStore.setWorldValue(key, goal); } if (r?.added) goal = { ...goal, paidNow: r.added }; });
+    if (r?.added) goal = { ...goal, paidNow: r.added }; });
   return { ...IslandFestival.goalView(goal, account), ...(goal.paidNow ? { paidNow: goal.paidNow } : {}) };
 }
 /* N7 「가짐」 (결정 237 A: last year's goods sold again the next year): the goods of this festival I already have -- a piece handed over in

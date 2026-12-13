@@ -59,7 +59,7 @@ test('N5 지점 지나기: 하루 한 번씩, 다 지나면 할 일 끝(도장),
   assert.equal(F.passPoint(fest, doc, 'walk', 0, noon).error, 'TASK_DONE', '하루 한 번');
   assert.equal(F.passPoint(fest, doc, 'walk', 0, noon + 86400000).done, false, '다음 날 처음부터');
   assert.equal(F.passPoint(fest, {}, 'moon', 0, noon).error, 'TASK_CLOSED', '낮에는 달맞이 안 됨'); assert.equal(C.taskOpen(fest, 'moon', Date.parse('2027-03-10T21:00:00+09:00')), true);
-  const v = F.view(fest, s.doc, noon); const w = v.tasks.find((t) => t.id === 'walk'); assert.deepEqual([w.points.length, w.passed], [3, [1, 0, 2]]);
+  const v = F.view(fest, s.doc, noon); const w = v.tasks.find((t) => t.id === 'walk'); assert.deepEqual([w.points.length, w.passed], [3, []], "완주하면 다음 바퀴");
 });
 
 test('N3 계절 장식 · 날림: 행사가 정하면 그 기간에만, 정하지 않은 지금 행사는 없음(옛 규칙 그대로)', () => {
@@ -68,4 +68,13 @@ test('N3 계절 장식 · 날림: 행사가 정하면 그 기간에만, 정하�
   assert.deepEqual([C.decorOf(fest, at('2027-03-10')), C.fallOf(fest, at('2027-03-10'))], ['winter', 'spring']);
   assert.deepEqual([C.decorOf(fest, at('2027-04-01')), C.fallOf(fest, at('2027-04-01'))], [null, null], '기간 밖');
   for (const f of C.FESTIVALS) assert.deepEqual([C.decorOf(f, at(f.start)), C.fallOf(f, at(f.start))], [null, null], `${f.id}: 아직 정한 행사 없음`);
+});
+
+test('네온 P2-1 · P3-1: 내 도장으로 단계를 넘긴 그 순간 보너스 · 완주 뒤 하루 두 번이면 2회차', () => {
+  const doc = { stamps: 1 }; const g0 = { by: { other: F.GOAL.steps[0] - 1 } };
+  const g1 = F.goalSet(g0, 'me', doc); const p = F.goalPay(g1, doc); assert.equal(p.added, F.GOAL.bonus, '먼저 내 몫을 적고 나서 지급(서버 festGoalLook 순서)');
+  assert.equal(F.goalSet(g1, 'me', p.doc), g1, '받은 보너스는 몫에 안 셈');
+  const fest = { id: 'x', start: '2027-03-01', end: '2027-03-31', shop: [], tasks: { walk: { name: '깃발', stamps: 1, perDay: 2, points: [{ x: 0, z: 0 }, { x: 9, z: 0 }] } } };
+  const noon = Date.parse('2027-03-10T12:00:00+09:00'); let d = F.passPoint(fest, {}, 'walk', 0, noon).doc; let s = F.passPoint(fest, d, 'walk', 1, noon); assert.equal(s.done, true);
+  d = F.award(fest, s.doc, 'walk', noon).doc; assert.equal(F.passPoint(fest, d, 'walk', 0, noon).done, false, '2회차 시작');
 });
