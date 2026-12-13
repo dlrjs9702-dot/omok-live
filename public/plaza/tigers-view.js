@@ -87,7 +87,8 @@ export function createTigerView({ scene, assets, heightAt, serverNow, lowFiles =
   const shown = new Map(); /* id -> { c, s (server state), x, z, yaw } */ let list = []; let warnState = null; let sharedNormal = false;
   const I = T?.dalmaru?.NEW_ISLE; const camp = I?.camp; const peak = I?.peak;
   const inYard = (x, z) => { const P = I?.yard; if (!P) return false; let a = false; for (let i = 0, j = P.length - 1; i < P.length; j = i, i += 1) { const [xi, zi] = P[i]; const [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) a = !a; } return a; }; /* (결정 86: the taxi terminal's fenced yard, as the server's inPoly) */
-  const safeAt = (x, z) => Boolean(I) && (Math.hypot(x - camp.x, z - camp.z) < (camp.safe ?? camp.r + 2) || Math.hypot(x - peak.x, z - peak.z) < (peak.safe ?? 14) || inYard(x, z)); /* (1.10.413 S1: the island's `safe`, as the server) */
+  let festSafe = null; /* (1.10.534 356 A: the festival hill's round while it is out, as the server's) */
+  const safeAt = (x, z) => Boolean(I) && ((Boolean(festSafe) && Math.hypot(x - festSafe.x, z - festSafe.z) < festSafe.r) || Math.hypot(x - camp.x, z - camp.z) < (camp.safe ?? camp.r + 2) || Math.hypot(x - peak.x, z - peak.z) < (peak.safe ?? 14) || inYard(x, z)); /* (1.10.413 S1: the island's `safe`, as the server) */
   const near = (me) => Boolean(I) && Math.hypot(me.x - I.x, me.z - I.z) < I.r + 120;
   function holder(id) {
     const def = DEFS[id]; const c = { root: new THREE.Group(), mixer: null, actions: {}, want: 'Idle', now: null, gone: false, low: lowFiles(), pauseHidden: true /* (383 Codex #18: no mixer work while hidden) */,
@@ -184,6 +185,6 @@ export function createTigerView({ scene, assets, heightAt, serverNow, lowFiles =
     src.start(t); o.start(t); tremolo.start(t); src.stop(t + len); o.stop(t + len); tremolo.stop(t + len);
   }
   function dispose() { for (const [, h] of shown) { h.c.gone = true; h.c.root.removeFromParent(); } shown.clear(); edge?.remove(); edge = null; audio?.close?.().catch?.(() => {}); audio = null; }
-  return { set, step, dispose, warn: () => warnState,
+  return { set, step, dispose, warn: () => warnState, setFestSafe: (s) => { festSafe = s || null; },
     debug: () => ({ list: list.map((s) => ({ id: s.id, clip: s.clip, x: s.x, z: s.z })), shown: [...shown].map(([id, h]) => ({ id, visible: h.c.root.visible, loaded: Boolean(h.c.mixer), clip: h.c.now, low: h.c.low, x: Math.round(h.x * 100) / 100, z: Math.round(h.z * 100) / 100, y: Math.round(h.c.root.position.y * 100) / 100, bend: h.bent ? { c: +h.bent.c.toFixed(2), s: +h.bent.s.toFixed(2), t: +h.bent.t.toFixed(2), w: +h.bent.w.toFixed(2) } : null })), sharedNormal, warn: warnState }) };
 }
