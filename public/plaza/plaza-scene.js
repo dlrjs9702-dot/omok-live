@@ -4547,9 +4547,15 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     festHill = Boolean(on); tigerView.setFestSafe?.(festHill ? XP.BIG().safe : null);
     if (festHill && !bigSled) { const B = XP.BIG(); const at = B.at(-2.4); bigSled = new THREE.Group(); bigSled.position.set(at.x, heightAt(at.x, at.z), at.z); bigSled.rotation.y = B.yaw + Math.PI / 2; scene.add(bigSled); const fb = new THREE.Group(); mesh(new THREE.BoxGeometry(0.46, 0.2, 1.22), mat(0xc0392b), 0, 0.28, 0, fb); bigSled.add(fb); assets.attach('xmas.ride_sled', bigSled, fb); }
     if (festHill && !bigField) { // (2부: the big snow field by the run-out -- a cover laid on the ground itself, its slope and all)
-      const F = XP.bigFieldAt(); const geo = new THREE.PlaneGeometry(F.w, F.d, 12, 8); const pos = geo.attributes.position; const c = Math.cos(F.yaw); const s = Math.sin(F.yaw);
-      for (let i = 0; i < pos.count; i += 1) { const a = pos.getX(i); const b = pos.getY(i); const x = F.x + s * a + c * b; const z = F.z + c * a - s * b; pos.setXYZ(i, x, heightAt(x, z) + 0.04, z); }
-      geo.computeVertexNormals(); bigField = new THREE.Mesh(geo, snowMat(new THREE.MeshLambertMaterial({ color: 0xf6f8fb, side: THREE.DoubleSide }))); bigField.receiveShadow = true; scene.add(bigField);
+      const F = XP.bigFieldAt(); const geo = new THREE.PlaneGeometry(F.w, F.d, 36, 24); const pos = geo.attributes.position; const c = Math.cos(F.yaw); const s = Math.sin(F.yaw); const col = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i += 1) { /* (총괄: rounded and gently uneven at its edge as 대청마당's -- the grid pulled onto a superellipse; small drifts and a little light and shade, not a flat white sheet) */
+        let a = pos.getX(i); let b = pos.getY(i); const ang = Math.atan2(b / (F.d / 2), a / (F.w / 2)); const q = Math.max(Math.abs(a) / (F.w / 2), Math.abs(b) / (F.d / 2));
+        const ca = Math.cos(ang); const sa = Math.sin(ang); const r = 1 / (Math.abs(ca) ** 4 + Math.abs(sa) ** 4) ** 0.25; const j = 0.96 + 0.04 * Math.sin(ang * 13) + 0.02 * Math.sin(ang * 31);
+        a = ca * r * j * q * (F.w / 2); b = sa * r * j * q * (F.d / 2); const x = F.x + s * a + c * b; const z = F.z + c * a - s * b;
+        const n = Math.sin(x * 1.7 + z * 0.6) * Math.sin(z * 1.3 - x * 0.4) + 0.5 * Math.sin(x * 3.9 - z * 2.7); const edge = 1 - q ** 3;
+        pos.setXYZ(i, x, heightAt(x, z) + 0.03 + edge * (0.05 + 0.04 * n), z); const v = 0.93 + 0.05 * n; col.set([v * 0.97, v * 0.985, v], i * 3);
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals(); bigField = new THREE.Mesh(geo, snowMat(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }))); bigField.receiveShadow = true; scene.add(bigField);
     }
     if (bigSled) bigSled.visible = festHill; if (bigField) bigField.visible = festHill;
   }
