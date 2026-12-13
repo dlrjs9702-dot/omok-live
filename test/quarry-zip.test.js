@@ -31,6 +31,9 @@ test('짚라인 서버: 스위치 꺼져 있으면 손님에게 안 나옴(관�
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'quarry-zip-')); rmAtExit(dir);
   const server = await boot(t, dir); const { req } = server; const a = await server.enter(await server.issue('짚라인손님'));
   assert.equal((await req('/api/island/festival', a)).data.zip, false, '꺼진 채');
+  { const d0 = Q.zipPoint(Q.ZIP.door); const c = await server.enter(await server.issue('몰래손님')); await req('/api/plaza/state', c, { x: d0.x, z: d0.z, yaw: 0, moving: false, act: 'zip', actN: 1 });
+    const w = await server.enter(await server.issue('보는손님')); await req('/api/plaza/state', w, { x: d0.x + 3, z: d0.z, yaw: 0, moving: false });
+    const sneak = (await req('/api/test/plaza-snapshot', w)).data.players.find((p) => p.name === '몰래손님'); assert.ok(sneak, '보임'); assert.equal(sneak.act ?? null, null, '꺼져 있으면 서버가 zip 동작 안 받음 (#704 검토)'); }
   assert.equal((await req('/api/island/festival', server.admin)).data.zip, true, '관리자 기기 확인');
   assert.equal((await req('/api/admin/switches', server.admin, { zipline: true })).data.switches.zipline, true);
   assert.equal((await req('/api/island/festival', a)).data.zip, true);

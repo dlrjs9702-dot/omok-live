@@ -6860,6 +6860,7 @@ async function requestHandler(req, res) {
     const bike = body.bike === 'bat' ? (!storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !homeInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && carOk(account, look, spot.x, spot.z) ? 'bat' : null) /* (변신 1차 배트모빌) */ : BIKE_COLORS.includes(body.bike) && !storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && (await bikeColors(account)).includes(body.bike) ? body.bike : null; // (자전거: theirs, out on the island)
     const fly = Number(body.fly) > 0 && !bike && !storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !homeInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && flyOk(account, look, spot.x, spot.z) ? Math.round(Math.min(IslandQuests.FLY_MAX, Number(body.fly), flyCap(plazaPresence.get(session.token))) * 100) / 100 : 0; /* (변신 1차 PR3: up off the ground, seen by everyone; 검토 P3: no higher than the climb since the last pose allows) */
     if (bike && !plazaPresence.get(session.token)?.bike) usage.hit('ride.bike', account); /* (1.10.469: getting on) */
+    const zipOk = body.act !== 'zip' || (await opsSwitches()).zipline === true || account === 'admin'; /* (4ef09a35, #704 review: on the zipline only while it is out -- the administrator's device check too) */
     if (left()) return sendError(res, 409, 'PLAZA_LEFT', '광장을 떠났어요.'); // (Codex 검토 #4, after the last await)
     const held = heldNewer(); // (after the last await: where I am stays, answered as it is)
     if (held) spot = { x: held.x, z: held.z };
@@ -6881,7 +6882,7 @@ async function requestHandler(req, res) {
       // v1.10.44: what they are doing (sitting on the seat they hold, a wave or a cheer -- actN tells a new one)
       ...(() => { if (collecting) return { act: collecting.anim, actN: collecting.at, actAt: collecting.at, actMs: collecting.ms, actTarget: collecting.target || null, seat: null };
         const fishing = fishActOf(session.token, body.act) || showActOf(session.token, body.act) || insectShowOf(session.token, body.act); if (fishing) return { ...fishing, actN: Number.isSafeInteger(body.actN) ? body.actN : 0, seat: null }; // v1.10.89, v1.10.92 show
-        const act = PLAZA_ACTS.has(body.act) ? body.act : null; if (act === 'float' && floatSeen.get(session.token)?.n !== body.actN) floatSeen.set(session.token, { n: body.actN, at: nowMs() }); /* (변신 1차: when a float began, by the server) */ const seat = act === 'sit' && seatTaken.get(body.seat) === session.token ? body.seat : null;
+        const act = PLAZA_ACTS.has(body.act) && zipOk ? body.act : null; if (act === 'float' && floatSeen.get(session.token)?.n !== body.actN) floatSeen.set(session.token, { n: body.actN, at: nowMs() }); /* (변신 1차: when a float began, by the server) */ const seat = act === 'sit' && seatTaken.get(body.seat) === session.token ? body.seat : null;
         // (a seat is let go only by /api/island/stand, another seat or leaving: a pose sent just before the sit may arrive after it)
         return { act: act === 'sit' && !seat ? null : act, actN: Number.isSafeInteger(body.actN) && body.actN >= 0 ? body.actN : 0, seat }; })(),
     });

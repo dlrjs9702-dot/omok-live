@@ -4668,7 +4668,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (on && !o.sledding) { o.c.root.rotation.order = 'YXZ'; o.c.anim?.loop?.('sitIdle'); o.c.tailTucked = true; o.c.tuckTail?.(true); }
     if (!on && o.sledding) { o.c.root.rotation.x = 0; o.c.root.rotation.order = 'XYZ'; o.c.anim?.release?.(); o.c.tailTucked = false; o.c.tuckTail?.(false); }
     o.sledding = on; sledOf(o.c, on && (Boolean(xmas?.play) || festHill));
-    const zon = act === 'zip' && (p.space || 'island') === 'island'; /* (4ef09a35: on the zipline -- hanging from the trolley) */
+    const zon = act === 'zip' && zipOn && (p.space || 'island') === 'island'; /* (4ef09a35: on the zipline -- hanging from the trolley; only where it is out on this screen too, #704 review) */
     if (zon && !o.zipping) { o.zipAt = performance.now(); o.c.anim?.loop?.('webHang'); zipTrolley(o.c, true); }
     if (!zon && o.zipping) { o.c.anim?.release?.(); zipTrolley(o.c, false); }
     o.zipping = zon;
