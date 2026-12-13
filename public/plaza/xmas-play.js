@@ -40,12 +40,34 @@
   })();
   const RIDE_MS = RUN[RUN.length - 1][0];
   // where the run is `ms` after it began: the model's z, the height over the foot, the nose's pitch down (rad), done
+  const runAt = (run, ms) => { let lo = 0; let hi = run.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (run[mid][0] <= ms) lo = mid; else hi = mid; } const [ta, a] = run[lo]; const [tb, b] = run[hi]; return a + (b - a) * ((ms - ta) / Math.max(1, tb - ta)); };
   function rideAt(ms) {
     if (ms >= RIDE_MS) { const z = RUN[RUN.length - 1][1]; return { z, y: trackY(z), pitch: 0, done: true }; }
-    let lo = 0; let hi = RUN.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (RUN[mid][0] <= ms) lo = mid; else hi = mid; }
-    const [ta, za] = RUN[lo]; const [tb, zb] = RUN[hi]; const z = za + (zb - za) * ((ms - ta) / Math.max(1, tb - ta));
-    return { z, y: trackY(z), pitch: Math.atan((trackY(z + 0.2) - trackY(z - 0.2)) / 0.4), done: false };
+    const z = runAt(RUN, ms); return { z, y: trackY(z), pitch: Math.atan((trackY(z + 0.2) - trackY(z - 0.2)) / 0.4), done: false };
   }
+  // 1.10.534 행사 언덕 (747f37c0, 355 A · 356 A): the big run down 별마루섬's south hill -- from its top (dalmaru-terrain NEW_ISLE.sledHill)
+  // along `yaw` on the ground's own height, `len` m of slope then up to `run` m out; the forest kept off its lane (dalmaru-island
+  // isle2Free), its round a safe place from the tigers while it is out (island-tigers setFestSafe). Timed once, as the small hill's
+  let big = null;
+  function BIG() {
+    if (big) return big;
+    const T = typeof require === 'function' ? require('./island-terrain.js') : self.IslandTerrain; const S = T.dalmaru.NEW_ISLE.sledHill;
+    const ux = Math.sin(S.yaw); const uz = Math.cos(S.yaw); const at = (s) => ({ x: S.x + ux * s, z: S.z + uz * s }); const y = (s) => { const p = at(s); return T.heightAt(p.x, p.z); };
+    const table = [[0, 0]]; let t = RIDE.wait; let s = 0; let v = RIDE.v0; const dt = 1 / 60; table.push([t, 0]);
+    while (s < S.len + S.run && v > 0.05 && t < 30000) {
+      const slope = (y(s) - y(s + 0.1)) / 0.1; const sin = slope / Math.hypot(1, slope);
+      v = Math.min(RIDE.vmax, Math.max(0, v + (9.8 * RIDE.pull * sin - (s < S.len ? RIDE.drag : RIDE.stop)) * dt)); s += (v * dt) / Math.hypot(1, slope); t += dt * 1000; table.push([Math.round(t), +s.toFixed(3)]);
+    }
+    const mid = at(S.len / 2);
+    big = Object.freeze({ ...S, ux, uz, at, y, table, end: table[table.length - 1][1], ms: table[table.length - 1][0], door: at(-1.2), safe: Object.freeze({ x: mid.x, z: mid.z, r: S.safe }) }); return big;
+  }
+  // where the big run is `ms` after it began: s along it, the island point, the ground's height, the nose's pitch down, done
+  function bigAt(ms) {
+    const B = BIG(); const done = ms >= B.ms; const s = done ? B.end : runAt(B.table, ms); const p = B.at(s);
+    return { s, x: p.x, z: p.z, y: B.y(s), pitch: Math.atan((B.y(s - 0.2) - B.y(s + 0.2)) / 0.4), done };
+  }
+  const bigLocal = (x, z) => { const B = BIG(); const dx = x - B.x; const dz = z - B.z; return { s: dx * B.ux + dz * B.uz, u: dx * B.uz - dz * B.ux }; };
+  const onBig = (x, z, m = 0) => { const B = BIG(); const l = bigLocal(x, z); return Math.abs(l.u) <= B.half + m && l.s >= -2 - m && l.s <= B.len + B.run + m; };
   // the hill's model point (x across, z along) on the island
   const hillPoint = (x, z) => turn(HILL.at, x, z);
   // the model z of an island point along the hill's track (its distance across too), for one seen riding it
@@ -76,5 +98,5 @@
   // the act a throw is seen by (its metres, whole, so the others draw the same arc)
   const throwAct = (d) => `snow:throw:${Math.max(THROW.near, Math.min(THROW.far, Math.round(d || THROW.far)))}`;
   const ACTS = Object.freeze(['snow:hit', 'sled', ...Array.from({ length: THROW.far - THROW.near + 1 }, (_, k) => `snow:throw:${THROW.near + k}`)]);
-  return { HILL, FORTS, FORT_PIECES, FIGHT, THROW, RIDE, RUN, RIDE_MS, trackY, rideAt, hillPoint, hillLocal, onHill, solids, inFight, throwOf, ballAt, hits, throwAct, ACTS, turn };
+  return { BIG, bigAt, bigLocal, onBig, HILL, FORTS, FORT_PIECES, FIGHT, THROW, RIDE, RUN, RIDE_MS, trackY, rideAt, hillPoint, hillLocal, onHill, solids, inFight, throwOf, ballAt, hits, throwAct, ACTS, turn };
 }));

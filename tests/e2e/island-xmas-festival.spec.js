@@ -240,8 +240,20 @@ test('썰매 언덕·눈싸움: 썰매 타기(꼭대기에서 내려옴, 옆 사
     if (process.env.SHOT_DIR) { await a.page.evaluate((y) => { const d = window.PlazaDebug(); d.setCamYaw(y + Math.PI); d.setCamPitch(0.2); }, Math.atan2(be.x - aw.x, be.z - aw.z)); await a.page.waitForTimeout(300); await shoot(a.page, 'xmas-snowball'); } /* (behind a, toward b: the snow on them) */
     await expect(a.page.locator('#toast')).toContainText('눈싸움 한 판', { timeout: 15000 });
     expect((await get(request, '/api/island/festival', a.token)).data.festival.tasks.find((t) => t.id === 'snowfight').today).toBe(1);
+    /* 1.10.534 행사 언덕 (355 A · 356 A, 310: the switch on for this, off after): 별마루섬 south hill -- 「큰 언덕 썰매 타기」 at its top, down the ground to the run-out, b at the foot sees it */
+    const admin = await adminToken(request); expect((await post(request, '/api/admin/switches', admin, { festHill: true })).status).toBe(200);
+    const B = X.BIG(); for (const who of [a, b]) { await who.page.reload(); await expect.poll(() => who.page.evaluate(() => window.PlazaDebug?.()?.xmasPlay?.()?.festHill), { timeout: 60000 }).toBe(true); }
+    const foot = B.at(B.len); await standAt(request, b, foot.x + B.uz * 5, foot.z - B.ux * 5); await standAt(request, a, B.door.x, B.door.z);
+    await expect.poll(() => spaceOn(a.page, 'fest:sledbig'), { timeout: 20000 }).toBe(true);
+    await expect.poll(async () => (await P(a)).sled?.big, { timeout: 10000 }).toBe(true);
+    await expect.poll(async () => (await P(b)).others.some((o) => o.sledding), { timeout: 20000 }).toBe(true); /* (b sees a riding) */
+    if (process.env.SHOT_DIR) { await b.page.evaluate(([tx, tz]) => { const d = window.PlazaDebug(); d.setCamYaw(Math.atan2(-(tx - d.x), -(tz - d.z))); d.setCamPitch(0.15); }, [B.x, B.z]); await b.page.waitForTimeout(400); await shoot(b.page, 'fest-hill-ride'); }
+    await expect.poll(async () => { const s = await P(a); return [s.sled, s.act]; }, { timeout: 30000 }).toEqual([null, null]);
+    const top = B.y(0); expect((await P(a)).peak).toBeGreaterThan(top - 0.5); /* (from the top) */
+    const fin = await a.page.evaluate(() => { const d = window.PlazaDebug(); return { x: d.x, z: d.z }; }); const fl = X.bigLocal(fin.x, fin.z);
+    expect(fl.s).toBeGreaterThan(B.len); expect(Math.abs(fl.u)).toBeLessThan(0.5); /* (past the slope, on the run-out) */
     for (const who of [a, b]) { await expectNoScriptError(who.page); await who.context.close(); }
-  } finally { await post(request, '/api/test/festival/clock', null, { at: 0 }); }
+  } finally { await post(request, '/api/test/festival/clock', null, { at: 0 }); const admin = await adminToken(request); await post(request, '/api/admin/switches', admin, { festHill: false }); }
 });
 
 // 1.10.329 크리스마스 눈·트리 점등식 (notes christmas-boost M1·M5; IslandCalendar.snowOf·lightingOf), by the festival's clock: the

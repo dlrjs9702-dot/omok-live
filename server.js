@@ -1415,7 +1415,7 @@ async function storyView(account) {
 // (R3 ③ 주민의 하루: the islanders walk that time of day's round -- the time held by the administrator, kept here as it changes)
 let walkerTimeMode = 'auto';
 IslandNpcs.setPhaseOf((ms) => islandPhase(walkerTimeMode, ms));
-const OPS_DEFAULTS = { signups: true, messenger: true }; let opsCache = null;
+const OPS_DEFAULTS = { signups: true, messenger: true, festHill: false /* (1.10.534 행사 언덕: off till the administrator's device check -- 310) */ }; let opsCache = null;
 // world values read-modify-written one at a time (one server process; two admin saves must not undo each other)
 let worldQueue = Promise.resolve();
 let issueTidyDay = null; // (문제 기록 저장 정리: the Seoul day the list was last tidied)
@@ -2387,7 +2387,7 @@ const tigerTicker = setInterval(() => {
     const out = run.exit === 'fence' ? !(IslandTerrain.onIsle2(p.x, p.z) && IslandTerrain.dalmaru.newIsleCoast(p.x, p.z) > 4) : !IslandTerrain.onIsle2(p.x, p.z); /* (PR3 아이언맨: out of the fence by its gate) */
     if (out) { fetchRuns.delete(token); if (Math.hypot(p.x - G.x, p.z - G.z) <= 40) islandProgress('tiger_fetch', run.account, 1, { only: run.story }); }
   }
-  if (!tigerSim.isOn()) return;
+  if (!tigerSim.isOn()) return; festHillCheck();
   const I = IslandTerrain.dalmaru?.NEW_ISLE; if (!I) return; const people = []; let near = false;
   for (const [token, p] of plazaPresence) {
     if ((p.space || 'island') !== 'island' || p.checking || p.ride || p.platform || p.taxi || p.boat || trainRiders.has(token) || taxiRides.has(token) || !Number.isFinite(p.x) || !Number.isFinite(p.z)) continue; /* (390: in a boat too) */
@@ -3355,6 +3355,10 @@ async function treeSettle(fest, now) {
   for (const [slot, x] of Object.entries(tree.slots)) if (x.pending && now - x.at > 60000) { changed = true; if (await pointStore.hasClaim(x.pending)) delete tree.slots[slot].pending; /* (#637 네온: the tree may be a new clone by now) */ else tree = IslandTree.unhang(tree, slot, x.by, IslandCalendar.dayOf(x.at)); }
   if (changed) await pointStore.setWorldValue(key, tree); return tree;
 }
+// 1.10.534 행사 언덕 (747f37c0, 355 A · 356 A; 총괄: 크리스마스 or 겨울방학 with the one switch): the big sled run out, and its round the
+// tigers' safe place -- looked at every few seconds by the tigers' ticker, and in the festival's own answer
+async function festHillOn() { const f = IslandCalendar.festivalAt(festivalNow(), await calendarOverride()); return Boolean((await opsSwitches()).festHill && f && /^(christmas|winter)-/.test(f.id)); }
+let festHillAt = 0; const festHillCheck = () => { if (Date.now() - festHillAt < 5000) return; festHillAt = Date.now(); festHillOn().then((on) => tigerSim.setFestSafe(on ? XmasPlay.BIG().safe : null)).catch(() => {}); };
 async function calendarOverride() { if (!calendarCache) calendarCache = (await pointStore.worldValue('calendar')) || {}; return calendarCache; }
 const festivalNow = () => (process.env.NODE_ENV === 'test' && festivalClock ? festivalClock.at + (festivalClock.tick ? nowMs() - festivalClock.set : 0) : nowMs());
 async function ownedEventTitles(account) { return ((await pointStore.questDoc(account, 'eventTitles')).doc?.titles || []).filter((id) => IslandCalendar.titleOf(id)); }
@@ -10220,7 +10224,7 @@ async function requestHandler(req, res) {
     const account = pointAccountForSession(session); const now = festivalNow(); const override = await calendarOverride();
     const fest = IslandCalendar.festivalAt(now, override); const next = fest ? null : IslandCalendar.nextFestival(now, override);
     const snowmen = fest?.tasks.snowman ? snowmenFor(account, await pointStore.worldValue(`snowmen:${fest.id}:${IslandCalendar.dayOf(now)}`)) : null; // (X2: the day's snowmen on the field)
-    return sendJson(res, 200, { ok: true, festival: fest ? IslandFestival.view(fest, (await pointStore.questDoc(account, `fest:${fest.id}`)).doc, now) : null, snowmen, next: next ? { id: next.id, name: next.name, start: next.start, end: next.end } : null, place: IslandCalendar.PLACES, now, contestTime: ((c) => `${c.hour}:${String(c.minute).padStart(2, '0')}`)(IslandContest.config((await pointStore.worldValue('contest'))?.config)) /* (381: the 섬 대회's time, in its line's hint) */ }); // (X2 카운트다운: the board's seconds by the server's clock)
+    return sendJson(res, 200, { ok: true, festival: fest ? IslandFestival.view(fest, (await pointStore.questDoc(account, `fest:${fest.id}`)).doc, now) : null, snowmen, hill: await festHillOn(), next: next ? { id: next.id, name: next.name, start: next.start, end: next.end } : null, place: IslandCalendar.PLACES, now, contestTime: ((c) => `${c.hour}:${String(c.minute).padStart(2, '0')}`)(IslandContest.config((await pointStore.worldValue('contest'))?.config)) /* (381: the 섬 대회's time, in its line's hint) */ }); // (X2 카운트다운: the board's seconds by the server's clock)
   }
   if (pathname.startsWith('/api/island/festival/') && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return;
