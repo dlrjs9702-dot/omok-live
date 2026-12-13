@@ -651,11 +651,11 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     }
     if (!marketFx) return;
     marketFx.group.visible = true; for (const m of M) { const g = stallGroups.get(m); if (g) g.visible = shown(m); }
-    for (const s of marketFx.solids) { const v = shown(s.stall); const i = solids.indexOf(s); if (v && i < 0) solids.push(s); else if (!v && i >= 0) solids.splice(i, 1); }
+    { const now = marketFx.solids.filter((s) => shown(s.stall)); const key = M.filter((m) => shown(m)).map((m) => m.id).join(); if (key !== marketFx.shownKey) { marketFx.shownKey = key; setGridSolids('market', now); } } /* (Codex 531~540 B2: a push into `solids` was walked through -- the walk's grid is made once and Rapier from its copy; set as a tagged list, only when what shows changes) */
     for (const m of M) { const key = `market:${m.id}`; if (shown(m)) doors[key] = { x: m.x - Math.sin(m.yaw) * 1.13, z: m.z - Math.cos(m.yaw) * 1.13, name: `${m.name} 사기 · ${m.price}P`, ...(m === M[1] ? { mapName: '크리스마스 마켓' } : m === T ? { mapName: '떡국집' } : {}) }; else delete doors[key]; }
   }
   const SNACK_HOLD = { key: 'xmasSnack', bone: 'Hand.R', at: [0.012, -0.045, -0.108], rot: [-0.30, 0, 0] }; /* (assets 124 hold.json) */
-  function snackLook(c, id) { assets.letGo(c, 'xmasSnack'); if (id) assets.hold(c, `xmas.snack.${id}`, 0, SNACK_HOLD); }
+  function snackLook(c, id) { assets.letGo(c, 'xmasSnack'); if (id) assets.hold(c, `xmas.snack.${id === 'tteokguk' ? 'sweetpotato' : id}`, 0, SNACK_HOLD); } /* (Codex 531~540 B5: no 떡국 bowl model yet -- the 군고구마 stand-in till one is ordered) */
   let mySnack = null;
   function setMySnack(id) { const next = id || null; if (next === mySnack) return; mySnack = next; snackLook(me, next); }
   // B 45 꽃·나무 심기: each plant at its spot as its stage's model (a flower's colour from the bud on), the fertilizer's mark
@@ -4228,10 +4228,10 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (box !== xmas.gift) { xmas.gift = box; if (box) assets.hold(me, `xmas.gift_hand_${box}`, 0, { key: 'gift', at: [0, -0.05, 0.12] }); else assets.letGo(me, 'gift'); }
     const snowTask = on ? fest.tasks.find((t) => t.id === 'snowman') : null; xmas.snowOpen = Boolean(snowTask && snowTask.today < snowTask.perDay); xmas.snow = on ? fest.snow : null;
     if (!xmas.snow?.rolling) { xmas.rollFrom = 0; xmas.ball.visible = false; } else if (!xmas.rollFrom) xmas.rollFrom = performance.now();
-    const balls = xmas.snow?.balls || []; const key = balls.join(',');
+    const balls = xmas.snow?.balls || []; const key = `${balls.join(',')}|${festHill}`; /* (Codex 531~540 B3: the hill switched off -- my stack and its preview back to 대청마당's field) */
     if (key !== xmas.mineKey) { // (my stack, where my first ball was set down -- or the field's front)
-      xmas.mineKey = key; xmas.mine.clear(); if (!balls.length) xmas.mineAt = null;
-      if (balls.length) { const S = P.snow; const a0 = xmas.snow?.at0; const p = xmas.mineAt || (xmas.mineAt = a0 && XP.inBigField(a0.x, a0.z, 1) ? { x: a0.x, z: a0.z } : { x: S.x, z: S.z + S.d / 2 - 0.6 }); /* (2부: on the big field, where my first ball was set down -- the server's, so a reload keeps it) */ const m = snowmanModel(balls); m.position.set(p.x, heightAt(p.x, p.z), p.z); m.rotation.y = Math.atan2(P.tree.x - p.x, P.tree.z - p.z) + Math.PI; xmas.mine.add(m); }
+      xmas.mineKey = key; xmas.mine.clear(); xmas.mineAt = null;
+      if (balls.length) { const S = P.snow; const a0 = xmas.snow?.at0; const p = xmas.mineAt || (xmas.mineAt = a0 && festHill && XP.inBigField(a0.x, a0.z, 1) ? { x: a0.x, z: a0.z } : { x: S.x, z: S.z + S.d / 2 - 0.6 }); /* (2부: on the big field, where my first ball was set down -- the server's, so a reload keeps it) */ const m = snowmanModel(balls); m.position.set(p.x, heightAt(p.x, p.z), p.z); m.rotation.y = Math.atan2(P.tree.x - p.x, P.tree.z - p.z) + Math.PI; xmas.mine.add(m); }
     }
     if (Array.isArray(snowmen)) { // (the day's snowmen, mine among them; a new one in its place)
       const seen = new Set();
@@ -4619,7 +4619,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (zipView) zipView.visible = zipOn; for (const s of zipRings) s.r = zipOn ? s.on : 0;
   }
   function zipTrolley(c, on) { // the trolley in a rider's hands, ZIP.hang over their feet
-    if (!on) { if (c.zipT) { c.zipT.removeFromParent(); c.zipT = null; } return; } if (c.zipT) return;
+    if (!on) { if (c.zipT) { c.zipT.removeFromParent(); disposeOwn(c.zipT); c.zipT = null; } return; } /* (Codex 531~540 B8: its own geometries let go, as the sled's) */ if (c.zipT) return;
     const Z = globalThis.IslandQuarry.ZIP; const G = Z.grip; const g = new THREE.Group(); g.position.set(G.x, Z.hang, G.z); c.root.add(g); c.zipT = g;
     mesh(new THREE.BoxGeometry(0.16, 0.14, 0.34), mat(0xd35400), 0, 0.06, 0, g); mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 10), mat(0x4a4d52), 0, 0.14, 0, g).rotation.z = Math.PI / 2;
     const strap = Z.hang - G.y; mesh(new THREE.BoxGeometry(0.04, strap, 0.04), mat(0x2b2b2b), 0, -strap / 2, 0, g); mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.3, 8), mat(0xd35400), 0, -strap, 0, g).rotation.x = Math.PI / 2; /* (the strap down to the handle in the fist) */
@@ -4640,7 +4640,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function bigPose(c, s) { const B = XP.BIG(); const q = B.at(s); c.root.position.set(q.x, heightAt(q.x, q.z) + XP.HILL.rider, q.z); c.root.rotation.y = B.yaw; c.targetYaw = B.yaw; c.root.rotation.x = Math.atan((B.y(s - 0.2) - B.y(s + 0.2)) / 0.4); }
   function stepSled() {
     if (!sledRun) return;
-    if (sledRun.zip) { const r = globalThis.IslandQuarry.zipAt(performance.now() - sledRun.t0); zipPose(me, r); sledPeak = Math.max(sledPeak, me.root.position.y); if (!r.done && zipOn && mySpace === 'island') return; /* (4ef09a35: off at the end, or when it is put away) */
+    if (sledRun.zip) { const r = globalThis.IslandQuarry.zipAt(performance.now() - sledRun.t0); zipPose(me, r); sledPeak = Math.max(sledPeak, me.root.position.y, r.up ? -Infinity : globalThis.IslandQuarry.ZIP.ground + globalThis.IslandQuarry.ZIP.deck); /* (past the ladder: the deck was passed though a stalled page drew no frame there -- e2e flake 12-13) */ if (!r.done && zipOn && mySpace === 'island') return; /* (4ef09a35: off at the end, or when it is put away) */
       sledRun = null; zipTrolley(me, false); me.anim?.release?.(); const p = me.root.position; p.y = heightAt(p.x, p.z); if (myAct.act === 'zip') myAct.act = null; return; }
     const big = sledRun.big; const r = big ? XP.bigAt(performance.now() - sledRun.t0) : XP.rideAt(performance.now() - sledRun.t0);
     if (big) bigPose(me, r.s); else { sledPose(me, r.z); me.root.rotation.x = r.pitch; } sledPeak = Math.max(sledPeak, me.root.position.y);
@@ -4693,7 +4693,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function remoteZip(o) { // where they are on the zipline: the cable's height there (up the ladder: by the time since they began) -> drawn
     if (!o.zipping) return false; const Q = globalThis.IslandQuarry; const p = o.c.root.position; const l = Q.zipLocal(p.x, p.z); const Z = Q.ZIP;
     if (l.s < Z.ladder - 1 || l.s > Z.end + 1 || Math.abs(l.u) > 1.5) return false;
-    const r = Q.zipAt(performance.now() - o.zipAt); const y = r.up ? r.y : Math.min(Z.ground + Z.deck, Q.zipCable(Math.max(Z.start, l.s)) - Z.hang);
+    const r = Q.zipAt(performance.now() - o.zipAt); const y = r.up && l.s < Z.start ? r.y : /* (Codex 531~540 B4: one first seen on the cable -- its height there, not the ladder's) */ Math.min(Z.ground + Z.deck, Q.zipCable(Math.max(Z.start, l.s)) - Z.hang);
     zipPose(o.c, { x: p.x, y, z: p.z, up: r.up && l.s < Z.start - 0.2 }, false); o.sledPeak = Math.max(o.sledPeak ?? -Infinity, y); return true;
   }
   function remoteSled(o) { // where they are on the run: on the track's height, tilted with it -> drawn
@@ -7463,8 +7463,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   let zoneOn = false; let zoneForce = null; const ZONES = new Map(); let zShape = 0; let zRapier = 0; let zCorr = 0; let zTile0 = 0;
   const zoneNow = () => zoneForce || (flight.on ? 'fly' : (cycling || taxiRide || riding || myBoat || liftRide || sledRun|| platform) ? 'ride' : walkingNow ? 'walk' : 'stand');
   function zoneFrame(real, renderMs) {
-    const k = zoneNow(); let z = ZONES.get(k); if (!z) ZONES.set(k, (z = { ms: [], over: 0, shape: 0, shapeMax: 0, rapier: 0, tile: 0, render: 0, corr: 0 }));
-    const ms = real * 1000; if (ms > 0) { if (z.ms.length < 20000) z.ms.push(ms); if (ms > 50) z.over += 1; }
+    const k = zoneNow(); let z = ZONES.get(k); if (!z) ZONES.set(k, (z = { ms: [], n: 0, over: 0, shape: 0, shapeMax: 0, rapier: 0, tile: 0, render: 0, corr: 0 }));
+    const ms = real * 1000; if (ms > 0) { z.n += 1; if (z.ms.length < 20000) z.ms.push(ms); if (ms > 50) z.over += 1; } /* (Codex 531~540 B7: every frame counted -- the sample stops at 20 000, the sums do not) */
     const tile = physics?.stats?.().tileMs || 0; z.tile += tile - zTile0; zTile0 = tile; z.shape += zShape; z.shapeMax = Math.max(z.shapeMax, zShape); z.rapier += zRapier; z.render += renderMs; z.corr += zCorr; zShape = 0; zRapier = 0; zCorr = 0;
   }
   function perfZones(cmd = 'read', kind = null) { /* (kind with 'label': the harness's leg named by it, its moving done by teleport steps; null -- by the play itself) */
@@ -7472,8 +7472,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (cmd === 'label') zoneForce = kind;
     if (cmd === 'stop') { zoneOn = false; zoneForce = null; }
     const r1 = (v) => Math.round(v * 10) / 10; const rows = {};
-    for (const [k, z] of ZONES) { const s = z.ms.slice().sort((a, b) => a - b); const n = s.length || 1; const q = (f) => r1(s[Math.min(s.length - 1, Math.floor(f * s.length))] || 0);
-      rows[k] = { frames: s.length, p50: q(0.5), p95: q(0.95), over50: r1((100 * z.over) / n), shapeMs: r1((z.shape - z.rapier) / n), shapeMaxMs: r1(z.shapeMax), rapierMs: r1(z.rapier / n), tileMs: r1(z.tile / n), tileAllMs: r1(z.tile), renderMs: r1(z.render / n), corrections: z.corr }; }
+    for (const [k, z] of ZONES) { const s = z.ms.slice().sort((a, b) => a - b); const n = z.n || 1; const q = (f) => r1(s[Math.min(s.length - 1, Math.floor(f * s.length))] || 0);
+      rows[k] = { frames: z.n, p50: q(0.5), p95: q(0.95), over50: r1((100 * z.over) / n), shapeMs: r1((z.shape - z.rapier) / n), shapeMaxMs: r1(z.shapeMax), rapierMs: r1(z.rapier / n), tileMs: r1(z.tile / n), tileAllMs: r1(z.tile), renderMs: r1(z.render / n), corrections: z.corr }; }
     const p = perfNow(); return { on: zoneOn, phone: Boolean(globalThis.matchMedia?.('(pointer:coarse)').matches), gpu: p.gpu, physics: physics ? 'rapier' : 'circles', rows };
   }
   const perfNow = () => { const c = renderer.domElement; if (gpuName === undefined) { try { const gl = renderer.getContext(); const ext = gl.getExtension('WEBGL_debug_renderer_info'); gpuName = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '').slice(0, 120) : null; } catch { gpuName = null; } }

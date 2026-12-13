@@ -169,6 +169,8 @@ test('크리스마스 마켓: 겨울 장식이면 가판대 셋, 앞에서 SPACE
     await page.evaluate(() => localStorage.removeItem('gc.testClassic')); await page.reload();
     await expect.poll(() => page.evaluate(() => window.PlazaDebug?.()?.running), { timeout: 60000 }).toBe(true);
     await expect.poll(() => page.evaluate(() => Object.keys(window.PlazaDebug().doors).filter((k) => k.startsWith('market:')).length), { timeout: 30000 }).toBe(3);
+    /* (Codex 531~540 B2: the stalls' circles in the walk's grid and Rapier -- not walked through) */
+    expect(await page.evaluate(([x, z]) => window.PlazaDebug().solidsAt(x, z), [m.x, m.z])).toBe(true);
     const before = (await get(request, '/api/points', token)).data.balance;
     await look(page, buy, m); await shoot(page, 'xmas-market');
     await expect.poll(() => spaceOn(page, `market:${m.id}`, isMobile), { timeout: 20000 }).toBe(true);
