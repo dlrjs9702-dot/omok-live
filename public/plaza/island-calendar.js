@@ -130,7 +130,7 @@
   // one year later, their own ids (stamps are a festival's own)
   const yearOn = (v) => (typeof v === 'string' ? v.replace(/\b20\d\d\b/g, (y) => String(Number(y) + 1)) : Array.isArray(v) ? Object.freeze(v.map(yearOn))
     : v && typeof v === 'object' ? Object.freeze(Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'name' || k === 'say' || k === 'host' ? x : yearOn(x)]))) : v);
-  const FESTIVALS = Object.freeze([...FESTIVAL_2026, ...FESTIVAL_2026.map(yearOn)]);
+  const FESTIVALS = Object.freeze([...FESTIVAL_2026, ...FESTIVAL_2026.filter((f) => !f.id.startsWith('seollal')).map(yearOn)]); /* (#697 review: 설날 is lunar -- 2028's on 1-26, its own entry then, not 2027's days a year on) */
   // titles the events give (worn like the others; owned once given)
   const TITLES = Object.freeze({
     title_event_harvest: { name: '풍년' },

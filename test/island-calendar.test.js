@@ -126,5 +126,5 @@ test('설날 2-01~02-28: 노을 주최, 섬 대회 도장, 가게 주마다 열�
   const early = at('2027-02-03T12:00:00'); assert.equal(F.buy(s, { stamps: 50 }, 'seollal_hanbok_rack', early).error, 'NOT_YET'); assert.ok(F.buy(s, { stamps: 50 }, 'seollal_hanbok_rack', at('2027-02-08T00:00:00')).good, '2-08부터');
   assert.ok(F.buy(s, { stamps: 50 }, 'seollal_bok_pouch', early).good, '첫 주부터');
   assert.equal(C.peakAt(at('2027-02-05T23:00:00'), ON), null); assert.equal(C.peakAt(at('2027-02-07T12:00:00'), ON)?.fest.id, 'seollal-2027'); assert.equal(C.peakAt(at('2027-02-10T00:30:00'), ON), null);
-  assert.equal(C.festivalAt(at('2028-02-07T12:00:00'), ON)?.id, 'seollal-2028');
+  assert.equal(C.FESTIVALS.some((f) => f.id === 'seollal-2028'), false, '음력: 2028 설날은 따로');
 });
