@@ -192,13 +192,13 @@
   // a rock's state at `now` from what is kept { left, minedAt, gen }: full again REGROW_MS after it was mined out
   function rockState(kept, now, rock = null) { const k = kept || {}; const left = Number.isInteger(k.left) ? k.left : ORE_PER_ROCK; if (left <= 0 && Number.isFinite(k.minedAt) && now - k.minedAt >= (rock ? regrowOf(rock) : REGROW_MS)) return { left: ORE_PER_ROCK, gen: now, stage: 'full', regrown: true }; return { left, gen: k.gen || 0, stage: left > 0 ? 'full' : 'mined', minedAt: k.minedAt ?? null }; }
   // 4ef09a35 짚라인 (374 답 기다림, 추천 A로 먼저; 건 1.10.510 「채석장 한쪽 끝에서 아래로만 · 봐서 양방향일 것 같은 것 말고」): from the east end's
-  // cliff top to the floor inside, 42 m toward the island's middle -- down only. A 5.2 m tower behind the bench faces (its ladder at
+  // cliff top to the floor inside, 42 m toward the island's middle (5° off it) -- down only. A 5.2 m tower behind the bench faces (its ladder at
   // the back: UP_MS up it and onto the deck's front), the cable straight between its anchors with a little sag (high enough at the
   // cliff's edge, s 5, for the feet to clear the bench faces), the rider ZIP.hang under it (WebHang: the right fist at `grip` in the
   // body's frame, measured in the game -- on the strap's handle under the trolley, the body moved aside to put it under the cable), off at
   // `end` 0.6 m over the ground, 1.2 m before the low post. Out while the server says (view.zip -- the 「짚라인」 switch)
-  const ZIP = (() => { const top = Object.freeze({ x: 132.5, z: -46.5 }); const L = Math.hypot(top.x, top.z); const dx = -top.x / L; const dz = -top.z / L;
-    return Object.freeze({ top, dx, dz, yaw: Math.atan2(dx, dz), len: 42, start: 0.4, end: 40.8, y0: 31.1, k: 0.656, sag: 0.3, hang: 2.2, grip: Object.freeze({ x: -0.594, y: 1.36, z: 0.15 }), ground: 23.36, deck: 5.2, ladder: -1.25, door: -2.1, UP_MS: 1500, MS: 7000 }); })();
+  const ZIP = (() => { const top = Object.freeze({ x: 132.5, z: -46.5 }); const yaw = Math.atan2(-top.x, -top.z) - 5 * DEG; const dx = Math.sin(yaw); const dz = Math.cos(yaw); /* (5° off the middle: no tree under its low end) */
+    return Object.freeze({ top, dx, dz, yaw, len: 42, start: 0.4, end: 40.8, y0: 31.1, k: 0.656, sag: 0.3, hang: 2.2, grip: Object.freeze({ x: -0.594, y: 1.36, z: 0.15 }), ground: 23.36, deck: 5.2, ladder: -1.25, door: -2.1, UP_MS: 1500, MS: 7000 }); })();
   const zipPoint = (s) => ({ x: ZIP.top.x + ZIP.dx * s, z: ZIP.top.z + ZIP.dz * s });
   const zipCable = (s) => ZIP.y0 - ZIP.k * s - ZIP.sag * 4 * (s / ZIP.len) * (1 - s / ZIP.len);
   const zipLocal = (x, z) => ({ s: (x - ZIP.top.x) * ZIP.dx + (z - ZIP.top.z) * ZIP.dz, u: (x - ZIP.top.x) * ZIP.dz - (z - ZIP.top.z) * ZIP.dx });

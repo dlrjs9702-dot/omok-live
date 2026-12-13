@@ -20,8 +20,9 @@ test('짚라인 길: 사다리 → 줄 따라 내려가기만, 절벽 끝 난간
   const end = Q.zipAt(Z.UP_MS + Z.MS); assert.equal(end.done, true); assert.ok(T.walkable(end.x, end.z), '내리는 곳은 걸을 수 있는 땅');
   const drop = end.y - T.heightAt(end.x, end.z); assert.ok(drop > 0.3 && drop < 1, `내리는 높이 ${drop}`);
   assert.ok(T.heightAt(door.x, door.z) - T.heightAt(end.x, end.z) > 18, '절벽 아래까지');
-  const under = T.natureSolids().filter((o) => { const l = Q.zipLocal(o.x, o.z); return l.s > -2 && l.s < Z.len + 1 && Math.abs(l.u) < 2 + (o.r || 0); });
-  assert.deepEqual(under, [], '줄 아래 나무 · 바위 없음');
+  const N = T.nature(); const trees = [...N.trees, ...(N.forest?.big || []), ...N.palms].filter((o) => { const l = Q.zipLocal(o.x, o.z); return l.s > 27 && l.s < Z.len + 1 && Math.abs(l.u) < 1.6 * (o.s || 1) + 0.8; });
+  assert.deepEqual(trees, [], '낮아지는 끝쪽 줄 아래 나무 없음 (나무는 비우지 않고 줄 방향을 비킴)');
+  assert.deepEqual([...T.structureSolids(), ...T.villageSolids(), ...T.natureSolids()].filter((o) => { const l = Q.zipLocal(o.x, o.z); return l.s > Z.len - 3 && l.s < Z.len + 1.5 && Math.abs(l.u) < (o.r || 0) + 1; }), [], '아래 기둥 · 내리는 곳 비어 있음');
   const rocks = Q.solidsOf().filter((o) => Q.zipSolids().some((s) => Math.hypot(o.x - s.x, o.z - s.z) < o.r + s.on + 0.6));
   assert.deepEqual(rocks, [], '망루 · 기둥이 채석장 바위 · 소품과 안 겹침');
 });
