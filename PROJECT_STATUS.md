@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.533 — 설날 도장(344 A, 꺼진 채)
+
+- 2월 설날 행사를 준비했어요. 관리자가 켜면 윷놀이 · 세배 · 떡국 도장과 설날 가게가 열려요.
+
 ## v1.10.532 — 엔진 ① 1부(348 A)
 
 - 다른 사람과 기차가 덜 튀고, 서버가 자리를 고칠 때 뒤로 끌려가지 않게 했어요. 나는 동안에는 내려오기 말고는 할 수 없어요.
