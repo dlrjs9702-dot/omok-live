@@ -1894,7 +1894,7 @@ test('사진가 기념품: 고정 완료 기록을 별도 사진 탭에서 보�
 test('계절 행사: 수확제 기간에 대청마당 가판대·행사 주민, 주민 창(할 일·도장), 밭 수확 도장, 가판대 창', async ({ browser, request, isMobile }) => {
   test.setTimeout(150000);
   test.skip(!DAL, '달마루섬');
-  expect((await post(request, '/api/test/festival/clock', null, { at: Date.parse('2026-11-21T12:00:00+09:00') })).status).toBe(200);
+  expect((await post(request, '/api/test/festival/clock', null, { at: Date.parse('2026-11-21T12:00:00+09:00') })).status).toBe(200); const admin = await adminToken(request);
   try {
     const a = await intoPlaza(browser, request, isMobile ? '수확제m' : '수확제'); const { page } = a;
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().festival()?.on), { timeout: 20000 }).toBe('harvest-2026');
@@ -1902,7 +1902,7 @@ test('계절 행사: 수확제 기간에 대청마당 가판대·행사 주민, 
     const P = await page.evaluate(() => window.IslandCalendar.PLACES);
     // the host: the festival's window -- the tasks and my stamps
     // (a new account's guide, or another test's player left standing there, may be nearer: round the host's front until it is the one SPACE is for)
-    let turn = 0; await expect.poll(async () => { const a2 = P.host.yaw + [0, 0.5, -0.5, 0.9, -0.9][turn++ % 5]; await page.evaluate(([x, z, a]) => window.PlazaWarp(x + Math.sin(a) * 1.0, z + Math.cos(a) * 1.0), [P.host.x, P.host.z, a2]); await page.waitForTimeout(300); return spaceOn(page, 'fest:host', isMobile); }, { timeout: 20000 }).toBe(true);
+    let turn = 0; const toHost = () => expect.poll(async () => { const a2 = P.host.yaw + [0, 0.5, -0.5, 0.9, -0.9][turn++ % 5]; await page.evaluate(([x, z, a]) => window.PlazaWarp(x + Math.sin(a) * 1.0, z + Math.cos(a) * 1.0), [P.host.x, P.host.z, a2]); await page.waitForTimeout(300); return spaceOn(page, 'fest:host', isMobile); }, { timeout: 20000 }).toBe(true); await toHost();
     const card = page.locator('#festivalCard'); await expect(card).toContainText('수확제'); await expect(card).toContainText('밭 수확'); await expect(card.locator('.festivalStamps')).toHaveText('도장 0개');
     await expect(card).toContainText('섬 대회 참가'); await expect(card).toContainText('매일 14:00 섬 대회'); await expect(card).not.toContainText('매주 대회 참가'); /* (381 사용자 결정 14: the daily 섬 대회 in the weekend contests' place) */
     await expect(card.locator('li', { hasText: '요리 대회' }).locator('.festivalBadge').first()).toHaveText('도장 1~3개');
@@ -1918,8 +1918,13 @@ test('계절 행사: 수확제 기간에 대청마당 가판대·행사 주민, 
     await page.evaluate(([x, z, yaw]) => window.PlazaWarp(x - Math.sin(yaw) * 1.6, z - Math.cos(yaw) * 1.6), [P.stall.x, P.stall.z, P.stall.yaw]);
     await expect.poll(() => spaceOn(page, 'fest:stall', isMobile), { timeout: 15000 }).toBe(true);
     await expect(card.locator('.festivalStamps')).toHaveText('도장 1개'); await expect(card.locator('.festivalShop li')).toHaveCount(6);
+    /* N4 섬 전체 목표 (the switch on for this, off after): the bar on the tasks tab, my stamp counted; one leftover stamp put in */
+    expect((await post(request, '/api/admin/switches', admin, { festGoal: true })).status).toBe(200); await page.locator('#plazaCloseBtn').click(); await toHost();
+    const goal = card.locator('.festGoal'); await expect(goal).toContainText('내 몫 1'); await expect(goal.locator('.festGoalSteps span')).toHaveCount(3);
+    const given = page.waitForResponse((r) => r.url().includes('/api/island/festival/goal')); await goal.getByRole('button', { name: '넣기' }).click(); expect((await given).status()).toBe(200);
+    await expect(card.locator('.festGoal')).toContainText('내 몫 2'); await expect(card.locator('.festivalStamps')).toHaveText('도장 0개');
     await expectNoScriptError(page); await a.context.close();
-  } finally { await post(request, '/api/test/festival/clock', null, { at: 0 }); }
+  } finally { await post(request, '/api/test/festival/clock', null, { at: 0 }); await post(request, '/api/admin/switches', admin, { festGoal: false }); }
 });
 
 // v1.10.160 (사용자 「다른 사람이 승강기 탈 때 바로 위로 순간이동해 보여」): someone going up a station's lift is seen riding it

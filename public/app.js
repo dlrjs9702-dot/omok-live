@@ -3455,7 +3455,7 @@
   let weekView = null;
   async function refreshFestival() {
     if (!document.body.classList.contains('plazaMode')) return;
-    try { [festivalView, weekView] = await Promise.all([api('/api/island/festival'), api('/api/island/weekly')]); plaza.controller?.setFestival?.({ ...festivalView, contest: weekView.contest }); weekTick(); festivalNote(); } catch {}
+    try { [festivalView, weekView] = await Promise.all([api('/api/island/festival'), api('/api/island/weekly')]); plaza.controller?.setFestival?.({ ...festivalView, contest: weekView.contest }); weekTick(); festivalNote(); if (festivalView.goal?.paidNow) showToast(`🤝 섬 전체 목표 ${festivalView.goal.reached}단계 · 도장 +${festivalView.goal.paidNow}`, 4000); /* (N4) */ } catch {}
     refreshTree(); newsDot();
   }
   // 1.10.483 광장 트리 장식 (결정 242 A+): everyone's ornaments on the tree; by the tree 「트리 꾸미기」 -- a kind, its colour, a free place
@@ -3717,6 +3717,17 @@
         for (const t of f.tasks) { const li = el('li', t.today >= t.perDay ? 'done' : ''); const how = t.id === 'feast' ? '마지막 날 저녁 6~10시, 잔칫상 둘레' : t.id === 'harvest' ? '밭에서 SPACE' : t.id === 'gift' ? '행사 주민 곁 선물 자루에서 받아, 적힌 이웃에게' : t.id === 'snowman' ? '대청마당 남서쪽 눈밭에서 굴리고 쌓고 꾸미기' : t.id === 'gather' ? '마지막 날 저녁 6~10시, 광장 트리 곁' : t.id === 'contest' ? '토·일 대회 날, 여기서 대회 시작' : t.id === 'islandContest' ? `매일 ${festivalView.contestTime || '14:00'} 섬 대회, 행사 가판대 옆 천막에서 참가해 기록을 남기면` /* (381) */ : t.id === 'market' ? '대회 천막 동쪽 크리스마스 마켓에서 간식 하나 사기' : t.id === 'yut' ? '게임관에서 윷놀이 한 판 끝내기(지거나 AI와 해도)' : t.id === 'sebae' ? '이웃 곁에서 절(감정 표현), 이웃마다 하루 한 번' : t.id === 'tteokguk' ? '대회 천막 동쪽 떡국집에서 떡국 한 그릇' : /* (344 A 설날) */ t.id === 'snowfight' ? '대청마당 남쪽 눈 요새에서 눈덩이 다섯 번 던지기' /* (381 총괄: these two said 「요리 대회 칸에서」) */ : t.id === 'cook' ? '요리 대회 칸에서' : '';
           li.append(el('strong', 'festivalTaskName', t.name), el('span', 'festivalBadge', t.id === 'cook' ? '도장 1~3개' : `도장 ${t.stamps}개`) /* (381 결정 15: the cooking's by its score) */, el('span', 'festivalBadge festivalToday', `오늘 ${t.today}/${t.perDay}`), el('small', 'festivalTaskHow', how)); list.append(li); }
         body.append(list);
+        /* (N4 섬 전체 목표 -- the switch on: everyone's stamps on one bar, its three steps; leftover stamps put in) */
+        const g = festivalView.goal;
+        if (g) {
+          const top = g.steps[g.steps.length - 1]; const box = el('div', 'festGoal'); const bar = el('progress', 'festGoalBar'); bar.max = top; bar.value = Math.min(top, g.total); bar.setAttribute('aria-label', '섬 전체 목표');
+          const marks = el('div', 'festGoalSteps'); g.steps.forEach((s, k) => { const m = el('span', k < g.reached ? 'on' : '', `${k + 1}단계 ${s}`); m.style.left = `${(s / top) * 100}%`; marks.append(m); });
+          const give = el('input', 'festGoalGive'); give.type = 'number'; give.min = '1'; give.max = String(Math.max(1, f.stamps)); give.value = '1'; give.setAttribute('aria-label', '넣을 도장');
+          const go = el('button', 'secondary tiny', '넣기'); go.type = 'button'; go.disabled = f.stamps < 1;
+          go.addEventListener('click', async () => { const r = await festivalPost('goal', { stamps: Number(give.value) }); if (r) { showToast(`🤝 섬 전체 목표에 도장 ${give.value}개를 넣었어요.`); draw('tasks'); } });
+          box.append(el('strong', '', `🤝 섬 전체 목표 ${g.total} · 내 몫 ${g.mine}`), bar, marks, el('div', 'festGoalRow'));
+          box.lastChild.append(give, go); body.append(box);
+        }
       } else if (which === 'cook') {
         const bag = (await api('/api/island/bag').catch(() => ({ items: [] }))).items || []; if (mine !== drawn) return;
         const ok = bag.filter((e) => ['harvest', 'berry', 'mushroom', 'herb'].includes(e.itemId) || /^(fish|crop)_/.test(e.itemId)); /* (1.10.395 Codex 381~390 #16: one's own crops too -- as the server's COOKABLE) */
