@@ -422,7 +422,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     // (every few seconds) the decorations, then the light of this time of day
     phase = previewTime || (halloweenOverride != null ? (halloweenOverride ? 'night' : 'day') : timeMode === 'auto' ? phaseAt(now) : timeMode); /* (1.10.332: a preview's own time of day, this screen only) */
     if (decorOn !== halloweenOn) { decorOn = halloweenOn; halloween.visible = halloweenOn; decor.setOn(halloweenOn); }
-    const winterOn = !halloweenOn && (Boolean(xmasPreview) || decorMode === 'winter' || (decorMode === 'auto' && globalThis.IslandTerrain.isWinterFest(now))); setWinter(winterOn);
+    const winterOn = !halloweenOn && (Boolean(xmasPreview) || decorMode === 'winter' || (decorMode === 'auto' && (globalThis.IslandTerrain.isWinterFest(now) || globalThis.IslandCalendar?.decorOf?.(festSky?.fest, festNow()) === 'winter'))); setWinter(winterOn); /* (N3: a festival's own winter decor too) */
     setMarket(winterOn && (Boolean(xmasPreview) || decorMode === 'winter' || globalThis.IslandTerrain.isXmasMarket(now))); /* (결정 189 A: the market shut at 1/1 01:00, the decor on to March) */ /* (1.10.332: a preview's decor, this screen only) */
     fountain.visible = !halloweenOn && !winterOn; // (the pumpkin or the tree stands on the fountain's spot)
     const dark = phase === 'night'; const lit = dark || phase === 'evening'; const wet = weatherKind === 'rain' && !indoors; const key = `${phase}:${halloweenOn}:${wet}`;
@@ -4743,7 +4743,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function setFestival(view) {
     const Cal = globalThis.IslandCalendar; const fest = view?.festival || null; tteokOn = Boolean(fest?.tasks?.some?.((t) => t.id === 'tteokguk')); const contest = view?.contest || null; const P = Cal?.PLACES; // (E1: a festival, or a contest day without one: the host and the stall all the same)
     if (view) festSky = { fest: Cal?.FESTIVALS?.find((f) => f.id === fest?.id) || null, offset: Number.isFinite(view.now) ? view.now - Date.now() : festSky?.offset || 0 }; /* (1.10.329: its snow and the tree's lighting, by its clock) */
-    for (const k of ['fest:host', 'fest:stall', 'fest:harvest', 'fest:feast', 'fest:sack', 'fest:gather']) delete eventDoors[k]; if (view) { setFestHill(view.hill); setZip(view.zip); fishLineOn = view.fishLine === true; } /* (맞히기 나머지: the 「낚시 찌 길」 switch) */
+    for (const k of ['fest:host', 'fest:stall', 'fest:harvest', 'fest:feast', 'fest:sack', 'fest:gather']) delete eventDoors[k]; for (const k of Object.keys(eventDoors)) if (k.startsWith('fest:pt:')) delete eventDoors[k]; if (view) { setFestHill(view.hill); setZip(view.zip); fishLineOn = view.fishLine === true; } /* (맞히기 나머지: the 「낚시 찌 길」 switch) */
     if ((!fest && !contest) || !P) { if (festival) { festival.root.visible = false; festival.on = null; for (const s of festival.rings) s.r = 0; setXmas(null); } setCountdown(null, view); return; }
     if (!festival) {
       const root = new THREE.Group(); scene.add(root);
@@ -4779,6 +4779,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (fest.shop?.length) eventDoors['fest:stall'] = { ...ahead(P.stall, 1.6, -1), name: `${fest.name} 가판대` }; // (X2 카운트다운: no stall goods)
     const F = globalThis.IslandTerrain.FARM; const harvest = fest.tasks?.find((t) => t.id === 'harvest');
     if (harvest && harvest.today < harvest.perDay) eventDoors['fest:harvest'] = { x: F.x, z: F.z, name: `${fest.name} · 밭 수확 (${harvest.today}/${harvest.perDay})`, resource: true };
+    for (const t of fest.tasks || []) if (t.points && t.open && t.today < t.perDay) t.points.forEach((p, k) => { if (!t.passed.includes(k)) eventDoors[`fest:pt:${t.id}:${k}`] = { x: p.x, z: p.z, name: `${t.name} (${t.passed.length + 1}/${t.points.length})` }; }); /* (N5 지점 지나기) */
     const feastTask = fest.tasks?.find((t) => t.id === 'feast');
     if (feastTask?.open && feastTask.today < feastTask.perDay) eventDoors['fest:feast'] = { x: P.feast.x, z: P.feast.z - 1.4, name: `${fest.name} · 잔치에 함께하기` };
   }
@@ -8015,7 +8016,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     farCull(camera.position.x, camera.position.z);
     drops.forEach((d) => { const t = (ambientClock * 0.7 + d.userData.phase) % 1; const a = d.userData.phase * TAU; d.position.set(Math.cos(a) * t * 1.4, dropTop + Math.sin(t * Math.PI) * 0.9 - t * 1.6, Math.sin(a) * t * 1.4); }); stepFountainWater(ambientClock);
     lamps.forEach((l, i) => { l.material.emissiveIntensity = (night ? 1.7 : 0.55) + Math.sin(ambientClock * 1.5 + i) * 0.05; }); lampPools.visible = Boolean(night) && mySpace === 'island'; /* (1.10.423: their pools at night) */ shopGlow.value = night ? 1.7 : 0.55; beaconStep(clock); // (S2: 초승등대 at night)
-    if (clock - halloweenCheckedAt > 5) { halloweenCheckedAt = clock; setIsland(halloweenOverride ?? (decorMode === 'halloween' ? true : decorMode === 'auto' ? isHalloween(Date.now() + serverOffset) : false), Date.now() + serverOffset); } // (A5: the administrator's decorations)
+    if (clock - halloweenCheckedAt > 5) { halloweenCheckedAt = clock; setIsland(halloweenOverride ?? (decorMode === 'halloween' ? true : decorMode === 'auto' ? isHalloween(Date.now() + serverOffset) || globalThis.IslandCalendar?.decorOf?.(festSky?.fest, festNow()) === 'halloween' : false), Date.now() + serverOffset); assets.ambientAll?.(globalThis.IslandCalendar?.fallOf?.(festSky?.fest, festNow())); } /* (N3: a festival's own decor and fall) */ // (A5: the administrator's decorations)
     decor.step(clock, camera, Boolean(lessMotion?.matches));
     yard.step(dt, me, animate); // v1.10.41 the mayor
     train.step(trainNow()); // v1.10.47 the three trains, where the server clocks have them

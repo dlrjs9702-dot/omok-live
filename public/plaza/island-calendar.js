@@ -196,6 +196,7 @@ market: Object.freeze([['cocoa', '핫초코', 27], ['sweetpotato', '군고구마
     const t = fest?.tasks?.[task]; if (!t) return false;
     if (t.from && dayOf(ms) < t.from) return false; /* (N1: a task from its day on) */
     if (task === 'contest' && !CONTEST.on) return false; /* (381: the weekend contests off -- their line can not be done) */
+    if (t.hours && !(hourOf(ms) >= t.hours[0] && hourOf(ms) < t.hours[1])) return false; /* (N5: a spot stood on at night -- its hours) */
     if (t.midnight) { const z = kstAt(fest.end); return ms >= z && ms < z + 10 * 60 * 1000; } // (X2: the new year's first ten minutes)
     if (t.lastDayFrom === undefined) return true;
     const h = hourOf(ms); return dayOf(ms) === (fest.feastDay || fest.end) && h >= t.lastDayFrom && h < t.lastDayTo; /* (결정 234: 크리스마스's on its 25th) */
@@ -222,10 +223,14 @@ market: Object.freeze([['cocoa', '핫초코', 27], ['sweetpotato', '군고구마
   const rankOf = (rows) => rows.slice().sort((a, b) => b.score - a.score || a.at - b.at || String(a.account).localeCompare(String(b.account)));
 
   // 1.10.329: a festival's snow at `ms` -- 'white' (all day, the island its winter look), 'light' (the evening and night's) or null
+  /* N3 계절 장식 · 날림 (2-7): a festival's own `decor` ('winter' | 'halloween') and `fall` ('spring' petals | 'autumn' leaves | 'winter' snow) over
+     the whole island in its days -- none set: the old rules by the date and each zone's season */
+  const decorOf = (fest, ms) => (fest?.decor && dayOf(ms) >= fest.start && dayOf(ms) <= fest.end ? fest.decor : null);
+  const fallOf = (fest, ms) => (fest?.fall && dayOf(ms) >= fest.start && dayOf(ms) <= fest.end ? fest.fall : null);
   const snowOf = (fest, ms) => { const s = fest?.snow; const d = dayOf(ms); if (!s || d < fest.start || d > fest.end) return null; if (s.white.includes(d)) return 'white'; const h = hourOf(ms); return h >= s.from || h < s.to ? 'light' : null; };
   // the plaza tree's lighting: 'dark' before it, 'count' its last hour (ms to go), 'lit' after -- null with no lighting that festival
   const lightingOf = (fest, ms) => { const L = fest?.lighting; if (!L) return null; const at = kstAt(L.day, L.hour); if (ms >= at) return { state: 'lit', at }; return ms >= kstAt(L.day, L.countFrom) ? { state: 'count', at, left: at - ms } : { state: 'dark', at }; };
   // the sleigh's flight at `ms`: { k } -- how far round this lap (0..1), the same on every screen -- or null
   const sleighOf = (fest, ms) => { const S = fest?.sleigh; if (!S) return null; const from = kstAt(S.day, S.from); if (ms < from || ms >= kstAt(S.day, S.to)) return null; return { k: ((ms - from) % S.lapMs) / S.lapMs }; };
-  return { snowOf, lightingOf, sleighOf, KST, DAY, dayOf, hourOf, weekdayOf, addDays, GOODS, FESTIVALS, TITLES, titleOf, CONTEST, TROPHY, PLACES, festivalDays, festivalAt, festivalOn, festivalOver, nextFestival, contestAt, taskOpen, goodOpen, peakAt, peakEvents, rankOf, countdownText, kstAt };
+  return { decorOf, fallOf, snowOf, lightingOf, sleighOf, KST, DAY, dayOf, hourOf, weekdayOf, addDays, GOODS, FESTIVALS, TITLES, titleOf, CONTEST, TROPHY, PLACES, festivalDays, festivalAt, festivalOn, festivalOver, nextFestival, contestAt, taskOpen, goodOpen, peakAt, peakEvents, rankOf, countdownText, kstAt };
 }));
