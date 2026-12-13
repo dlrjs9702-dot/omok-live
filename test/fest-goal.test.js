@@ -37,3 +37,13 @@ test('N4 서버: 꺼진 채(관리자는 보임), 켜면 내 몫 · 남은 도�
   assert.equal((await req('/api/island/festival/goal', a, { stamps: 5 })).data.error, 'NOT_ENOUGH');
   g = (await req('/api/island/festival', a)).data.goal; assert.equal(g.total, 5, '다시 봐도 한 번');
 });
+
+test('N7 「가짐」: 지난해 같은 물건을 건네받았거나 그 칭호가 있으면 가짐, 올해 산 것은 받음', () => {
+  const C = require('../public/plaza/island-calendar');
+  const y27 = C.FESTIVALS.find((f) => f.id === 'harvest-2027'); const piece = y27.shop.find((g) => g.kind === 'furniture'); const title = y27.shop.find((g) => g.kind !== 'furniture' && g.title);
+  const had = F.hadOf(y27, [`harvest-2026:${piece.id}`, `harvest-2027:other`], new Set(title ? [title.title] : []));
+  assert.ok(had.has(piece.id), '지난해 가구'); if (title) assert.ok(had.has(title.id), '가진 칭호');
+  assert.equal(F.hadOf(y27, [`harvest-2027:${piece.id}`], new Set()).has(piece.id), false, '올해 것은 가짐이 아님 (받음)');
+  const v = F.view(y27, { owned: [] }, Date.parse('2027-11-20T12:00:00+09:00'), had); assert.equal(v.shop.find((g) => g.id === piece.id).had, true);
+  const v2 = F.view(y27, { owned: [piece.id] }, Date.parse('2027-11-20T12:00:00+09:00'), had); assert.equal(v2.shop.find((g) => g.id === piece.id).had, undefined, '올해 사면 받음만');
+});

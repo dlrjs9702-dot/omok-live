@@ -3741,7 +3741,7 @@
         else body.append(...picks, go);
       } else {
         const list = el('ul', 'festivalShop');
-        for (const g of f.shop) { const li = el('li', g.owned ? 'owned' : ''); li.append(el('span', '', `${g.name} · 도장 ${g.stamps}개`)); const later = g.from && !g.open && !g.owned; /* (N1) */ const b = el('button', g.owned || later ? 'ghost tiny' : 'primary tiny', g.owned ? '받음' : later ? `${mdOf(g.from)}부터` : '바꾸기'); b.type = 'button'; b.disabled = g.owned || later || f.stamps < g.stamps; b.addEventListener('click', async () => { const r = await festivalPost('buy', { id: g.id }); if (r) { showToast(`🎁 ${r.good.name}${r.good.kind === 'furniture' ? ' · 가구 창고에 넣었어요' : ' · 내 정보에서 칭호를 쓸 수 있어요'}`); draw('shop'); } }); li.append(b); list.append(li); }
+        for (const g of f.shop) { const li = el('li', g.owned ? 'owned' : ''); li.append(el('span', '', `${g.name} · 도장 ${g.stamps}개`)); if (g.had) li.append(el('span', 'festivalBadge festivalHad', '가짐')); /* (N7: had from a past year) */ const later = g.from && !g.open && !g.owned; /* (N1) */ const b = el('button', g.owned || later ? 'ghost tiny' : 'primary tiny', g.owned ? '받음' : later ? `${mdOf(g.from)}부터` : '바꾸기'); b.type = 'button'; b.disabled = g.owned || later || f.stamps < g.stamps; b.addEventListener('click', async () => { const r = await festivalPost('buy', { id: g.id }); if (r) { showToast(`🎁 ${r.good.name}${r.good.kind === 'furniture' ? ' · 가구 창고에 넣었어요' : ' · 내 정보에서 칭호를 쓸 수 있어요'}`); draw('shop'); } }); li.append(b); list.append(li); }
         body.append(list);
       }
       card.replaceChildren(head, tabs, body);

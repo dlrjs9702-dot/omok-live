@@ -3373,6 +3373,12 @@ async function festGoalLook(account, fest) {
     if (next !== goal) { goal = next; await pointStore.setWorldValue(key, goal); } if (r?.added) goal = { ...goal, paidNow: r.added }; });
   return { ...IslandFestival.goalView(goal, account), ...(goal.paidNow ? { paidNow: goal.paidNow } : {}) };
 }
+/* N7 「가짐」 (결정 237 A: last year's goods sold again the next year): the goods of this festival I already have -- a piece handed over in
+   another festival with the same good's id (world stampHanded), or its title worn */
+async function festHad(account, fest) {
+  if (!fest?.shop?.length) return null; const marks = (await pointStore.worldValue(`stampHanded:${account}`)) || []; const titles = new Set((await pointStore.questDoc(account, 'eventTitles')).doc?.titles || []);
+  return IslandFestival.hadOf(fest, marks, titles);
+}
 const snowmenFor = (account, list) => (list || []).map(({ account: who, ...sm }) => ({ ...sm, mine: who === account }));
 const eventTitleGive = (account, id) => pointStore.questApply(account, 'eventTitles', (doc) => ((doc.titles || []).includes(id) ? null : { doc: { ...doc, titles: [...(doc.titles || []), id] } }));
 let contestKindTest = null; // (tests: the day's event held at one kind)
@@ -10237,7 +10243,7 @@ async function requestHandler(req, res) {
     const fest = IslandCalendar.festivalAt(now, override); const next = fest ? null : IslandCalendar.nextFestival(now, override);
     const snowmen = fest?.tasks.snowman ? snowmenFor(account, await pointStore.worldValue(`snowmen:${fest.id}:${IslandCalendar.dayOf(now)}`)) : null; // (X2: the day's snowmen on the field)
     const goal = await festGoalLook(account, fest); /* (N4: before the view -- a step's bonus in its stamps) */
-    return sendJson(res, 200, { ok: true, festival: fest ? IslandFestival.view(fest, (await pointStore.questDoc(account, `fest:${fest.id}`)).doc, now) : null, goal, snowmen, hill: await festHillOn(), zip: (await opsSwitches()).zipline === true || account === 'admin' /* (4ef09a35 짚라인) */, fishLine: (await opsSwitches()).fishLine === true || account === 'admin' /* (맞히기 나머지) */, next: next ? { id: next.id, name: next.name, start: next.start, end: next.end } : null, place: IslandCalendar.PLACES, now, contestTime: ((c) => `${c.hour}:${String(c.minute).padStart(2, '0')}`)(IslandContest.config((await pointStore.worldValue('contest'))?.config)) /* (381: the 섬 대회's time, in its line's hint) */ }); // (X2 카운트다운: the board's seconds by the server's clock)
+    return sendJson(res, 200, { ok: true, festival: fest ? IslandFestival.view(fest, (await pointStore.questDoc(account, `fest:${fest.id}`)).doc, now, await festHad(account, fest)) : null, goal, snowmen, hill: await festHillOn(), zip: (await opsSwitches()).zipline === true || account === 'admin' /* (4ef09a35 짚라인) */, fishLine: (await opsSwitches()).fishLine === true || account === 'admin' /* (맞히기 나머지) */, next: next ? { id: next.id, name: next.name, start: next.start, end: next.end } : null, place: IslandCalendar.PLACES, now, contestTime: ((c) => `${c.hour}:${String(c.minute).padStart(2, '0')}`)(IslandContest.config((await pointStore.worldValue('contest'))?.config)) /* (381: the 섬 대회's time, in its line's hint) */ }); // (X2 카운트다운: the board's seconds by the server's clock)
   }
   if (pathname.startsWith('/api/island/festival/') && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return;
