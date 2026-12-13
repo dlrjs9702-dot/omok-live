@@ -13,7 +13,7 @@ const T = require('../public/plaza/island-terrain');
 
 test('N4 목표 계산: 각자 몫을 다시 적음(두 번 봐도 한 번), 단계 보너스 한 번, 보너스는 다시 안 셈, 넣은 도장은 더해짐', () => {
   let g = { by: {} }; let a = { stamps: 60 }; const b = { stamps: 50 };
-  g = F.goalSet(g, 'a', a); g = F.goalSet(g, 'a', a); g = F.goalSet(g, 'b', b); assert.equal(F.goalTotal(g), 110); assert.equal(F.goalReached(110), 1);
+  g = F.goalSet(g, 'a', a); assert.equal(F.goalSet(g, 'a', a), g, '바뀐 게 없으면 같은 문서 (다시 저장 안 함)'); g = F.goalSet(g, 'b', b); assert.equal(F.goalTotal(g), 110); assert.equal(F.goalReached(110), 1);
   const p = F.goalPay(g, a); assert.equal(p.added, F.GOAL.bonus); a = p.doc; g = F.goalSet(g, 'a', a); assert.equal(F.goalTotal(g), 110, '보너스는 목표에 안 셈');
   assert.equal(F.goalPay(g, a).added, 0, '한 번만'); assert.equal(F.goalPay(g, { stamps: 0 }).added, 0, '보태지 않은 사람은 없음');
   assert.equal(F.goalGive(a, 0).error, 'BAD_COUNT'); assert.equal(F.goalGive(a, 99).error, 'NOT_ENOUGH');

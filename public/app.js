@@ -3724,7 +3724,7 @@
           const marks = el('div', 'festGoalSteps'); g.steps.forEach((s, k) => { const m = el('span', k < g.reached ? 'on' : '', `${k + 1}단계 ${s}`); m.style.left = `${(s / top) * 100}%`; marks.append(m); });
           const give = el('input', 'festGoalGive'); give.type = 'number'; give.min = '1'; give.max = String(Math.max(1, f.stamps)); give.value = '1'; give.setAttribute('aria-label', '넣을 도장');
           const go = el('button', 'secondary tiny', '넣기'); go.type = 'button'; go.disabled = f.stamps < 1;
-          go.addEventListener('click', async () => { const r = await festivalPost('goal', { stamps: Number(give.value) }); if (r) { showToast(`🤝 섬 전체 목표에 도장 ${give.value}개를 넣었어요.`); draw('tasks'); } });
+          go.addEventListener('click', async () => { const r = await festivalPost('goal', { stamps: Number(give.value) }); if (r) { showToast(r.goal?.paidNow ? `🤝 섬 전체 목표 ${r.goal.reached}단계 · 도장 +${r.goal.paidNow}` : `🤝 섬 전체 목표에 도장 ${give.value}개를 넣었어요.`, 4000); draw('tasks'); } /* (#707 검토: a step reached by this one -- its bonus told) */ });
           box.append(el('strong', '', `🤝 섬 전체 목표 ${g.total} · 내 몫 ${g.mine}`), bar, marks, el('div', 'festGoalRow'));
           box.lastChild.append(give, go); body.append(box);
         }
