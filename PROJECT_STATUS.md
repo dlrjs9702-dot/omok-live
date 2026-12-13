@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.542 — 1.10.542 Codex 531~540 고침(375 A): A1 · B2 · A2 · B3 · B4 · B8 · B5 · A7 · B1 · B7
+
+- 크리스마스 마켓 간식이 결제 중에 사라지던 일을 고쳤어요. 마켓 가판대를 더는 뚫고 지나가지 않아요.
+
 ## v1.10.541 — 1.10.541 맞히기 나머지(229 A): 눈덩이 Rapier 막힘 · 주민 움찔 · 잠자리채 벽 · 낚시 찌 길(스위치 fishLine, 꺼진 채)
 
 - 눈덩이가 건물 · 나무에 막혀요. 주민이 눈덩이 · 방패에 맞으면 움찔해요. 잠자리채는 벽 너머 주민을 못 맞혀요.
