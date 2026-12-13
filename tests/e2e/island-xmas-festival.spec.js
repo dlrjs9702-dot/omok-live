@@ -240,6 +240,14 @@ test('썰매 언덕·눈싸움: 썰매 타기(꼭대기에서 내려옴, 옆 사
     if (process.env.SHOT_DIR) { await a.page.evaluate((y) => { const d = window.PlazaDebug(); d.setCamYaw(y + Math.PI); d.setCamPitch(0.2); }, Math.atan2(be.x - aw.x, be.z - aw.z)); await a.page.waitForTimeout(300); await shoot(a.page, 'xmas-snowball'); } /* (behind a, toward b: the snow on them) */
     await expect(a.page.locator('#toast')).toContainText('눈싸움 한 판', { timeout: 15000 });
     expect((await get(request, '/api/island/festival', a.token)).data.festival.tasks.find((t) => t.id === 'snowfight').today).toBe(1);
+    /* 맞히기 나머지 (229 A): a ball thrown at a wall or a tree stops there (Rapier's ray along its arc), no more through it */
+    const wall = await a.page.evaluate(([x0, z0]) => { const d = window.PlazaDebug(); for (let r = 0; r <= 14; r += 2) for (let k = 0; k < (r ? 8 : 1); k += 1) { const w = d.wallNear(x0 + r * Math.sin(k * Math.PI / 4), z0 + r * Math.cos(k * Math.PI / 4), 2.5, 6); if (w) return w; } return null; }, [aw.x, aw.z]);
+    expect(wall, 'a wall or a tree near the forts').toBeTruthy(); await standAt(request, a, wall.x, wall.z);
+    await a.page.evaluate((y) => { const d = window.PlazaDebug(); d.faceYaw(y); d.setCamYaw(y + Math.PI); }, wall.yaw); await a.page.waitForTimeout(900);
+    await expect.poll(async () => (await P(a)).balls, { timeout: 10000 }).toBe(0); const before = JSON.stringify((await P(a)).snowEnd); /* (the fight's last ball ended first) */
+    expect(await a.page.evaluate(() => Boolean(window.__plazaController.snowThrow()))).toBe(true);
+    await expect.poll(async () => JSON.stringify((await P(a)).snowEnd), { timeout: 10000 }).not.toBe(before); const se = (await P(a)).snowEnd;
+    expect(Math.hypot(se.x - wall.x, se.z - wall.z), `stopped at the wall: ${JSON.stringify(wall)} ${JSON.stringify(se)}`).toBeLessThan(wall.d + 0.8);
     /* 1.10.534 행사 언덕 (355 A · 356 A, 310: the switch on for this, off after): 별마루섬 south hill -- 「큰 언덕 썰매 타기」 at its top, down the ground to the run-out, b at the foot sees it */
     const admin = await adminToken(request); expect((await post(request, '/api/admin/switches', admin, { festHill: true })).status).toBe(200);
     const B = X.BIG(); for (const who of [a, b]) { await who.page.reload(); await expect.poll(() => who.page.evaluate(() => window.PlazaDebug?.()?.xmasPlay?.()?.festHill), { timeout: 60000 }).toBe(true); }

@@ -5404,6 +5404,7 @@
     try {
       if (!phase) {
         catchClose(); // (v1.10.257: the next cast -- a card still up shrinks to its note)
+        if (plaza.controller?.castBlocked?.()) { showToast('🎣 찌가 나무나 벽에 걸려요. 물이 탁 트인 곳에서 던져 보세요.', 3000); return; } /* (맞히기 나머지: before the server starts it -- no bait spent) */
         const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
         const data = await api('/api/island/fish/start', { method: 'POST', body: '{}' });
         fishId = data.fishId; fishSeq = Array.isArray(data.seq) ? data.seq : null; fishMode = data.mode === 'timing' && data.timing ? 'timing' : 'arrows'; fishPlan = data.timing || null;
