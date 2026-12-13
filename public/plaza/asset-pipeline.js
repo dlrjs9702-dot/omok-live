@@ -98,16 +98,20 @@
     const mixer = new THREE.AnimationMixer(rootObject);
     /* 370 A 팔 내리기: the new residents' 45° rest keeps their arms out -- after each pose, both upper arms lowered armDrop degrees about the
        model's front-back axis, less as the arm rises (full at the rest and below, none at level or above: a wave, a clap, a lift stay as made) */
-    const arms = armDrop ? ['UpperArm.L', 'UpperArm.R'].map((n) => rootObject.getObjectByName(n.replace('.', '')) || rootObject.getObjectByName(n)).filter(Boolean) : [];
+    const arms = armDrop ? ['UpperArm.L', 'UpperArm.R'].map((n) => rootObject.getObjectByName(n.replace('.', '')) || rootObject.getObjectByName(n)).filter(Boolean).map((b) => ({ b, base: new THREE.Quaternion(), out: null })) : [];
     const qo = new THREE.Quaternion(); const qp = new THREE.Quaternion(); const qa = new THREE.Quaternion(); const va = new THREE.Vector3(); const vb = new THREE.Vector3(); const Z = new THREE.Vector3(0, 0, 1);
     const dropArms = () => {
-      if (!arms.length) return; rootObject.updateMatrixWorld(true); rootObject.getWorldQuaternion(qo).invert();
-      for (const b of arms) {
+      if (!arms.length) return; /* (#701 review: a frame the mixer left the bone alone -- a paused idle, a held last pose, a clip with no arm keys -- still holds
+         last frame's drop: back to the pose as animated first, or it adds up frame on frame) */
+      for (const a of arms) { if (a.out && a.b.quaternion.equals(a.out)) a.b.quaternion.copy(a.base); a.base.copy(a.b.quaternion); }
+      rootObject.updateMatrixWorld(true); rootObject.getWorldQuaternion(qo).invert();
+      for (const a of arms) {
+        const b = a.b;
         const child = b.children.find((c) => c.isBone) || b.children[0]; if (!child) continue;
         va.setFromMatrixPosition(b.matrixWorld); vb.setFromMatrixPosition(child.matrixWorld); rootObject.worldToLocal(va); rootObject.worldToLocal(vb);
         const dir = vb.sub(va); const len = dir.length(); if (len < 1e-6) continue; const down = -dir.y / len; const f = Math.min(1, Math.max(0, down / Math.SQRT1_2)); if (f <= 0) continue;
         qa.setFromAxisAngle(Z, (va.x > 0 ? -1 : 1) * armDrop * f * Math.PI / 180); b.parent.getWorldQuaternion(qp); qp.premultiply(qo);
-        b.quaternion.premultiply(qp.clone().invert().multiply(qa).multiply(qp)); b.updateMatrixWorld(true);
+        b.quaternion.premultiply(qp.clone().invert().multiply(qa).multiply(qp)); b.updateMatrixWorld(true); (a.out ||= new THREE.Quaternion()).copy(b.quaternion);
       }
     };
     const byName = new Map((clips || []).map((clip) => [clip.name, clip]));

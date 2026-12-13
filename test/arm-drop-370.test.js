@@ -11,7 +11,7 @@ test('370 A 팔 내리기: 45° 쉬는 팔은 25° 더 내려가고, 수평 · �
   };
   const below = (root, c) => { root.updateMatrixWorld(true); const p = new THREE.Vector3().setFromMatrixPosition(c.matrixWorld); const o = new THREE.Vector3().setFromMatrixPosition(c.parent.matrixWorld); return Math.atan2(o.y - p.y, Math.abs(p.x - o.x)) * 180 / Math.PI; };
   for (const [ang, drop, want] of [[45, 25, 70], [0, 25, 0], [-30, 25, -30], [45, 0, 45]]) {
-    const { root, hands } = rig(ang); const anim = P.createAnimator(THREE, root, [], {}, { armDrop: drop }); anim.update(0.016, 0);
+    const { root, hands } = rig(ang); const anim = P.createAnimator(THREE, root, [], {}, { armDrop: drop }); for (let k = 0; k < 5; k += 1) anim.update(0.016, 0); /* (#701 review: no clip writes the bones -- five frames, still one drop) */
     for (const h of hands) assert.ok(Math.abs(below(root, h) - want) < 0.5, `${ang}° 팔, ${drop}° → ${want}° (got ${below(root, h).toFixed(1)})`);
   }
 });
