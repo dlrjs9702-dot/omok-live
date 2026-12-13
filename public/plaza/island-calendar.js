@@ -196,6 +196,7 @@ market: Object.freeze([['cocoa', '핫초코', 27], ['sweetpotato', '군고구마
     const t = fest?.tasks?.[task]; if (!t) return false;
     if (t.from && dayOf(ms) < t.from) return false; /* (N1: a task from its day on) */
     if (task === 'contest' && !CONTEST.on) return false; /* (381: the weekend contests off -- their line can not be done) */
+    if (t.hours && !(hourOf(ms) >= t.hours[0] && hourOf(ms) < t.hours[1])) return false; /* (N5: a spot stood on at night -- its hours) */
     if (t.midnight) { const z = kstAt(fest.end); return ms >= z && ms < z + 10 * 60 * 1000; } // (X2: the new year's first ten minutes)
     if (t.lastDayFrom === undefined) return true;
     const h = hourOf(ms); return dayOf(ms) === (fest.feastDay || fest.end) && h >= t.lastDayFrom && h < t.lastDayTo; /* (결정 234: 크리스마스's on its 25th) */

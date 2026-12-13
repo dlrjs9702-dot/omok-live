@@ -4743,7 +4743,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function setFestival(view) {
     const Cal = globalThis.IslandCalendar; const fest = view?.festival || null; tteokOn = Boolean(fest?.tasks?.some?.((t) => t.id === 'tteokguk')); const contest = view?.contest || null; const P = Cal?.PLACES; // (E1: a festival, or a contest day without one: the host and the stall all the same)
     if (view) festSky = { fest: Cal?.FESTIVALS?.find((f) => f.id === fest?.id) || null, offset: Number.isFinite(view.now) ? view.now - Date.now() : festSky?.offset || 0 }; /* (1.10.329: its snow and the tree's lighting, by its clock) */
-    for (const k of ['fest:host', 'fest:stall', 'fest:harvest', 'fest:feast', 'fest:sack', 'fest:gather']) delete eventDoors[k]; if (view) { setFestHill(view.hill); setZip(view.zip); fishLineOn = view.fishLine === true; } /* (맞히기 나머지: the 「낚시 찌 길」 switch) */
+    for (const k of ['fest:host', 'fest:stall', 'fest:harvest', 'fest:feast', 'fest:sack', 'fest:gather']) delete eventDoors[k]; for (const k of Object.keys(eventDoors)) if (k.startsWith('fest:pt:')) delete eventDoors[k]; if (view) { setFestHill(view.hill); setZip(view.zip); fishLineOn = view.fishLine === true; } /* (맞히기 나머지: the 「낚시 찌 길」 switch) */
     if ((!fest && !contest) || !P) { if (festival) { festival.root.visible = false; festival.on = null; for (const s of festival.rings) s.r = 0; setXmas(null); } setCountdown(null, view); return; }
     if (!festival) {
       const root = new THREE.Group(); scene.add(root);
@@ -4779,6 +4779,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (fest.shop?.length) eventDoors['fest:stall'] = { ...ahead(P.stall, 1.6, -1), name: `${fest.name} 가판대` }; // (X2 카운트다운: no stall goods)
     const F = globalThis.IslandTerrain.FARM; const harvest = fest.tasks?.find((t) => t.id === 'harvest');
     if (harvest && harvest.today < harvest.perDay) eventDoors['fest:harvest'] = { x: F.x, z: F.z, name: `${fest.name} · 밭 수확 (${harvest.today}/${harvest.perDay})`, resource: true };
+    for (const t of fest.tasks || []) if (t.points && t.open && t.today < t.perDay) t.points.forEach((p, k) => { if (!t.passed.includes(k)) eventDoors[`fest:pt:${t.id}:${k}`] = { x: p.x, z: p.z, name: `${t.name} (${t.passed.length + 1}/${t.points.length})` }; }); /* (N5 지점 지나기) */
     const feastTask = fest.tasks?.find((t) => t.id === 'feast');
     if (feastTask?.open && feastTask.today < feastTask.perDay) eventDoors['fest:feast'] = { x: P.feast.x, z: P.feast.z - 1.4, name: `${fest.name} · 잔치에 함께하기` };
   }

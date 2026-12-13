@@ -10348,6 +10348,13 @@ async function requestHandler(req, res) {
       if (!near(P.feast, P.FEAST_R)) return sendError(res, 409, 'TOO_FAR', '잔칫상 둘레로 와 주세요.');
       return sendStamp(await stamp('feast'));
     }
+    if (action === 'point') { /* (N5 지점 지나기: by the spot; the last one does the task) */
+      const task = String(body.task || ''); const t = fest.tasks[task]; const k = Number(body.k); const p = t?.points?.[k];
+      if (!p) return sendError(res, 409, 'BAD_TASK', fail.BAD_TASK); if (!near(p, 3)) return sendError(res, 409, 'TOO_FAR', '깃발 곁에서 다시 해 주세요.');
+      const r = await pointStore.questApply(account, key, (doc) => { const s = IslandFestival.passPoint(fest, doc, task, k, now); if (s.error) return { error: s.error }; if (!s.done) return { doc: s.doc, added: 0, n: s.n, of: s.of }; const a = IslandFestival.award(fest, s.doc, task, now); return a.error ? { error: a.error } : { doc: a.doc, added: a.added, n: s.n, of: s.of }; });
+      if (r?.error) return sendError(res, 409, r.error, r.error === 'PASSED' ? '이미 지난 곳이에요.' : fail[r.error] || '할 수 없어요.');
+      return sendJson(res, 200, { ok: true, added: r.added, n: r.n, of: r.of, festival: IslandFestival.view(fest, (await pointStore.questDoc(account, key)).doc, now) });
+    }
     if (action === 'goal') { /* (N4 섬 전체 목표: leftover stamps put in -- anywhere on the island, the switch on) */
       if ((await opsSwitches()).festGoal !== true && account !== 'admin') return sendError(res, 409, 'TASK_CLOSED', fail.TASK_CLOSED);
       if (!fest.shop?.length) return sendError(res, 409, 'TASK_CLOSED', fail.TASK_CLOSED);
