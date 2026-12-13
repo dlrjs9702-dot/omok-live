@@ -59,6 +59,11 @@ test('행사 언덕 2부 큰 눈밭: 썰매 길 옆, 걷는 길에서 들어가�
   assert.equal((await roll()).data.error, 'TOO_FAR', '꺼져 있으면 큰 눈밭 아님');
   await req('/api/admin/switches', server.admin, { festHill: true });
   const r = await roll(); assert.equal(r.status, 200, JSON.stringify(r.data));
+  /* (Codex 531~540 A2: three balls on the big field, then 「눈사람 꾸미기」 there too -- not 「눈밭에서 꾸며 주세요」) */
+  const P = [3.3, -2.5, 3.3]; const at = (u) => req('/api/plaza/state', a, { x: F.x + Math.sin(F.yaw) * u, z: F.z + Math.cos(F.yaw) * u, yaw: 0, moving: false });
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  for (let k = 0; k < 3; k += 1) { if (k) { await wait(1100); assert.equal((await roll()).status, 200); } await wait(800); await at(P[k]); await wait(900); const d = await req('/api/island/festival/snowman', a, { step: 'drop' }); assert.equal(d.status, 200, JSON.stringify(d.data)); }
+  const fin = await req('/api/island/festival/snowman', a, { step: 'finish', parts: { carrot: 1, coal: 2 } }); assert.equal(fin.status, 200, JSON.stringify(fin.data));
 });
 
 test('#700 검토: 첫 눈덩이 내려놓은 자리(at0)를 서버가 기억, 다음 공에도 그대로', () => {

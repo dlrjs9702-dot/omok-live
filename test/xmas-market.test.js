@@ -38,6 +38,10 @@ test('크리스마스 마켓 서버: 겨울 장식일 때만, 가판대 앞에�
   const bal = async () => (await req('/api/points', a)).data.balance; const before = await bal();
   const rid = crypto.randomUUID(); const r1 = await order(a, { requestId: rid }); assert.equal(r1.status, 200, JSON.stringify(r1.data)); assert.equal(r1.data.snack.id, 'cocoa');
   assert.equal(await bal(), before - m.price); await order(a, { requestId: rid }); assert.equal(await bal(), before - m.price, '같은 요청은 한 번');
-  await req('/api/plaza/state', a, { x: buy.x + 6, z: buy.z, yaw: 0, moving: false }); void b;
-  assert.equal((await order(a)).data.error, 'TOO_FAR');
+  /* (Codex 531~540 A1: a place sent while the charge waits -- a new presence object; the snack still in my hand after, on others' screens too) */
+  const rid2 = crypto.randomUUID(); const [r2] = await Promise.all([order(a, { requestId: rid2 }), ...[0, 1].map(() => req('/api/plaza/state', a, { x: buy.x, z: buy.z, yaw: 0.1, moving: false }))]);
+  assert.equal(r2.status, 200); const again = await order(a, { requestId: rid2 }); assert.equal(again.data.snack?.id, 'cocoa', `간식이 지금 위치에 남음: ${JSON.stringify(again.data)}`); void b;
+  await new Promise((ok) => setTimeout(ok, 1200)); /* (the place's own rate: the next move taken) */
+  await req('/api/plaza/state', a, { x: buy.x + 6, z: buy.z, yaw: 0, moving: false });
+  { const far = await order(a); assert.equal(far.data.error, 'TOO_FAR', JSON.stringify([far.status, far.data])); }
 });

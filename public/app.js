@@ -5253,7 +5253,7 @@
     byId('loadingTipForm')?.addEventListener('submit', (event) => { event.preventDefault(); const v = byId('loadingTipInput').value.trim(); if (!v) return; send({ add: v }).then(() => { byId('loadingTipInput').value = ''; }); });
   }
   { // 330 관리자 「이벤트 알림판」: write a notice (no points), change, hide or remove my own; the code's ones listed read-only
-    let editing = null; let editN = 0; let boardBusy = false; let boardAsk = null; /* (Codex 516 B6: one save at a time, a new post's request id kept over a resend; B7: which edit a late answer belongs to) */ const local = (iso) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+    let editing = null; let editN = 0; let boardBusy = false; let boardAsk = null; let boardAskFor = null; /* (Codex 516 B6: one save at a time, a new post's request id kept over a resend; B7: which edit a late answer belongs to) */ const local = (iso) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
     const say = (t) => { byId('boardStatus').textContent = t; };
     const send = async (body, done) => { try { draw(await api('/api/admin/board', { method: 'POST', body: JSON.stringify(body) })); say(done); return true; } catch (error) { say(error.message); return false; } };
     const reset = () => { editing = null; editN += 1; boardAsk = null; byId('boardForm').reset(); byId('boardSave').textContent = '새 글 올리기'; byId('boardCancel').classList.add('hidden'); };
@@ -5275,8 +5275,10 @@
     byId('boardForm')?.addEventListener('submit', async (event) => {
       event.preventDefault(); const start = new Date(byId('boardStart').value); const end = new Date(byId('boardEnd').value);
       if (!(end > start)) { say('끝이 시작보다 뒤여야 해요.'); return; }
-      if (boardBusy) return; if (!editing) boardAsk ||= crypto.randomUUID();
-      const body = { title: byId('boardTitle').value.trim(), headline: byId('boardHeadline').value.trim(), message: byId('boardMessage').value.trim(), startAt: start.toISOString(), endAt: end.toISOString(), ...(editing ? { id: editing.id } : { requestId: boardAsk }) };
+      if (boardBusy) return;
+      const text = { title: byId('boardTitle').value.trim(), headline: byId('boardHeadline').value.trim(), message: byId('boardMessage').value.trim(), startAt: start.toISOString(), endAt: end.toISOString() };
+      if (!editing && (!boardAsk || boardAskFor !== JSON.stringify(text))) { boardAsk = crypto.randomUUID(); boardAskFor = JSON.stringify(text); } /* (Codex 531~540 B1: the post changed after an answer lost -- a new request, not the old one's success) */
+      const body = { ...text, ...(editing ? { id: editing.id } : { requestId: boardAsk }) };
       const n = editN; boardBusy = true; byId('boardSave').disabled = true;
       try { if (await send(body, editing ? '고쳤어요.' : '올렸어요.') && n === editN) reset(); } finally { boardBusy = false; byId('boardSave').disabled = false; } /* (B7: a late answer clears the form only if it is still the one sent) */
     });

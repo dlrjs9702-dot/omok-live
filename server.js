@@ -7568,9 +7568,10 @@ async function requestHandler(req, res) {
     if (!at || (at.space && at.space !== 'island') || Math.hypot(at.x - buy.x, at.z - buy.z) > IslandCalendar.PLACES.MARKET_REACH) return sendError(res, 409, 'TOO_FAR', '가판대 앞에서 다시 시도해 주세요.');
     const out = await pointStore.charge({ userId: account, claimId: `market:${crypto.createHash('sha1').update(account).digest('hex').slice(0, 16)}:${requestId}`, price: stall.price, title: stall === T ? '설날 떡국' : `크리스마스 마켓 ${stall.name}` }).catch(() => null);
     if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
-    if (!out.applied) return sendJson(res, 200, { ok: true, snack: at.snack || null, name: stall.name, balance: out.balanceAfter ?? null }); /* (487 보안 고침 #14: a request again -- no second snack) */
-    at.snack = { id: stall.id, at: now, until: now + IslandCalendar.PLACES.SNACK_MS }; plazaDirty = true; notifyPointsChanged([account]);
-    return sendJson(res, 200, { ok: true, snack: at.snack, name: stall.name, balance: out.balance ?? null });
+    const live = plazaPresence.get(session.token) || at; /* (Codex 531~540 A1: a place sent while the charge waited made a new presence object -- the snack goes on the one there now, not the old one: 크리스마스 마켓 and 떡국 alike) */
+    if (!out.applied) return sendJson(res, 200, { ok: true, snack: live.snack || null, name: stall.name, balance: out.balanceAfter ?? null }); /* (487 보안 고침 #14: a request again -- no second snack) */
+    live.snack = { id: stall.id, at: now, until: now + IslandCalendar.PLACES.SNACK_MS }; plazaDirty = true; notifyPointsChanged([account]);
+    return sendJson(res, 200, { ok: true, snack: live.snack, name: stall.name, balance: out.balance ?? null });
   }
   // 1.10.324 스스로 알려 주는 섬: a screen's error or its frame rate, sent by the page itself (a signed-in page only, 20 a minute;
   // what is kept: lib/client-report.js -- no account, name, place or chat)
@@ -10292,7 +10293,7 @@ async function requestHandler(req, res) {
       if (body.step === 'roll') { const r = await apply((doc) => IslandFestival.rollStart(fest, doc, now, nowMs(), at)); if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.'); return sendJson(res, 200, { ok: true, festival: await view() }); }
       if (body.step === 'drop') { const r = await apply((doc) => IslandFestival.rollEnd(doc, nowMs(), at)); if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.'); return sendJson(res, 200, { ok: true, size: r.size, festival: await view() }); }
       if (body.step !== 'finish') return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
-      if (!near(S, Math.hypot(S.w, S.d) / 2 + 3)) return sendError(res, 409, 'TOO_FAR', '눈밭에서 꾸며 주세요.');
+      if (!near(S, Math.hypot(S.w, S.d) / 2 + 3) && !(Boolean(at) && (at.space || 'island') === 'island' && XmasPlay.inBigField(at.x, at.z, 3) && await festHillOn())) return sendError(res, 409, 'TOO_FAR', '눈밭에서 꾸며 주세요.'); /* (Codex 531~540 A2: the big field's 「눈사람 꾸미기」 too, while the hill is out) */
       const r = await apply((doc) => IslandFestival.finishSnowman(fest, doc, body.parts, now)); if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.');
       // (Codex 검토 5차 P3-4 ②: finished in my doc first, then put on the field -- a field save that fails leaves it to the next 「finish」)
       const dayKey = `snowmen:${fest.id}:${day}`; // (the day's on the field for everyone, the latest 12 -- each in the next of 12 places)
@@ -10559,7 +10560,7 @@ async function requestHandler(req, res) {
       if (on) {
         const owned = new Set((await pointStore.skinState(account)).owned); const gave = outfits.filter((s) => !owned.has(s));
         const out = await questApply(account, (doc) => { const next = IslandQuests.adminGrant(doc, gave); return next ? { doc: next, reward: 0 } : null; }, 'fixed');
-        if (!out?.doc) { const kept = (await questState(account)).doc?.adminTest?.skins || []; if (kept.length) { await pointStore.grantFreeSkins(account, kept); notifyAccount(account, 'skins', {}); } return null; } /* (Codex 521~530 A2: given before but the outfits lost on the way -- pressed again, they come) */
+        if (!out?.doc) { const kept = (await questState(account)).doc?.adminTest?.skins || []; if (kept.length) { await pointStore.grantFreeSkins(account, kept); notifyAccount(account, 'skins', {}); return { doc: (await questState(account)).doc }; } return null; } /* (Codex 531~540 A7: given back -- 200, not 「이미 받았어요」) */ /* (Codex 521~530 A2: given before but the outfits lost on the way -- pressed again, they come) */
         if (gave.length) { await pointStore.grantFreeSkins(account, gave); notifyAccount(account, 'skins', {}); }
         return out;
       }
