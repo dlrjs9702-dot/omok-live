@@ -10560,7 +10560,7 @@ async function requestHandler(req, res) {
       if (on) {
         const owned = new Set((await pointStore.skinState(account)).owned); const gave = outfits.filter((s) => !owned.has(s));
         const out = await questApply(account, (doc) => { const next = IslandQuests.adminGrant(doc, gave); return next ? { doc: next, reward: 0 } : null; }, 'fixed');
-        if (!out?.doc) { const kept = (await questState(account)).doc?.adminTest?.skins || []; if (kept.length) { await pointStore.grantFreeSkins(account, kept); notifyAccount(account, 'skins', {}); return { doc: (await questState(account)).doc }; } return null; } /* (Codex 531~540 A7: given back -- 200, not 「이미 받았어요」) */ /* (Codex 521~530 A2: given before but the outfits lost on the way -- pressed again, they come) */
+        if (!out?.doc) { const lost = ((await questState(account)).doc?.adminTest?.skins || []).filter((s) => !owned.has(s)); if (lost.length) { await pointStore.grantFreeSkins(account, lost); notifyAccount(account, 'skins', {}); return { doc: (await questState(account)).doc }; } return null; } /* (Codex 531~540 A7: only the outfits lost given back -- 200; none lost: 「이미 받았어요」 (#706 검토)) */ /* (Codex 521~530 A2: given before but the outfits lost on the way -- pressed again, they come) */
         if (gave.length) { await pointStore.grantFreeSkins(account, gave); notifyAccount(account, 'skins', {}); }
         return out;
       }
