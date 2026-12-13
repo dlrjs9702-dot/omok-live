@@ -268,9 +268,9 @@ test('캡틴 방패 강화(332): 던진 방패가 다른 사람에 맞으면 1�
     const aim = (px, pz) => { const dx = px - 6; const dz = pz + 78; const L = Math.hypot(dx, dz) || 1; return { x: 6 + (dx / L) * 20, z: -78 + (dz / L) * 20 }; };
     /* (CI 3회 실패: another one further along the shield's way -- the first it reaches is the one hit, as on a shared test server) */
     far = await shopper(browser, request, '뒤쪽', 0, 'male'); await post(request, '/api/plaza/state', far.token, { x: (6 + at.x) / 2 + (at.x - 6) * 0.9, z: (-78 + at.z) / 2 + (at.z + 78) * 0.9, yaw: 0, moving: false });
-    await page.evaluate(() => { window.sawStun = false; window.stunWatch = setInterval(() => { if (window.PlazaDebug()?.stunned()) window.sawStun = true; }, 20); }); /* (a slow page: 1 s can pass between two evaluates) */
+    const stuns0 = await page.evaluate(() => window.PlazaDebug().stunCount()); /* (CI 흔들림: the stun counted, not watched in its 1 s -- a slow page's timer missed it) */
     const r = await throwAt([{ x: 6, z: -78 }, aim(at.x, at.z), { x: 6, z: -78 }], 1); expect(r.status, JSON.stringify(r.data)).toBe(200);
-    await expect.poll(() => page.evaluate(() => window.sawStun), { timeout: 5000, intervals: [100] }).toBe(true); await page.evaluate(() => clearInterval(window.stunWatch));
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().stunCount()), { timeout: 8000, intervals: [100] }).toBeGreaterThan(stuns0);
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().stunned()), { timeout: 3000, intervals: [100] }).toBe(false);
     await page.waitForTimeout(200); await stand(); expect((await throwAt([{ x: 6, z: -78 }, aim(at.x, at.z)])).status).toBe(200);
     await page.waitForTimeout(2500); expect(await page.evaluate(() => window.PlazaDebug().stunned()), '5초 동안은 다시 안 걸림').toBe(false);

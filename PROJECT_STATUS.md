@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.532 — 엔진 ① 1부(348 A)
+
+- 다른 사람과 기차가 덜 튀고, 서버가 자리를 고칠 때 뒤로 끌려가지 않게 했어요. 나는 동안에는 내려오기 말고는 할 수 없어요.
+
 ## v1.10.531 — 알림판 저장 고침(Codex 516 A1 A2 A15 B6 B7)
 
 - 관리자 알림판 글이 두 번 올라가거나 저장 실패 때 사라지지 않게 고쳤어요.

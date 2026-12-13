@@ -80,7 +80,7 @@
   // is exactly on it (no lag); when it jumps further than anyone walks in a frame (a new pose changed the path), the
   // extra becomes the error -- absorbed slowly when small, quickly when larger, dropped at once beyond LARGE (a warp).
   function createFollower({ maxSpeed = 8 } = {}) {
-    const f = { x: 0, z: 0, ex: 0, ez: 0, speed: 0, heading: null, ready: false, tx: 0, tz: 0 };
+    const f = { x: 0, z: 0, ex: 0, ez: 0, speed: 0, heading: null, ready: false, tx: 0, tz: 0, maxSpeed }; /* (348 A: maxSpeed set per mode from outside) */
     f.step = (target, dt) => {
       if (!target) return f;
       const px = f.x; const pz = f.z;
@@ -88,7 +88,7 @@
       const dx = target.x - f.tx; const dz = target.z - f.tz; const d = Math.hypot(dx, dz);
       f.tx = target.x; f.tz = target.z;
       if (d > WARP) { f.ex = 0; f.ez = 0; f.x = target.x; f.z = target.z; f.speed = 0; return f; }
-      const step = maxSpeed * dt + 0.01;
+      const step = f.maxSpeed * dt + 0.01;
       if (d > step) { const extra = 1 - step / d; f.ex -= dx * extra; f.ez -= dz * extra; } // the jump beyond a walk
       let err = Math.hypot(f.ex, f.ez);
       if (err > LARGE) { f.ex = 0; f.ez = 0; err = 0; }

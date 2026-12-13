@@ -2883,6 +2883,7 @@ const bigCatchAt = new Map(); const dailyLast = new Map(); let dailyAlways = fal
 const SEATS = new Map([...IslandTerrain.plazaProps().seats, ...IslandFashion.SEATS, ...IslandJail.SEATS, ...IslandDenRoom.SEATS_W].map((s) => [s.id, s])); // (v1.10.211: the 꾸미기 mirrors' two chairs)
 const seatTaken = new Map(); // seat id -> session token
 const PLAZA_ACTS = new Set(['sit', 'wave', 'cheer', 'nod', 'clap', 'bow', ...['ready', 'sneak', 'down', 'side', 'jump', 'twist', 'miss', 'cheer', 'peek'].map((a) => `net:${a}`), ...require('./public/plaza/island-emotes.js').ACTS, ...XmasPlay.ACTS, 'float']); /* (변신 1차: 시나모롤's float, drawn by everyone) */ /* (1.10.334: a snowball's throw and hit, the sled ride) */
+const flying = (token) => Number(plazaPresence.get(token)?.fly) > 0; /* (348 A: in the air -- no weeds, mining, planting or snowballs) */
 const snowThrows = new Map(); // 1.10.334 눈싸움: account -> { day, at: [ms] } -- the round's throws so far // (v1.10.260: the net's moves seen by others) /* (v1.10.263 감정 표현: emote:<id> 16) */
 // v1.10.89 원격 낚시: a fishing phase, taken only while this player has a cast in the water (a miss also just after);
 // the fish shown on a catch is the server's own result, never the page's word
@@ -5576,7 +5577,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.531' });
+    return sendJson(res, 200, { ok: true, version: '1.10.532' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -7704,7 +7705,7 @@ async function requestHandler(req, res) {
     const body = await parseJson(req); const requestId = String(body.requestId || '');
     if (!/^[A-Za-z0-9_-]{8,64}$/.test(requestId)) return sendError(res, 400, 'BAD_REQUEST', '주문 번호가 올바르지 않아요.');
     if (inArrears(account)) return sendError(res, 409, 'IN_ARREARS', ARREARS_WORD); /* (1.10.350 체납: no buying or selling -- what one holds stays) */
-    const payKey = `stock:${crypto.createHash('sha1').update(account).digest('hex').slice(0, 16)}:${requestId}`; const stockMarket = await stocksMarket();
+    const payKey = `stock:${crypto.createHash('sha1').update(account).digest('hex').slice(0, 16)}:${requestId}`; if (await pointStore.hasKey(payKey)) return sendError(res, 409, 'PAID', STOCK_ERRORS.PAID || '주문하지 못했어요.'); /* (흔들림: the same order told PAID first -- not the order's own error of the moment) */ const stockMarket = await stocksMarket();
     const out = await pointStore.questApply(account, 'stocks', (doc) => { const r = IslandStocks.order(stockMarket, doc, { code: String(body.code || ''), side: body.side, qty: body.qty }, now); return r.error ? { error: r.error } : { doc: r.doc, cost: r.cost || 0, reward: r.reward || 0, payKey, reason: r.cost ? 'stock_buy' : 'stock_sell', price: r.price, fee: r.fee, name: r.name, side: body.side, qty: Number(body.qty) }; });
     if (out?.error) return sendError(res, out.error === 'PAID' ? 409 : 400, out.error, STOCK_ERRORS[out.error] || '주문하지 못했어요.');
     const { doc } = await pointStore.questDoc(account, 'stocks');
@@ -7864,6 +7865,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/island/quarry/tap' && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return; const t = session.token;
     if (!checkRateLimit(`island-quarry-tap:${t}`, 90, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
+    if (flying(t)) return sendError(res, 409, 'FLYING', '내려와서 해요.');
     const body = await parseJson(req); const pull = quarryPulls.get(t); const k = Number(body.round);
     if (!pull || pull.result || pull.finishing || !Number.isInteger(k) || k < 0 || k >= pull.plan.length || nowMs() - pull.at > 15000) return sendError(res, 409, 'COLLECT_NOT_STARTED', '다시 시도해 주세요.'); /* (383 Codex 371~380 #1: no press once its finish is judged) */
     pull.presses ||= pull.plan.map(() => null);
@@ -7881,6 +7883,7 @@ async function requestHandler(req, res) {
   if (['/api/island/quarry/start', '/api/island/quarry/finish', '/api/island/quarry/cancel'].includes(pathname) && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const t = session.token;
     if (!checkRateLimit(`island-quarry:${t}`, 60, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
+    if (pathname.endsWith('/start') && flying(t)) return sendError(res, 409, 'FLYING', '내려와서 해요.');
     const body = await parseJson(req);
     if (pathname.endsWith('/cancel')) { if (!quarryPulls.get(t)?.result) quarryPulls.delete(t); collectionPose(t); return sendJson(res, 200, { ok: true }); }
     const rock = IslandQuarry.rockById(String(body.rock || '')); const spot = Number(body.spot);
@@ -9272,6 +9275,7 @@ async function requestHandler(req, res) {
     const now = nowMs();
     const near = (w) => { const at = plazaPresence.get(session.token) || plazaLastPos.get(session.token); return at && Math.hypot(at.x - w.x, at.z - w.z) <= IslandWeeds.REACH; };
     if (pathname === '/api/island/weed/start') {
+      if (flying(session.token)) return sendError(res, 409, 'FLYING', '내려와서 해요.');
       const weed = IslandWeeds.find(await weedState(now), weedId);
       if (!weed) return sendError(res, 409, 'WEED_GONE', '이미 사라졌어요.');
       if (!near(weed)) return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.');
@@ -10260,6 +10264,7 @@ async function requestHandler(req, res) {
       const s = plazaPresence.get(session.token)?.snack; if (!s || nowMs() - s.at > IslandCalendar.PLACES.SNACK_MS) return sendError(res, 409, 'NO_SNACK', '크리스마스 마켓에서 간식을 사 주세요.');
       return sendStamp(await stamp('market'));
     }
+    if (action === 'snowball' && fest.tasks.snowfight && flying(session.token)) return sendError(res, 409, 'FLYING', '내려와서 해요.');
     if (action === 'snowball' && fest.tasks.snowfight) { // 1.10.334 P2 눈싸움 (사용자 97A): no score -- a throw in the forts' ground, 0.8 s apart; a round's fifth the stamp (once a day)
       if (!at || (at.space || 'island') !== 'island' || !XmasPlay.inFight(at.x, at.z, 1.5)) return sendError(res, 409, 'TOO_FAR', '눈 요새 둘레에서 던져 주세요.');
       const t = nowMs(); const was = snowThrows.get(account); const list = (was?.day === day ? was.at : []).filter((ms) => t - ms < 10 * 60000);
@@ -10985,6 +10990,7 @@ async function requestHandler(req, res) {
   if ((pathname === '/api/island/plant' || pathname === '/api/island/fertilize') && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return;
     const at = plazaPresence.get(session.token); if (!at || townhallInside.has(session.token) || storeInside.has(session.token)) return sendError(res, 409, 'NOT_ON_ISLAND', '섬 땅 위에서 할 수 있어요.');
+    if (flying(session.token)) return sendError(res, 409, 'FLYING', '내려와서 해요.');
     const body = await parseJson(req); const account = pointAccountForSession(session);
     const SAY = { full: '섬에 꽃·나무가 가득 찼어요.', mine: `한 사람이 ${IslandPlants.PER_ACCOUNT}그루까지 심을 수 있어요.`, missing: '가방에 없어요.', gone: '이미 없어진 꽃·나무예요.', done: '이미 비료를 준 꽃·나무예요.' };
     let out;
@@ -12197,7 +12203,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.531 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.532 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
