@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.544 — N3 계절 장식·날림 / N5 지점 지나기 / N7 가짐 표시
+
+- 행사 가판대에 지난 행사에서 가진 물건은 「가짐」 표시가 붙어요. 행사에 깃발 지나기 · 계절 장식 · 꽃잎 날림을 쓸 수 있게 준비했어요(지금 행사엔 아직 없음).
+
 ## v1.10.543 — 1.10.543 N4 섬 전체 목표(꺼진 채, 스위치 festGoal): 도장 합 3단계(100·250·450), 단계마다 보탠 사람 +2, 남은 도장 넣기
 
 - 행사 도장을 모두 함께 모으는 섬 전체 목표를 준비했어요. 관리자 확인 뒤에 켜져요.
