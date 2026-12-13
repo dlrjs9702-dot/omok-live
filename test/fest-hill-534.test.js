@@ -28,6 +28,12 @@ test('356 A 호랑이: 행사 언덕이 나와 있는 동안 둘레는 안전 �
   assert.equal(tigers.huntable(p.x, p.z), true, '꺼져 있으면 보통 숲'); tigers.setFestSafe(B.safe);
   assert.equal(tigers.huntable(p.x, p.z), false); assert.equal(tigers.safeAt(B.at(0).x, B.at(0).z), true, '꼭대기도');
   tigers.setFestSafe(null); assert.equal(tigers.huntable(p.x, p.z), true);
+  { // (#698 review: walked toward the round's middle from outside -- stopped at its edge, never in)
+    tigers.setFestSafe(B.safe); const S = B.safe; const t0 = Date.parse('2026-12-20T12:00:00+09:00'); tigers.warm();
+    const ids = tigers.state().map((g) => g.id); const g = tigers.state()[0]; void ids;
+    let inside = false; for (let k = 0; k < 600; k += 1) { tigers.tick(t0 + k * 100, [{ token: 'x', x: S.x, z: S.z, t: t0 + k * 100 }]); for (const tg of tigers.state()) if (tg.placed && Math.hypot(tg.x - S.x, tg.z - S.z) < S.r - 1) inside = true; }
+    assert.equal(inside, false, '호랑이가 안전 구역 안으로 안 들어옴'); void g;
+  }
 });
 
 test('행사 언덕 서버: 스위치 꺼져 있으면 안 나옴, 켜면 크리스마스 · 겨울방학에만', async (t) => {
