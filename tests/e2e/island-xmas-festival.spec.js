@@ -253,10 +253,13 @@ test('썰매 언덕·눈싸움: 썰매 타기(꼭대기에서 내려옴, 옆 사
     const fin = await a.page.evaluate(() => { const d = window.PlazaDebug(); return { x: d.x, z: d.z }; }); const fl = X.bigLocal(fin.x, fin.z);
     expect(fl.s).toBeGreaterThan(B.len); expect(Math.abs(fl.u)).toBeLessThan(0.5); /* (past the slope, on the run-out) */
     /* 2부 큰 눈밭: the snow cover by the run-out, SPACE rolls a ball there as on 대청마당's */
-    expect((await P(a)).bigField).toBe(true); const F = X.bigFieldAt(); await standAt(request, a, F.x, F.z);
+    { const xp = await P(a); expect(xp.bigField).toBe(true); expect(xp.bigDeco).toBeGreaterThan(20); expect(xp.hillMark).toBe(true); expect(xp.headTaxi).toContain('행사 언덕');
+      const B0 = X.BIG(); const lamp = { x: B0.x + B0.ux * 14 + B0.uz * (B0.half + 0.8), z: B0.z + B0.uz * 14 - B0.ux * (B0.half + 0.8) }; expect(await a.page.evaluate(([p]) => window.PlazaDebug().solidsAt(p.x, p.z), [lamp])).toBe(true); } /* (#702 review: the lantern's pole blocks) */ /* (꾸밈 · 미니맵 · 택시 안내) */ const F = X.bigFieldAt(); await standAt(request, a, F.x, F.z);
     const rolled = a.page.waitForResponse((r) => r.url().includes('/api/island/festival/snowman'));
     await expect.poll(() => spaceOn(a.page, 'fest:snow'), { timeout: 15000 }).toBe(true); expect((await rolled).status()).toBe(200);
-    if (process.env.SHOT_DIR) { await a.page.waitForTimeout(1500); await shoot(a.page, 'fest-hill-field'); }
+    if (process.env.SHOT_DIR) { await a.page.waitForTimeout(1500); await shoot(a.page, 'fest-hill-field');
+      await a.page.evaluate(([B]) => { const d = window.PlazaDebug(); const s = B.len + 2; const x = B.x + B.ux * s; const z = B.z + B.uz * s; d.teleport(x, z); d.setCamYaw(Math.atan2(B.ux, B.uz)); d.setCamPitch?.(0.12); }, [{ x: X.BIG().x, z: X.BIG().z, ux: X.BIG().ux, uz: X.BIG().uz, len: X.BIG().len }]);
+      await a.page.waitForTimeout(2500); await shoot(a.page, 'fest-hill-deco'); }
     for (const who of [a, b]) { await expectNoScriptError(who.page); await who.context.close(); }
   } finally { await post(request, '/api/test/festival/clock', null, { at: 0 }); const admin = await adminToken(request); await post(request, '/api/admin/switches', admin, { festHill: false }); }
 });

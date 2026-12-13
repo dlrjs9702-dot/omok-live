@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.538 — 행사 언덕 2부 꾸밈 (꺼진 채)
+
+- 행사 언덕에 깃발과 등불을 달고, 지도와 택시 정류장에 언덕 안내를 넣었어요(언덕이 열릴 때 보여요).
+
 ## v1.10.537 — 370 A 팔 내리기 보정 (새 바람이)
 
 - 바람이가 팔을 덜 벌리고 자연스럽게 서고 걸어요.
