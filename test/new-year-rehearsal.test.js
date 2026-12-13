@@ -63,7 +63,7 @@ test(`해 넘김 ${YEAR} → ${NEXT}: 출석 · 세금 · 오늘의 물건 · �
   assert.equal(await midnightOpen(), true, '0시 대청마당 열림');
   { const B = Calendar.PLACES.board; await req('/api/plaza/state', a, { x: B.x, z: B.z + 4, yaw: 0, moving: false });
     const got = await req('/api/island/festival/midnight', a, {}); assert.equal(got.status, 200, JSON.stringify(got.data)); assert.equal(got.data.title?.name, '해피 뉴 이어'); }
-  await clock(`${NEW}T00:05:00`); await look('00:05'); assert.equal((await req('/api/island/festival/midnight', a, {})).data.error, 'TASK_DONE', '칭호 · 도장 한 번');
+  await clock(`${NEW}T00:05:00`); await look('00:05'); assert.equal((await req('/api/island/festival/midnight', a, {})).data.added, 0, '칭호 · 도장 한 번');
   { const tax = (await req('/api/island/tax', a)).data; assert.equal(tax.today, NEW); const days = (tax.bills || []).map((b) => b.day);
     assert.deepEqual((tax.bills || []).map((b) => [b.day, b.due]), [[EVE, `${NEXT}-01-03`], [NEW, `${NEXT}-01-04`]], `세금 하루 한 번, 낼 날은 해를 넘어 (${JSON.stringify(tax.bills)})`); }
   await clock(`${NEW}T00:10:00`); assert.equal(await midnightOpen(), false, '0시 10분에 닫힘'); assert.equal((await festival()).festival?.id, `countdown-${YEAR}`);
