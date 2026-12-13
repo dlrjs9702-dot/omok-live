@@ -1415,7 +1415,7 @@ async function storyView(account) {
 // (R3 ③ 주민의 하루: the islanders walk that time of day's round -- the time held by the administrator, kept here as it changes)
 let walkerTimeMode = 'auto';
 IslandNpcs.setPhaseOf((ms) => islandPhase(walkerTimeMode, ms));
-const OPS_DEFAULTS = { signups: true, messenger: true, festHill: false /* (1.10.534 행사 언덕: off till the administrator's device check -- 310) */ }; let opsCache = null;
+const OPS_DEFAULTS = { signups: true, messenger: true, festHill: false /* (1.10.534 행사 언덕: off till the administrator's device check -- 310) */, zipline: false /* (4ef09a35 채석장 짚라인, 374 답 기다림 -- 추천 A로 먼저: off till the device check; the administrator's own account sees it) */ }; let opsCache = null;
 // world values read-modify-written one at a time (one server process; two admin saves must not undo each other)
 let worldQueue = Promise.resolve();
 let issueTidyDay = null; // (문제 기록 저장 정리: the Seoul day the list was last tidied)
@@ -2901,7 +2901,7 @@ const bigCatchAt = new Map(); const dailyLast = new Map(); let dailyAlways = fal
 // v1.10.44 앉기·이모트 (IDEAS ④): who sits where (first come), and the acts a pose may carry
 const SEATS = new Map([...IslandTerrain.plazaProps().seats, ...IslandFashion.SEATS, ...IslandJail.SEATS, ...IslandDenRoom.SEATS_W].map((s) => [s.id, s])); // (v1.10.211: the 꾸미기 mirrors' two chairs)
 const seatTaken = new Map(); // seat id -> session token
-const PLAZA_ACTS = new Set(['sit', 'wave', 'cheer', 'nod', 'clap', 'bow', ...['ready', 'sneak', 'down', 'side', 'jump', 'twist', 'miss', 'cheer', 'peek'].map((a) => `net:${a}`), ...require('./public/plaza/island-emotes.js').ACTS, ...XmasPlay.ACTS, 'float']); /* (변신 1차: 시나모롤's float, drawn by everyone) */ /* (1.10.334: a snowball's throw and hit, the sled ride) */
+const PLAZA_ACTS = new Set(['sit', 'wave', 'cheer', 'nod', 'clap', 'bow', ...['ready', 'sneak', 'down', 'side', 'jump', 'twist', 'miss', 'cheer', 'peek'].map((a) => `net:${a}`), ...require('./public/plaza/island-emotes.js').ACTS, ...XmasPlay.ACTS, 'float', 'zip']); /* (4ef09a35: on the quarry's zipline) */ /* (변신 1차: 시나모롤's float, drawn by everyone) */ /* (1.10.334: a snowball's throw and hit, the sled ride) */
 const flying = (token) => Number(plazaPresence.get(token)?.fly) > 0; /* (348 A: in the air -- no weeds, mining, planting or snowballs) */
 const snowThrows = new Map(); // 1.10.334 눈싸움: account -> { day, at: [ms] } -- the round's throws so far // (v1.10.260: the net's moves seen by others) /* (v1.10.263 감정 표현: emote:<id> 16) */
 // v1.10.89 원격 낚시: a fishing phase, taken only while this player has a cast in the water (a miss also just after);
@@ -10224,7 +10224,7 @@ async function requestHandler(req, res) {
     const account = pointAccountForSession(session); const now = festivalNow(); const override = await calendarOverride();
     const fest = IslandCalendar.festivalAt(now, override); const next = fest ? null : IslandCalendar.nextFestival(now, override);
     const snowmen = fest?.tasks.snowman ? snowmenFor(account, await pointStore.worldValue(`snowmen:${fest.id}:${IslandCalendar.dayOf(now)}`)) : null; // (X2: the day's snowmen on the field)
-    return sendJson(res, 200, { ok: true, festival: fest ? IslandFestival.view(fest, (await pointStore.questDoc(account, `fest:${fest.id}`)).doc, now) : null, snowmen, hill: await festHillOn(), next: next ? { id: next.id, name: next.name, start: next.start, end: next.end } : null, place: IslandCalendar.PLACES, now, contestTime: ((c) => `${c.hour}:${String(c.minute).padStart(2, '0')}`)(IslandContest.config((await pointStore.worldValue('contest'))?.config)) /* (381: the 섬 대회's time, in its line's hint) */ }); // (X2 카운트다운: the board's seconds by the server's clock)
+    return sendJson(res, 200, { ok: true, festival: fest ? IslandFestival.view(fest, (await pointStore.questDoc(account, `fest:${fest.id}`)).doc, now) : null, snowmen, hill: await festHillOn(), zip: (await opsSwitches()).zipline === true || account === 'admin' /* (4ef09a35 짚라인) */, next: next ? { id: next.id, name: next.name, start: next.start, end: next.end } : null, place: IslandCalendar.PLACES, now, contestTime: ((c) => `${c.hour}:${String(c.minute).padStart(2, '0')}`)(IslandContest.config((await pointStore.worldValue('contest'))?.config)) /* (381: the 섬 대회's time, in its line's hint) */ }); // (X2 카운트다운: the board's seconds by the server's clock)
   }
   if (pathname.startsWith('/api/island/festival/') && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return;

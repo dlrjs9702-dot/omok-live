@@ -711,6 +711,7 @@
   const byWideBridge = (x, z, r) => bridges.some((b) => b.guard && Math.abs(x - b.x) < b.half + 3 + r && Math.abs(z - b.z) < b.guard + 1 + r);
   addNatureBlock(byWideBridge);
   addNatureBlock((x, z, r) => (TX?.TURN_PADS || []).some((p) => Math.hypot(x - p.x, z - p.z) < p.r + r)); /* (1.10.412 L3: a dead end's round place, painted -- clear) */
+  if (Q) addNatureBlock((x, z, r) => { const l = Q.zipLocal(x, z); return l.s > -3 && l.s < Q.ZIP.len + 2 && Math.abs(l.u) < r + 3; }); /* (4ef09a35 짚라인: no tree under its cable or at its post) */
   if (Q) addNatureBlock((x, z, r) => Q.inArea(x, z, r + 1)); // (1.10.323 채석장: the quarry's ground clear of trees, bushes and rocks)
   if (Q) { const out = Q.solidsOf().filter((s) => s.quarryProp && !Q.inArea(s.x, s.z, 1)); addNatureBlock((x, z, r) => out.some((s) => Math.hypot(x - s.x, z - s.z) < s.r + r + 1)); } // (1.10.342: and round its props outside it -- the bench faces along the cliff edge)
   /* (385 부팅 무게 2, lib/boot-cache.js: the server's start hands in what this made before from the same code -- taken when the same

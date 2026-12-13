@@ -260,8 +260,24 @@ test('썰매 언덕·눈싸움: 썰매 타기(꼭대기에서 내려옴, 옆 사
     if (process.env.SHOT_DIR) { await a.page.waitForTimeout(1500); await shoot(a.page, 'fest-hill-field');
       await a.page.evaluate(([B]) => { const d = window.PlazaDebug(); const s = B.len + 2; const x = B.x + B.ux * s; const z = B.z + B.uz * s; d.teleport(x, z); d.setCamYaw(Math.atan2(B.ux, B.uz)); d.setCamPitch?.(0.12); }, [{ x: X.BIG().x, z: X.BIG().z, ux: X.BIG().ux, uz: X.BIG().uz, len: X.BIG().len }]);
       await a.page.waitForTimeout(2500); await shoot(a.page, 'fest-hill-deco'); }
+    /* 4ef09a35 채석장 짚라인 (374 답 기다림 -- 추천 A로 먼저, 310: the switch on for this, off after): 「짚라인 타기」 at the tower's ladder on the east cliff top, up and
+       down the cable to the floor inside, b below sees a hanging there; no door at the bottom (down only) */
+    const Q = require('../../public/plaza/island-quarry.js'); const Z = Q.ZIP;
+    expect((await post(request, '/api/admin/switches', admin, { zipline: true })).status).toBe(200);
+    for (const who of [a, b]) { await who.page.reload(); await expect.poll(() => who.page.evaluate(() => window.PlazaDebug?.()?.xmasPlay?.()?.zipOn), { timeout: 60000 }).toBe(true); }
+    const low = Q.zipPoint(Z.end); await standAt(request, b, low.x, low.z); const zd = Q.zipPoint(Z.door); await standAt(request, a, zd.x, zd.z);
+    expect(await b.page.evaluate(() => String(window.PlazaDebug().near || ''))).not.toContain('zip:ride'); /* (down only: nothing to ride up from below) */
+    await standAt(request, b, low.x + Z.dz * 5, low.z - Z.dx * 5); /* (b off to the side, watching) */
+    await expect.poll(() => spaceOn(a.page, 'zip:ride'), { timeout: 20000 }).toBe(true);
+    await expect.poll(async () => (await P(a)).sled?.zip, { timeout: 10000 }).toBe(true); expect((await P(a)).act).toBe('zip');
+    await expect.poll(async () => (await P(b)).others.some((o) => o.zipping && o.peak > Z.ground), { timeout: 20000 }).toBe(true); /* (b sees a hanging up there) */
+    if (process.env.SHOT_DIR) { await b.page.evaluate(([tx, tz]) => { const d = window.PlazaDebug(); d.setCamYaw(Math.atan2(-(tx - d.x), -(tz - d.z))); d.setCamPitch(0.35); }, [Z.top.x, Z.top.z]); await b.page.waitForTimeout(600); await shoot(b.page, 'quarry-zipline'); }
+    await expect.poll(async () => { const s = await P(a); return [s.sled, s.act]; }, { timeout: 30000 }).toEqual([null, null]);
+    expect((await P(a)).peak).toBeGreaterThan(Z.ground + Z.deck - 0.5); /* (from the deck) */
+    const zf = await a.page.evaluate(() => { const d = window.PlazaDebug(); return { x: d.x, z: d.z }; }); const zl = Q.zipLocal(zf.x, zf.z);
+    expect(zl.s).toBeGreaterThan(Z.end - 1); expect(Math.abs(zl.u)).toBeLessThan(1); /* (the body a little aside: its fist under the cable) */ /* (off at the bottom, on the floor below) */
     for (const who of [a, b]) { await expectNoScriptError(who.page); await who.context.close(); }
-  } finally { await post(request, '/api/test/festival/clock', null, { at: 0 }); const admin = await adminToken(request); await post(request, '/api/admin/switches', admin, { festHill: false }); }
+  } finally { await post(request, '/api/test/festival/clock', null, { at: 0 }); const admin = await adminToken(request); await post(request, '/api/admin/switches', admin, { festHill: false, zipline: false }); }
 });
 
 // 1.10.329 크리스마스 눈·트리 점등식 (notes christmas-boost M1·M5; IslandCalendar.snowOf·lightingOf), by the festival's clock: the
