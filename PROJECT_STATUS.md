@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.541 — 1.10.541 맞히기 나머지(229 A): 눈덩이 Rapier 막힘 · 주민 움찔 · 잠자리채 벽 · 낚시 찌 길(스위치 fishLine, 꺼진 채)
+
+- 눈덩이가 건물 · 나무에 막혀요. 주민이 눈덩이 · 방패에 맞으면 움찔해요. 잠자리채는 벽 너머 주민을 못 맞혀요.
+
 ## v1.10.540 — 4ef09a35 채석장 짚라인 (374 답 기다림, 추천 A로 먼저 · 꺼진 채): 동쪽 절벽 망루(사다리) → 42 m 줄 → 안쪽 평지, 내려가기만 · 「짚라인」 스위치 · 관리자 계정은 기기 확인용으로 보임
 
 - 채석장 동쪽 끝에서 아래로 내려가는 짚라인을 준비하고 있어요. 아직은 꺼져 있어요.
