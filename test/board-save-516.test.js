@@ -31,6 +31,6 @@ test('알림판 저장 (소스): 읽기 실패면 쓰기 막음, 저장 성공 �
   assert.match(sv, /if \(!boardKept\) \{ try \{ await boardLoad\(\); \} catch \{ return \[503, 'BOARD_UNREAD'/);
   assert.match(sv, /await pointStore\.setWorldValue\('boardNotices', \[\.\.\.next, \.\.\.boardKept\]\);[^]*boardNotices = next;/);
   const app = require('node:fs').readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
-  assert.match(app, /if \(boardBusy\) return; if \(!editing\) boardAsk \|\|= crypto\.randomUUID\(\);/);
+  assert.match(app, /if \(!editing && \(!boardAsk \|\| boardAskFor !== JSON\.stringify\(text\)\)\) \{ boardAsk = crypto\.randomUUID\(\); boardAskFor = JSON\.stringify\(text\); \}/); /* (Codex 531~540 B1: the same request id over a resend -- a new one once the post changed) */
   assert.match(app, /if \(await send\(body, editing \? '고쳤어요\.' : '올렸어요\.'\) && n === editN\) reset\(\);/);
 });
