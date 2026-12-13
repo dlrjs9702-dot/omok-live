@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.540 — 4ef09a35 채석장 짚라인 (374 답 기다림, 추천 A로 먼저 · 꺼진 채): 동쪽 절벽 망루(사다리) → 42 m 줄 → 안쪽 평지, 내려가기만 · 「짚라인」 스위치 · 관리자 계정은 기기 확인용으로 보임
+
+- 채석장 동쪽 끝에서 아래로 내려가는 짚라인을 준비하고 있어요. 아직은 꺼져 있어요.
+
 ## v1.10.539 — 366 A 엔진 ② 준비 측정: perfZones(서 있기 · 걷기 · 탈것 · 비행별 프레임 · 충돌 모양 · Rapier 등록 · 땅 타일 · 그리기 · 서버 보정) + perf-run --zones (디버그 전용)
 
 - 개발자용 성능 측정 도구를 다듬었어요. 게임 화면은 그대로예요.
