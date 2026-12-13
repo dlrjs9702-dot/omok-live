@@ -7669,10 +7669,10 @@
     },
     {
       "out": "characters/npc_walker_barami.glb",
-      "src": "walker121:01. High/npc_walker_barami.glb",
-      "sha256": "ec7af231a81674114ba407ddd765f7664150f815d1ace2cde9417c47f5762af7",
-      "lowSrc": "walker121:02. Low/npc_walker_barami_low.glb",
-      "lowSha256": "7fa359517a9b3b09a0f416ae7de54cb4d29a3459ed3fd70320f0a4012b6f5908",
+      "src": "barami200:06. Barami-in/01. High/npc_walker_barami.glb",
+      "sha256": "0cf2728b54146da93ce3a0cc8c395de4899acf9e926e585bf53015b5b46d42fb",
+      "lowSrc": "barami200:06. Barami-in/02. Low/npc_walker_barami_low.glb",
+      "lowSha256": "32c229c7005ab81f385ee9ce3c0288b86f98ca4fe8223622494924f15c56e706",
       "precompressed": true
     },
     {
@@ -9721,8 +9721,8 @@
     },
     {
       "out": "characters/npc_face_barami.glb",
-      "src": "faces102:01. High/npc_face_barami.glb",
-      "sha256": "b45ec19ec593e1b1c08184a5c96be09cfa172da7dbba5c590efbc00022047c58",
+      "src": "barami200:06. Barami-in/01. High/npc_face_barami.glb",
+      "sha256": "ab94c72f9abf58d85b385ed2bea44b71e4c324bd1088244c1b1fb3ea1739f5fe",
       "precompressed": true
     },
     {
@@ -16671,6 +16671,7 @@
     "refit117": "117. Game Island outfit decor refit 2026-11-10",
     "fence120": "120. Game Island yard fence diet 2026-11-14",
     "walker121": "121. Game Island resident walker merge 2026-11-14",
+    "barami200": "200. Game Island maru remake pilot claude 2026-12-13",
     "diet122": "122. Game Island heavy props diet 2026-11-14",
     "farm115": "115. Game Island yard farming F1 2026-11-10",
     "quarry129": "129. Game Island quarry rocks ore pickaxe 2026-11-15",
