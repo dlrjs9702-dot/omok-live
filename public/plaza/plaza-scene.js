@@ -3494,7 +3494,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   let snowEnd = null; let flinchN = 0; /* (the debug's: where my last ball ended, how many flinched) */
   function residentFlinch(c) { const now = performance.now(); if ((c.flinchAt || 0) > now - 900) return; c.flinchAt = now; flinchN += 1; c.anim?.play?.('hitReact'); feelBurst('dust', new THREE.Vector3(c.root.position.x, c.root.position.y + 1.0, c.root.position.z), 0.5); }
   // a wall between me and (x, z) at chest height (Rapier on): the net's swing does not reach through it
-  const wallBetween = (x, z) => { const m = me.root.position; const dx = x - m.x; const dz = z - m.z; const d = Math.hypot(dx, dz); if (!physics?.castWall || d < 0.3) return false; const h = physics.castWall(m.x, heightAt(m.x, m.z) + 1.0, m.z, dx / d, dz / d, d - 0.25); return Boolean(h); };
+  const wallBetween = (x, z) => { const m = me.root.position; const dx = x - m.x; const dz = z - m.z; const d = Math.hypot(dx, dz); if (!physics?.castSeg || d < 0.3) return false; const g = heightAt(m.x, m.z); const h = physics.castSeg(m.x, g + 1.0, m.z, dx / d, 0, dz / d, d - 0.25); return Boolean(h?.o && !(h.column && (h.o.h ?? COLUMN_H) < 1.0)); }; /* (#705 검토: the ground's tile no wall; a column only as tall as its thing) */
   function residentHit(n) {
     const r = wanderers.find((x) => x.n === n); if (!r) return; const { c } = r; const m = me.root.position;
     c.hitUntil = performance.now() + 2700; c.hitYaw = Math.atan2(m.x - c.root.position.x, m.z - c.root.position.z);
