@@ -94,8 +94,22 @@
   // the stride matches the ground. THREE is passed in (the page's module, or `three` in tests).
   // v1.10.79 느리게 걷기 (assets 36 SlowWalk): with a `slow` clip and its speed, a walk well under the normal one plays it
   // (between the two speeds, a 10% band each way). `rates`: each loop's playback rate at the speed it was made for.
-  function createAnimator(THREE, rootObject, clips, names = {}, { walkSpeed = 1, speeds = {}, rates = {}, fade = 0.25 } = {}) {
+  function createAnimator(THREE, rootObject, clips, names = {}, { walkSpeed = 1, speeds = {}, rates = {}, fade = 0.25, armDrop = 0 } = {}) {
     const mixer = new THREE.AnimationMixer(rootObject);
+    /* 370 A 팔 내리기: the new residents' 45° rest keeps their arms out -- after each pose, both upper arms lowered armDrop degrees about the
+       model's front-back axis, less as the arm rises (full at the rest and below, none at level or above: a wave, a clap, a lift stay as made) */
+    const arms = armDrop ? ['UpperArm.L', 'UpperArm.R'].map((n) => rootObject.getObjectByName(n.replace('.', '')) || rootObject.getObjectByName(n)).filter(Boolean) : [];
+    const qo = new THREE.Quaternion(); const qp = new THREE.Quaternion(); const qa = new THREE.Quaternion(); const va = new THREE.Vector3(); const vb = new THREE.Vector3(); const Z = new THREE.Vector3(0, 0, 1);
+    const dropArms = () => {
+      if (!arms.length) return; rootObject.updateMatrixWorld(true); rootObject.getWorldQuaternion(qo).invert();
+      for (const b of arms) {
+        const child = b.children.find((c) => c.isBone) || b.children[0]; if (!child) continue;
+        va.setFromMatrixPosition(b.matrixWorld); vb.setFromMatrixPosition(child.matrixWorld); rootObject.worldToLocal(va); rootObject.worldToLocal(vb);
+        const dir = vb.sub(va); const len = dir.length(); if (len < 1e-6) continue; const down = -dir.y / len; const f = Math.min(1, Math.max(0, down / Math.SQRT1_2)); if (f <= 0) continue;
+        qa.setFromAxisAngle(Z, (va.x > 0 ? -1 : 1) * armDrop * f * Math.PI / 180); b.parent.getWorldQuaternion(qp); qp.premultiply(qo);
+        b.quaternion.premultiply(qp.clone().invert().multiply(qa).multiply(qp)); b.updateMatrixWorld(true);
+      }
+    };
     const byName = new Map((clips || []).map((clip) => [clip.name, clip]));
     const actions = {};
     for (const [state, clipName] of Object.entries(names)) { const clip = byName.get(clipName); if (clip) actions[state] = mixer.clipAction(clip); }
@@ -127,7 +141,7 @@
           const moving = state === 'run' ? (actions.run ? 'run' : 'walk') : state === 'slow' ? 'slow' : 'walk'; /* (1.10.328 assets 123: by the state asked -- an 어르신's walk and run are one Walk action) */
           if (current) current.timeScale = state === 'idle' ? (reduceIdle ? 0 : 1) : (rates[moving] || 1) * Math.min(2, Math.max(0.5, speed / groundSpeed[moving]));
         }
-        mixer.update(dt);
+        mixer.update(dt); dropArms();
       },
       // a named extra clip played once (e.g. 'wave'), then back to the gait; false when the model has no such clip
       // (reverse: from its end back to its start -- 문제 기록 6: standing up is sitting down backwards)
@@ -136,7 +150,7 @@
         action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = hold; action.timeScale = (ms ? d / (ms / 1000) : 1) * (reverse ? -1 : 1); onceHeld = hold;
         state = name; once = action; fadeTo(action); action.time = reverse ? Math.max(0, d - elapsed * -action.timeScale) : Math.min(d, elapsed * action.timeScale); return true;
       },
-      seekOnce(elapsed) { if (once && onceHeld) { const time=Math.min(once.getClip().duration,Math.max(0,elapsed)*once.timeScale); mixer.update(Math.max(0,(time-once.time)/once.timeScale)); } },
+      seekOnce(elapsed) { if (once && onceHeld) { const time=Math.min(once.getClip().duration,Math.max(0,elapsed)*once.timeScale); mixer.update(Math.max(0,(time-once.time)/once.timeScale)); dropArms(); } },
       onceLeft() { return once && !onceHeld && once.isRunning() ? (once.timeScale < 0 ? once.time / -once.timeScale : (once.getClip().duration - once.time) / (once.timeScale || 1)) : 0; }, // v1.10.89: seconds left of a one-off clip
       finishOnce() { onceHeld = false; once?.stop(); once = null; state = ''; current = null; },
       loop(name, rate = 1) { const action = actions[name]; if (!action) return false; if (held === name) { action.timeScale = rate; return true; } action.setLoop(THREE.LoopRepeat, Infinity); action.timeScale = rate; held = name; if (!once) { state = name; fadeTo(action); } return true; }, // (자전거: the rate kept up to date while held)
