@@ -2648,17 +2648,19 @@ function questBagFresh(st, account) {
 }
 /* (387 P1: this week's helpers of the farmer and the five villagers in one read, kept 60 s -- the farm's poll is every 15 s; a helped story's
    pay clears it, as before) */
-const HELP_STORIES = ['farmer', 'painter', 'busker', 'electrician', 'builder', 'librarian']; let helpersAt = 0; let helpersView = null;
-async function weekHelpers() { const week = questWeek(); if (helpersView?.week === week && nowMs() - helpersAt < 60000) return helpersView.by; const by = await pointStore.questHelpersOf(week, HELP_STORIES); helpersView = { week, by }; helpersAt = nowMs(); return by; }
+const HELP_STORIES = ['farmer', 'painter', 'busker', 'electrician', 'builder', 'librarian']; let helpersAt = 0; let helpersView = null; let helpersGen = 0;
+/* (review #711 P3: a read already out when a pay cleared it -- its older list not kept: each keeps only if no clear came meanwhile) */
+const helpersClear = () => { helpersAt = 0; helpersGen += 1; };
+async function weekHelpers() { const week = questWeek(); if (helpersView?.week === week && nowMs() - helpersAt < 60000) return helpersView.by; const g = helpersGen; const by = await pointStore.questHelpersOf(week, HELP_STORIES); if (g === helpersGen) { helpersView = { week, by }; helpersAt = nowMs(); } return by; }
 let islandFarmAt = 0; let islandFarmView = null; // v1.10.80: asked again at most every 60 s (387 P1; was 10) and at once after a helped round
 async function islandFarm() {
   const week = questWeek();
   if (islandFarmView?.week === week && nowMs() - islandFarmAt < 60000) return islandFarmView.view;
-  const ids = (await weekHelpers()).farmer;
+  const g = helpersGen; const ids = (await weekHelpers()).farmer;
   const labels = new Map((await accessStore.list()).map((k) => [`guest:${k.id}`, k.label]));
   const names = ids.map((id) => (id === 'admin' ? '관리자' : labels.get(id))).filter(Boolean);
-  islandFarmView = { week, view: { stage: Math.min(3, names.length), names } }; islandFarmAt = nowMs();
-  return islandFarmView.view;
+  const view = { stage: Math.min(3, names.length), names }; if (g === helpersGen) { islandFarmView = { week, view }; islandFarmAt = nowMs(); }
+  return view;
 }
 // v1.10.93 마을 공동 진행도 (IDEAS #future-island-minigames C안): this week's helpers of the painter and the busker change the
 // island for everyone -- the mural in four stages (one more per helper), the stage playing once someone helped
@@ -2666,10 +2668,10 @@ let villageAt = 0; let villageView = null;
 async function islandVillage() {
   const week = questWeek();
   if (villageView?.week === week && nowMs() - villageAt < 60000) return villageView.view; /* (387 P1: 60 s, was 10) */
-  const { painter, busker, electrician, builder, librarian } = await weekHelpers();
+  const g = helpersGen; const { painter, busker, electrician, builder, librarian } = await weekHelpers();
   // (A2b: the lamps mended one per helper, the stepping stones in four stages, the book cart filled once helped)
-  villageView = { week, view: { mural: Math.min(3, painter.length), busk: busker.length > 0, lamps: Math.min(3, electrician.length), stones: Math.min(3, builder.length), books: librarian.length > 0 } }; villageAt = nowMs();
-  return villageView.view;
+  const view = { mural: Math.min(3, painter.length), busk: busker.length > 0, lamps: Math.min(3, electrician.length), stones: Math.min(3, builder.length), books: librarian.length > 0 }; if (g === helpersGen) { villageView = { week, view }; villageAt = nowMs(); }
+  return view;
 }
 // v1.10.69 오늘의 문제: the settlement of an account's first clear of a game, level and day (A2b: has it been solved today?)
 const puzzleClaim = (account, game, level, date) => crypto.createHash('sha256').update(`puzzle|${account}|${game}|${level}|${date}`).digest('hex').slice(0, 40);
@@ -9866,8 +9868,8 @@ async function requestHandler(req, res) {
       const solvedToday = await puzzleDone(); // (a step just taken)
       const keeperN = IslandCast.keeperN(story); let keeperLevel = 1; // v1.10.91 호감도: a talk a day, a story step
       if (keeperN != null) { keeperLevel = IslandCast.levelOf((await pointStore.affinityOf(account))[keeperN] || 0); await pointStore.affinityAdd(account, kstDate(nowMs()), [{ n: keeperN, delta: IslandCast.GAIN.talk, daily: true }, ...(r.paid ? [{ n: keeperN, delta: IslandCast.GAIN.story }] : [])]); }
-      if (story === 'farmer' && r.paid) { islandFarmAt = 0; helpersAt = 0; } // the field may grow at once
-      if (['painter', 'busker', 'electrician', 'builder', 'librarian'].includes(story) && r.paid) { villageAt = 0; helpersAt = 0; } // (v1.10.93: the mural, the stage, the lamps, the stones, the cart)
+      if (story === 'farmer' && r.paid) { islandFarmAt = 0; helpersClear(); } // the field may grow at once
+      if (['painter', 'busker', 'electrician', 'builder', 'librarian'].includes(story) && r.paid) { villageAt = 0; helpersClear(); } // (v1.10.93: the mural, the stage, the lamps, the stones, the cart)
       const quests = questEntries(account);
       // v1.10.80: a game step now under way -- which round to open ([도와줄게요] in the talk)
       const cur = (await questState(account)).doc[story]; const stepNow = IslandQuests.STORIES[story].steps[cur?.step];
