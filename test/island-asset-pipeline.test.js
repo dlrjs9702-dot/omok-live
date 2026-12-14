@@ -562,6 +562,7 @@ test('머리카락: 모든 머리 파일은 Head 가중치가 대부분이고 ba
 test('불러오기 캐시: mark() 뒤에 부른 파일만 pending(since)에 셈', async () => {
   const gates = new Map(); const cache = P.createLoadCache((url) => new Promise((r) => gates.set(url, r)), () => {});
   cache.get('far.glb'); const m = cache.mark(); assert.equal(cache.pending(), 1); assert.equal(cache.pending(m), 0);
-  cache.get('room.glb'); cache.get('far.glb'); assert.equal(cache.pending(), 2); assert.equal(cache.pending(m), 1);
+  cache.get('room.glb'); assert.equal(cache.pending(), 2); assert.equal(cache.pending(m), 1);
   await new Promise((r) => setTimeout(r, 0)); gates.get('room.glb')({ ok: 1 }); await new Promise((r) => setTimeout(r, 0)); assert.equal(cache.pending(m), 0); assert.equal(cache.pending(), 1);
+  const m2 = cache.mark(); cache.get('far.glb'); assert.equal(cache.pending(m2), 1, 'still coming, asked again by the room: counted'); cache.get('room.glb'); assert.equal(cache.pending(m2), 1, 'already in: not counted');
 });

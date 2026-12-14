@@ -52,9 +52,10 @@
   const RETRY_MS = 30000;
   function createLoadCache(load, onError, retryMs = RETRY_MS) {
     const byUrl = new Map(); const state = new Map(); // url -> 'loading' | 'loaded' | 'failed: <reason>'
-    const asked = new Map(); let seq = 0; /* (387 P2: url -> when it was first asked, so a room counts only what it asked for) */
+    const asked = new Map(); let seq = 0; /* (387 P2: url -> when it was last asked, so a room counts only what it asked for) */
     return {
       get(url) {
+        if (state.get(url) === 'loading') asked.set(url, ++seq); /* (#719 review: one the island asked for, still coming, asked again by the room -- the room's too) */
         if (!byUrl.has(url)) {
           state.set(url, 'loading'); asked.set(url, ++seq);
           byUrl.set(url, Promise.resolve().then(() => load(url)).then((value) => {
