@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.549 — v1.10.549: 택시 안 이름표를 지붕 위로 (d326e86a)
+
+- 택시를 타면 이름표가 지붕 위에 보여요.
+
 ## v1.10.548 — v1.10.548: 마루 최종판(392 A) — 새 모델 · 마루 전용 몸짓 14개 · 크리스마스 맞춤
 
 - 관공서 앞 마루가 새 모습과 마루만의 몸짓 14가지로 바뀌었어요. 손목의 종도 같이 흔들려요.
