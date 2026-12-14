@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.560 — Codex 541~550 P2: A2 행사 누를 때마다 목표 내 몫 · A6 곤충 벽 검사(앉은 나무 · 덤불 빼고) · B4 + B2② 못 받은 행사 칭호 다음 조회에 · C5 자정 넘은 대화 심부름 다시 읽기
+
+- 행사 도장을 모으면 섬 전체 목표에 바로 들어가요. 못 받은 행사 칭호는 행사 창을 열면 받아요. 벽 너머 곤충은 안 잡혀요. 자정 넘어 심부름 수가 맞게 보여요.
+
 ## v1.10.559 — Codex 541~550 C2 치운 가판대 충돌 끔 · C3 마당만 바뀌어도 물리 바로 훑기 · C4 택시 안 캐릭터 다시 만들 때 이름표 높이
 
 - 치운 마켓 가판대와 바꾼 마당 물건 자리에서 더는 막히지 않아요. 택시 탄 사람의 이름표가 제자리에 보여요.
