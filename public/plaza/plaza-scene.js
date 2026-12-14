@@ -7605,7 +7605,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     /* (groundReady: the ground's pictures in and the first compile done -- what the short cover waits for; a model streaming in near me
        comes in as before 368, under no cover: CI #519) */
     const physicsWait = physicsInfo.want && !physicsInfo.on && !physicsInfo.failed; /* (1.10.467 로딩 화면 b: Rapier, once on, getting its world ready -- the cover's 「땅·충돌 준비」 waits for it) */
-    return { held: placeHeld() /* (488: a door's or a place's -- not the cover's own) */, running, textures, files, compiled, physics: physicsWait, ready: running && compiled && !physicsWait, shaped: !shapeFor?.hold /* (482: this place's shapes made) */, shapeTimes, groundReady: running && !textures /* (369 검토 #5: not the compile's -- where the first never ran, every place change brought the cover back for 8 s) */, place: placeGen };
+    return { held: placeHeld() /* (488: a door's or a place's -- not the cover's own) */, running, textures, files, roomFiles: placeMark === null ? files : Number(assets.pendingSince?.(placeMark)) || 0 /* (387 P2: the room's own, for the [slow] line) */, compiled, physics: physicsWait, ready: running && compiled && !physicsWait, shaped: !shapeFor?.hold /* (482: this place's shapes made) */, shapeTimes, groundReady: running && !textures /* (369 검토 #5: not the compile's -- where the first never ran, every place change brought the cover back for 8 s) */, place: placeGen };
   }
   function placeMoved(force = false) {
     const { x, z } = me.root.position; const jump = !Number.isFinite(placeWas.x) || Math.hypot(x - placeWas.x, z - placeWas.z) > 30; placeWas.x = x; placeWas.z = z;

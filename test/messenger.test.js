@@ -153,6 +153,10 @@ test('메신저 API: 관리자 허용 계정만(서버 확인), 방 만들기·�
   await new Promise((r) => setTimeout(r, 200)); const slow = logs().split('\n').find((l) => l.includes('[slow]') && l.includes('/api/messenger/rooms/')) || ''; /* (review: other slow lines may come first) */ assert.match(slow, /\[slow\] POST \/api\/messenger\/rooms\/:x\/messages \d+ms 503 dbwait=-/); assert.ok(!slow.includes(room.id));
   assert.equal((await req('/api/client/report', await enter(await issue('느린화면')), { kind: 'slow', flow: 'talk', total: 1234.4, parts: { pose: 10, api: 1200, who: '엄마' } })).data.ok, true); /* (a page's slow talk: its parts' times, nothing else) */
   await new Promise((r) => setTimeout(r, 200)); assert.ok(logs().includes('[slow] client talk 1234ms pose=10 api=1200\n'), logs().split('\n').filter((l) => l.includes('client')).join('|'));
+  /* (387 P2: a door's room by its space's name, and the room's own files waited for; anything else in room -- a name -- is left out) */
+  const doorTok = await enter(await issue('느린문'));
+  await req('/api/client/report', doorTok, { kind: 'slow', flow: 'door-in', total: 2000, room: 'townhall', parts: { api: 5, ready: 1900, files: 3 } }); await req('/api/client/report', doorTok, { kind: 'slow', flow: 'door-in', total: 2100, room: '엄마 집', parts: { ready: 2000 } });
+  await new Promise((r) => setTimeout(r, 200)); assert.ok(logs().includes('[slow] client door-in 2000ms room=townhall api=5 ready=1900 files=3\n')); assert.ok(logs().includes('[slow] client door-in 2100ms ready=2000\n')); assert.ok(!logs().includes('엄마 집'));
   // v1.10.88 읽음 (server): mom has read up to her own line 2, dad all 3 by looking
   let momList = (await call('/api/messenger', undefined, mom.token)).data.rooms[0];
   assert.deepEqual([momList.unread, momList.reads[mom.id], momList.reads[dad.id], momList.last.label], [1, 2, 3, '아빠']);

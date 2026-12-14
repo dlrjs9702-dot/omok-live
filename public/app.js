@@ -3852,11 +3852,13 @@
   const GOOD_USE = { bike: '가방에 있으면 섬에서 B로 타고 내려요(휴대폰은 「빠른 칸에」 넣고 그 칸을 눌러요). 걷기보다 빨라요(실내·계단·다리·사람 많은 곳에서는 내려요).', bait: '가방에 있으면 낚시할 때 자동으로 써요. 입질이 빨라져요.', show: '가방에서 「쓰기」를 누르면 그 자리에서 모두가 볼 수 있어요.', gift: '다른 사람에게 가방 물건을 선물할 때 하나 써요.', errand: '주민이 사다 달라고 부탁하는 물건이에요.', keep: '기념으로 간직하는 물건이에요.' };
   async function storeDoor(entering) {
     if (storeBusy) return; storeBusy = true; const held488 = plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
+    const t0 = performance.now(); const parts = {}; let t = t0; /* (387 P2: timed as the townhall's) */
     try {
-      const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
+      const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); t = slowLap(parts, 'pose', t);
       if (entering) await loadStoreGoods();
-      const r = await api(entering ? '/api/island/store/enter' : '/api/island/store/leave', { method: 'POST', body: '{}' });
-      closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space !== 'island');
+      const r = await api(entering ? '/api/island/store/enter' : '/api/island/store/leave', { method: 'POST', body: '{}' }); t = slowLap(parts, 'api', t);
+      closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space !== 'island'); t = slowLap(parts, 'setSpace', t);
+      doorSlow(entering ? 'door-in' : 'door-out', t0, t, parts, r.space);
     } catch (error) { showToast(error.message); } finally { storeBusy = false; plaza.controller?.holdInput?.(false, held488); }
   }
   // R4 구치소 반성문: in and out at its doors; one owing the tax is put in its cell by the server (the first pose of a visit:
@@ -4358,12 +4360,14 @@
   function showHome(inside, pets = false) { homeInside = inside; plaza.controller?.setHome?.(inside ? (pets ? inside : { ...inside, pets: null }) : null); homeEditBtn.classList.toggle('hidden', !inside?.mine); }
   async function homeDoor(lot) {
     if (homeBusy) return; homeBusy = true; const held488 = plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
+    const t0 = performance.now(); const parts = {}; let t = t0; /* (387 P2: timed as the townhall's) */
     try {
-      const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
+      const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); t = slowLap(parts, 'pose', t);
       const r = await api(lot ? '/api/home/enter' : '/api/home/leave', { method: 'POST', body: JSON.stringify({ lot }) });
       closeIslandWindows();
-      showHome(r.space === 'home' ? await api('/api/home/inside') : null, true);
-      plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space !== 'island');
+      showHome(r.space === 'home' ? await api('/api/home/inside') : null, true); t = slowLap(parts, 'api', t);
+      plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space !== 'island'); t = slowLap(parts, 'setSpace', t);
+      doorSlow(lot ? 'door-in' : 'door-out', t0, t, parts, r.space);
     } catch (error) { showToast(error.message); } finally { homeBusy = false; plaza.controller?.holdInput?.(false, held488); }
   }
   // R8 2층 큰 집: up the stairs (SPACE by their foot) or down (by the hole up there) -- the room laid out for that floor
@@ -4949,10 +4953,7 @@
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); t = slowLap(parts, 'pose', t);
       const r = await api(entering ? '/api/island/townhall/enter' : '/api/island/townhall/leave', { method: 'POST', body: '{}' }); t = slowLap(parts, 'api', t);
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space === 'townhall'); t = slowLap(parts, 'setSpace', t);
-      (async () => { /* (780e9cae: then till the place lets go of the keys, and till the loading cover is gone) */
-        while (plaza.controller?.readiness?.().held && performance.now() - t0 < 15000) await nextFrame(); t = slowLap(parts, 'ready', t);
-        while (!byId('loadingCover')?.classList.contains('hidden') && performance.now() - t0 < 20000) await nextFrame(); slowLap(parts, 'cover', t); slowNote(entering ? 'door-in' : 'door-out', t0, parts);
-      })();
+      doorSlow(entering ? 'door-in' : 'door-out', t0, t, parts, r.space);
     } catch (error) { showToast(error.message); } finally { townhallBusy = false; plaza.controller?.holdInput?.(false, held488); }
   }
   // v1.10.85 관공서 예금 창구 (사용자 2026-10-17): the wallet and the deposit, interest by tiers added at each Seoul midnight;
@@ -6988,7 +6989,11 @@
     catch (error) { showToast(error.message); if (error.status === 409 && !['TALK_DONE', 'TALK_TIRED', 'TALK_CLOSED', 'TALK_STALE'].includes(error.data?.error)) plazaDialog.close(); } finally { residentBusy = false; lostCard.classList.remove('talkWaiting'); lostCard.querySelectorAll('.talkEcho, .talkDots').forEach((e) => e.remove()); }
   }
   /* (780e9cae: a talk or a door over 0.8 s -- how long each part took, one line to the server's log; no name, no place) */
-  function slowNote(flow, t0, parts) { const total = Math.round(performance.now() - t0); if (total > 800) api('/api/client/report', { method: 'POST', body: JSON.stringify({ kind: 'slow', flow, total, parts }) }).catch(() => {}); }
+  /* (780e9cae: then till the place lets go of the keys, and till the loading cover is gone; 387 P2: the room's name and the most of its own files waited for) */
+  async function doorSlow(flow, t0, t, parts, room) { let files = 0;
+    for (let r = plaza.controller?.readiness?.(); r?.held && performance.now() - t0 < 15000; r = plaza.controller?.readiness?.()) { files = Math.max(files, Number(r.roomFiles) || 0); await nextFrame(); } t = slowLap(parts, 'ready', t); parts.files = files;
+    while (!byId('loadingCover')?.classList.contains('hidden') && performance.now() - t0 < 20000) await nextFrame(); slowLap(parts, 'cover', t); slowNote(flow, t0, parts, room); }
+  function slowNote(flow, t0, parts, room) { const total = Math.round(performance.now() - t0); if (total > 800) api('/api/client/report', { method: 'POST', body: JSON.stringify({ kind: 'slow', flow, total, parts, ...(room ? { room } : {}) }) }).catch(() => {}); }
   const slowLap = (parts, key, since) => { const t = performance.now(); parts[key] = Math.round(t - since); return t; };
   const nextFrame = () => new Promise((r) => { requestAnimationFrame(() => r()); });
   async function talkResident(n, lead = null) { // (lead: a line of the place before their own words -- 바위 at the works)
