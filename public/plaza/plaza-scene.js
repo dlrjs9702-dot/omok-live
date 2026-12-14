@@ -4711,9 +4711,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function remoteZip(o) { // where they are on the zipline: the cable's height there (up the ladder: by the time since they began) -> drawn
     if (!o.zipping) return false; const Q = globalThis.IslandQuarry; const p = o.c.root.position; const l = Q.zipLocal(p.x, p.z); const Z = Q.ZIP;
     if (o.zipUp) { /* (schedule 6: on the way up -- on its cable: its height there; past it (landing, ladder): by the time since they began) */
-      if (l.s < Z.ladder - 1 || l.s > Z.end + 1 || l.u < -1.5 || l.u > Z.up.u + 1.5) return false; const onCable = Math.abs(l.u - Z.up.u) < 0.5 && l.s > Z.start - 0.2;
+      if (l.s < Z.ladder - 1 || l.s > Z.end + 1 || l.u < -1.5 || l.u > Z.up.u + 1.5) return false; const onCable = l.s > Z.start + 0.1 && Math.abs(l.u - (Z.up.u + Z.grip.x)) < 0.8; /* (#718 review: their body comes aside -- the fist under the cable, u + grip.x; on the cable while past the top's start, the landing short of it) */
       const r = Q.zipUpAt(performance.now() - o.zipAt); const y = onCable ? Math.min(Z.ground + Z.deck, Q.zipCable(l.s) - Z.hang) : r.off ? r.y : Z.ground + Z.deck;
-      if (!onCable && o.c.zipT) { o.c.anim?.release?.(); zipTrolley(o.c, false); } zipPose(o.c, { x: p.x, y, z: p.z, off: !onCable }, false, Z.yaw + Math.PI); o.sledPeak = Math.max(o.sledPeak ?? -Infinity, y); return true; }
+      if (!onCable && o.c.zipT) { o.c.anim?.release?.(); zipTrolley(o.c, false); } if (onCable && !o.c.zipT) { o.c.anim?.loop?.('webHang'); zipTrolley(o.c, true); } zipPose(o.c, { x: p.x, y, z: p.z, off: !onCable }, false, Z.yaw + Math.PI); o.sledPeak = Math.max(o.sledPeak ?? -Infinity, y); return true; }
     if (l.s < Z.ladder - 1 || l.s > Z.end + 1 || Math.abs(l.u) > 1.5) return false;
     const r = Q.zipAt(performance.now() - o.zipAt); const y = r.up && l.s < Z.start ? r.y : /* (Codex 531~540 B4: one first seen on the cable -- its height there, not the ladder's) */ Math.min(Z.ground + Z.deck, Q.zipCable(Math.max(Z.start, l.s)) - Z.hang);
     zipPose(o.c, { x: p.x, y, z: p.z, up: r.up && l.s < Z.start - 0.2 }, false); o.sledPeak = Math.max(o.sledPeak ?? -Infinity, y); return true;

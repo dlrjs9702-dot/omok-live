@@ -288,6 +288,7 @@ test('썰매 언덕·눈싸움: 썰매 타기(꼭대기에서 내려옴, 옆 사
     /* (schedule 6: the way up -- 「짚라인 올라가기」 at the second cable's foot, up it hanging, off at the top and down the ladder; b sees a on it) */
     const uf = Q.zipUpPoint(Z.end); await standAt(request, a, uf.x, uf.z); await expect.poll(() => spaceOn(a.page, 'zip:up'), { timeout: 20000 }).toBe(true);
     await expect.poll(async () => (await P(a)).act, { timeout: 10000 }).toBe('zipup');
+    await expect.poll(async () => (await P(b)).others.some((o) => o.zipping && o.y > 2 && o.y < 15), { timeout: 10000, intervals: [300] }).toBe(true); /* (#718 review: on the cable low down -- not at the deck's height from the start) */
     await expect.poll(async () => (await P(b)).others.some((o) => o.zipping && o.peak > 10), { timeout: 20000 }).toBe(true);
     await expect.poll(async () => { const s = await P(a); return [s.sled, s.act]; }, { timeout: 30000 }).toEqual([null, null]);
     const uz = await a.page.evaluate(() => { const d = window.PlazaDebug(); return { x: d.x, z: d.z }; }); const ul = Q.zipLocal(uz.x, uz.z);
