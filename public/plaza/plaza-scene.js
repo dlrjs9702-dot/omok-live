@@ -8002,7 +8002,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       sun.position.copy(sun.target.position).add(SUN_OFF);
     }
     assets.update(me.root.position.x, me.root.position.z); // v1.10.17: near squares of registered nature show their model
-    assets.tick(dt, me.root.position.x, me.root.position.z, Boolean(lessMotion?.matches) || indoors); // one-off actions keep playing; ambient flakes stop (and none fall indoors)
+    assets.tick(dt, me.root.position.x, me.root.position.z, Boolean(lessMotion?.matches) || indoors, mySpace !== 'island' /* (387 P3 ⑤) */); // one-off actions keep playing; ambient flakes stop (and none fall indoors)
     if (pilot) { pilot.setOutdoors(mySpace === 'island'); /* (G1: the island's tone outside only) */ pilot.group.visible = mySpace === 'island'; if (pilot.group.visible) pilot.step(lessMotion?.matches ? 0 : dt, performance.now(), pilotThings(performance.now()), taxiRide ? taxiAhead() : me.root.position); /* (294 6b: riding, the grass made where the car will be in 1.5 s) */ } /* (v1.10.275 그래픽 시범) */
     for (const c of statueChars) if (c.anim && !c.frozen) { c.anim.play(c.statueClip || 'wave'); c.anim.update(c.statueAt || 0.7, 0); c.frozen = true; c.root.userData.occlusionRevision = (c.root.userData.occlusionRevision || 0) + 1; } // v1.10.30: a statue's wave, set once (B2: a king's own act)
     for (const c of statueChars) if (c.stoneStatue) { // (달마루섬: then one stone -- the model once frozen, or the drawn one if no model came; again if a model comes later)
