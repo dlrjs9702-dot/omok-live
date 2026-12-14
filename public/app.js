@@ -6506,7 +6506,7 @@
     plaza.controller?.setResidentMarks?.(view.marks || {}); errandTrack = view.track || []; showQuestTracker();
   }
   function refreshErrands() { if (document.body.classList.contains('plazaMode')) { api('/api/island/errands').then(showErrands).catch(() => {}); refreshStory(); } }
-  setInterval(refreshErrands, 20000);
+  setInterval(refreshErrands, 60000); /* (387 P1: 60 s, was 20 -- a talk's or an errand's own answer still brings the marks at once) */
   // S1 섬 이야기 (public/plaza/island-story.js): the chapter under way on the 할 일 card (its place reached: the server sees
   // my step there, looked at again as soon as I stand in it), a festival story new in the book said once
   let storyView = null; let storyLook = 0;
