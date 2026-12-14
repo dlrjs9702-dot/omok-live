@@ -51,7 +51,7 @@
   let big = null;
   function BIG() {
     if (big) return big;
-    const T = typeof require === 'function' ? require('./island-terrain.js') : self.IslandTerrain; const S = T.dalmaru.NEW_ISLE.sledHill;
+    const T = typeof require === 'function' ? require('./island-terrain.js') : self.IslandTerrain; const S = T.dalmaru.SLED_HILL; /* (399 A: on the grass by the coastal road now -- was 별마루섬's NEW_ISLE.sledHill) */
     const ux = Math.sin(S.yaw); const uz = Math.cos(S.yaw); const at = (s) => ({ x: S.x + ux * s, z: S.z + uz * s }); const y = (s) => { const p = at(s); return T.heightAt(p.x, p.z); };
     const table = [[0, 0]]; let t = RIDE.wait; let s = 0; let v = RIDE.v0; const dt = 1 / 60; table.push([t, 0]);
     while (s < S.len + S.run && v > 0.05 && t < 30000) {

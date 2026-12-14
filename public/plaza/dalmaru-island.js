@@ -709,6 +709,7 @@
   let natureCache = null; const natureBlocks = []; // (island-train: no tree on a lift's way)
   const addNatureBlock = (fn) => { natureBlocks.push(fn); natureCache = null; };
   addNatureBlock((x, z, r) => inFarmYard(x, z, r)); // (3회차 15: the farm yard clear)
+  if (D.onSledHill) addNatureBlock((x, z, r) => D.onSledHill(x, z, r + 1)); /* (399 A 행사 언덕: the raised hill, its run-out and field clear) */
   addNatureBlock((x, z, r) => { const X = (typeof require === 'function' ? require('./island-taxi.js') : globalThis.IslandTaxi); return (X?.PARK_PATHS?.() || []).some((pl) => lineDist(x, z, pl) < 2.35 + r); }); /* (1.10.405 L0: the terminals' ways round into their places -- 대청마당's tree at (16.3, -47.1) stood on it) */
   /* (1.10.407 assets 170: the wide 윤슬다리's guards at 4.35 -- nothing grows within 1 m of them, nor 3 m past its ends) */
   const byWideBridge = (x, z, r) => bridges.some((b) => b.guard && Math.abs(x - b.x) < b.half + 3 + r && Math.abs(z - b.z) < b.guard + 1 + r);
@@ -877,9 +878,7 @@
     const PIER2 = { x: 230, z: 197.3 }; const I2 = { trees: [], bushes: [], rocks: [], flowers: [], grass: [], logs: [] };
     const A = ANCIENT; const KEEP = 18; const offAncient = (x, z, r) => Math.hypot(x - A.x, z - A.z) > KEEP + r;
     const HEAD_END = TX?.EXT ? TX.EXT[TX.EXT.length - 1] : null; /* (1.10.397: 별마루섬 입구's stop -- its places, shelter and drop spot, 10 m round as the other stops) */
-    const SL = ISLE2.sledHill; const sledLane = SL ? [[SL.x - Math.sin(SL.yaw) * 5, SL.z - Math.cos(SL.yaw) * 5], [SL.x + Math.sin(SL.yaw) * (SL.len + SL.run + 3), SL.z + Math.cos(SL.yaw) * (SL.len + SL.run + 3)]] : null; /* (1.10.534 행사 언덕: its lane and the top's start kept clear of the wood, year round -- a clearing down the slope) */
-    const sledField = SL?.field ? (x, z, r) => { const dx = x - SL.x; const dz = z - SL.z; const s = dx * Math.sin(SL.yaw) + dz * Math.cos(SL.yaw); const u = dx * Math.cos(SL.yaw) - dz * Math.sin(SL.yaw); return Math.abs(s - SL.field.s) <= SL.field.w / 2 + 1.5 + r && Math.abs(u - SL.field.u) <= SL.field.d / 2 + 1.5 + r; } : () => false; /* (행사 언덕 2부: the big snow field's ground open too) */
-    const isle2Free = (x, z, r) => !(sledLane && lineDist(x, z, sledLane) < SL.clear + r) && !sledField(x, z, r) && roadClear({ x, z }, r) /* (1.10.396 N4-c: the taxi's road in through the wide gate) */ && !(HEAD_END && Math.hypot(x - HEAD_END[0], z - HEAD_END[1]) < 10 + r) && D.newIsleCoast(x, z) > 4 + r && slopeAt(x, z) < 0.6 && D.creekDist(x, z) > 1.5 + r && !onBridge(x, z) && Math.hypot(x - ISLE2.camp.x, z - ISLE2.camp.z) > (ISLE2.camp.ring ? ISLE2.camp.ring.r + 1.2 : ISLE2.camp.r + 1) + r /* (1.10.413 S1: out past the palisade's outer face) */
+    const isle2Free = (x, z, r) => /* (399 A: the 행사 언덕 lane and field gone to F -- the wood back) */ roadClear({ x, z }, r) /* (1.10.396 N4-c: the taxi's road in through the wide gate) */ && !(HEAD_END && Math.hypot(x - HEAD_END[0], z - HEAD_END[1]) < 10 + r) && D.newIsleCoast(x, z) > 4 + r && slopeAt(x, z) < 0.6 && D.creekDist(x, z) > 1.5 + r && !onBridge(x, z) && Math.hypot(x - ISLE2.camp.x, z - ISLE2.camp.z) > (ISLE2.camp.ring ? ISLE2.camp.ring.r + 1.2 : ISLE2.camp.r + 1) + r /* (1.10.413 S1: out past the palisade's outer face) */
       && Math.hypot(x - ISLE2.peak.x, z - ISLE2.peak.z) > 9 + r && Math.hypot(x - PIER2.x, z - PIER2.z) > 8 + r && walkDist(x, z) > 1.6 + r && offAncient(x, z, r) && !natureBlocks.some((fn) => fn(x, z, r))
       && !isle2PropsNear(x, z, r); /* (1.10.375 N2a-1: off the fence, the cave, the camp's pieces, 우레's rock and the swamps -- isle2-props.js) */
     const at2 = () => { const a = rnd() * TAU; const d = Math.sqrt(rnd()) * (ISLE2.r + 8); return [ISLE2.x + Math.cos(a) * d, ISLE2.z + Math.sin(a) * d]; };

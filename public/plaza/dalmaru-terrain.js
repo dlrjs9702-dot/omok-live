@@ -45,7 +45,7 @@
   // N1 새 섬 (notes docs/island-expansion-20261115.md §8, 163A~166A; 사용자 「자연 구역」): over the sea east of the village, the
   // island two thirds the size of this one -- its own coast, a peak (전망대), a south hill, a sea bluff on its east (돌돔), a
   // camp ground's flat, a creek from a spring on the peak's north-west flank to the north-west shore; the bridge to it at z 226
-  const NEW_ISLE = Object.freeze({ x: 365, z: 226, r: 145, peak: { x: 393, z: 212, h: 42, s: 70, safe: 11.9, ring: { n: 31, r: 11.84 }, tower: { x: 394.75, z: 216.75, yaw: 1.9199 } /* (1.10.416 S4 assets 178: inside the yard, off the trail, its stair foot by it) */ } /* (1.10.415 S3: inside its stone-walled yard -- 14 -> 11.9, 검토 §2-3 · 결정 72 4 A) */, hill: { x: 327, z: 312, h: 14, s: 34 }, sledHill: { x: 331, z: 313.4, yaw: 1.2217, len: 44, run: 10, half: 1.6, clear: 3.2, safe: 45, field: { s: 55, u: -11, w: 12, d: 8 } } /* (1.10.534 행사 언덕: xmas-play BIG -- its top by the hill's crest, 70° east-north-east down, 17.5 m from every walk) */, bluff: { x: 497, z: 214, h: 13, s: 30 }, camp: { x: 259, z: 250, r: 18, h: 3, safe: 22.9, ring: { n: 60, r: 22.9 } }, bridgeZ: 226,
+  const NEW_ISLE = Object.freeze({ x: 365, z: 226, r: 145, peak: { x: 393, z: 212, h: 42, s: 70, safe: 11.9, ring: { n: 31, r: 11.84 }, tower: { x: 394.75, z: 216.75, yaw: 1.9199 } /* (1.10.416 S4 assets 178: inside the yard, off the trail, its stair foot by it) */ } /* (1.10.415 S3: inside its stone-walled yard -- 14 -> 11.9, 검토 §2-3 · 결정 72 4 A) */, hill: { x: 327, z: 312, h: 14, s: 34 } /* (1.10.534 행사 언덕: xmas-play BIG -- its top by the hill's crest, 70° east-north-east down, 17.5 m from every walk) */, bluff: { x: 497, z: 214, h: 13, s: 30 }, camp: { x: 259, z: 250, r: 18, h: 3, safe: 22.9, ring: { n: 60, r: 22.9 } }, bridgeZ: 226,
   yard: [[223.6, 243.33], [237.21, 242.85], [243, 238], [249.75, 229.02], [246.25, 222.7], [230.19, 217.49], [228.4, 217.19]] }); /* (사용자 결정 86, notes terminal-yard-20261123 §3: the taxi terminal's yard inside its palisade -- safe too; its two west points past the island's outer fence, the third inside the camp's round) */ /* (1.10.413 S1 사용자 결정 72, 검토 safe-zones-visible §2-1 · §3: `safe` -- the tigers' safe round, read by the server (lib/island-tigers) and the screens (tigers-view) alike; the camp's inside its tall palisade (`ring`: 60 pieces, their middles 22.9 m out)) */
   const CREEK = Object.freeze({ name: '별마루섬 개울', w: 2.4, pts: [[363, 176], [341, 160], [319, 150], [297, 136], [279, 118], [265, 104]] });
   const newIsleR = (th) => NEW_ISLE.r + 4 * Math.sin(3 * th + 0.5) + 2.5 * Math.sin(7 * th + 1.1) + 1.2 * Math.sin(13 * th);
@@ -125,8 +125,23 @@
     { kind: 'hollow', x: -126, z: 70, r: 12, h: 0.9 },
     { kind: 'ledge', x: -86, z: -58, r: 13, h: 2.4, yaw: 0.6 },
   ].map((b) => Object.freeze(b)));
+  // 행사 언덕 (399 A): the sled hill raised on the grass by the coastal road (F) -- 별마루섬's south hill gave it before, its
+  // forest kept off the lane. A ramp: a 3 m flat top, `len` m down along `yaw` (smooth both ends, 0.26 on average like the old
+  // run), banks round it at `bank` (with the run's own fall 0.8 at most -- walkable, terrain-brushes.test); the run-out and the
+  // snow field (`field`: s along, u across) on the flat grass past its foot. The biggest that keeps off the walks there (scratchpad fit)
+  const SLED_HILL = Object.freeze({ x: 93.1, z: 14.3, yaw: 3.7525, h: 9.5 /* (8.5 m over the grass: the soft foot takes 1) */, len: 32.7, top: 3, bank: 0.65, run: 10, half: 1.6, clear: 3.2, safe: 45, field: Object.freeze({ s: 43.7, u: -11, w: 12, d: 8 }) });
+  const SH_UX = Math.sin(SLED_HILL.yaw); const SH_UZ = Math.cos(SLED_HILL.yaw);
+  const SH_REACH = SLED_HILL.len + SLED_HILL.h / SLED_HILL.bank + 6; /* (a round round all of it: cheap out) */
+  function rampAt(x, z) {
+    const H = SLED_HILL; const dx = x - H.x; const dz = z - H.z; if (dx * dx + dz * dz > SH_REACH * SH_REACH) return 0;
+    const s = dx * SH_UX + dz * SH_UZ; const u = dx * SH_UZ - dz * SH_UX;
+    const c = H.h * (1 - smooth(0, H.len, s)); /* (the lane's height at s: the flat top for s < 0) */
+    const soft = (d) => (d <= -1.5 ? 0 : d >= 1.5 ? d : ((d + 1.5) * (d + 1.5)) / 6); const out = Math.hypot(soft(-H.top - s), soft(Math.abs(u) - H.clear)); /* (how far outside the lane and its top -- its edges rounded over 3 m: the 2 m drawn ground cuts no crease, dalmaru-island heightAt) */
+    const v = c - H.bank * out; return v <= 0 ? 0 : v >= 2 ? v - 1 : (v * v) / 4; /* (soft at the foot, 0 past it: no kink to trip on -- the top 1 m under h + 1) */
+  }
+  const onSledHill = (x, z, m = 0) => rampAt(x, z) > 0.05 || (() => { const dx = x - SLED_HILL.x; const dz = z - SLED_HILL.z; const s = dx * SH_UX + dz * SH_UZ; const u = dx * SH_UZ - dz * SH_UX; const F = SLED_HILL.field; return (s >= -SLED_HILL.top - m && s <= SLED_HILL.len + SLED_HILL.run + m && Math.abs(u) <= SLED_HILL.clear + m) || (Math.abs(s - F.s) <= F.w / 2 + m && Math.abs(u - F.u) <= F.d / 2 + m); })(); /* (the hill, its run-out and the field: no tree, bush or rock -- dalmaru-island) */
   function brushAt(x, z) {
-    let add = 0;
+    let add = rampAt(x, z);
     for (let i = 0; i < BRUSHES.length; i += 1) { const b = BRUSHES[i]; /* (1.10.352 ⑨) */
       const bx = x - b.x; const bz = z - b.z; const d = Math.sqrt(bx * bx + bz * bz); if (d >= b.r) continue;
       const p = 0.5 + 0.5 * Math.cos((Math.PI * d) / b.r); // (1 in the middle, 0 at the rim, smooth both ends)
@@ -286,5 +301,5 @@
 
   return { TAXI_GATES: Object.freeze([Object.freeze({ x: GATE_CUT.x, z: GATE_CUT.z, yaw: Math.atan2(GATE_CUT.s, GATE_CUT.c), y: GATE_CUT.y })]) /* (408: its turn too -- the bridge end's flat stops short of its line) */ /* (1.10.406 결정 65-1: the gates the taxi stops for -- 별마루다리's wide gate) */, VILLAGE, NECK, villageDist, neckDist, CAPES, BRUSHES, brushAt, PLACES, BRIDGE_Z, R_OUT, R_BAY, BAY_Z, R_ISLE, TIP_X, TIP_Z, ISLE, RIDGE, PLAZA, SEA, LAKE, RIVERS, POOLS, ISLE_POND, BRIDGES, TRAIN, NAMES, FALLS, HEAD_PONDS, inHeadPond,
     coastDist, inBay, ridgeAt, landHeight, ground, heightAt, isWater, slopeAt, walkable, seasonZoneAt, riverDist, lakeDist, smooth, lerp, wrap,
-    NEW_ISLE, CREEK, newIsleCoast, creekDist, inCreek };
+    NEW_ISLE, CREEK, newIsleCoast, creekDist, inCreek, SLED_HILL, onSledHill };
 }));
