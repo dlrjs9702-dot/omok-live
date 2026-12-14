@@ -740,7 +740,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     st.counts = counts;
   }
   // each frame: the one-off clips and the falling flakes
-  function tick(dt, x, z, reduceMotion = false) {
+  function tick(dt, x, z, reduceMotion = false, inRoom = false) {
     for (const c of creatures) { if (c.gone) { c.mixer?.stopAllAction(); creatures.delete(c); } else if (!(c.pauseHidden && c.root && !c.root.visible) && c.mixer) { c.beforeMix?.(); c.mixer.update(dt); c.afterMix?.(); } } /* (D 에셋 166: the tigers' bones put back before and kept after) */ // B 47 반려동물 (383 Codex 371~380 #18: a creature that asks -- the tigers -- rests its mixer while hidden)
     for (let i = playing.length - 1; i >= 0; i -= 1) {
       const p = playing[i]; p.t += dt; p.mixer.update(dt);
@@ -751,7 +751,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     }
     if (reduceMotion && ambientState) { for (const k of Object.values(ambientState.kinds)) k.im.count = 0; ambientState.counts = {}; }
     else tickAmbient(dt, x, z);
-    const fms = (dt * 1000) / fadeSlow; wearLod(x, z, fms); lodLevels(x, z, fms); stepFades(fms);
+    const fms = (dt * 1000) / fadeSlow; wearLod(x, z, fms); lodLevels(x, z, fms, inRoom); stepFades(fms);
   }
   // v1.10.290: the copies on their way between High and Low, a step each frame (their squares drawn again only then)
   let fading = 0;
@@ -770,8 +770,9 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   // (1.10.352 무게 ④ gpu-weak-audit: the 351 LOD objects' distances read only when I moved past 1 m or 0.2 s went by -- between, only
   // the ones fading or new)
   const lodFull = { x: Infinity, z: Infinity, t: 0 };
-  function lodLevels(x, z, ms) {
-    const now = performance.now(); const full = Math.hypot(x - lodFull.x, z - lodFull.z) > 1 || now - lodFull.t > 200; if (full) { lodFull.x = x; lodFull.z = z; lodFull.t = now; }
+  function lodLevels(x, z, ms, inRoom = false) {
+    /* (387 P3 ⑤: in a room the island's are put away -- all read again once a second only, not each metre walked or 0.2 s; a room's own come and go in it at that pace) */
+    const now = performance.now(); const full = inRoom ? now - lodFull.t > 1000 || Math.hypot(x - lodFull.x, z - lodFull.z) > 30 : Math.hypot(x - lodFull.x, z - lodFull.z) > 1 || now - lodFull.t > 200; if (full) { lodFull.x = x; lodFull.z = z; lodFull.t = now; }
     for (const lod of lods) {
       if (!lod.parent) continue;
       if (!full && !lod.userData.lodRun && lod.userData.lodAt !== undefined) continue;
