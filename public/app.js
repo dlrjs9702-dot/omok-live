@@ -7358,16 +7358,6 @@
     return sessionRole === 'admin' ? '관리자 세션' : `${sessionLabel || '게스트'} · 입장 파일 세션`;
   }
 
-  /* 387 P4 1 (총괄 A): the pose before a press is not sent again when the server's answer to my last one (within 2 s, none on its way) has me
-     where I stand -- its own x, z and space, pushes counted -- and nothing else of the pose changed; refused by place after a skip: sent, asked once more */
-  let poseAck = null; let poseFlying = 0; let poseSkippedAt = 0;
-  const POSE_REFUSED = new Set(['TOO_FAR', 'NOT_HERE', 'NOT_FISHING_SPOT', 'TOWNHALL_AWAY']);
-  const poseRest = (q) => JSON.stringify({ ...q, t: 0, x: 0, z: 0, yaw: 0 }); /* (the turn a press starts is not the server's to check -- no check of mine reads my yaw; the beat sends it) */
-  function poseKnown(body) {
-    const a = poseAck; if (!a || poseFlying > 0 || Date.now() - a.at > 2000) return false;
-    let p; try { p = JSON.parse(body); } catch { return false; }
-    return !p.moving && (plaza.controller?.space?.() || 'island') === a.space && Math.hypot(p.x - a.x, p.z - a.z) <= 0.05 && poseRest(p) === a.rest;
-  }
   async function api(path, options = {}) {
     const requestToken = sessionToken; // keep the initiating account across awaits
     const posePost = path === '/api/plaza/state' && options.method === 'POST';
@@ -7410,6 +7400,16 @@
     return data;
   }
 
+  /* 387 P4 1 (총괄 A): the pose before a press is not sent again when the server's answer to my last one (within 2 s, none on its way) has me
+     where I stand -- its own x, z and space, pushes counted -- and nothing else of the pose changed; refused by place after a skip: sent, asked once more */
+  let poseAck = null; let poseFlying = 0; let poseSkippedAt = 0;
+  const POSE_REFUSED = new Set(['TOO_FAR', 'NOT_HERE', 'NOT_FISHING_SPOT', 'TOWNHALL_AWAY']);
+  const poseRest = (q) => JSON.stringify({ ...q, t: 0, x: 0, z: 0, yaw: 0 }); /* (the turn a press starts is not the server's to check -- no check of mine reads my yaw; the beat sends it) */
+  function poseKnown(body) {
+    const a = poseAck; if (!a || poseFlying > 0 || Date.now() - a.at > 2000) return false;
+    let p; try { p = JSON.parse(body); } catch { return false; }
+    return !p.moving && (plaza.controller?.space?.() || 'island') === a.space && Math.hypot(p.x - a.x, p.z - a.z) <= 0.05 && poseRest(p) === a.rest;
+  }
   // v1.10.35 무입력 로그아웃: a key, the mouse, a click or a touch tells the server at most once a minute that someone is
   // here; 30 minutes without one and the server ends the session (server.js INPUT_IDLE_MS)
   let inputSentAt = 0;
