@@ -3405,6 +3405,7 @@
   let islandEventsNear = []; const islandEventsGone = new Map(); // id -> when it was removed
   let islandReturning = null; // v1.10.32: a lost thing being given back stays drawn until the owner has taken it
   function showIslandEvents(list) {
+    poseSigDrop('events');
     const now = Date.now();
     for (const [id, at] of islandEventsGone) if (now - at.at > 60000) islandEventsGone.delete(id);
     for(const ev of list) { const gone=islandEventsGone.get(ev.id); if(gone && ev.generation>gone.generation) islandEventsGone.delete(ev.id); }
@@ -6453,6 +6454,7 @@
   let storyTrack = null; let storyReady = null;
   const storyLine = (t) => (t.task.includes(t.where.replace(/ · 밤에$/, '')) ? `${t.task}${/ · 밤에$/.test(t.where) ? ' · 밤에' : ''}` : `${t.task} · ${t.where}`); // (where only when the task does not say it)
   function showQuestTracker(list = questTrack) {
+    poseSigDrop('quests');
     questTrack = list; plaza.controller?.setVisitTasks?.(list); // (206: a visit's things where it is)
     const story = storyTrack ? [{ key: `s:${storyTrack.n}:${storyTrack.c}`, who: globalThis.IslandCast?.RESIDENTS[storyTrack.n]?.name || '이야기', /* (Q2 사용자 「할 일에 오탐정이라고 나와」: the name, as on the tag) */ text: storyTrack.ready ? '✓ 돌아가 말해요' : storyLine(storyTrack), count: '', ready: storyTrack.ready, drop: { chapter: true }, title: storyTrack.title }] : [];
     const g = festivalView?.festival?.gift; /* (84117645: the gift in my hands -- for whom, in the list too; back to the sack at the day's end) */
@@ -6769,9 +6771,9 @@
   async function boatDoor(what) {
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
-      if (what === 'ride') { const r = await api('/api/island/boat/leave', { method: 'POST', body: '{}' }); plaza.controller?.setBoats?.(r.boats); if (r.left) plaza.controller?.setMyBoat?.(null); return; } /* (its 「…에 내렸어요」 comes with the next pose, the float's spot with it) */
+      if (what === 'ride') { const r = await api('/api/island/boat/leave', { method: 'POST', body: '{}' }); poseSetBoats(r.boats); if (r.left) plaza.controller?.setMyBoat?.(null); return; } /* (its 「…에 내렸어요」 comes with the next pose, the float's spot with it) */
       const dock = String(what).split(':')[1]; const r = await api('/api/island/boat/board', { method: 'POST', body: JSON.stringify({ dock }) });
-      plaza.controller?.setBoats?.(r.boats);
+      poseSetBoats(r.boats);
       if (r.queued) { plaza.controller?.setBoatPlace?.(dock, r.place); showToast(`⛴ 배 오는 중 · 약 ${r.etaS}초 · 내 순서 ${r.place}번째`, 3000); return; }
       plaza.controller?.setMyBoat?.(r.boat); showToast('⛴ 자연 구역 탐방선에 탔어요 · 곧 출발해요', 2200);
     } catch (error) { showToast(error.message, 3000); }
@@ -6859,7 +6861,7 @@
   function endResidentTalk() {
     const t = residentTalk; residentTalk = null; if (!t) return;
     clearInterval(t.timer);
-    residentBye = api('/api/island/resident/bye', { method: 'POST', body: JSON.stringify({ n: t.n }) }).then((d) => plaza.controller?.setResidents?.(d.residents)).catch(() => {});
+    residentBye = api('/api/island/resident/bye', { method: 'POST', body: JSON.stringify({ n: t.n }) }).then((d) => poseSetResidents(d.residents)).catch(() => {});
   }
   plazaDialog.addEventListener('close', () => { if (!plazaDialog.open) endResidentTalk(); });
   // v1.10.278 주민 내기 (notes docs/resident-bets-design-20261025.md): 「🎲 내기해요」 in an islander's talk (아는 사이, not yet today;
@@ -7034,7 +7036,7 @@
         const body=JSON.stringify({id,requestId:crypto.randomUUID()});
         try { data=await api('/api/island/resource/finish',{method:'POST',body}); } catch(error) { if(error.status) throw error; data=await api('/api/island/resource/finish',{method:'POST',body}); }
       } else data = await api('/api/island/event', { method: 'POST', body: JSON.stringify({ id, owner: key.startsWith('ev:lost_owner:') }) });
-      plaza.controller?.setResidents?.(data.residents);
+      poseSetResidents(data.residents);
       if (ev) { completed=true; plaza.controller?.finishGather?.(true); }
       if (data.action === 'talk') { showIslandEvents(data.events || islandEventsNear); openLostRequest(id, data.points); return; } // v1.10.34 부탁
       if (data.action === 'photoAsk') { showIslandEvents(data.events || islandEventsNear); plaza.controller?.photoAsk?.(id, data); showToast(`📸 ${data.name ? `${data.name}: ` : ''}「${data.say || '여기서 저 좀 찍어 주세요!'}」 · 「사진」으로 ${window.IslandCast?.josa?.(data.name || '주민', '이가') || '주민이'} 나오게 찍어요${data.spot ? ` (${data.spot} 안에서)` : ''}`, 7000); return; } // (Q2 사진 부탁 B안; v1.10.274 the islander's words)
@@ -7203,6 +7205,8 @@
   /* (네온 #710 P2: what each room's own way out tidies -- the house's view, the essay and the 구치소's state, the market board, the museum's) */
   function roomLeftTidy() { if (homeInside) showHome(null, true); stopEssay(); jailState = null; stocksView = null; museumState = null; }
   let plazaSendTimer = null; let plazaLastSent = null; let plazaLastSentAt = 0; let plazaSending = false; let plazaMyId = null; let plazaCorrectedAt = 0; let plazaOutStrikes = 0;
+  let poseSig = {}; let poseSigC = null; const poseSigGen = {}; const poseSigDrop = (k) => { poseSigGen[k] = (poseSigGen[k] || 0) + 1; if (poseSig[k] !== undefined) poseSig = { ...poseSig, [k]: undefined }; }; /* (a part drawn from another answer or the stream: its mark dropped -- the next pose's answer brings it whole) */
+  const poseSetBoats = (b) => { poseSigDrop('boats'); plaza.controller?.setBoats?.(b); }; const poseSetResidents = (l) => { poseSigDrop('residents'); plaza.controller?.setResidents?.(l); }; /* (387 P4 2: the server's marks of the parts last applied -- events, residents, boats, quests -- sent back; the same part is left out of the answer) */
   let plazaPlayers = [];
   let plazaVisit = 0; let plazaStateRequest = null; let plazaDeparture = null;
   function plazaPresenceTick() {
@@ -7223,9 +7227,11 @@
     const sentAt = Date.now(); const visit = plazaVisit; const sentSpace = c.space?.() || 'island';
     const abort = new AbortController();
     plazaStateRequest = abort;
-    api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p), signal: abort.signal })
+    const sentGen = { ...poseSigGen };
+    api('/api/plaza/state', { method: 'POST', body: JSON.stringify({ ...p, have: poseSigC === c ? poseSig : {} }), signal: abort.signal })
       .then((data) => {
         if (visit !== plazaVisit || c !== plaza.controller || !plazaSendTimer) return;
+        const dropped = Object.keys(poseSigGen).filter((k) => poseSigGen[k] !== sentGen[k] && !(k in data)); /* (총괄 #725: drawn by the stream while this was on its way, and not in it -- that mark not taken) */
         plaza.controller?.setResidents?.(data.residents);
         plaza.controller?.setServerTime?.(data.now, sentAt, Date.now()); // v1.10.12: the islanders walk on the server's clock
         if (data.id && data.id !== plazaMyId) { plazaMyId = data.id; showPlazaPlayers(); }
@@ -7257,6 +7263,7 @@
         if (Array.isArray(data.quests)) { showQuestTracker(data.quests); plaza.controller?.setShield?.({ abilities: data.abilities, track: data.quests }); } // v1.10.37 (481: 캡틴 방패)
         if (data.flight && data.flight.at !== flightToldAt) { flightToldAt = data.flight.at; if (data.flight.end === 'done' || Date.now() - flightFailShownAt >= 10000) showToast(data.flight.end === 'done' ? '🦸 성공! 알려 주러 가요' : '⏱️ 다시 시작하는 곳에서 날아올라요', 4000); } /* (Codex 511~520 B4: the trial's end as the server judged it) */
         if (data.taxNote) showToast(data.taxNote, 6000); // (주민세 고지서: the day before its last day, once)
+        if (data.sig && typeof data.sig === 'object') { poseSig = { ...data.sig }; for (const k of dropped) poseSig[k] = undefined; poseSigC = c; } /* (387 P4 2: after all is drawn -- a part left out is the one I have, its mark kept) */
         if (Array.isArray(data.stockNews) && data.stockNews.length) showToast(data.stockNews.map((x) => `📰 ${stockNewsText(x)}`).join('\n'), 7000); /* (102A: news of a company I hold, its hour's price posted) */
       })
       .catch(() => {}).finally(() => { if (plazaStateRequest === abort) { plazaStateRequest = null; plazaSending = false; } });
@@ -7275,7 +7282,7 @@
     if (mine?.taxi) plaza.controller?.setTaxiRide?.(mine.taxi); /* (Codex 311-320 #7: my car's road clock from the stream too -- standing, my state goes only every 3 s) */
   }
   function setPlazaPresence(on) {
-    if (on && !plazaSendTimer) { plazaVisit += 1; plazaLastSent = null; plazaSendTimer = setInterval(plazaPresenceTick, 125); }
+    if (on && !plazaSendTimer) { plazaVisit += 1; plazaLastSent = null; poseSig = {}; plazaSendTimer = setInterval(plazaPresenceTick, 125); }
     if (!on && plazaSendTimer) {
       clearInterval(plazaSendTimer); plazaSendTimer = null; plazaVisit += 1;
       plazaStateRequest?.abort(); plazaStateRequest = null; plazaSending = false;
@@ -9951,7 +9958,7 @@
     if (event === 'islandWeed') { plaza.controller?.removeWeeds?.(parsed.gone); return; } // v1.10.31: a weed pulled by someone
     if (event === 'islandTime') { refreshIslandTime(); return; } // v1.10.90 섬 시간대 (A5: with the season and the decorations, asked again)
     if (event === 'islandWeather') { refreshIslandWeather(); return; } // A4 날씨 (held or let go by the administrator)
-    if (event === 'residents') { plaza.controller?.setResidents?.(parsed.list); return; } // A-6: a talk holds or lets go of an islander
+    if (event === 'residents') { poseSetResidents(parsed.list); return; } // A-6: a talk holds or lets go of an islander
     if (event === 'birthdays') { birthdaySeq += 1; plaza.controller?.setBirthdays?.(parsed.names || []); return; } // B 47 생일
     if (event === 'petshop') { if (plaza.controller?.space?.() === 'petshop') refreshPetshop(); else petshopState = null; return; } // 묶음 2-2: one taken somewhere
     if (event === 'projects') { refreshProjects(); return; } // v1.10.222 섬 가꾸기: filled, saved, at its works, open
@@ -10002,7 +10009,7 @@
     if (event === 'islandWeeds') { loadWeeds(); return; } // a new day: the weeds pulled yesterday grew back elsewhere
     if (event === 'statues') { plazaStatues = Array.isArray(parsed.statues) ? parsed.statues : []; plazaStatuesWeek = parsed.week ?? plazaStatuesWeek; plaza.controller?.setStatues?.(plazaStatues, plazaStatuesWeek); return; } // v1.10.5
     if (event === 'islandEvents') { islandEventsSet(parsed); return; } // 364 관리자 섬 이벤트 (started, ended; on entry)
-    if (event === 'boats') { plaza.controller?.setBoats?.(parsed); return; } // 1.10.390 탐방선 (the four boats; on entry and at every change)
+    if (event === 'boats') { poseSetBoats(parsed); return; } // 1.10.390 탐방선 (the four boats; on entry and at every change)
     if (event === 'lobbyState') {
       lobbyState = parsed || { messages: [], connectedCount: 0, rooms: [], invitations: [] };
       // Announced from the stream only: the first snapshot after entering the lobby is just the baseline.

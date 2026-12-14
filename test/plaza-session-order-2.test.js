@@ -85,3 +85,17 @@ test('새 문서 heartbeat가 끝나면 첫 heartbeat가 미완료인 옛 문서
   assert.equal((await fx.req('/api/session', fx.token)).data.authenticated, true);
   assert.equal((await fx.req('/api/session/heartbeat', fx.token, { page: 'current', sequence: 2 })).status, 200);
 });
+
+test('387 P4 ②: 위치 답은 화면이 가진 칸(sig)을 빼고, 표시가 없거나 다르면 다 보냄', async t => {
+  const fx = await fixture(t);
+  const first = (await fx.req('/api/plaza/state', fx.token, { x: 25, z: 4, t: Date.now() })).data;
+  for (const k of ['events', 'residents', 'boats', 'quests', 'abilities']) assert.ok(k in first, `처음엔 ${k}`);
+  assert.deepEqual(Object.keys(first.sig).sort(), ['boats', 'events', 'quests', 'residents']);
+  await sleep(1100); const second = (await fx.req('/api/plaza/state', fx.token, { x: 25.1, z: 4, t: Date.now(), have: first.sig })).data; /* (the first answer before my quests' entries were in) */
+  await sleep(1100); const again = (await fx.req('/api/plaza/state', fx.token, { x: 25.2, z: 4, t: Date.now(), have: second.sig })).data;
+  for (const k of ['events', 'residents', 'quests', 'abilities']) assert.equal(k in again, false, `같은 ${k}는 뺌`); /* (boats: their clocks move -- sent when changed) */
+  assert.equal('boats' in again, again.sig.boats !== second.sig.boats, '배는 바뀌었을 때만');
+  assert.ok(Number.isFinite(again.x) && again.sig.events === second.sig.events, '자리 · 표시는 늘');
+  await sleep(1100); const lost = (await fx.req('/api/plaza/state', fx.token, { x: 25.4, z: 4, t: Date.now(), have: { events: 'old' } })).data;
+  assert.ok('events' in lost && 'residents' in lost, '표시가 다르거나 없으면 보냄 (답을 잃은 화면)');
+});

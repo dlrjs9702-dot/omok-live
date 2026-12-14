@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.561 — 387 P4 ②: 위치 답에서 화면이 가진 칸(events · residents · boats · quests) 빼기 — sig/have
+
+- 섬에서 걸을 때 오가는 데이터가 줄어요. 이미 받은 행사 · 주민 · 배 · 할 일은 바뀌었을 때만 다시 받아요.
+
 ## v1.10.560 — Codex 541~550 P2: A2 행사 누를 때마다 목표 내 몫 · A6 곤충 벽 검사(앉은 나무 · 덤불 빼고) · B4 + B2② 못 받은 행사 칭호 다음 조회에 · C5 자정 넘은 대화 심부름 다시 읽기
 
 - 행사 도장을 모으면 섬 전체 목표에 바로 들어가요. 못 받은 행사 칭호는 행사 창을 열면 받아요. 벽 너머 곤충은 안 잡혀요. 자정 넘어 심부름 수가 맞게 보여요.
