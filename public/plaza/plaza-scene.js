@@ -7622,7 +7622,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // (kept on this device: 'auto', or 0 1 2)
   // v1.10.290 6: the steps themselves are AssetPipeline.qualityGovernor (~9 s slow down, 60 s fast up, held after flip-flops);
   // `tierAt` the times of every change (문제 기록 counts the last 10 minutes), `onAutoTier` app.js's once-a-day note
-  const QUALITY_QUIET = 10000; const gov = AssetPipeline.qualityGovernor(2); let tierAt = []; let onAutoTier = null; let shadowFrame = 0;
+  const QUALITY_QUIET = 10000; const gov = AssetPipeline.qualityGovernor(2); let tierAt = []; let onAutoTier = null;
   let quality = 2; let slowTime = 0; let sampled = 0; let qualityHeld = false; let quietUntil = performance.now() + QUALITY_QUIET; // tests may hold a tier (debug().holdQuality)
   // (1.10.352 187A) the tier the governor fell to, kept on this device for its GPU -- where the next visit starts; 7 days on, once
   // from 「높음」 again; a tier picked in ☰ (qualityHeld) first. Not in automated tests
@@ -7647,6 +7647,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (q === quality) return; quality = q; const now = performance.now(); tierAt = tierAt.filter((t) => now - t < 600000).concat(now);
     renderer.setPixelRatio(ratioFor(q));
     const shadows = q >= 1; if (renderer.shadowMap.enabled !== shadows) { renderer.shadowMap.enabled = shadows; sun.castShadow = shadows; mats.forEach((m) => { m.needsUpdate = true; }); }
+    { const sz = q >= 2 ? 2048 : 1024; if (sun.shadow.mapSize.x !== sz) { sun.shadow.mapSize.set(sz, sz); sun.shadow.map?.dispose(); sun.shadow.map = null; } } /* (398 A: 「보통」 the shadow map a quarter the pixels -- the GPU's part first) */
     assets.setQuality(q); island.setQuality(q); pilot?.setQuality(q); // v1.10.73: the ground cover by tier (v1.10.276: the pilot's blades too)
     resize();
   }
@@ -7654,8 +7655,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function adaptQuality(dt) {
     if (document.hidden || performance.now() < quietUntil) { sampled = 0; slowTime = 0; return; }
     if (qualityHeld) return;
-    sampled += dt; slowTime += dt > 1 / 35 ? dt : 0;
-    if (sampled < 3) return;
+    sampled += dt; slowTime += dt > 1 / 40 ? dt : 0; /* (398 A: a frame over 25 ms is slow -- was 1/35) */
+    if (sampled < 1) return; /* (398 A: three slow seconds in a row step down, not nine -- the governor counts its three runs as before) */
     /* (1.10.439 사용자 결정 101 A, notes docs/phone-perf-20261128: a phone warm at 「높음」 ran 46~56 fps -- its slow frames 40~57 % of the time, under the
        half, so it never stepped down; on a touch screen (phone, tablet) 30 % steps it down, a PC as before) */
     gov.tier = quality; const to = gov.step(performance.now() / 1000, { slow: slowTime / sampled > (TOUCH_SLOW ? 0.3 : 0.5), fast: slowTime / sampled < 0.1, secs: sampled });
@@ -7997,13 +7998,11 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     // edges of every shadow crawled as I walked -- seen on the town hall's marble)
     const texel = (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.x; const at = me.root.position;
     const a = at.dot(SUN_U); const b = at.dot(SUN_V);
-    // (1.10.352 사용자 185A: 「중간」 -- the shadow map drawn every other frame, the sun's square moved only then: shadows as sharp, a
-    // walker's at 30 a second; 「높음」 every frame as before)
-    const halfShadow = quality === 1 && renderer.shadowMap.enabled; shadowFrame = (shadowFrame + 1) % 2; renderer.shadowMap.autoUpdate = !halfShadow; if (halfShadow && shadowFrame === 0) renderer.shadowMap.needsUpdate = true;
-    if (!halfShadow || shadowFrame === 0) {
-      sun.target.position.copy(at).addScaledVector(SUN_U, Math.round(a / texel) * texel - a).addScaledVector(SUN_V, Math.round(b / texel) * texel - b);
-      sun.position.copy(sun.target.position).add(SUN_OFF);
-    }
+    /* (398 사용자 신고 「보통에서 덜덜 떨면서 나가」: 185A's every-other-frame shadow map moved my shadow at 30 a second -- gone; 「보통」 is lighter by
+       its 1024 map instead) */
+    renderer.shadowMap.autoUpdate = true;
+    sun.target.position.copy(at).addScaledVector(SUN_U, Math.round(a / texel) * texel - a).addScaledVector(SUN_V, Math.round(b / texel) * texel - b);
+    sun.position.copy(sun.target.position).add(SUN_OFF);
     assets.update(me.root.position.x, me.root.position.z); // v1.10.17: near squares of registered nature show their model
     assets.tick(dt, me.root.position.x, me.root.position.z, Boolean(lessMotion?.matches) || indoors, mySpace !== 'island' /* (387 P3 ⑤) */); // one-off actions keep playing; ambient flakes stop (and none fall indoors)
     if (pilot) { pilot.setOutdoors(mySpace === 'island'); /* (G1: the island's tone outside only) */ pilot.group.visible = mySpace === 'island'; if (pilot.group.visible) pilot.step(lessMotion?.matches ? 0 : dt, performance.now(), pilotThings(performance.now()), taxiRide ? taxiAhead() : me.root.position); /* (294 6b: riding, the grass made where the car will be in 1.5 s) */ } /* (v1.10.275 그래픽 시범) */

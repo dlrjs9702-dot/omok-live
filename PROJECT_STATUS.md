@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.551 — 398 A 화질 빨리 낮추기
+
+- 끊기면 몇 초 안에 화질을 한 단계 낮추고, 그 PC에 기억해 다음에도 그 단계로 시작해요. 보통 화질에서 그림자가 떨리던 것도 고쳤어요.
+
 ## v1.10.550 — 387 P3 프레임 줄이기
 
 - 날거나 택시를 탈 때 화면이 덜 끊기도록 충돌 모양 만들기를 잘게 나누고, 방 안 · 미니맵 · 지도판이 쓸데없이 다시 계산하던 것을 줄였어요.
