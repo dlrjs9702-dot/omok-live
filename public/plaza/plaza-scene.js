@@ -4585,7 +4585,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
          their poles solid only while the hill is out) */
       const B = XP.BIG(); bigDeco = new THREE.Group(); scene.add(bigDeco); bigDeco.userData.solids = [];
       const spot = (s, u) => ({ x: B.x + B.ux * s + B.uz * u, z: B.z + B.uz * s - B.ux * u });
-      const pole = (s, u, h, col) => { const p = spot(s, u); const y = heightAt(p.x, p.z); mesh(new THREE.CylinderGeometry(0.05, 0.06, h, 8), mat(col), p.x, y + h / 2, p.z, bigDeco); bigDeco.userData.solids.push({ x: p.x, z: p.z, r: 0.15 }); return { ...p, y: y + h }; };
+      const pole = (s, u, h, col) => { const p = spot(s, u); const y = heightAt(p.x, p.z); mesh(new THREE.CylinderGeometry(0.05, 0.06, h, 8), mat(col), p.x, y + h / 2, p.z, bigDeco); bigDeco.userData.solids.push({ x: p.x, z: p.z, r: 0.15, off: () => !festHill /* (Codex 541~550 C1: put away, no post left to walk into) */ }); return { ...p, y: y + h }; };
       const a = pole(-1.5, B.half + 0.6, 3.2, 0x7a5232); const b = pole(-1.5, -(B.half + 0.6), 3.2, 0x7a5232); const COL = [0xd94a3d, 0xf2c94c, 0x3f8f5f, 0x3d6fd9, 0xf6f8fb];
       for (let k = 0; k < 9; k += 1) { const t = (k + 0.5) / 9; const x = a.x + (b.x - a.x) * t; const z = a.z + (b.z - a.z) * t; const y = a.y - 0.08 - Math.sin(Math.PI * t) * 0.45;
         const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.16, 0, 0), new THREE.Vector3(0.16, 0, 0), new THREE.Vector3(0, -0.36, 0)]); g.computeVertexNormals();

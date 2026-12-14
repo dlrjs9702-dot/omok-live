@@ -65,6 +65,13 @@ test('행사 언덕 2부 큰 눈밭: 썰매 길 옆, 걷는 길에서 들어가�
   for (let k = 0; k < 3; k += 1) { if (k) { await wait(1100); assert.equal((await roll()).status, 200); } await wait(800); await at(P[k]); await wait(900); const d = await req('/api/island/festival/snowman', a, { step: 'drop' }); assert.equal(d.status, 200, JSON.stringify(d.data)); }
   const two = await Promise.all([0, 1].map(() => req('/api/island/festival/snowman', a, { step: 'finish', parts: { carrot: 1, coal: 2 } }))); const fin = two.find((x) => x.status === 200); assert.ok(fin, JSON.stringify(two.map((x) => x.data)));
   const field = (await req('/api/island/festival', a)).data.snowmen || []; assert.equal(field.filter((s) => s.mine).length, 1, `네온 P2-b: 두 탭 동시 꾸미기도 눈밭엔 한 번 ${JSON.stringify(field)}`);
+  /* (Codex 541~550 B5: finished, its field save failed -- the next look at the festival puts it up, once) */
+  await req('/api/test/festival/clock', null, { at: Date.parse('2026-12-21T12:00:00+09:00') }); await at(0); await wait(600);
+  assert.equal((await roll()).status, 200);
+  for (let k = 0; k < 3; k += 1) { if (k) { await wait(1100); assert.equal((await roll()).status, 200); } await wait(800); await at(P[k]); await wait(900); assert.equal((await req('/api/island/festival/snowman', a, { step: 'drop' })).status, 200); }
+  await req('/api/test/festival/snowfail', null, {}); assert.equal((await req('/api/island/festival/snowman', a, { step: 'finish', parts: { carrot: 1 } })).status, 500, '저장 실패');
+  const back = (await req('/api/island/festival', a)).data.snowmen || []; assert.equal(back.filter((s) => s.mine).length, 1, `다시 볼 때 세워짐 ${JSON.stringify(back)}`);
+  assert.equal(((await req('/api/island/festival', a)).data.snowmen || []).filter((s) => s.mine).length, 1, '한 번만');
 });
 
 test('#700 검토: 첫 눈덩이 내려놓은 자리(at0)를 서버가 기억, 다음 공에도 그대로', () => {

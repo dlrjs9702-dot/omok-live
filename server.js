@@ -3378,6 +3378,14 @@ async function treeSettle(fest, now) {
 }
 // 1.10.534 행사 언덕 (747f37c0, 355 A · 356 A; 총괄: 크리스마스 or 겨울방학 with the one switch): the big sled run out, and its round the
 // tigers' safe place -- looked at every few seconds by the tigers' ticker, and in the festival's own answer
+// X2 the day's snowmen on the field for everyone, the latest 12 -- each in the next of 12 places; one already there (its own id) not twice
+// (네온 P2-b). Codex 541~550 B5: also what puts up one finished but never shown, as the festival is next looked at
+let snowPutFails = 0; /* (test: the next field saves that fail) */
+async function putSnowman(account, label, festId, day, snowman, now) {
+  const dayKey = `snowmen:${festId}:${day}`; if (snowPutFails > 0) { snowPutFails -= 1; throw new Error('test: field save failed'); }
+  await worldEdit(async () => { const list = (await pointStore.worldValue(dayKey)) || []; if (snowman.id != null && list.some((x) => x.account === account && x.id === snowman.id)) return; const made = list.length ? list[list.length - 1].made + 1 : 0; await pointStore.setWorldValue(dayKey, [...list, { ...snowman, account, name: String(label || '게스트'), made, slot: made % 12, at: now }].slice(-12)); });
+  return dayKey;
+}
 async function festHillOn() { const f = IslandCalendar.festivalAt(festivalNow(), await calendarOverride()); return Boolean((await opsSwitches()).festHill && f && /^(christmas|winter)-/.test(f.id)); }
 let festHillAt = 0; const festHillCheck = () => { if (Date.now() - festHillAt < 5000) return; festHillAt = Date.now(); festHillOn().then((on) => tigerSim.setFestSafe(on ? XmasPlay.BIG().safe : null)).catch(() => {}); };
 async function calendarOverride() { if (!calendarCache) calendarCache = (await pointStore.worldValue('calendar')) || {}; return calendarCache; }
@@ -10272,6 +10280,10 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res); if (!session) return;
     const account = pointAccountForSession(session); const now = festivalNow(); const override = await calendarOverride();
     const fest = IslandCalendar.festivalAt(now, override); const next = fest ? null : IslandCalendar.nextFestival(now, override);
+    if (fest?.tasks.snowman) { /* (Codex 541~550 B5: finished, its field save failed -- put up now, by its own id, then let go; a failure again waits for the next look) */
+      const u = (await pointStore.questDoc(account, `fest:${fest.id}`)).doc?.unshown;
+      if (u?.day === IslandCalendar.dayOf(now) && u.snowman) { try { await putSnowman(account, session.label, fest.id, u.day, u.snowman, now); await pointStore.questApply(account, `fest:${fest.id}`, (doc) => { const r = IslandFestival.snowmanShown(doc); return r.error ? { error: r.error } : r; }); } catch (error) { console.error('눈사람 다시 세우기 실패:', error.message); } }
+    }
     const snowmen = fest?.tasks.snowman ? snowmenFor(account, await pointStore.worldValue(`snowmen:${fest.id}:${IslandCalendar.dayOf(now)}`)) : null; // (X2: the day's snowmen on the field)
     const goal = await festGoalLook(account, fest); /* (N4: before the view -- a step's bonus in its stamps) */
     if (fest) { /* (Codex 541 B4 · #722 read B2 ②: a title its stamp doc says is mine -- the midnight round stamped, a stall title bought -- whose own save failed: given on the next look) */
@@ -10352,8 +10364,7 @@ async function requestHandler(req, res) {
       if (!await onField(3)) return sendError(res, 409, 'TOO_FAR', '눈밭에서 꾸며 주세요.'); /* (Codex 531~540 A2: the big field's 「눈사람 꾸미기」 too, while the hill is out) */
       const r = await apply((doc) => IslandFestival.finishSnowman(fest, doc, body.parts, now)); if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.');
       // (Codex 검토 5차 P3-4 ②: finished in my doc first, then put on the field -- a field save that fails leaves it to the next 「finish」)
-      const dayKey = `snowmen:${fest.id}:${day}`; // (the day's on the field for everyone, the latest 12 -- each in the next of 12 places)
-      await worldEdit(async () => { const list = (await pointStore.worldValue(dayKey)) || []; if (r.snowman.id != null && list.some((x) => x.account === account && x.id === r.snowman.id)) return; /* (네온 P2-b: already on the field) */ const made = list.length ? list[list.length - 1].made + 1 : 0; await pointStore.setWorldValue(dayKey, [...list, { ...r.snowman, account, name: String(session.label || '게스트'), made, slot: made % 12, at: now }].slice(-12)); });
+      const dayKey = await putSnowman(account, session.label, fest.id, day, r.snowman, now);
       await apply((doc) => IslandFestival.snowmanShown(doc));
       return sendJson(res, 200, { ok: true, added: r.added, score: r.snowman.score, say: r.say, festival: await view(), snowmen: snowmenFor(account, await pointStore.worldValue(dayKey)) });
     }
@@ -10501,6 +10512,7 @@ async function requestHandler(req, res) {
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/now' && req.method === 'GET') { const now = nowMs(); return sendJson(res, 200, { ok: true, now, day: kstDate(now), week: climbWeekOf(now) }); } // (466 결정 186 A: e2e read the server's day and time, not their own)
   if (globalThis.__serverClock && pathname === '/api/test/server-clock' && req.method === 'POST') { const body = await parseJson(req); globalThis.__serverClock(body.at); for (let i = 0; i < 2; i += 1) { taxDay = null; await Promise.all([weekTick(), eventTick(), contestTick(), collectTaxes()]); } /* (twice: a settling already running from before the move hands back its old clock's run) */ return sendJson(res, 200, { ok: true, now: nowMs() }); } // (466: the whole server's clock moved, then the minute tickers run once)
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/festival/titlefail' && req.method === 'POST') { titleFails = Number((await parseJson(req)).n) || 0; return sendJson(res, 200, { ok: true }); }
+  if (process.env.NODE_ENV === 'test' && pathname === '/api/test/festival/snowfail' && req.method === 'POST') { snowPutFails = 1; return sendJson(res, 200, { ok: true }); } /* (Codex 541~550 B5) */
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/festival/clock' && req.method === 'POST') { const body = await parseJson(req); festivalClock = Number(body.at) ? { at: Number(body.at), set: nowMs(), tick: Boolean(body.tick) } : null; return sendJson(res, 200, { ok: true }); } // (tests: the festival's own clock -- held, or running on from there: X2 카운트다운's last seconds)
   // v1.10.90 잡초 게시판 (IDEAS #future-weed-board): by the town hall's gate -- today's pulls and hand-ins (top 10 and mine,
   // the island's totals), yesterday's island pull count and today's weeds, yesterday's two best hand-ins (named as they
