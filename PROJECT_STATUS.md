@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.556 — 387 P4 통신 왕복: 서버가 답한 내 위치와 같으면(2초 안 · 보내는 중 없음) 상호작용 전 위치 생략, 자리 오류면 보내고 한 번 다시 · 백화점 상품 목록을 위치와 동시에 · 첫 말 걸기 0.3초 넘으면 대기 표시 · 문 [slow]에 press
+
+- 말 걸기 · 문 · 가게처럼 누르는 일이 조금 빨라졌어요. 같은 자리에 서 있으면 위치를 다시 보내지 않아요.
+
 ## v1.10.555 — 387 P2 방 전환: 방 덮개는 그 방 파일만 기다림 · 지운 가구 detach · 마켓/행사 언덕/짚라인 실내 숨김 · 문 [slow]에 room/files
 
 - 방에 들어갈 때 그 방에 필요한 파일만 기다려요. 섬의 다른 모델을 아직 받는 중이어도 방 덮개가 더 빨리 걷혀요.
