@@ -47,6 +47,10 @@ test('달마루섬 2단계: 보이는 것 = 막는 것, 뜨거나 묻힌 것 없
   expect(up).toBeLessThan(0.5);
   // 482 (문제 기록 1facb261 · b7d82baf): with Rapier, out of the jail cell's door once let out (the body thin by a door, as the circles);
   // the 관공서's white waiting chairs not walked through
+  /* (c61c2197 #710: these rooms are entered by the page only -- the server, never told, says 'island' and the page follows it out; its answer's
+     space left out while here) */
+  const roomsOnly = async (route) => { const r = await route.fetch(); const j = await r.json().catch(() => null); if (j) delete j.space; await route.fulfill({ response: r, json: j ?? undefined }); };
+  await page.route('**/api/plaza/state', roomsOnly);
   const rooms = await page.evaluate(async () => {
     const d = window.PlazaDebug(); const J = window.IslandJail; const T = window.IslandTerrain; const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
     const shaped = async () => { for (let k = 0; k < 400 && !window.PlazaReady().shaped; k += 1) await wait(100); return window.PlazaReady().shaped; }; /* (482: the place's shapes before a step; 40 s -- the 8 s cap counts frame time, longer on a slow runner) */
@@ -62,6 +66,7 @@ test('달마루섬 2단계: 보이는 것 = 막는 것, 뜨거나 묻힌 것 없
     const R = T.TOWNHALL_ROOM; d.teleport(R.x - R.w / 2 + 2.5, R.z + 4); const s0 = window.PlazaDebug(); const sl = d.walkToward(R.x - R.w / 2 - 6, R.z - 2, 200, 0.08);
     return { cell: Math.hypot(e.x - out.x, e.z - out.z), chair: f.z - ch.z, held, times, slide: { along: s0.z - sl.z, x: sl.x - (R.x - R.w / 2) } };
   });
+  await page.unroute('**/api/plaza/state', roomsOnly);
   console.log('ROOMS', JSON.stringify({ chair: rooms.chair, held: rooms.held, times: rooms.times }));
   expect(rooms.cell, 'out of the cell').toBeGreaterThanOrEqual(0); expect(rooms.cell, 'out of the cell').toBeLessThan(0.3);
   expect(rooms.chair, 'stopped before the waiting chair').toBeGreaterThan(0.4);
