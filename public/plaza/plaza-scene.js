@@ -7647,6 +7647,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (q === quality) return; quality = q; const now = performance.now(); tierAt = tierAt.filter((t) => now - t < 600000).concat(now);
     renderer.setPixelRatio(ratioFor(q));
     const shadows = q >= 1; if (renderer.shadowMap.enabled !== shadows) { renderer.shadowMap.enabled = shadows; sun.castShadow = shadows; mats.forEach((m) => { m.needsUpdate = true; }); }
+    { const sz = q >= 2 ? 2048 : 1024; if (sun.shadow.mapSize.x !== sz) { sun.shadow.mapSize.set(sz, sz); sun.shadow.map?.dispose(); sun.shadow.map = null; } } /* (398 A: 「보통」 the shadow map a quarter the pixels -- the GPU's part first) */
     assets.setQuality(q); island.setQuality(q); pilot?.setQuality(q); // v1.10.73: the ground cover by tier (v1.10.276: the pilot's blades too)
     resize();
   }
@@ -7654,8 +7655,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function adaptQuality(dt) {
     if (document.hidden || performance.now() < quietUntil) { sampled = 0; slowTime = 0; return; }
     if (qualityHeld) return;
-    sampled += dt; slowTime += dt > 1 / 35 ? dt : 0;
-    if (sampled < 3) return;
+    sampled += dt; slowTime += dt > 1 / 40 ? dt : 0; /* (398 A: a frame over 25 ms is slow -- was 1/35) */
+    if (sampled < 1) return; /* (398 A: three slow seconds in a row step down, not nine -- the governor counts its three runs as before) */
     /* (1.10.439 사용자 결정 101 A, notes docs/phone-perf-20261128: a phone warm at 「높음」 ran 46~56 fps -- its slow frames 40~57 % of the time, under the
        half, so it never stepped down; on a touch screen (phone, tablet) 30 % steps it down, a PC as before) */
     gov.tier = quality; const to = gov.step(performance.now() / 1000, { slow: slowTime / sampled > (TOUCH_SLOW ? 0.3 : 0.5), fast: slowTime / sampled < 0.1, secs: sampled });
