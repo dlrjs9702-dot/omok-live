@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.554 — schedule 6 짚라인 양방향 · 늘 켜기
+
+- 채석장 짚라인에 올라가는 줄이 생겼어요. 아래 「짚라인 올라가기」로 매달려 올라가고, 위에서 사다리로 내려와요. 이제 늘 탈 수 있어요.
+
 ## v1.10.553 — 396 영웅 부탁 변신했을 때만
 
 - 영웅 부탁은 그 영웅으로 변신해야 받을 수 있어요. 이미 받은 부탁은 그대로 이어서 해요.
