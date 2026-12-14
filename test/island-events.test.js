@@ -30,7 +30,8 @@ test('생활 자원: 한 사람만 획득, 실패 복원, 종류별 재생·세�
   let time=Date.parse('2026-10-08T12:00:00+09:00');
   const ev=createIslandEvents({random:seeded(7),now:()=>time});
   for(const type of Object.keys(RESOURCE_COUNTS)) {
-    const e=[...ev.events.values()].find(e=>e.type===type),original={x:e.x,z:e.z};
+    const bay=(p)=>{const a=Math.atan2(p.z-(T.dalmaru?.BAY_Z??1e9),p.x)*180/Math.PI;return a>=-120&&a<=-60;}; /* (409 A: the bay's crowded eight have their own test -- 해안 쓰레기) */
+    const e=[...ev.events.values()].find(e=>e.type===type&&!(type==='beach_trash'&&bay(e))),original={x:e.x,z:e.z};
     const c=ev.claim(e.id,'a',e); assert.ok(c.event); assert.equal(ev.claim(e.id,'b',e).error,'GONE');
     ev.settle(c,false,'a'); const winner=ev.claim(e.id,'b',e); ev.settle(winner,true,'b');
     assert.equal(e.state,'growing');assert.equal(ev.claim(e.id,'c',e).error,'GONE');

@@ -709,7 +709,6 @@
   let natureCache = null; const natureBlocks = []; // (island-train: no tree on a lift's way)
   const addNatureBlock = (fn) => { natureBlocks.push(fn); natureCache = null; };
   addNatureBlock((x, z, r) => inFarmYard(x, z, r)); // (3회차 15: the farm yard clear)
-  if (D.inEventHill) addNatureBlock((x, z, r) => D.inEventHill(x, z, r)); /* (399 A · 412: the event hill's round clear of trees and rocks) */
   addNatureBlock((x, z, r) => { const X = (typeof require === 'function' ? require('./island-taxi.js') : globalThis.IslandTaxi); return (X?.PARK_PATHS?.() || []).some((pl) => lineDist(x, z, pl) < 2.35 + r); }); /* (1.10.405 L0: the terminals' ways round into their places -- 대청마당's tree at (16.3, -47.1) stood on it) */
   /* (1.10.407 assets 170: the wide 윤슬다리's guards at 4.35 -- nothing grows within 1 m of them, nor 3 m past its ends) */
   const byWideBridge = (x, z, r) => bridges.some((b) => b.guard && Math.abs(x - b.x) < b.half + 3 + r && Math.abs(z - b.z) < b.guard + 1 + r);
@@ -952,6 +951,7 @@
       } }
     g4.grass.push(...I2.grass); g4.logs.push(...I2.logs);
     natureCache = { ...g4, forest, trees: [...keptTrees, ...I2.trees], flowers: [...flowers.filter((p) => !blocked(p, 0.3) && roadClear(p, 0.2)), ...I2.flowers], bushes: [...keptBushes, ...I2.bushes], tufts: tufts.filter((t) => !onBank(t, 0.5) && roadClear(t, 0.2)), rocks: [...rocks.filter((r) => slopeAt(r.x, r.z) < 1 && walkDist(r.x, r.z) > 1.5 && roadClear(r, r.s) && !byWideBridge(r.x, r.z, 0.8 * r.s)), ...I2.rocks] /* (묶음 1: none on a cliff face -- set at the ground under its middle, it hung in the air there; 6회차 1: none on a walk) */, posts: [], lampSpots };
+    if (D.inEventHill) for (const [k, a] of Object.entries(natureCache)) if (Array.isArray(a)) natureCache[k] = a.filter((o) => !(o && Number.isFinite(o.x) && D.inEventHill(o.x, o.z, 1.5))); /* (409 A · 412: the event hill's ground clear -- taken out after the layout, not a block in it, so the rest of the island's draw stays as it was) */
     natureBase = natureCache; natureCache = overlayNature(natureBase); /* (442 L1) */
     return natureCache;
   }

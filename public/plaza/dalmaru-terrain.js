@@ -148,7 +148,7 @@
     const ss = pts.map((p) => p[0]); const us = pts.map((p) => p[1]); const sm = (Math.min(...ss) + Math.max(...ss)) / 2; const um = (Math.min(...us) + Math.max(...us)) / 2;
     const r = Math.max(...pts.map(([s, u]) => Math.hypot(s - sm, u - um))) + 2;
     return Object.freeze({ x: Math.round((H.x + SH_UX * sm + SH_UZ * um) * 10) / 10, z: Math.round((H.z + SH_UZ * sm - SH_UX * um) * 10) / 10, r: Math.round(r * 10) / 10 }); })();
-  const inEventHill = (x, z, m = 0) => Math.hypot(x - EVENT_HILL.x, z - EVENT_HILL.z) <= EVENT_HILL.r + m;
+  const inEventHill = (x, z, m = 0) => Math.hypot(x - EVENT_HILL.x, z - EVENT_HILL.z) <= EVENT_HILL.r + m && (rampAt(x, z) > 0 || onSledHill(x, z, 2 + m)); /* (the round only a quick bound: inside it, the hill's own ground -- its banks, run-out and field, 2 m about; not the shore or the stop the round's edge reaches) */
   function brushAt(x, z) {
     let add = rampAt(x, z);
     for (let i = 0; i < BRUSHES.length; i += 1) { const b = BRUSHES[i]; /* (1.10.352 ⑨) */

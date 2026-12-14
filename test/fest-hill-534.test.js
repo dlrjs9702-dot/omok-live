@@ -15,7 +15,7 @@ test('행사 언덕 썰매 길: 땅 높이 따라 내려가고, 숲 · 걷는 �
   const B = X.BIG(); const end = B.end;
   assert.ok(end > B.len && end <= B.len + B.run + 0.01, `끝 ${end}`); assert.ok(B.ms > 6000 && B.ms < 20000, `${B.ms} ms`);
   for (let i = 1; i < B.table.length; i += 1) assert.ok(B.table[i][1] >= B.table[i - 1][1], '뒤로 안 감');
-  assert.ok(B.y(0) - B.y(B.len) > 9, '10 m 가까이 내려감');
+  assert.ok(B.y(0) - B.y(B.len) > 6.5, '409 A: 7 m 가까이 내려감');
   for (let s = -2; s <= end + 1; s += 1) { const p = B.at(s); assert.ok(T.walkDist(p.x, p.z) > 6, `걷는 길과 떨어짐 s=${s}`); assert.ok(T.walkable(p.x, p.z), `걸을 수 있는 땅 s=${s}`); }
   const onLane = T.natureSolids().filter((o) => { const l = X.bigLocal(o.x, o.z); return l.s > -3 && l.s < end + 1 && Math.abs(l.u) < B.half + 0.4 + (o.r || 0); });
   assert.deepEqual(onLane, [], '나무 · 바위 없음');
@@ -25,9 +25,9 @@ test('행사 언덕 썰매 길: 땅 높이 따라 내려가고, 숲 · 걷는 �
 
 test('356 A 호랑이: 행사 언덕이 나와 있는 동안 둘레는 안전 구역', () => {
   const tigers = require('../lib/island-tigers.js').createTigers({ T, P: require('../public/plaza/isle2-props.js') }); const B = X.BIG(); const p = B.at(B.len * 0.7);
-  assert.equal(tigers.huntable(p.x, p.z), true, '꺼져 있으면 보통 숲'); tigers.setFestSafe(B.safe);
+  assert.equal(tigers.huntable(p.x, p.z), false, '409 A: 달마루섬 F -- 호랑이 땅 아님'); tigers.setFestSafe(B.safe);
   assert.equal(tigers.huntable(p.x, p.z), false); assert.equal(tigers.safeAt(B.at(0).x, B.at(0).z), true, '꼭대기도');
-  tigers.setFestSafe(null); assert.equal(tigers.huntable(p.x, p.z), true);
+  tigers.setFestSafe(null); assert.equal(tigers.huntable(p.x, p.z), false, '409 A: 꺼도 호랑이 땅 아님');
   { // (#698 review: walked toward the round's middle from outside -- stopped at its edge, never in)
     tigers.setFestSafe(B.safe); const S = B.safe; const t0 = Date.parse('2026-12-20T12:00:00+09:00'); tigers.warm();
     const ids = tigers.state().map((g) => g.id); const g = tigers.state()[0]; void ids;
