@@ -152,6 +152,7 @@ test('배트맨 배트모빌: 스위치, 마루에게 받기, 깃털 들고 다�
   const space = async () => { await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); };
   try {
     expect((await post(request, '/api/skins/buy', who.token, { skinId: 'avatar_tf_batman' })).status).toBe(200);
+    expect((await post(request, '/api/skins/equip', who.token, { skinId: 'avatar_tf_batman' })).status, '396: 변신해야 받음').toBe(200);
     const g = T.townhallWorld(0, T.TOWNHALL.yard.z1 + 1.4); const talk = (accept) => post(request, '/api/island/event', who.token, { id: 'questbat_car', ...(accept ? { accept: true } : {}) });
     await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); });
     await ready(); expect((await talk(true)).status, '꺼져 있으면 안 받음').toBe(409);
