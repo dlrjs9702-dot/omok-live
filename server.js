@@ -9176,7 +9176,7 @@ async function requestHandler(req, res) {
     const claim = puzzleClaim(account, game, level, date);
     const out = await pointStore.soloClear({ userId: account, gameId: `pz-${claim}`, game, level, ms: score, points: 0,
       title: `${PuzzleDaily.GAMES[game]} ${PuzzleDaily.LEVELS[level]} 오늘의 문제`, week: climbWeekOf(nowMs()) }); if (out.applied && !fast) await soloFairNote(account, game, level, score); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */
-    islandProgress(`minigame:${game}`, account, 1); // A2b 마을 주민 부탁: a right answer of the day counts
+    islandProgress(`minigame:${game}`, account, 1, { level }); /* (2a043d7e: the level solved) */ // A2b 마을 주민 부탁: a right answer of the day counts
     return sendJson(res, 200, { ok: true, already: !out.applied, fast, best: out.best, newBest: Boolean(out.applied && out.newBest), weekRank: await soloWeekRank(account, game, level) });
   }
   // v1.10.70 카드 게임 (lib/cards.js): the server deals (the round's seed) and pays a clear only after playing its action
@@ -9840,7 +9840,7 @@ async function requestHandler(req, res) {
       if(!IslandQuests.visibleStories(st.doc,nowMs()).includes(story)) return sendError(res,409,'QUEST_BUSY','지금은 받을 수 없는 부탁입니다.');
       if (IslandQuests.STORIES[story].ability && !abilityOpen(IslandQuests.STORIES[story].ability, account)) return sendError(res, 409, 'QUEST_BUSY', '지금은 받을 수 없는 부탁입니다.'); /* (310 A: switched off) */
       // A2b: a puzzle step is today's 오늘의 문제 -- already solved today (in the game hall), it counts at once
-      const puzzleDone = async () => { const d = (await questState(account)).doc[story]; const s = IslandQuests.STORIES[story].steps[d?.step]; if (!d?.taken || d.done || !s?.puzzle || d.count >= 1 || !(await puzzleSolved(account, s.game, s.level))) return false; await islandProgress(`minigame:${s.game}`, account, 1); return true; };
+      const puzzleDone = async () => { const d = (await questState(account)).doc[story]; const s = IslandQuests.STORIES[story].steps[d?.step]; if (!d?.taken || d.done || !s?.puzzle || d.count >= 1 || !(await puzzleSolved(account, s.game, s.level))) return false; await islandProgress(`minigame:${s.game}`, account, 1, { level: s.level }); return true; }; /* (2a043d7e: the step's level -- 아이언맨's 네모로직 보통 never counted) */
       await puzzleDone();
       // (Q 부탁 받기: a story not under way is offered -- nothing kept -- until 「할게요!」 sends accept)
       { const tf = IslandQuests.STORIES[story].transform; if (tf && body.accept === true && !(await pointStore.skinState(account)).owned.includes(SkinCatalog.transformSkinId(tf))) return sendError(res, 409, 'NEED_TRANSFORM', '그 변신이 있어야 받을 수 있어요.'); } /* (481) */
@@ -12237,6 +12237,8 @@ async function main() {
   }
 
   const server = http.createServer((req, res) => {
+    /* (780e9cae: a request over 1 s -- its route and time, one line; no query, any part not a plain word (an id, a name) as :x; streams left out) */
+    const t0 = Date.now(); res.on('finish', () => { const ms = Date.now() - t0; if (ms > 1000 && !String(res.getHeader('content-type') || '').includes('event-stream')) console.log(`[slow] ${req.method} ${String(req.url || '').split('?')[0].split('/').map((p) => (/^[a-z][a-z-]*$/.test(p) || !p ? p : ':x')).join('/')} ${ms}ms ${res.statusCode}`); });
     requestHandler(req, res).catch((err) => {
       console.error(err);
       if (!res.headersSent) sendError(res, err.status || 500, 'SERVER_ERROR', err.status === 400 ? '요청 형식이 올바르지 않습니다.' : '서버 오류가 발생했습니다.');
