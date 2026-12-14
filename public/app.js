@@ -7203,6 +7203,7 @@
   /* (네온 #710 P2: what each room's own way out tidies -- the house's view, the essay and the 구치소's state, the market board, the museum's) */
   function roomLeftTidy() { if (homeInside) showHome(null, true); stopEssay(); jailState = null; stocksView = null; museumState = null; }
   let plazaSendTimer = null; let plazaLastSent = null; let plazaLastSentAt = 0; let plazaSending = false; let plazaMyId = null; let plazaCorrectedAt = 0; let plazaOutStrikes = 0;
+  let poseSig = {}; let poseSigC = null; /* (387 P4 2: the server's marks of the parts last applied -- events, residents, boats, quests -- sent back; the same part is left out of the answer) */
   let plazaPlayers = [];
   let plazaVisit = 0; let plazaStateRequest = null; let plazaDeparture = null;
   function plazaPresenceTick() {
@@ -7223,9 +7224,10 @@
     const sentAt = Date.now(); const visit = plazaVisit; const sentSpace = c.space?.() || 'island';
     const abort = new AbortController();
     plazaStateRequest = abort;
-    api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p), signal: abort.signal })
+    api('/api/plaza/state', { method: 'POST', body: JSON.stringify({ ...p, have: poseSigC === c ? poseSig : {} }), signal: abort.signal })
       .then((data) => {
         if (visit !== plazaVisit || c !== plaza.controller || !plazaSendTimer) return;
+        if (data.sig && typeof data.sig === 'object') { poseSig = data.sig; poseSigC = c; } /* (387 P4 2: a part left out is the one I have -- its mark kept as it is) */
         plaza.controller?.setResidents?.(data.residents);
         plaza.controller?.setServerTime?.(data.now, sentAt, Date.now()); // v1.10.12: the islanders walk on the server's clock
         if (data.id && data.id !== plazaMyId) { plazaMyId = data.id; showPlazaPlayers(); }
@@ -7275,7 +7277,7 @@
     if (mine?.taxi) plaza.controller?.setTaxiRide?.(mine.taxi); /* (Codex 311-320 #7: my car's road clock from the stream too -- standing, my state goes only every 3 s) */
   }
   function setPlazaPresence(on) {
-    if (on && !plazaSendTimer) { plazaVisit += 1; plazaLastSent = null; plazaSendTimer = setInterval(plazaPresenceTick, 125); }
+    if (on && !plazaSendTimer) { plazaVisit += 1; plazaLastSent = null; poseSig = {}; plazaSendTimer = setInterval(plazaPresenceTick, 125); }
     if (!on && plazaSendTimer) {
       clearInterval(plazaSendTimer); plazaSendTimer = null; plazaVisit += 1;
       plazaStateRequest?.abort(); plazaStateRequest = null; plazaSending = false;

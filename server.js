@@ -456,6 +456,18 @@ function securityHeaders(extra = {}) {
   };
 }
 
+/* 387 P4 2: a pose's answer without the parts the page already has -- its own marks of them sent back (`have`); each part's mark
+   in `sig` whether sent or not. A lost answer leaves the page's older mark, so the part comes again. (abilities ride with quests.) */
+const POSE_PARTS = { events: (o) => o.events, residents: (o) => o.residents, boats: (o) => o.boats, quests: (o) => [o.quests, o.abilities] };
+function poseTrim(have, out) {
+  const sig = {}; const h = have && typeof have === 'object' ? have : {};
+  for (const [k, get] of Object.entries(POSE_PARTS)) {
+    const v = get(out); if (v === undefined || (Array.isArray(v) && v.every((x) => x === undefined))) continue;
+    sig[k] = crypto.createHash('sha1').update(JSON.stringify(v)).digest('base64').slice(0, 12);
+    if (h[k] === sig[k]) { if (k === 'quests') { delete out.quests; delete out.abilities; } else delete out[k]; }
+  }
+  out.sig = sig; return out;
+}
 function sendJson(res, status, data) {
   const body = JSON.stringify(data);
   res.writeHead(status, securityHeaders({
@@ -6931,7 +6943,7 @@ async function requestHandler(req, res) {
     const sebae = body.act === 'bow' && Number.isSafeInteger(body.actN) && sebaeActs.get(session.token) !== body.actN ? await sebaeOf(session, body.actN).catch(() => null) : null; /* (344 A 설날 세배) */
     const taxNote = await taxNoteOf(account); // (주민세 고지서: a bill whose last day is tomorrow -- said once that day)
     const stockNews = await stockNewsFor(session.token, account).catch(() => null); /* (102A: my companies' news, its hour posted) */
-    return sendJson(res, 200, { ok: true, space: plazaPresence.get(session.token)?.space || 'island' /* (c61c2197: where the server has me -- a page still in a room it left follows) */, taxNote, ...(sebae ? { sebae } : {}), ...((fe) => (fe && nowMs() - fe.at < 10000 ? { flight: fe } : {}))(flightEnds.get(session.token)), ...(stockNews ? { stockNews } : {}), ...(denEscort.has(session.token) ? { escort: true } : {}) /* (D4) */, id: session.plazaId, x: spot.x, z: spot.z, corrected, taxiStops: taxiStopsView(), jail: jailInside.has(session.token) ? { inmate: jailMode(session.token) } : null, townhallPass: passesGate(session), ride: ride ? { id: ride.id, seat: ride.seat } : null, boat: boatSeat ? { id: boatSeat.boat.id, seat: boatSeat.seat, n: boatSeat.boat.n ?? 0 } : null, boatOut, boats: boatsView() /* (390: a page whose scene came after the stream's first `boats`) */, taxi: taxi || null /* (317: the ride itself -- its road clock, warp, and its wait, blockedAt, as the server moves them) */, ...(taxiDone ? { taxiDone } : {}), platform, trainShift, trainService: trainService(), events: [...islandEvents.nearby(spot.x, spot.z, account), ...quests.entries], residents: islandEvents.residents(), quests: quests.track, abilities: quests.abilities || [], now: nowMs() }); // v1.10.11: the events near me; v1.10.12: the server clock (islanders)
+    return sendJson(res, 200, poseTrim(body.have, { ok: true, space: plazaPresence.get(session.token)?.space || 'island' /* (c61c2197: where the server has me -- a page still in a room it left follows) */, taxNote, ...(sebae ? { sebae } : {}), ...((fe) => (fe && nowMs() - fe.at < 10000 ? { flight: fe } : {}))(flightEnds.get(session.token)), ...(stockNews ? { stockNews } : {}), ...(denEscort.has(session.token) ? { escort: true } : {}) /* (D4) */, id: session.plazaId, x: spot.x, z: spot.z, corrected, taxiStops: taxiStopsView(), jail: jailInside.has(session.token) ? { inmate: jailMode(session.token) } : null, townhallPass: passesGate(session), ride: ride ? { id: ride.id, seat: ride.seat } : null, boat: boatSeat ? { id: boatSeat.boat.id, seat: boatSeat.seat, n: boatSeat.boat.n ?? 0 } : null, boatOut, boats: boatsView() /* (390: a page whose scene came after the stream's first `boats`) */, taxi: taxi || null /* (317: the ride itself -- its road clock, warp, and its wait, blockedAt, as the server moves them) */, ...(taxiDone ? { taxiDone } : {}), platform, trainShift, trainService: trainService(), events: [...islandEvents.nearby(spot.x, spot.z, account), ...quests.entries], residents: islandEvents.residents(), quests: quests.track, abilities: quests.abilities || [], now: nowMs() })); // v1.10.11: the events near me; v1.10.12: the server clock (islanders)
   }
   // v1.9.4 상시 등반 도전 ------------------------------------------------------------------------------------
   if (pathname === '/api/climb' && req.method === 'GET') {
