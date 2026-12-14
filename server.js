@@ -2700,6 +2700,8 @@ const atPost = (pos, post) => { const p = POST_AT[post]; const w = p?.[1](); ret
 /* 344 A 설날 세배: the islander I bowed to -- within 1.5 m of where they walk (a slow screen's few seconds behind too), or at their counter's
    front; the nearest. Once a new bow (its actN), the stamp: one each islander a day, three a day, a 덕담 back */
 const sebaeActs = new Map(); // token -> the bow's actN last looked at
+/* (네온 #710 P1: any room's floor, off the island -- the 관공서, 구치소, 박물관, 거래소, 도박장, 잡화점, 백화점 floors, the houses and their upper floors) */
+const inAnyRoom = (x, z) => { x = Number(x); z = Number(z); return IslandTerrain.inRoom(x, z, 2) || IslandJail.inJail(x, z, 2) || IslandMuseum.inMuseum(x, z, 2) || IslandExchange.inRoom(x, z, 2) || IslandDenRoom.inRoom(x, z, 2) || IslandStore.inStore(x, z, 2) || IslandPetShop.inRoom(x, z, 2) || IslandFashion.inRoom(x, z, 2) || IslandFurniture.inRoom(x, z, 2) || IslandHome.LOTS.some((l) => IslandHome.inRoom(l, x, z, 2) || IslandHome.inRoom(IslandHome.upperLot(l), x, z, 2)); };
 function sebaeTo(pos) {
   if (!pos) return null; const now = nowMs(); let best = null; let bestD = Infinity;
   for (let n = 0; n < IslandCast.RESIDENTS.length; n += 1) {
@@ -6858,6 +6860,7 @@ async function requestHandler(req, res) {
     } else {
       const late = ((IslandTerrain.inRoom(Number(body.x), Number(body.z), 2) || IslandJail.inJail(Number(body.x), Number(body.z), 2) || IslandMuseum.inMuseum(Number(body.x), Number(body.z), 2) || IslandExchange.inRoom(Number(body.x), Number(body.z), 2)) && plazaPresence.get(session.token)) || heldNewer(); // v1.10.84: a pose from the room after going out (CI 3차 검토: or from before the one I hold)
       spot = late ? { x: late.x, z: late.z } : collecting ? collecting.pos : plazaSeparate(session.token, wanted.x, wanted.z, plazaPresence.get(session.token) || plazaLastPos.get(session.token));
+      if (inAnyRoom(spot.x, spot.z)) { const back = plazaLastPos.get(session.token); spot = back && !inAnyRoom(back.x, back.z) ? { x: back.x, z: back.z } : { x: IslandTerrain.SPAWN.x, z: IslandTerrain.SPAWN.z }; } /* (네온 #710 P1: a room's coordinates never kept as an island place -- a pose from a room the server no longer has me in (a restart, a dropped visit, a house or a floor): my last island spot, or 대청마당's arrival) */
       if (IslandTerrain.inTownhallYard(spot.x, spot.z) && !passesGate(session)) spot = { ...TOWNHALL_GATE_OUT }; // v1.10.41: not let in yet
       { /* (383 Codex 371~380 #7: a bike in 별마루섬's swamp at the swamp's own pace on the server too -- the tigers chase where the server has one) */
         const was = plazaPresence.get(session.token);
@@ -12243,8 +12246,8 @@ async function main() {
 
   const server = http.createServer((req, res) => {
     /* (780e9cae: a request over 0.3 s -- its route, time, status and the requests waiting for a DB connection, one line; no query, any part
-       not a plain word (an id, a name) as :x; streams left out) */
-    const t0 = Date.now(); res.on('finish', () => { const ms = Date.now() - t0; if (ms > 300 && !String(res.getHeader('content-type') || '').includes('event-stream')) console.log(`[slow] ${req.method} ${String(req.url || '').split('?')[0].split('/').map((p) => (/^[a-z][a-z-]*$/.test(p) || !p ? p : ':x')).join('/')} ${ms}ms ${res.statusCode} dbwait=${pointStore.pool?.waitingCount ?? '-'}`); });
+       not a plain word (an id, a name) as :x; the three held-open streams left out -- their headers go by writeHead, not getHeader: 네온 #710) */
+    const t0 = Date.now(); res.on('finish', () => { const ms = Date.now() - t0; if (ms > 300 && !/^\/api\/(lobby\/events|room\/events|messenger\/stream)/.test(String(req.url || ''))) console.log(`[slow] ${req.method} ${String(req.url || '').split('?')[0].split('/').map((p) => (/^[a-z][a-z-]*$/.test(p) || !p ? p : ':x')).join('/')} ${ms}ms ${res.statusCode} dbwait=${pointStore.pool?.waitingCount ?? '-'}`); });
     requestHandler(req, res).catch((err) => {
       console.error(err);
       if (!res.headersSent) sendError(res, err.status || 500, 'SERVER_ERROR', err.status === 400 ? '요청 형식이 올바르지 않습니다.' : '서버 오류가 발생했습니다.');

@@ -7189,6 +7189,8 @@
 
   // v1.9.3 V3: my pose goes to the server while I am in the plaza (about 8 a second while moving, every 3 seconds
   // standing); everyone's poses come back on the lobby stream as `plaza` snapshots and are drawn by the scene.
+  /* (네온 #710 P2: what each room's own way out tidies -- the house's view, the essay and the 구치소's state, the market board, the museum's) */
+  function roomLeftTidy() { if (homeInside) showHome(null, true); stopEssay(); jailState = null; stocksView = null; museumState = null; }
   let plazaSendTimer = null; let plazaLastSent = null; let plazaLastSentAt = 0; let plazaSending = false; let plazaMyId = null; let plazaCorrectedAt = 0; let plazaOutStrikes = 0;
   let plazaPlayers = [];
   let plazaVisit = 0; let plazaStateRequest = null; let plazaDeparture = null;
@@ -7219,8 +7221,8 @@
         /* (c61c2197 「자꾸 방 모서리로 순간이동」: the server let me out of a room -- its answer lost -- while this page stayed in it; each pose from the
            room was put back at the island spot, cut to the room's corner. Twice running 'island' for a pose sent from the room I am still in: out
            to the server's spot, as a door's answer would) */
-        plazaOutStrikes = data.space === 'island' && sentSpace !== 'island' && c.space?.() === sentSpace ? plazaOutStrikes + 1 : 0;
-        if (plazaOutStrikes >= 2) { plazaOutStrikes = 0; closeIslandWindows(); plaza.controller?.setSpace?.('island', data.x, data.z); document.body.classList.remove('townhallRoom'); plazaLastSent = null; }
+        plazaOutStrikes = data.space === 'island' && sentSpace !== 'island' && c.space?.() === sentSpace && globalThis.IslandTerrain?.walkable?.(data.x, data.z) ? plazaOutStrikes + 1 : 0; /* (네온 #710 P1: only to island ground) */
+        if (plazaOutStrikes >= 2) { plazaOutStrikes = 0; closeIslandWindows(); roomLeftTidy(); plaza.controller?.setSpace?.('island', data.x, data.z); document.body.classList.remove('townhallRoom'); plazaLastSent = null; }
         if (data.corrected && sentAt > (plaza.controller?.trainChangedAt?.() || 0)) { const dx = data.x - p.x; const dz = data.z - p.z; const again = Date.now() - plazaCorrectedAt < 1500; plazaCorrectedAt = Date.now(); const cur = again || Math.hypot(dx, dz) > 3 ? null : c.pose(); /* (#696 review: pushed again within 1.5 s -- still running into a closed place -- the server's own spot) */ plaza.controller?.correctTo?.(cur ? cur.x + dx : data.x, cur ? cur.z + dz : data.z); plazaLastSent = null; } /* (348 A: a push is the server's change to the place I sent -- moved on since (a car 18 m/s, an answer 0.2 s late = 3.6 m), the same push from where I am now, not a jump back; a far one stays the server's place) */ // discard a correction sent before boarding/alighting
         if (typeof data.townhallPass === 'boolean') plaza.controller?.setTownhallPass?.(data.townhallPass); // v1.10.41 the mayor's leave
         plaza.controller?.setTaxiStops?.(data.taxiStops); /* (294 7: one car a stop -- every screen draws it there and back) */
