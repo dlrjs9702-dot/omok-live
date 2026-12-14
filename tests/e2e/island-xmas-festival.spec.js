@@ -125,7 +125,7 @@ test('크리스마스 행사: 가판대 덧씌움·선물 자루, 선물 받아 
     // 308 A 겨울방학 (1-05): the snow field still there, no gift sack; the stall -- this week's pieces, the next week's 「1월 9일부터」 (N1); the
     // board's first card the month's festival (N8)
     expect((await post(request, '/api/test/festival/clock', null, { at: Date.parse('2027-01-05T12:00:00+09:00') })).status).toBe(200);
-    await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug?.()?.festival?.()?.doors), { timeout: 60000 }).toEqual(expect.arrayContaining(['fest:snow']));
+    await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug?.()?.xmasPlay?.()?.bigField), { timeout: 60000 }).toBe(true); /* (412: one field, by the hill -- its door only near it) */
     expect(await page.evaluate(() => window.PlazaDebug().festival().doors.includes('fest:sack'))).toBe(false);
     await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [front(P.stall, 1.6).x, front(P.stall, 1.6).z]);
     await expect.poll(() => spaceOn(page, 'fest:stall', isMobile), { timeout: 15000 }).toBe(true);
