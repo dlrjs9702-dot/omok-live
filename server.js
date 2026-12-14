@@ -7608,7 +7608,7 @@ async function requestHandler(req, res) {
     const body = await parseJson(req);
     if (body.kind === 'slow') { /* (780e9cae: a page's slow talk or door -- the parts' times only) */
       const n = (v) => Math.max(0, Math.min(600000, Math.round(Number(v) || 0))); const parts = body.parts && typeof body.parts === 'object' ? body.parts : {};
-      if (['talk', 'door-in', 'door-out'].includes(body.flow)) console.log(`[slow] client ${body.flow} ${n(body.total)}ms ${/^[a-z]{1,16}$/.test(String(body.room || '')) ? `room=${body.room} ` : ''}${['files', 'shape', 'ground', 'compile'].includes(body.wait) ? `wait=${body.wait} ` : ''}${['pose', 'bye', 'api', 'ui', 'setSpace', 'ready', 'cover', 'files'].filter((k) => parts[k] != null).map((k) => `${k}=${n(parts[k])}`).join(' ')}`);
+      if (['talk', 'door-in', 'door-out'].includes(body.flow)) console.log(`[slow] client ${body.flow} ${n(body.total)}ms ${/^[a-z]{1,16}$/.test(String(body.room || '')) ? `room=${body.room} ` : ''}${['files', 'shape', 'ground', 'compile'].includes(body.wait) ? `wait=${body.wait} ` : ''}${['press', 'pose', 'bye', 'api', 'ui', 'setSpace', 'ready', 'cover', 'files'].filter((k) => parts[k] != null).map((k) => `${k}=${n(parts[k])}`).join(' ')}`);
       return sendJson(res, 200, { ok: true });
     }
     if (body.kind === 'usage') { const ok = UsageCount.CLIENT_FEATURES.has(body.feature); if (ok) usage.hit(body.feature, usageOf(session)); return sendJson(res, 200, { ok: true, kept: ok }); } /* (1.10.469: what only the page knows -- the light theme on) */
