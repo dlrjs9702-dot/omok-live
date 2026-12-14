@@ -6986,11 +6986,12 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     }
     for (const o of PHYS_ROOMS()) if (shapeBox.max.x > o.x - o.hx && shapeBox.min.x < o.x + o.hx && shapeBox.max.z > o.z - o.hz && shapeBox.min.z < o.z + o.hz && shapeBox.max.y > o.floor + BAND[0] && shapeBox.min.y < o.floor + BAND[1]) owners.push(o); /* (473) */
     if (!owners.length) return into;
+    yield; /* (387 P3 ②: the owners found, the triangles next frame) */
     const pos = geo.attributes.position; const idx = geo.index; const n = idx ? idx.count : pos.count; const outs = owners.map(() => []); const grounds = owners.map(groundSpan);
     /* (the circles by 2 m cell: a triangle asks only the few round it, not all of a big cell's hundreds) */
     const cells = new Map(); owners.forEach((o, oi) => { for (let cx = Math.floor((o.x - rr(o)) / 2); cx <= Math.floor((o.x + rr(o)) / 2); cx += 1) for (let cz = Math.floor((o.z - rr(o)) / 2); cz <= Math.floor((o.z + rr(o)) / 2); cz += 1) { const key = cx * 100003 + cz; let l = cells.get(key); if (!l) cells.set(key, (l = [])); l.push(oi); } }); const asked = new Set(); const t = [0, 0, 0, 0, 0, 0, 0, 0, 0]; /* (each circle its own shape: one hull round two circles would fill the way between) */
     for (let k = 0; k + 2 < n; k += 3) {
-      if (k && k % 768 === 0) yield;
+      if (k && k % 192 === 0) yield; /* (387 P3 ②: 64 triangles a step -- a 38 ms frame at 4x CPU was one 256-triangle step plus its setup) */
       for (let j = 0; j < 3; j += 1) { shapeV.fromBufferAttribute(pos, idx ? idx.getX(k + j) : k + j).applyMatrix4(mw); t[j * 3] = shapeV.x; t[j * 3 + 1] = shapeV.y; t[j * 3 + 2] = shapeV.z; }
       if (!t.every(Number.isFinite)) continue; /* (an instance never placed) */
       const tx0 = Math.min(t[0], t[3], t[6]); const tx1 = Math.max(t[0], t[3], t[6]); const tz0 = Math.min(t[2], t[5], t[8]); const tz1 = Math.max(t[2], t[5], t[8]); const ty0 = Math.min(t[1], t[4], t[7]); const ty1 = Math.max(t[1], t[4], t[7]);
@@ -7066,7 +7067,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   }
   function stepShaping() {
     if (physics && physicsSoon.length) shapeSoon(4);
-    if (!shapeFor) { if (physics && running && (physicsDirtyLast || physicsDirty)) physicsScan(3); return; } /* (387 P3 ①: every frame only while a pass is finding new or moved things; a clean one goes on in the 0.2 s tick below) */ if (!physics) { shapeFor = null; return; }
+    if (!shapeFor) { if (physics && running && (physicsDirtyLast || physicsDirty)) physicsScan(1.5); return; } /* (387 P3 ①: every frame only while a pass is finding new or moved things; a clean one goes on in the 0.2 s tick below) */ if (!physics) { shapeFor = null; return; }
     if (shapeFor.part === 'ask') { physicsPart = roomParts(); shapeFor.part = Boolean(physicsPart); physicsInfo.partTop = physicsPart ? `${physicsPart.length}/${scene.children.length}` : null; }
     if (shapeFor.part && !physicsPart && shapeFor.space === 'home' && !shapeFor.again) { shapeFor.again = true; physicsPart = roomParts(); } /* (482~490 검토 C2: a home's things are shaped on their second, still look -- its part walked twice, as its whole pass is) */
     physicsScan(8); const tn = performance.now(); shapeFor.spent += Math.min(100, tn - shapeFor.last); shapeFor.last = tn; const ms = shapeFor.spent; /* (#636 review: frames' time -- a phone's app in the back no 8 s) */
