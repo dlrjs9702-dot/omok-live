@@ -8492,18 +8492,18 @@
     },
     {
       "out": "characters/npc_walker_maru_off.glb",
-      "src": "walker121:01. High/npc_walker_maru_off.glb",
-      "sha256": "6be1b652dddbb40b99f4b9cec34c55d578e668210bc2cb42d75ac7eb5f4e31c2",
-      "lowSrc": "walker121:02. Low/npc_walker_maru_off_low.glb",
-      "lowSha256": "7f4472cfa32a04acce88344db4f5a868fb453721eb421617ad669171c810e532",
+      "src": "maru200:07. Maru-in/01. High/npc_walker_maru_off.glb",
+      "sha256": "fb4344d13b947b5585ad70724769fa1801a0e0815545208f849b648ca991c6f2",
+      "lowSrc": "maru200:07. Maru-in/02. Low/npc_walker_maru_off_low.glb",
+      "lowSha256": "4b8d707ca1010386cc46b007feaf01d008a6c0f6376d20a2403cb457ffc8a2fe",
       "precompressed": true
     },
     {
       "out": "characters/npc_walker_maru_work.glb",
-      "src": "polish164:01. High/characters/npc_walker_maru_work.glb",
-      "sha256": "96957f40075d7dc467338cea0cc5652996998b30f3e9f9a7d524438d5f4b4487",
-      "lowSrc": "polish164:02. Low/characters/npc_walker_maru_work_low.glb",
-      "lowSha256": "0e58e11004a0b10b4788e2e960c950bab9fea7249322782066e6adc2a9764cea",
+      "src": "maru200:07. Maru-in/01. High/npc_walker_maru_work.glb",
+      "sha256": "4a9c1dac882640e9dc9c947aee75b8e6cded906fa6b408c1b99ced1047c7c016",
+      "lowSrc": "maru200:07. Maru-in/02. Low/npc_walker_maru_work_low.glb",
+      "lowSha256": "b77912e52fd75f4fbc4922a91f733d6fd675bba23949ac33433816d82a9971e6",
       "precompressed": true
     },
     {
@@ -9883,8 +9883,8 @@
     },
     {
       "out": "characters/npc_face_maru.glb",
-      "src": "faces102:01. High/npc_face_maru.glb",
-      "sha256": "4e1122ec2767109baa30fa604c6b45a6a7d58fe50158f853d2cfca0feb399086",
+      "src": "maru200:07. Maru-in/01. High/npc_face_maru.glb",
+      "sha256": "d5609d6ae24f690a5b9b7dc0e7089c1647ba24a38e7e78657e19b745191c1480",
       "precompressed": true
     },
     {
@@ -14334,6 +14334,90 @@
       "precompressed": true
     },
     {
+      "out": "characters/motions/Maru_Idle.glb",
+      "src": "maru200:07. Maru-in/05. Motions-M/Idle.glb",
+      "sha256": "f7f8068d651fac9bf0ac1e9f12d296f733d3c0d553a5811b329f1558b7a13443",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Maru_Walk.glb",
+      "src": "maru200:07. Maru-in/05. Motions-M/Walk.glb",
+      "sha256": "4da527f0667a557af8f795548c413892e2abcfe1c3acbbb3c51e9e5a8002d4ab",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Maru_SlowWalk.glb",
+      "src": "maru200:07. Maru-in/05. Motions-M/SlowWalk.glb",
+      "sha256": "d3d7b10b0558d8f63086e37e9441a72aa5121f0f92b326cf8b16b65460a6769c",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Maru_Run.glb",
+      "src": "maru200:07. Maru-in/05. Motions-M/Run.glb",
+      "sha256": "7892fd1a7eeb603aa11f2ef83540b6e222570b3ca53f516e22ed4f94b7d6d77d",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Maru_SitIdle.glb",
+      "src": "maru200:07. Maru-in/05. Motions-M/SitIdle.glb",
+      "sha256": "3573eb15117d41518e910102d8292efde68aa324765e5ce6d097ec6d9d40e4d8",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Maru_Wave.glb",
+      "src": "maru200:07. Maru-in/05. Motions-M/Wave.glb",
+      "sha256": "4830464a6b7e171ea1e0582ccaeb7a56d0d51f0f1d3fe2e27ef7d64b4438a8fa",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Maru_Give.glb",
+      "src": "maru200:07. Maru-in/05. Motions-M/Give.glb",
+      "sha256": "c1c2075fcd696e31482192610d3b8f9b271ebcb3e914faa19a1fa85815c9f57a",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Maru_Interact.glb",
+      "src": "maru200:07. Maru-in/05. Motions-M/Interact.glb",
+      "sha256": "f2ca0dad33b08871642acf7a08fa59d5a6091e0bd57917df8ca9049cc3e9ff87",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Maru_Pickup.glb",
+      "src": "maru200:07. Maru-in/05. Motions-M/Pickup.glb",
+      "sha256": "6b2ad890043bd75e2f858c21b0bbf547c7ad13af516c2a2ae9186c71bfd7d5ba",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Maru_GreetingSmall.glb",
+      "src": "maru200:07. Maru-in/05. Motions-M/GreetingSmall.glb",
+      "sha256": "409a56e5da54cd270bc84174cc4b01ad2499763807c9fa4607aa6f050c6590f4",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Maru_Receive.glb",
+      "src": "maru200:07. Maru-in/05. Motions-M/Receive.glb",
+      "sha256": "88f6710a32806cd1cb24400a6d01b298adea1ebd5563fc66ce9988969bf45898",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Maru_Usher.glb",
+      "src": "maru200:07. Maru-in/05. Motions-M/Usher.glb",
+      "sha256": "199190a2ca7d3cc12ee0290785fb08185995422b72c8643823ac12116896a20e",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Maru_Bow.glb",
+      "src": "maru200:07. Maru-in/05. Motions-M/Bow.glb",
+      "sha256": "ba69dc9733fe31591f22bb539caa22f74da9eacd800c9c5d8355cd8b419a2afa",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Maru_Clap.glb",
+      "src": "maru200:07. Maru-in/05. Motions-M/Clap.glb",
+      "sha256": "ac5e1ee8e0bb182c42d63165d3084665c4b34116f2225eb185c8cca971cbfd50",
+      "precompressed": true
+    },
+    {
       "out": "characters/motions/Idle_Brisk.glb",
       "src": "motions123:01. High/motions/Idle_Brisk.glb",
       "sha256": "33825e841e1291f1e9bd7e7409ba0bb2755cfd559453b8f365da2634224c66bb",
@@ -16672,6 +16756,7 @@
     "fence120": "120. Game Island yard fence diet 2026-11-14",
     "walker121": "121. Game Island resident walker merge 2026-11-14",
     "barami200": "200. Game Island maru remake pilot claude 2026-12-13",
+    "maru200": "200. Game Island maru remake pilot claude 2026-12-13",
     "diet122": "122. Game Island heavy props diet 2026-11-14",
     "farm115": "115. Game Island yard farming F1 2026-11-10",
     "quarry129": "129. Game Island quarry rocks ore pickaxe 2026-11-15",
