@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.562 — 387 P5: 땅 격자 점 높이 한 번만 계산(같은 값, 77배 빠름) · 물리 검사 고정물 땅 범위 기억 — 택시 타는 중 땅 계산 15% → 3%
+
+- 택시를 타고 섬을 지날 때 땅 높이 계산이 줄어 화면이 덜 끊겨요.
+
 ## v1.10.561 — 387 P4 ②: 위치 답에서 화면이 가진 칸(events · residents · boats · quests) 빼기 — sig/have
 
 - 섬에서 걸을 때 오가는 데이터가 줄어요. 이미 받은 행사 · 주민 · 배 · 할 일은 바뀌었을 때만 다시 받아요.
