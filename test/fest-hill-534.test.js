@@ -46,6 +46,14 @@ test('행사 언덕 서버: 스위치 꺼져 있으면 안 나옴, 켜면 크리
   assert.equal(await hill('2026-12-20'), true, '크리스마스'); assert.equal(await hill('2027-01-20'), true, '겨울방학'); assert.equal(await hill('2026-11-05'), false, '다른 행사 · 없는 날');
 });
 
+test('415 B 언덕 켬 알림: 처음 열린 때부터 3일, notice 하나', () => {
+  const { hillNotice } = require('../lib/point-events');
+  assert.equal(hillNotice(null), null, '열린 적 없으면 없음');
+  const at = Date.parse('2026-12-18T05:00:00+09:00'); const e = hillNotice(at);
+  assert.equal(e.notice, true); assert.equal(e.id, 'fest_hill_open'); assert.equal(e.rewardPoints, 0);
+  assert.equal(Date.parse(e.endAt) - Date.parse(e.startAt), 3 * 86400000);
+});
+
 test('행사 언덕 2부 큰 눈밭: 썰매 길 옆, 걷는 길에서 들어가기 쉽고, 나무 · 바위 없음 · 켜져 있을 때만 서버가 굴리기 받아 줌', async (t) => {
   const F = X.bigFieldAt(); const B = X.BIG();
   for (const [a, b] of [[0, 0], [F.w / 2, F.d / 2], [-F.w / 2, F.d / 2], [F.w / 2, -F.d / 2], [-F.w / 2, -F.d / 2]]) { const x = F.x + Math.sin(F.yaw) * a + Math.cos(F.yaw) * b; const z = F.z + Math.cos(F.yaw) * a - Math.sin(F.yaw) * b; assert.ok(T.walkable(x, z), '설 수 있는 땅'); assert.ok(!X.onBig(x, z, 0.5), '썰매 길과 안 겹침'); }
