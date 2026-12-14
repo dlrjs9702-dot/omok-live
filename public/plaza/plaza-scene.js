@@ -3420,7 +3420,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     let aimed = null; let ad = Infinity; for (const { n, c, w } of wanderers) { if (!c.root.visible) continue; const d = inFan(w.x, w.z); if (d < ad) { ad = d; aimed = n; } }
     return new Promise((done) => setTimeout(() => {
       let best = null; let bd = Infinity; const hoop = mine(NET_HOOP_AT[kind]); let caught = null;
-      for (const [, h] of insectShown) { if (h.flee || h.hide > performance.now()) continue; const d = h.c.root.position.distanceTo(hoop); if (d < NET_HIT_R && d < bd) { bd = d; best = { insect: h.b.id }; caught = h; } } // (260: the hoop within 0.9 m)
+      for (const [, h] of insectShown) { if (h.flee || h.hide > performance.now() || wallBetween(h.c.root.position.x, h.c.root.position.z)) continue; /* (Codex 541 A6: not through a wall, as an islander) */ const d = h.c.root.position.distanceTo(hoop); if (d < NET_HIT_R && d < bd) { bd = d; best = { insect: h.b.id }; caught = h; } } // (260: the hoop within 0.9 m)
       if (kind === 'down') fxAt('fx.leaf_puff', new THREE.Vector3(hoop.x, heightAt(hoop.x, hoop.z), hoop.z), me.root.rotation.y, 500, 1.4);
       if (caught) { netIn(caught); setTimeout(() => netClose(), sw.ms - sw.hit); }
       else setTimeout(() => { if (!best && !netBag) netMissed(target); }, sw.ms - sw.hit); // (nothing met -- an islander struck is no miss)

@@ -37,6 +37,10 @@ test('N4 서버: 꺼진 채(관리자는 보임), 켜면 내 몫 · 남은 도�
   const r = await req('/api/island/festival/goal', a, { stamps: 2 }); assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.goal.mine, 5); assert.equal(r.data.festival.stamps, 1);
   assert.equal((await req('/api/island/festival/goal', a, { stamps: 5 })).data.error, 'NOT_ENOUGH');
   g = (await req('/api/island/festival', a)).data.goal; assert.equal(g.total, 5, '다시 봐도 한 번');
+  { const b = await enter(await issue('목표말없이')); await req('/api/plaza/state', b, { x: T.FARM.x, z: T.FARM.z, yaw: 0, moving: false }); /* (Codex 541 A2: stamps earned, the festival never looked at again -- counted all the same) */
+    for (let k = 0; k < 2; k += 1) assert.equal((await req('/api/island/festival/harvest', b, {})).status, 200);
+    let total = 0; for (let k = 0; k < 20 && total !== 7; k += 1) { await new Promise((ok) => setTimeout(ok, 100)); total = (await req('/api/island/festival', a)).data.goal.total; } /* (set just after the answer) */
+    assert.equal(total, 7, '다른 사람이 안 봐도 그 몫이 들어감'); }
 });
 
 test('N7 「가짐」: 지난해 같은 물건을 건네받았거나 그 칭호가 있으면 가짐, 올해 산 것은 받음', () => {
