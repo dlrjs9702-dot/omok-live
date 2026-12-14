@@ -6919,7 +6919,7 @@ async function requestHandler(req, res) {
     const sebae = body.act === 'bow' && Number.isSafeInteger(body.actN) && sebaeActs.get(session.token) !== body.actN ? await sebaeOf(session, body.actN).catch(() => null) : null; /* (344 A 설날 세배) */
     const taxNote = await taxNoteOf(account); // (주민세 고지서: a bill whose last day is tomorrow -- said once that day)
     const stockNews = await stockNewsFor(session.token, account).catch(() => null); /* (102A: my companies' news, its hour posted) */
-    return sendJson(res, 200, { ok: true, taxNote, ...(sebae ? { sebae } : {}), ...((fe) => (fe && nowMs() - fe.at < 10000 ? { flight: fe } : {}))(flightEnds.get(session.token)), ...(stockNews ? { stockNews } : {}), ...(denEscort.has(session.token) ? { escort: true } : {}) /* (D4) */, id: session.plazaId, x: spot.x, z: spot.z, corrected, taxiStops: taxiStopsView(), jail: jailInside.has(session.token) ? { inmate: jailMode(session.token) } : null, townhallPass: passesGate(session), ride: ride ? { id: ride.id, seat: ride.seat } : null, boat: boatSeat ? { id: boatSeat.boat.id, seat: boatSeat.seat, n: boatSeat.boat.n ?? 0 } : null, boatOut, boats: boatsView() /* (390: a page whose scene came after the stream's first `boats`) */, taxi: taxi || null /* (317: the ride itself -- its road clock, warp, and its wait, blockedAt, as the server moves them) */, ...(taxiDone ? { taxiDone } : {}), platform, trainShift, trainService: trainService(), events: [...islandEvents.nearby(spot.x, spot.z, account), ...quests.entries], residents: islandEvents.residents(), quests: quests.track, abilities: quests.abilities || [], now: nowMs() }); // v1.10.11: the events near me; v1.10.12: the server clock (islanders)
+    return sendJson(res, 200, { ok: true, space: plazaPresence.get(session.token)?.space || 'island' /* (c61c2197: where the server has me -- a page still in a room it left follows) */, taxNote, ...(sebae ? { sebae } : {}), ...((fe) => (fe && nowMs() - fe.at < 10000 ? { flight: fe } : {}))(flightEnds.get(session.token)), ...(stockNews ? { stockNews } : {}), ...(denEscort.has(session.token) ? { escort: true } : {}) /* (D4) */, id: session.plazaId, x: spot.x, z: spot.z, corrected, taxiStops: taxiStopsView(), jail: jailInside.has(session.token) ? { inmate: jailMode(session.token) } : null, townhallPass: passesGate(session), ride: ride ? { id: ride.id, seat: ride.seat } : null, boat: boatSeat ? { id: boatSeat.boat.id, seat: boatSeat.seat, n: boatSeat.boat.n ?? 0 } : null, boatOut, boats: boatsView() /* (390: a page whose scene came after the stream's first `boats`) */, taxi: taxi || null /* (317: the ride itself -- its road clock, warp, and its wait, blockedAt, as the server moves them) */, ...(taxiDone ? { taxiDone } : {}), platform, trainShift, trainService: trainService(), events: [...islandEvents.nearby(spot.x, spot.z, account), ...quests.entries], residents: islandEvents.residents(), quests: quests.track, abilities: quests.abilities || [], now: nowMs() }); // v1.10.11: the events near me; v1.10.12: the server clock (islanders)
   }
   // v1.9.4 상시 등반 도전 ------------------------------------------------------------------------------------
   if (pathname === '/api/climb' && req.method === 'GET') {
@@ -7596,6 +7596,11 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res); if (!session) return;
     if (!checkRateLimit(`client-report:${session.token}`, 20, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req);
+    if (body.kind === 'slow') { /* (780e9cae: a page's slow talk or door -- the parts' times only) */
+      const n = (v) => Math.max(0, Math.min(600000, Math.round(Number(v) || 0))); const parts = body.parts && typeof body.parts === 'object' ? body.parts : {};
+      if (['talk', 'door-in', 'door-out'].includes(body.flow)) console.log(`[slow] client ${body.flow} ${n(body.total)}ms ${['pose', 'bye', 'api', 'ui', 'setSpace', 'ready', 'cover'].filter((k) => parts[k] != null).map((k) => `${k}=${n(parts[k])}`).join(' ')}`);
+      return sendJson(res, 200, { ok: true });
+    }
     if (body.kind === 'usage') { const ok = UsageCount.CLIENT_FEATURES.has(body.feature); if (ok) usage.hit(body.feature, usageOf(session)); return sendJson(res, 200, { ok: true, kept: ok }); } /* (1.10.469: what only the page knows -- the light theme on) */
     const kept = clientReports.add({ kind: body.kind, text: body.text, fps: body.fps, tier: body.tier, scale: body.scale, long: body.long /* (1.10.440 ④ P2) */, device: body.device });
     return sendJson(res, 200, { ok: true, kept });
@@ -12237,8 +12242,9 @@ async function main() {
   }
 
   const server = http.createServer((req, res) => {
-    /* (780e9cae: a request over 1 s -- its route and time, one line; no query, any part not a plain word (an id, a name) as :x; streams left out) */
-    const t0 = Date.now(); res.on('finish', () => { const ms = Date.now() - t0; if (ms > 1000 && !String(res.getHeader('content-type') || '').includes('event-stream')) console.log(`[slow] ${req.method} ${String(req.url || '').split('?')[0].split('/').map((p) => (/^[a-z][a-z-]*$/.test(p) || !p ? p : ':x')).join('/')} ${ms}ms ${res.statusCode}`); });
+    /* (780e9cae: a request over 0.3 s -- its route, time, status and the requests waiting for a DB connection, one line; no query, any part
+       not a plain word (an id, a name) as :x; streams left out) */
+    const t0 = Date.now(); res.on('finish', () => { const ms = Date.now() - t0; if (ms > 300 && !String(res.getHeader('content-type') || '').includes('event-stream')) console.log(`[slow] ${req.method} ${String(req.url || '').split('?')[0].split('/').map((p) => (/^[a-z][a-z-]*$/.test(p) || !p ? p : ':x')).join('/')} ${ms}ms ${res.statusCode} dbwait=${pointStore.pool?.waitingCount ?? '-'}`); });
     requestHandler(req, res).catch((err) => {
       console.error(err);
       if (!res.headersSent) sendError(res, err.status || 500, 'SERVER_ERROR', err.status === 400 ? '요청 형식이 올바르지 않습니다.' : '서버 오류가 발생했습니다.');
@@ -12246,6 +12252,10 @@ async function main() {
     });
   });
 
+  { /* (780e9cae: the server's own loop held up over 0.2 s in the last 10 s -- one line) */
+    const loop = require('node:perf_hooks').monitorEventLoopDelay({ resolution: 20 }); loop.enable();
+    setInterval(() => { const max = loop.max / 1e6; if (max > 200) console.log(`[slow] loop max ${Math.round(max)}ms`); loop.reset(); }, 10000).unref();
+  }
   setInterval(() => {
     const now = nowMs();
     for (const [token, session] of sessions) {

@@ -4942,10 +4942,15 @@
   let townhallBusy = false;
   async function townhallDoor(entering) {
     if (townhallBusy) return; townhallBusy = true; const held488 = plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
+    const t0 = performance.now(); const parts = {}; let t = t0;
     try {
-      const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
-      const r = await api(entering ? '/api/island/townhall/enter' : '/api/island/townhall/leave', { method: 'POST', body: '{}' });
-      closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space === 'townhall');
+      const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); t = slowLap(parts, 'pose', t);
+      const r = await api(entering ? '/api/island/townhall/enter' : '/api/island/townhall/leave', { method: 'POST', body: '{}' }); t = slowLap(parts, 'api', t);
+      closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space === 'townhall'); t = slowLap(parts, 'setSpace', t);
+      (async () => { /* (780e9cae: then till the place lets go of the keys, and till the loading cover is gone) */
+        while (plaza.controller?.readiness?.().held && performance.now() - t0 < 15000) await nextFrame(); t = slowLap(parts, 'ready', t);
+        while (!byId('loadingCover')?.classList.contains('hidden') && performance.now() - t0 < 20000) await nextFrame(); slowLap(parts, 'cover', t); slowNote(entering ? 'door-in' : 'door-out', t0, parts);
+      })();
     } catch (error) { showToast(error.message); } finally { townhallBusy = false; plaza.controller?.holdInput?.(false, held488); }
   }
   // v1.10.85 관공서 예금 창구 (사용자 2026-10-17): the wallet and the deposit, interest by tiers added at each Seoul midnight;
@@ -6980,16 +6985,21 @@
     try { const data = await api('/api/island/resident/talk', { method: 'POST', body: JSON.stringify({ n, topic: 'talk', talk: id, ...(reply != null ? { reply, ...(node != null ? { node } : {}) } : {}) }) }); talkPast = reply != null ? past : []; if (residentTalk?.n === n) showResidentTalk(data, false); }
     catch (error) { showToast(error.message); if (error.status === 409 && !['TALK_DONE', 'TALK_TIRED', 'TALK_CLOSED', 'TALK_STALE'].includes(error.data?.error)) plazaDialog.close(); } finally { residentBusy = false; lostCard.classList.remove('talkWaiting'); lostCard.querySelectorAll('.talkEcho, .talkDots').forEach((e) => e.remove()); }
   }
+  /* (780e9cae: a talk or a door over 0.8 s -- how long each part took, one line to the server's log; no name, no place) */
+  function slowNote(flow, t0, parts) { const total = Math.round(performance.now() - t0); if (total > 800) api('/api/client/report', { method: 'POST', body: JSON.stringify({ kind: 'slow', flow, total, parts }) }).catch(() => {}); }
+  const slowLap = (parts, key, since) => { const t = performance.now(); parts[key] = Math.round(t - since); return t; };
+  const nextFrame = () => new Promise((r) => { requestAnimationFrame(() => r()); });
   async function talkResident(n, lead = null) { // (lead: a line of the place before their own words -- 바위 at the works)
     guideDone('talk'); // B 47 안내
     if (residentBusy) { talkWorkNext = null; return 'busy'; } /* (G1 fable-story17: SPACE twice -- the second no longer takes the first's window or count) */
     talkWork = talkWorkNext; talkWorkNext = null; talkSeq += 1;
     residentBusy = true; lostCard.classList.add('talkWaiting');
+    const t0 = performance.now(); const parts = {}; let t = t0;
     try {
-      const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
-      endResidentTalk(); await Promise.race([residentBye, new Promise((r) => { setTimeout(r, 1500); })]); // (C4 P3-8: a stuck bye -- not every talk shut)
-      const data = await api('/api/island/resident/talk', { method: 'POST', body: JSON.stringify({ n }) }); if (lead && Array.isArray(data.say)) data.say = [lead, ...data.say];
-      showResidentTalk(data, true);
+      const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); t = slowLap(parts, 'pose', t);
+      endResidentTalk(); await Promise.race([residentBye, new Promise((r) => { setTimeout(r, 1500); })]); t = slowLap(parts, 'bye', t); // (C4 P3-8: a stuck bye -- not every talk shut)
+      const data = await api('/api/island/resident/talk', { method: 'POST', body: JSON.stringify({ n }) }); t = slowLap(parts, 'api', t); if (lead && Array.isArray(data.say)) data.say = [lead, ...data.say];
+      showResidentTalk(data, true); nextFrame().then(() => { slowLap(parts, 'ui', t); slowNote('talk', t0, parts); }); /* (ui: till the window's first frame) */
     } catch (error) { showToast(error.message); if (error.status === 409 && plazaDialog.open && plazaDialog.classList.contains('talkMode')) plazaDialog.close(); /* (v1.10.240 3b: the resident taken meanwhile -- the old talk's window, its keep already ended, closed too) */ } finally { residentBusy = false; lostCard.classList.remove('talkWaiting'); }
   }
   let islandEventBusy = false;
@@ -7179,7 +7189,7 @@
 
   // v1.9.3 V3: my pose goes to the server while I am in the plaza (about 8 a second while moving, every 3 seconds
   // standing); everyone's poses come back on the lobby stream as `plaza` snapshots and are drawn by the scene.
-  let plazaSendTimer = null; let plazaLastSent = null; let plazaLastSentAt = 0; let plazaSending = false; let plazaMyId = null; let plazaCorrectedAt = 0;
+  let plazaSendTimer = null; let plazaLastSent = null; let plazaLastSentAt = 0; let plazaSending = false; let plazaMyId = null; let plazaCorrectedAt = 0; let plazaOutStrikes = 0;
   let plazaPlayers = [];
   let plazaVisit = 0; let plazaStateRequest = null; let plazaDeparture = null;
   function plazaPresenceTick() {
@@ -7197,7 +7207,7 @@
       || (p.thr?.n ?? null) !== (prev.thr?.n ?? null) || p.bike !== prev.bike || p.web?.x !== prev.web?.x || p.web?.z !== prev.web?.z || Math.abs((p.fly || 0) - (prev.fly || 0)) > 0.3; /* (Codex 511~520 B3: a throw, on or off the car, the web, up or down -- at once, not at the 3 s beat) */
     if (!changed && now - plazaLastSentAt < 3000) return;
     plazaSending = true; plazaLastSent = p; plazaLastSentAt = now;
-    const sentAt = Date.now(); const visit = plazaVisit;
+    const sentAt = Date.now(); const visit = plazaVisit; const sentSpace = c.space?.() || 'island';
     const abort = new AbortController();
     plazaStateRequest = abort;
     api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p), signal: abort.signal })
@@ -7206,6 +7216,11 @@
         plaza.controller?.setResidents?.(data.residents);
         plaza.controller?.setServerTime?.(data.now, sentAt, Date.now()); // v1.10.12: the islanders walk on the server's clock
         if (data.id && data.id !== plazaMyId) { plazaMyId = data.id; showPlazaPlayers(); }
+        /* (c61c2197 「자꾸 방 모서리로 순간이동」: the server let me out of a room -- its answer lost -- while this page stayed in it; each pose from the
+           room was put back at the island spot, cut to the room's corner. Twice running 'island' for a pose sent from the room I am still in: out
+           to the server's spot, as a door's answer would) */
+        plazaOutStrikes = data.space === 'island' && sentSpace !== 'island' && c.space?.() === sentSpace ? plazaOutStrikes + 1 : 0;
+        if (plazaOutStrikes >= 2) { plazaOutStrikes = 0; closeIslandWindows(); plaza.controller?.setSpace?.('island', data.x, data.z); document.body.classList.remove('townhallRoom'); plazaLastSent = null; }
         if (data.corrected && sentAt > (plaza.controller?.trainChangedAt?.() || 0)) { const dx = data.x - p.x; const dz = data.z - p.z; const again = Date.now() - plazaCorrectedAt < 1500; plazaCorrectedAt = Date.now(); const cur = again || Math.hypot(dx, dz) > 3 ? null : c.pose(); /* (#696 review: pushed again within 1.5 s -- still running into a closed place -- the server's own spot) */ plaza.controller?.correctTo?.(cur ? cur.x + dx : data.x, cur ? cur.z + dz : data.z); plazaLastSent = null; } /* (348 A: a push is the server's change to the place I sent -- moved on since (a car 18 m/s, an answer 0.2 s late = 3.6 m), the same push from where I am now, not a jump back; a far one stays the server's place) */ // discard a correction sent before boarding/alighting
         if (typeof data.townhallPass === 'boolean') plaza.controller?.setTownhallPass?.(data.townhallPass); // v1.10.41 the mayor's leave
         plaza.controller?.setTaxiStops?.(data.taxiStops); /* (294 7: one car a stop -- every screen draws it there and back) */

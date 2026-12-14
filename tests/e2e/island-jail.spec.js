@@ -63,6 +63,12 @@ test('구치소: 체납자는 철창 안에서 시작, 반성문 3문장을 채�
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/pc-jail-admin-notice.png` });
   expect((await post(request, '/api/admin/jail', admin, { account: me, release: true })).data.jailed.some((j) => j.account === me)).toBe(false);
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().jail().inmate), { timeout: 15000 }).toBe('free');
+  /* (c61c2197 「자꾸 방 모서리로 순간이동」: let out by the server with the page never told -- the door's answer lost -- the page follows out to the
+     island within a few poses, not cut to the room's corner time after time) */
+  await page.evaluate(() => { const d = window.PlazaDebug(); const e = d.doors['jail:exit']; d.teleport(e.x, e.z); }); await page.waitForTimeout(3500);
+  expect((await post(request, '/api/island/jail/leave', who.token, {})).status).toBe(200);
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().space), { timeout: 15000 }).toBe('island');
+  expect(await page.evaluate(() => { const d = window.PlazaDebug(); return window.IslandJail.inJail(d.x, d.z, 2); })).toBe(false);
   await expectNoScriptError(page);
   await who.context.close();
 });
