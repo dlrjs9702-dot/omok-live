@@ -7010,16 +7010,19 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   /* (a pass over the scene in slices -- 3 ms every 0.2 s, picked up where it stopped: a whole walk at once was 13 ms; Rapier's start and
      the tests' 'scan' do it whole) */
   let physicsWalk = null; let physicsLive = new Set();
+  const physKey = (e, cnt, rev) => [e[0], e[2], e[5], e[12], e[13], e[14], cnt, rev];
+  const physPlaceSame = (k, e, cnt) => k[0] === e[0] && k[1] === e[2] && k[2] === e[5] && k[3] === e[12] && k[4] === e[13] && k[5] === e[14] && k[6] === cnt;
   function physicsVisit(o, until = Infinity, soon = false) {
     if (o.userData.noPhysics) return 'skip'; /* (473: people and pets, all of them) */
     if (!o.isMesh || o.isSkinnedMesh || o.isBatchedMesh || physicsSkip.has(o) || physicsRest.get(o) > performance.now()) return;
     if (o.material?.transparent && o.material.depthWrite === false) { if (physicsSeen.has(o)) physicsLive.add(o); return; } /* (474: glass and the like never shaped; one shaped already and faded now -- a building before the camera -- keeps its shape) */
     for (let a = o.parent; a; a = a.parent) if (a.isBone || a.isSkinnedMesh) { physicsSkip.add(o); return; }
-    physicsLive.add(o); const e = o.matrixWorld.elements; const key = `${e[0]},${e[2]},${e[5]},${e[12]},${e[13]},${e[14]}` + (o.isInstancedMesh ? `|${o.count}|${o.userData.fillRev || 0}` : '') /* (not the batch's version: it ticks as the batch is redrawn) */;
+    physicsLive.add(o); const e = o.matrixWorld.elements; const cnt = o.isInstancedMesh ? o.count : -1; const rev = o.isInstancedMesh ? (o.userData.fillRev || 0) : 0; /* (not the batch's version: it ticks as the batch is redrawn) */
+    /* (387 P3 ①: where it stands kept as numbers -- a string made for every mesh on every visit before) */
     let st = physicsSeen.get(o);
     const eager = !st && (soon || (shapeFor?.hold && mySpace !== 'island' && mySpace !== 'home')); /* (0946e771 soon: a model just swapped in -- it stands still) */ /* (482 총괄 2 ②: in a room, its things are fixed -- shaped on the first look, no still-check) */
-    if (eager) { physicsDirty += 1; st = { key, made: null, moves: 0 }; physicsSeen.set(o, st); }
-    else if (!st || st.key !== key) { if (!st && !physicsRest.has(o)) physicsDirty += 1; /* (#636 review: the movers -- cars, boats -- not counted: else every frame forever) */ if (st?.made) for (const m of st.made) physics.removeModel(m); const moves = st ? (st.moves || 0) + (st.key.split('|').slice(0, -1).join('|') === key.split('|').slice(0, -1).join('|') && o.isInstancedMesh ? 0 : 1) : 0; /* (485 B5: copies re-arranged -- not a move) */ if (moves >= 3) { physicsSeen.delete(o); physicsRest.set(o, performance.now() + 10000); } else physicsSeen.set(o, { key, made: null, moves }); return; } /* (new or moved: still there next pass? Moved three times -- a bobbing decoration, a batch redrawn as it goes: left to its circles) */
+    if (eager) { physicsDirty += 1; st = { key: physKey(e, cnt, rev), made: null, moves: 0 }; physicsSeen.set(o, st); }
+    else if (!st || !physPlaceSame(st.key, e, cnt) || st.key[7] !== rev) { if (!st && !physicsRest.has(o)) physicsDirty += 1; /* (#636 review: the movers -- cars, boats -- not counted: else every frame forever) */ if (st?.made) for (const m of st.made) physics.removeModel(m); const moves = st ? (st.moves || 0) + (physPlaceSame(st.key, e, cnt) && o.isInstancedMesh ? 0 : 1) : 0; /* (485 B5: copies re-arranged -- not a move) */ if (moves >= 3) { physicsSeen.delete(o); physicsRest.set(o, performance.now() + 10000); } else physicsSeen.set(o, { key: physKey(e, cnt, rev), made: null, moves }); return; } /* (new or moved: still there next pass? Moved three times -- a bobbing decoration, a batch redrawn as it goes: left to its circles) */
     if (st.made && !st.gen && !(st.next < o.count)) return true;
     st.moves = 0; /* (473: still -- its moves start again) */
     st.made ||= [];
@@ -7058,14 +7061,14 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   }
   function stepShaping() {
     if (physics && physicsSoon.length) shapeSoon(4);
-    if (!shapeFor) { if (physics && running && (physicsWalk || physicsDirtyLast)) physicsScan(3); return; } if (!physics) { shapeFor = null; return; }
+    if (!shapeFor) { if (physics && running && (physicsDirtyLast || physicsDirty)) physicsScan(3); return; } /* (387 P3 ①: every frame only while a pass is finding new or moved things; a clean one goes on in the 0.2 s tick below) */ if (!physics) { shapeFor = null; return; }
     if (shapeFor.part === 'ask') { physicsPart = roomParts(); shapeFor.part = Boolean(physicsPart); physicsInfo.partTop = physicsPart ? `${physicsPart.length}/${scene.children.length}` : null; }
     if (shapeFor.part && !physicsPart && shapeFor.space === 'home' && !shapeFor.again) { shapeFor.again = true; physicsPart = roomParts(); } /* (482~490 검토 C2: a home's things are shaped on their second, still look -- its part walked twice, as its whole pass is) */
     physicsScan(8); const tn = performance.now(); shapeFor.spent += Math.min(100, tn - shapeFor.last); shapeFor.last = tn; const ms = shapeFor.spent; /* (#636 review: frames' time -- a phone's app in the back no 8 s) */
     if (shapeFor.part ? !physicsPart : (physicsInfo.passes || 0) >= shapeFor.p0 + (shapeFor.hold && shapeFor.space !== 'island' && shapeFor.space !== 'home' ? 1 : 2)) { if (shapeFor.hold) shapeTimes[shapeFor.space] = Math.round(ms); shapeFor = null; }
     else if (ms > 8000) { physicsInfo.shapeTimedOut = shapeFor.space; if (shapeFor.hold) try { window.dispatchEvent(new CustomEvent('gc:shape-slow', { detail: { space: shapeFor.space } })); } catch { /* (no window) */ } shapeFor = null; }
   }
-  let physicsDirty = 0; let physicsDirtyLast = 1; /* (482 ④: a pass that found something new or moved -- the next runs every frame) */
+  let physicsDirty = 0; let physicsDirtyLast = 1; let physicsPassEnd = 0; /* (482 ④: a pass that found something new or moved -- the next runs every frame) */
   function physicsScan(budget = Infinity) {
     if (!physics) return; const t0 = performance.now();
     if (physicsPart) { if (!physicsLive) physicsLive = new Set(); const until = t0 + budget; while (physicsPart.length && performance.now() < until) { const o = physicsPart.pop(); const v = physicsVisit(o, until); if (v === false) { physicsPart.push(o); break; } if (v !== 'skip') for (const c of o.children) physicsPart.push(c); } if (!physicsPart.length) physicsPart = null; return; } /* (482 ①: my room first -- no end-of-pass sweep for a part) */
@@ -7074,7 +7077,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     while (physicsWalk.length && performance.now() < until) { const o = physicsWalk.pop(); const v = physicsVisit(o, until); if (v === false) { physicsWalk.push(o); break; } if (v !== 'skip') for (const c of o.children) physicsWalk.push(c); }
     if (budget !== Infinity) physicsInfo.scanMs = Math.max(physicsInfo.scanMs || 0, Math.round((performance.now() - t0) * 10) / 10);
     if (physicsWalk.length) return;
-    physicsWalk = null; physicsDirtyLast = physicsDirty; physicsDirty = 0;
+    physicsWalk = null; physicsDirtyLast = physicsDirty; physicsDirty = 0; physicsPassEnd = performance.now();
     for (const [o, st] of physicsSeen) if (st && !physicsLive.has(o)) { if (st.made) for (const m of st.made) physics.removeModel(m); physicsSeen.delete(o); } /* (gone from the scene) */
     let hull = 0; let mesh = 0; const shaped = new Set(); for (const st of physicsSeen.values()) if (st?.made) for (const m of st.made) { if (m.kind === 'hull') hull += 1; else mesh += 1; for (const w of m.owners) shaped.add(w); }
     Object.assign(physicsInfo, { models: { hull, mesh }, colliders: physics.count(), columns: physics.columns(), shaped: shaped.size, passes: (physicsInfo.passes || 0) + 1 });
@@ -7083,7 +7086,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
      again 1.5 s on, when the near models have come; the slow pass only for the rest) */
   let physicsWas = null; let physicsAgain = 0;
   setInterval(() => { if (!physics || !running) return; const p = me.root.position; const aboard = Boolean(riding || taxiRide || myBoat); const jumped = physicsWas && ((Math.hypot(p.x - physicsWas.x, p.z - physicsWas.z) > 8 && !aboard) || (physicsWas.aboard && !aboard)); physicsWas = { x: p.x, z: p.z, aboard };
-    if (jumped && mySpace !== 'island') { physicsNow(true); /* (482 CI, 네온: on the island a jump keeps the background scan -- a whole island's pass every frame slowed a slow runner's frames) */ physicsAgain = performance.now() + 1500; } else if (physicsAgain && performance.now() > physicsAgain && !shapeFor) { physicsAgain = 0; physicsNow(); } /* (#636 review: not over a hold still going -- its passes kept) */ else if (!shapeFor) physicsScan(3); }, 200);
+    if (jumped && mySpace !== 'island') { physicsNow(true); /* (482 CI, 네온: on the island a jump keeps the background scan -- a whole island's pass every frame slowed a slow runner's frames) */ physicsAgain = performance.now() + 1500; } else if (physicsAgain && performance.now() > physicsAgain && !shapeFor) { physicsAgain = 0; physicsNow(); } /* (#636 review: not over a hold still going -- its passes kept) */ else if (!shapeFor && (physicsWalk || physicsDirtyLast || performance.now() - physicsPassEnd > 2000)) physicsScan(3); /* (387 P3 ①: a clean island -- the next pass 2 s after the last) */ }, 200);
   function setGridSolids(tag, list) {
     taggedLists.set(tag, list); physics?.setTagged(tag, list); /* (464) */
     for (const { key, s: o } of gridTagged.get(tag) || []) { const l = grid.get(key); const i = l ? l.indexOf(o) : -1; if (i >= 0) l.splice(i, 1); }
