@@ -131,6 +131,7 @@ test('섬 택시: 대청마당 정류장에서 타기(1,000P) → 툇마루섬 �
       await page.evaluate(() => window.PlazaDebug().setCamYaw(window.PlazaDebug().view().yaw + 1.6));
       await expect.poll(async () => Math.abs(wrap((await viewYaw()) - yaw0 - 1.6)), { timeout: 6000 }).toBeLessThan(0.05);
       expect(await page.evaluate(() => window.PlazaDebug().hatHidden())).toBe(true); /* (v1.10.285: the hat away in the car) */
+      expect(await page.evaluate(() => window.PlazaDebug().tagY())).toBeGreaterThanOrEqual(2.36); /* (d326e86a: the name tag over the roof sign, not in the roof board) */
       expect(await page.evaluate(() => window.PlazaDebug().hairCut())).toBe(false); /* (294 C 「대머리야」: the hair its whole shape while the hat is away) */
     }
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().train().taxi.ride), { timeout: 45000 }).toBe(null);
