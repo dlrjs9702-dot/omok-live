@@ -118,6 +118,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
      16,000 things under it work out their place again each frame (a fifth of a phone's frame, three's updateMatrixWorld · multiplyMatrices). Now
      only what moved, and what is under it) */
   scene.matrixAutoUpdate = false;
+  let physicsWakeAsk = false; /* (#714 둘째 읽기 P2-3: something taken out of the scene -- a home rebuilt, the 행사 언덕 off: the 0.2 s tick starts a pass now, its old shape cleared at that pass's end, not 2 s on) */
   /* (439: and a top-level thing hidden -- 새 섬 from the main island (4,600 things), a season's decor off, what farCull hid -- not walked for its place
      each frame (three walks every child whatever its flags); worked out once when first met, and again in full when it shows. Its own update kept
      (a camera's inverse, a skinned mesh's bind)) */
@@ -4596,7 +4597,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.24), new THREE.MeshLambertMaterial({ color: 0xffd98a, emissive: 0xffb84d, emissiveIntensity: 0.7 })); lamp.position.set(top.x, top.y + 0.12, top.z); bigDeco.add(lamp);
         mesh(new THREE.ConeGeometry(0.2, 0.14, 4), mat(0x3a3a3a), top.x, top.y + 0.34, top.z, bigDeco); }
     }
-    if (bigSled) bigSled.visible = festHill; if (bigField) bigField.visible = festHill; if (bigDeco) { bigDeco.visible = festHill; if (bigDeco.userData.gridOn !== festHill) { bigDeco.userData.gridOn = festHill; setGridSolids('fest:hill', festHill ? bigDeco.userData.solids : []); } /* (387 P3 ④: only when it changes -- setFestival runs on every view) */ } /* (#702 review: made after the grid -- tagged, so the circles' grid and Rapier both have the poles, and lose them when the hill is put away) */
+    if (bigSled) bigSled.visible = festHill; if (bigField) bigField.visible = festHill; if (bigDeco) { bigDeco.visible = festHill; if (bigDeco.userData.gridOn !== festHill) { bigDeco.userData.gridOn = festHill; physicsWakeAsk = true; setGridSolids('fest:hill', festHill ? bigDeco.userData.solids : []); } /* (387 P3 ④: only when it changes -- setFestival runs on every view) */ } /* (#702 review: made after the grid -- tagged, so the circles' grid and Rapier both have the poles, and lose them when the hill is put away) */
     festMarks = festMarks.filter((m) => !m.hill); if (festHill) { const d = XP.BIG().door; festMarks.push({ x: d.x, z: d.z, hill: true }); } /* (the minimap: the hill's top) */
     const head = doors['taxi:head']; if (head) { head.name = festHill ? `${TX.stopOf('head').sign} · ⛷️ 행사 언덕 걸어서 가까이` : TX.stopOf('head').sign; } /* (택시 길 안내: the stop nearest the hill, 120 m) */
   }
@@ -5176,7 +5177,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       const wallMat = pv?.mat ?? HOME.EXT.matOf({ ext: { mat: l.ext?.mat } }, sn);
       const ext = JSON.stringify([homeGain, homeMean, look, shape, add, wallMat, work ? [work.size, work.next] : null, l.box?.fill ?? null]);
       const key = `${l.owner}:${look.roof}:${l.mine}:${l.visit}:${l.stage}:${l.building}`; const lv = l.yardLevel || 1; const was = homesShown.get(l.id); if (was?.key === key && was.lv === lv && was.decay === decay && was.ext === ext) continue; // (v1.10.230: its fence's level too; 1.10.348: its overlay -- kept apart from the key the specs read)
-      if (was) { dropBuilds(was.root); was.root.removeFromParent(); occlusion.remove(was.root); const k = buildingRoots.indexOf(was.root); if (k >= 0) buildingRoots.splice(k, 1);
+      if (was) { physicsWakeAsk = true; dropBuilds(was.root); was.root.removeFromParent(); occlusion.remove(was.root); const k = buildingRoots.indexOf(was.root); if (k >= 0) buildingRoots.splice(k, 1);
         /* (461 Codex P2-9 · #605: each colour swatch built a new house -- the old one and its children let go of in the loader (records, LODs), then its own stand-ins freed) */
         const holders = []; was.root.traverse((o) => holders.push(o)); for (const o of holders) assets.detach(o); disposeOwn(was.root); }
       const root = new THREE.Group(); root.position.set(lot.x, heightAt(lot.x, lot.z), lot.z); root.rotation.y = lot.yaw; homesGroup.add(root); // (the model's front, -Z, toward the walk)
@@ -7028,7 +7029,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     let st = physicsSeen.get(o);
     const eager = !st && (soon || (shapeFor?.hold && mySpace !== 'island' && mySpace !== 'home')); /* (0946e771 soon: a model just swapped in -- it stands still) */ /* (482 총괄 2 ②: in a room, its things are fixed -- shaped on the first look, no still-check) */
     if (eager) { physicsDirty += 1; st = { key: physKey(e, cnt, rev), made: null, moves: 0 }; physicsSeen.set(o, st); }
-    else if (!st || !physPlaceSame(st.key, e, cnt) || st.key[7] !== rev) { if (!st && !physicsRest.has(o)) physicsDirty += 1; /* (#636 review: the movers -- cars, boats -- not counted: else every frame forever) */ if (st?.made) for (const m of st.made) physics.removeModel(m); const moves = st ? (st.moves || 0) + (physPlaceSame(st.key, e, cnt) && o.isInstancedMesh ? 0 : 1) : 0; /* (485 B5: copies re-arranged -- not a move) */ if (moves >= 3) { physicsSeen.delete(o); physicsRest.set(o, performance.now() + 10000); } else physicsSeen.set(o, { key: physKey(e, cnt, rev), made: null, moves }); return; } /* (new or moved: still there next pass? Moved three times -- a bobbing decoration, a batch redrawn as it goes: left to its circles) */
+    else if (!st || !physPlaceSame(st.key, e, cnt) || st.key[7] !== rev) { if (!st && !physicsRest.has(o)) physicsDirty += 1; /* (#636 review: the movers -- cars, boats -- not counted: else every frame forever) */ if (st?.made) { physicsDirty += 1; for (const m of st.made) physics.removeModel(m); } /* (#714 둘째 읽기 P2-2: a shape taken off for a move or a refill -- made again every frame, not at the slow pace; three moves rest it, so never forever) */ const moves = st ? (st.moves || 0) + (physPlaceSame(st.key, e, cnt) && o.isInstancedMesh ? 0 : 1) : 0; /* (485 B5: copies re-arranged -- not a move) */ if (moves >= 3) { physicsSeen.delete(o); physicsRest.set(o, performance.now() + 10000); } else physicsSeen.set(o, { key: physKey(e, cnt, rev), made: null, moves }); return; } /* (new or moved: still there next pass? Moved three times -- a bobbing decoration, a batch redrawn as it goes: left to its circles) */
     if (st.made && !st.gen && !(st.next < o.count)) return true;
     st.moves = 0; /* (473: still -- its moves start again) */
     st.made ||= [];
@@ -7092,6 +7093,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
      again 1.5 s on, when the near models have come; the slow pass only for the rest) */
   let physicsWas = null; let physicsAgain = 0;
   setInterval(() => { if (!physics || !running) return; const p = me.root.position; const aboard = Boolean(riding || taxiRide || myBoat); const jumped = physicsWas && ((Math.hypot(p.x - physicsWas.x, p.z - physicsWas.z) > 8 && !aboard) || (physicsWas.aboard && !aboard)); physicsWas = { x: p.x, z: p.z, aboard };
+    if ((jumped || physicsWakeAsk) && mySpace === 'island') { physicsPassEnd = 0; physicsDirtyLast ||= 1; } physicsWakeAsk = false; /* (#714 둘째 읽기 P2-1: a jump on the island wakes the every-frame scan at once, not after the 2 s rest) */
     if (jumped && mySpace !== 'island') { physicsNow(true); /* (482 CI, 네온: on the island a jump keeps the background scan -- a whole island's pass every frame slowed a slow runner's frames) */ physicsAgain = performance.now() + 1500; } else if (physicsAgain && performance.now() > physicsAgain && !shapeFor) { physicsAgain = 0; physicsNow(); } /* (#636 review: not over a hold still going -- its passes kept) */ else if (!shapeFor && (physicsWalk || physicsDirtyLast || performance.now() - physicsPassEnd > 2000)) physicsScan(3); /* (387 P3 ①: a clean island -- the next pass 2 s after the last) */ }, 200);
   function setGridSolids(tag, list) {
     taggedLists.set(tag, list); physics?.setTagged(tag, list); /* (464) */
