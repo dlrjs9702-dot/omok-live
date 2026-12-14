@@ -862,10 +862,11 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // The map board's picture (redrawn as I walk; the window version draws into the caller's canvas).
   const mapCanvas = document.createElement('canvas'); mapCanvas.width = 640; mapCanvas.height = 470;
   const mapTexture = new THREE.CanvasTexture(mapCanvas); mapTexture.colorSpace = THREE.SRGBColorSpace; textures.push(mapTexture);
-  let mapDrawnAt = null;
+  let mapDrawnAt = null; const mapBoardsAt = [];
   function refreshMapBoard() {
     const p = me.root.position;
     if (mapDrawnAt && Math.hypot(mapDrawnAt.x - p.x, mapDrawnAt.z - p.z) < 1.5) return;
+    if (mapDrawnAt && mapBoardsAt.length && !mapBoardsAt.some((b) => Math.hypot(b.x - p.x, b.z - p.z) < 60)) return; /* (387 P3 ③: no board within 60 m -- its picture redrawn once I am near one) */
     mapDrawnAt = { x: p.x, z: p.z };
     island.drawMap(mapCanvas.getContext('2d'), mapCanvas.width, mapCanvas.height, mapDrawnAt); mapTexture.needsUpdate = true;
   }
@@ -1057,7 +1058,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       facilitySign('post', 1.3, 0.4);
       solids.push({ x, z, r: 0.95 });
     } else if (spot.kind === 'mapboard') { // v1.10.0 안내 지도: the island drawn on a board, with where I am
-      depth = 0.3;
+      depth = 0.3; mapBoardsAt.push({ x, z }); /* (387 P3 ③) */
       for (const px of [-1.5, 1.5]) mesh(new THREE.CylinderGeometry(0.1, 0.12, 2.8, 10), mat(0x8a5a3b), px, 1.4, 0, visual);
       mesh(new THREE.BoxGeometry(3.3, 2.5, 0.14), mat(0x8a5a3b), 0, 1.85, 0, visual);
       const face = mesh(new THREE.PlaneGeometry(3, 2.2), new THREE.MeshBasicMaterial({ map: mapTexture, ...SIGN_PUSH }), 0, 1.85, 0.08, root); face.castShadow = false;
@@ -4590,7 +4591,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.24), new THREE.MeshLambertMaterial({ color: 0xffd98a, emissive: 0xffb84d, emissiveIntensity: 0.7 })); lamp.position.set(top.x, top.y + 0.12, top.z); bigDeco.add(lamp);
         mesh(new THREE.ConeGeometry(0.2, 0.14, 4), mat(0x3a3a3a), top.x, top.y + 0.34, top.z, bigDeco); }
     }
-    if (bigSled) bigSled.visible = festHill; if (bigField) bigField.visible = festHill; if (bigDeco) { bigDeco.visible = festHill; setGridSolids('fest:hill', festHill ? bigDeco.userData.solids : []); } /* (#702 review: made after the grid -- tagged, so the circles' grid and Rapier both have the poles, and lose them when the hill is put away) */
+    if (bigSled) bigSled.visible = festHill; if (bigField) bigField.visible = festHill; if (bigDeco) { bigDeco.visible = festHill; if (bigDeco.userData.gridOn !== festHill) { bigDeco.userData.gridOn = festHill; setGridSolids('fest:hill', festHill ? bigDeco.userData.solids : []); } /* (387 P3 ④: only when it changes -- setFestival runs on every view) */ } /* (#702 review: made after the grid -- tagged, so the circles' grid and Rapier both have the poles, and lose them when the hill is put away) */
     festMarks = festMarks.filter((m) => !m.hill); if (festHill) { const d = XP.BIG().door; festMarks.push({ x: d.x, z: d.z, hill: true }); } /* (the minimap: the hill's top) */
     const head = doors['taxi:head']; if (head) { head.name = festHill ? `${TX.stopOf('head').sign} · ⛷️ 행사 언덕 걸어서 가까이` : TX.stopOf('head').sign; } /* (택시 길 안내: the stop nearest the hill, 120 m) */
   }
@@ -6707,6 +6708,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function fitQuestTag(c) { if (c?.questTag) c.questTag.position.y = (c.headTop || 2) + TAG_GAP + (c.tag ? 0.5 : 0); }
   function stepWanderers(dt) {
     if (!walkers) { startWanderers(); return; }
+    if (mySpace !== 'island' && roomHidden.length) return; /* (387 P3 ②: in a room the islanders are put away -- not walked; out again, a gap over 1 s puts them where their rounds are, island-npcs step) */
     const m = me.root.position;
     // v1.10.16: the shared round, stepped around solids, each other and people (island-npcs.js createWalkers): me,
     // other players and event visitors are circles to give way to
