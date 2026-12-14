@@ -1430,7 +1430,7 @@ async function storyView(account) {
 // (R3 ③ 주민의 하루: the islanders walk that time of day's round -- the time held by the administrator, kept here as it changes)
 let walkerTimeMode = 'auto';
 IslandNpcs.setPhaseOf((ms) => islandPhase(walkerTimeMode, ms));
-const OPS_DEFAULTS = { signups: true, messenger: true, festHill: process.env.NODE_ENV !== 'test' /* (1.10.534 행사 언덕; 415 B: on before 12-20 -- a stored false still wins, the admin screen's tick; the test server keeps it off, its specs turn it on and off) */, festGoal: false /* (N4 섬 전체 목표: off till the device check -- 310; the administrator's own account has it) */ }; let opsCache = null;
+const OPS_DEFAULTS = { signups: true, messenger: true, fishFeel: false /* (378 A · 379 B 낚시 손맛: the screen's shadow, drag, letting go -- off till the device check; the administrator has it) */, festHill: process.env.NODE_ENV !== 'test' /* (1.10.534 행사 언덕; 415 B: on before 12-20 -- a stored false still wins, the admin screen's tick; the test server keeps it off, its specs turn it on and off) */, festGoal: false /* (N4 섬 전체 목표: off till the device check -- 310; the administrator's own account has it) */ }; let opsCache = null;
 // world values read-modify-written one at a time (one server process; two admin saves must not undo each other)
 let worldQueue = Promise.resolve();
 let issueTidyDay = null; // (문제 기록 저장 정리: the Seoul day the list was last tidied)
@@ -9433,7 +9433,8 @@ async function requestHandler(req, res) {
     const last = fishModes.get(account) || []; const mode = fishModeForced.get(session.token) || (process.env.NODE_ENV === 'test' ? 'arrows' : IslandFishing.pickMode(Math.random, last)); fishModes.set(account, [mode, last[0]].filter(Boolean));
     const timing = mode === 'timing' ? IslandFishing.timingFor(c.species) : null;
     fishCasts.set(session.token, { id, ...c, seq, arrowN: arrows, mode, timing, at: { x: at.x, z: at.z }, done: null, castAt: now }); // (arrowN: as many as the page was told)
-    return sendJson(res, 200, { ok: true, fishId: id, biteIn: c.biteAt - now, window: timing ? FishTug.timingMs(timing) : IslandFishing.arrowMs(arrows), arrows, seq, mode, timing, bait: bait ? IslandItems.ITEMS[bait].name : null });
+    const feel = (await opsSwitches()).fishFeel === true || account === 'admin'; /* (379 B: the screen only -- the bite, the fish and the judging as ever) */
+    return sendJson(res, 200, { ok: true, fishId: id, biteIn: c.biteAt - now, window: timing ? FishTug.timingMs(timing) : IslandFishing.arrowMs(arrows), arrows, seq, mode, timing, bait: bait ? IslandItems.ITEMS[bait].name : null, feel });
   }
   if (pathname === '/api/island/fish/finish' && req.method === 'POST') {
     const session = requireSession(req, res);
