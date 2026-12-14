@@ -127,12 +127,13 @@ test.skip('(v1.10.233 매주 대회 꺼짐 -- 게임 대회로 돌아올 때 다
 // the plaza's tree only on the last evening; the stall's title
 test('크리스마스: 선물 배달(받는 이웃 곁에서만), 눈사람(서버 시계 크기·눈밭 안·꾸밈), 그날 눈사람 목록, 성탄 저녁 모임, 칭호', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'festival-xmas-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const { req, issue, enter } = await boot(t, dir, CLOCK);
+  const { req, issue, enter, admin } = await boot(t, dir, CLOCK);
   const a = await enter(await issue('산타돕기')); const b = await enter(await issue('구경꾼'));
   const N = require('../public/plaza/island-npcs');
   const clock = (s) => req('/api/test/festival/clock', null, { at: Date.parse(`${s}+09:00`) });
   const stand = (p, who = a) => req('/api/plaza/state', who, { x: p.x, z: p.z, yaw: 0, moving: false });
-  const P = C.PLACES; const S = P.snow; const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+  await req('/api/admin/switches', admin, { festHill: true }); /* (412: the one snow field is the big one by the event hill -- out with its switch) */
+  const P = C.PLACES; const X = require('../public/plaza/xmas-play.js'); const F = X.bigFieldAt(); const S = { x: F.x, z: F.z }; const along = (d) => ({ x: F.x + Math.sin(F.yaw) * d, z: F.z + Math.cos(F.yaw) * d }); const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
   await clock('2026-12-19T12:00:00');
   const v = (await req('/api/island/festival', a)).data; assert.equal(v.festival.id, 'christmas-2026'); assert.deepEqual(v.snowmen, []);
   assert.deepEqual(v.festival.tasks.map((x) => [x.id, x.stamps, x.perDay]), [['gift', 1, 3], ['snowman', 3, 1], ['gather', 6, 1], ['market', 1, 1] /* (1.10.325 크리스마스 마켓) */, ['snowfight', 1, 1] /* (1.10.334 눈싸움) */, ['islandContest', 1, 1] /* (381: the daily 섬 대회 -- the weekend contests' line hidden while they are off) */]);
@@ -155,10 +156,10 @@ test('크리스마스: 선물 배달(받는 이웃 곁에서만), 눈사람(서�
   await stand({ x: S.x, z: S.z }); assert.equal((await req('/api/island/festival/snowman', a, { step: 'finish', parts: {} })).data.error, 'SNOW_NOT_STACKED');
   assert.equal((await req('/api/island/festival/snowman', a, { step: 'drop' })).data.error, 'NOT_ROLLING');
   for (let k = 0; k < 3; k += 1) { // (rolled: 3 m at least from where it started -- not grown standing still)
-    await stand({ x: S.x - 3.5, z: S.z }); assert.equal((await req('/api/island/festival/snowman', a, { step: 'roll', scale: 9 })).status, 200);
+    await stand(along(-3.5)); assert.equal((await req('/api/island/festival/snowman', a, { step: 'roll', scale: 9 })).status, 200);
     if (k === 0) assert.equal((await req('/api/island/festival/snowman', a, { step: 'drop' })).data.error, 'TOO_SHORT');
     await wait(1600 + k * 300); if (k === 0) assert.equal((await req('/api/island/festival/snowman', a, { step: 'drop' })).data.error, 'NOT_ROLLED');
-    await stand({ x: S.x + 1, z: S.z }); const d = await req('/api/island/festival/snowman', a, { step: 'drop', size: 9 }); assert.equal(d.status, 200, JSON.stringify(d.data));
+    await stand(along(1)); const d = await req('/api/island/festival/snowman', a, { step: 'drop', size: 9 }); assert.equal(d.status, 200, JSON.stringify(d.data));
     assert.ok(d.data.size >= 0.35 && d.data.size < 0.7, `${d.data.size}`); // (what the screen says is not taken)
   }
   assert.equal((await req('/api/island/festival/snowman', a, { step: 'roll' })).data.error, 'SNOW_STACKED');

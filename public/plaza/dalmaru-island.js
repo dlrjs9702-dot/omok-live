@@ -709,7 +709,7 @@
   let natureCache = null; const natureBlocks = []; // (island-train: no tree on a lift's way)
   const addNatureBlock = (fn) => { natureBlocks.push(fn); natureCache = null; };
   addNatureBlock((x, z, r) => inFarmYard(x, z, r)); // (3회차 15: the farm yard clear)
-  if (D.onSledHill) addNatureBlock((x, z, r) => D.onSledHill(x, z, r + 1)); /* (399 A 행사 언덕: the raised hill, its run-out and field clear) */
+  if (D.inEventHill) addNatureBlock((x, z, r) => D.inEventHill(x, z, r)); /* (399 A · 412: the event hill's round clear of trees and rocks) */
   addNatureBlock((x, z, r) => { const X = (typeof require === 'function' ? require('./island-taxi.js') : globalThis.IslandTaxi); return (X?.PARK_PATHS?.() || []).some((pl) => lineDist(x, z, pl) < 2.35 + r); }); /* (1.10.405 L0: the terminals' ways round into their places -- 대청마당's tree at (16.3, -47.1) stood on it) */
   /* (1.10.407 assets 170: the wide 윤슬다리's guards at 4.35 -- nothing grows within 1 m of them, nor 3 m past its ends) */
   const byWideBridge = (x, z, r) => bridges.some((b) => b.guard && Math.abs(x - b.x) < b.half + 3 + r && Math.abs(z - b.z) < b.guard + 1 + r);
@@ -1089,7 +1089,7 @@
   // the formula's ground and the drawn one together (not a cliff's edge, where the 2 m mesh cuts the corner), and off the
   // walks and stairs
   function settledSpot(x, z) {
-    const h = meshGroundHeight(x, z); if (Math.abs(ground(x, z) - h) >= 0.15 || walkDist(x, z) <= 0.3 || onStairs(x, z) || inFarmYard(x, z, 0.3)) return false;
+    const h = meshGroundHeight(x, z); if (Math.abs(ground(x, z) - h) >= 0.15 || walkDist(x, z) <= 0.3 || onStairs(x, z) || inFarmYard(x, z, 0.3) || D.inEventHill?.(x, z)) return false; /* (412: nothing grows on the event hill's round) */
     for (let a = 0; a < 8; a += 1) if (h - meshGroundHeight(x + Math.cos(a * Math.PI / 4) * 0.3, z + Math.sin(a * Math.PI / 4) * 0.3) > 0.09) return false;
     return true;
   }

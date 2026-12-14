@@ -10343,12 +10343,13 @@ async function requestHandler(req, res) {
       return sendJson(res, 200, { ok: true, added: r.added, name: IslandCast.RESIDENTS[n].name, festival: await view() });
     }
     if (action === 'snowman' && fest.tasks.snowman) { // X2 눈사람 만들기: roll (from), set down (the ball's size by the server's clock), dress
-      const S = P.snow; const inField = Boolean(at) && (at.space || 'island') === 'island' && ((Math.abs(at.x - S.x) <= S.w / 2 + 1 && Math.abs(at.z - S.z) <= S.d / 2 + 1) || (XmasPlay.inBigField(at.x, at.z, 1) && await festHillOn())); /* (행사 언덕 2부: the big field by the hill too, while it is out) */
+      const onField = async (m) => Boolean(at) && (at.space || 'island') === 'island' && XmasPlay.inBigField(at.x, at.z, m) && await festHillOn(); /* (412: the one snow field, by the hill -- the screen's door reads the same XmasPlay field; out with the hill's switch) */
+      const inField = await onField(1);
       if (body.step !== 'finish' && !inField) return sendError(res, 409, 'TOO_FAR', '눈밭 안에서 굴려 주세요.');
       if (body.step === 'roll') { const r = await apply((doc) => IslandFestival.rollStart(fest, doc, now, nowMs(), at)); if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.'); return sendJson(res, 200, { ok: true, festival: await view() }); }
       if (body.step === 'drop') { const r = await apply((doc) => IslandFestival.rollEnd(doc, nowMs(), at)); if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.'); return sendJson(res, 200, { ok: true, size: r.size, festival: await view() }); }
       if (body.step !== 'finish') return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
-      if (!near(S, Math.hypot(S.w, S.d) / 2 + 3) && !(Boolean(at) && (at.space || 'island') === 'island' && XmasPlay.inBigField(at.x, at.z, 3) && await festHillOn())) return sendError(res, 409, 'TOO_FAR', '눈밭에서 꾸며 주세요.'); /* (Codex 531~540 A2: the big field's 「눈사람 꾸미기」 too, while the hill is out) */
+      if (!await onField(3)) return sendError(res, 409, 'TOO_FAR', '눈밭에서 꾸며 주세요.'); /* (Codex 531~540 A2: the big field's 「눈사람 꾸미기」 too, while the hill is out) */
       const r = await apply((doc) => IslandFestival.finishSnowman(fest, doc, body.parts, now)); if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.');
       // (Codex 검토 5차 P3-4 ②: finished in my doc first, then put on the field -- a field save that fails leaves it to the next 「finish」)
       const dayKey = `snowmen:${fest.id}:${day}`; // (the day's on the field for everyone, the latest 12 -- each in the next of 12 places)

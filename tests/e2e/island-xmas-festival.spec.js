@@ -19,6 +19,7 @@ test('크리스마스 행사: 가판대 덧씌움·선물 자루, 선물 받아 
   test.setTimeout(process.env.CI ? 600000 : 300000);
   expect((await post(request, '/api/test/festival/clock', null, { at: Date.parse('2026-12-21T12:00:00+09:00') })).status).toBe(200);
   const admin = await adminToken(request);
+  expect((await post(request, '/api/admin/switches', admin, { festHill: true })).status).toBe(200); /* (412: the one snow field is the big one by the event hill -- out with its switch) */
   try {
     const who = await shopper(browser, request, isMobile ? '성탄m' : '성탄p', 0, 'female'); const { page, token } = who;
     await page.evaluate(() => localStorage.removeItem('gc.testClassic')); await page.reload();
@@ -67,24 +68,26 @@ test('크리스마스 행사: 가판대 덧씌움·선물 자루, 선물 받아 
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().festival().xmas?.gift), { timeout: 10000 }).toBe(null);
 
     // others' snowmen first (the field's day: Low files), then mine -- three balls rolled, set down, dressed
-    const S = P.snow;
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug?.()?.xmasPlay?.()?.festHill), { timeout: 60000 }).toBe(true);
+    const F = await page.evaluate(() => window.XmasPlay.bigFieldAt()); /* (a along the field, b across it -- its front, where the sign and the door are, at b < 0) */
+    const L = (a, b) => ({ x: F.x + Math.sin(F.yaw) * a + Math.cos(F.yaw) * b, z: F.z + Math.cos(F.yaw) * a - Math.sin(F.yaw) * b });
     await Promise.all([0, 1, 2].map(async (k) => {
       const issued = (await post(request, '/api/admin/keys', admin, { label: `눈사람${k}` })).data; const key = issued.html.match(/name="token" value="([^"]+)"/)[1];
       const res = await request.post('/guest-entry', { headers: { 'X-Forwarded-For': `10.9.${k}.${Math.floor(Math.random() * 200) + 1}`, 'Content-Type': 'application/x-www-form-urlencoded' }, data: `token=${encodeURIComponent(key)}` });
       const t = (await res.text()).match(/data-session="([^"]+)"/)[1];
-      const z = S.z - 2.5 + k * 2.5; const walk = async (x0, x1) => { for (let i = 0; i <= 6; i += 1) { await post(request, '/api/plaza/state', t, { x: x0 + ((x1 - x0) * i) / 6, z, yaw: x1 > x0 ? Math.PI / 2 : -Math.PI / 2, moving: i < 6 }); await new Promise((r) => { setTimeout(r, 250); }); } }; // (steps: a jump is corrected)
-      await walk(S.x - 3.5, S.x - 3.5);
-      for (let b = 0; b < 3; b += 1) { const [x0, x1] = b % 2 ? [S.x + 1, S.x - 3.5] : [S.x - 3.5, S.x + 1]; await post(request, '/api/island/festival/snowman', t, { step: 'roll' }); await walk(x0, x1); await new Promise((r) => { setTimeout(r, (2 - b) * 1500 + k * 400); }); const dropped = await post(request, '/api/island/festival/snowman', t, { step: 'drop' }); expect(dropped.status, JSON.stringify(dropped.data)).toBe(200); }
+      const bk = 2.5 - k * 2.5; const walk = async (x0, x1) => { for (let i = 0; i <= 6; i += 1) { await post(request, '/api/plaza/state', t, { ...L(x0 + ((x1 - x0) * i) / 6, bk), yaw: x1 > x0 ? F.yaw : F.yaw + Math.PI, moving: i < 6 }); await new Promise((r) => { setTimeout(r, 250); }); } }; // (steps: a jump is corrected)
+      await walk(-3.5, -3.5);
+      for (let b = 0; b < 3; b += 1) { const [x0, x1] = b % 2 ? [1, -3.5] : [-3.5, 1]; await post(request, '/api/island/festival/snowman', t, { step: 'roll' }); await walk(x0, x1); await new Promise((r) => { setTimeout(r, (2 - b) * 1500 + k * 400); }); const dropped = await post(request, '/api/island/festival/snowman', t, { step: 'drop' }); expect(dropped.status, JSON.stringify(dropped.data)).toBe(200); }
       expect((await post(request, '/api/island/festival/snowman', t, { step: 'finish', parts: { carrot: 1, coal: 2 + k, twig: k, bucket: k > 0 ? 1 : 0, scarf: k === 2 ? 1 : 0 } })).status).toBe(200);
     }));
-    await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [S.x + 2, S.z + S.d / 2 - 1]);
+    await page.evaluate(({ x, z }) => window.PlazaWarp(x, z), L(2, -(F.d / 2 - 1)));
     const snowStep = async (step) => { const r = page.waitForResponse((x) => x.url().includes('/api/island/festival/snowman')); await expect.poll(() => spaceOn(page, 'fest:snow', isMobile), { timeout: 15000 }).toBe(true); const res = await r; expect(res.status(), `${step}: ${await res.text()}`).toBe(200); };
     for (let b = 0; b < 3; b += 1) { // (rolled about: set down 4 m or more from where it started -- the server's 3 m)
-      await standAt(request, who, S.x + (b % 2 ? 2.5 : -2.5), S.z);
+      { const q = L(b % 2 ? 2.5 : -2.5, 0); await standAt(request, who, q.x, q.z); }
       await snowStep('roll'); await expect.poll(() => page.evaluate(() => window.PlazaDebug().festival().xmas?.rolling)).toBe(true);
       if (isMobile) await page.waitForTimeout(2200 + (2 - b) * 1500); else { await page.locator('#plazaStage').focus(); await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(2200 + (2 - b) * 1500); await page.keyboard.up('ArrowLeft'); }
       if (b === 0) await shoot(page, 'snow-rolling', 1000, 800);
-      await standAt(request, who, S.x + (b % 2 ? -2.5 : 2.5), S.z + 1);
+      { const q = L(b % 2 ? -2.5 : 2.5, -1); await standAt(request, who, q.x, q.z); }
       await snowStep('drop');
     }
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().festival().xmas?.mine.split(',').length), { timeout: 10000 }).toBe(3);
@@ -101,7 +104,7 @@ test('크리스마스 행사: 가판대 덧씌움·선물 자루, 선물 받아 
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().festival().xmas?.snowmen.length), { timeout: 15000 }).toBe(day.length);
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().assets.shown?.['snow.ball_low']), { timeout: 60000 }).toBe('model');
     expect((await get(request, '/api/island/festival', token)).data.festival.stamps).toBe(4);
-    await look(page, { x: S.x, z: S.z + S.d / 2 + 5 }, { x: S.x, z: S.z }); await page.waitForTimeout(3000); await shoot(page, 'snowmen', 1000, 800);
+    await look(page, L(0, -(F.d / 2 + 5)), L(0, 0)); await page.waitForTimeout(3000); await shoot(page, 'snowmen', 1000, 800);
 
     // the stall: the six goods; the last evening: the gathering by the plaza's tree (6)
     await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [front(P.stall, 1.6).x, front(P.stall, 1.6).z]);
@@ -151,7 +154,7 @@ test('크리스마스 행사: 가판대 덧씌움·선물 자루, 선물 받아 
     await post(request, '/api/admin/calendar', admin, { override: cal0Fest, contest: cal0Contest });
     await expectNoScriptError(page); await who.context.close();
   } finally {
-    await post(request, '/api/test/festival/clock', null, { at: 0 });
+    await post(request, '/api/test/festival/clock', null, { at: 0 }); await post(request, '/api/admin/switches', admin, { festHill: false });
     if (DIR) { await request.post('/api/admin/island/time', { headers: { 'X-Session-Token': admin }, data: { mode: 'auto' } }); await request.post('/api/admin/island/decor', { headers: { 'X-Session-Token': admin }, data: { mode: 'auto' } }); await request.post('/api/admin/island/weather', { headers: { 'X-Session-Token': admin }, data: { mode: 'auto' } }); }
   }
 });

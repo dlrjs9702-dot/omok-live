@@ -141,6 +141,14 @@
     const v = c - H.bank * out; return v <= 0 ? 0 : v >= 2 ? v - 1 : (v * v) / 4; /* (soft at the foot, 0 past it: no kink to trip on -- the top 1 m under h + 1) */
   }
   const onSledHill = (x, z, m = 0) => rampAt(x, z) > 0.05 || (() => { const dx = x - SLED_HILL.x; const dz = z - SLED_HILL.z; const s = dx * SH_UX + dz * SH_UZ; const u = dx * SH_UZ - dz * SH_UX; const F = SLED_HILL.field; return (s >= -SLED_HILL.top - m && s <= SLED_HILL.len + SLED_HILL.run + m && Math.abs(u) <= SLED_HILL.clear + m) || (Math.abs(s - F.s) <= F.w / 2 + m && Math.abs(u - F.u) <= F.d / 2 + m); })(); /* (the hill, its run-out and the field: no tree, bush or rock -- dalmaru-island) */
+  /* (412 · 사용자 12-14 「언덕에는 잡초가 안 자라게, 그 공간으로 다른 행사도」: the hill's ground as one named round -- its top and banks, the run-out,
+     the snow field, 2 m about -- what clears trees, keeps weeds and the like from growing, and a later event's place all read this one) */
+  const EVENT_HILL = (() => { const H = SLED_HILL; const F = H.field; const side = H.clear + H.h / H.bank;
+    const back = H.h / H.bank; const k = back / Math.SQRT2; /* (the ground falls away behind the top too, rounded) */ const pts = [[-H.top, -side], [-H.top, side], [-H.top - back, 0], [-H.top - k, -H.clear - k], [-H.top - k, H.clear + k], [H.len + H.run, -H.clear], [H.len + H.run, H.clear], ...[-1, 1].flatMap((a) => [-1, 1].map((b) => [F.s + (a * F.w) / 2, F.u + (b * F.d) / 2]))];
+    const ss = pts.map((p) => p[0]); const us = pts.map((p) => p[1]); const sm = (Math.min(...ss) + Math.max(...ss)) / 2; const um = (Math.min(...us) + Math.max(...us)) / 2;
+    const r = Math.max(...pts.map(([s, u]) => Math.hypot(s - sm, u - um))) + 2;
+    return Object.freeze({ x: Math.round((H.x + SH_UX * sm + SH_UZ * um) * 10) / 10, z: Math.round((H.z + SH_UZ * sm - SH_UX * um) * 10) / 10, r: Math.round(r * 10) / 10 }); })();
+  const inEventHill = (x, z, m = 0) => Math.hypot(x - EVENT_HILL.x, z - EVENT_HILL.z) <= EVENT_HILL.r + m;
   function brushAt(x, z) {
     let add = rampAt(x, z);
     for (let i = 0; i < BRUSHES.length; i += 1) { const b = BRUSHES[i]; /* (1.10.352 ⑨) */
@@ -302,5 +310,5 @@
 
   return { TAXI_GATES: Object.freeze([Object.freeze({ x: GATE_CUT.x, z: GATE_CUT.z, yaw: Math.atan2(GATE_CUT.s, GATE_CUT.c), y: GATE_CUT.y })]) /* (408: its turn too -- the bridge end's flat stops short of its line) */ /* (1.10.406 결정 65-1: the gates the taxi stops for -- 별마루다리's wide gate) */, VILLAGE, NECK, villageDist, neckDist, CAPES, BRUSHES, brushAt, PLACES, BRIDGE_Z, R_OUT, R_BAY, BAY_Z, R_ISLE, TIP_X, TIP_Z, ISLE, RIDGE, PLAZA, SEA, LAKE, RIVERS, POOLS, ISLE_POND, BRIDGES, TRAIN, NAMES, FALLS, HEAD_PONDS, inHeadPond,
     coastDist, inBay, ridgeAt, landHeight, ground, heightAt, isWater, slopeAt, walkable, seasonZoneAt, riverDist, lakeDist, smooth, lerp, wrap,
-    NEW_ISLE, CREEK, newIsleCoast, creekDist, inCreek, SLED_HILL, onSledHill };
+    NEW_ISLE, CREEK, newIsleCoast, creekDist, inCreek, SLED_HILL, onSledHill, EVENT_HILL, inEventHill };
 }));

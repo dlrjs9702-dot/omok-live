@@ -4134,7 +4134,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     return root;
   }
   // the day's twelve places on the field (four across, three deep), each snowman turned to the plaza's tree
-  const snowSlot = (k) => { const S = globalThis.IslandCalendar.PLACES.snow; return { x: S.x - 3.75 + (k % 4) * 2.5, z: S.z - 2.3 + Math.floor(k / 4) * 2.3 }; };
+  const snowSlot = (k) => globalThis.XmasPlay.snowSlotAt(k); /* (412: on the big field by the hill) */ let snowHill = false; /* (412: the field's snowmen and my balls out with the hill, as its switch) */
   // X2 카운트다운 (gamecenter-notes docs/asset-proposal-christmas-20261027.md 「X2 행사 결정」): the board on 대청마당 and its two
   // launchers while the festival is on; the board's words by the server's clock (the years, then minutes and seconds, the
   // last ten seconds one big number, then the new year), at midnight fireworks from the launchers for three minutes -- a
@@ -4224,18 +4224,13 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       const sackAt = { x: P.host.x - 1.2, z: P.host.z + 0.5 }; const sack = new THREE.Group(); sack.position.set(sackAt.x, heightAt(sackAt.x, sackAt.z), sackAt.z); sack.rotation.y = P.host.yaw; scene.add(sack);
       const fb = new THREE.Group(); mesh(new THREE.SphereGeometry(0.4, 10, 8), mat(0xb3262e), 0, 0.4, 0, fb); sack.add(fb); assets.attach('xmas.gift_sack', sack, fb);
       const field = new THREE.Group(); scene.add(field); const mine = new THREE.Group(); scene.add(mine); const ball = new THREE.Group(); scene.add(ball);
-      { // (총괄 검토: where to roll -- a snow cover over the field's paving and 「☃️ 눈밭」 by its front)
-        const S = P.snow; const shape = new THREE.Shape(); const N = 72; // (a rounded rectangle, its edge gently uneven)
-        for (let k = 0; k < N; k += 1) { const a = (k / N) * Math.PI * 2; const c = Math.cos(a); const s = Math.sin(a); const r = 1 / ((Math.abs(c) / (S.w / 2)) ** 4 + (Math.abs(s) / (S.d / 2)) ** 4) ** 0.25; const j = 0.96 + 0.04 * Math.sin(k * 0.9) + 0.02 * Math.sin(k * 2.3); const x = c * r * j; const y = s * r * j; if (k) shape.lineTo(x, y); else shape.moveTo(x, y); }
-        const cover = new THREE.Mesh(new THREE.ShapeGeometry(shape), snowMat(new THREE.MeshLambertMaterial({ color: 0xf6f8fb }))); /* (1.10.336 103A: white in the sun, a little blue -- the snow models' own) */ cover.rotation.x = -Math.PI / 2; cover.position.set(S.x, heightAt(S.x, S.z) + 0.09, S.z); /* (over the paving's slabs, which stand 0.035 up and more) */ cover.receiveShadow = true; field.add(cover);
-        blockSign(signboard('stand', '☃️ 눈밭', field, S.x - S.w / 2 - 0.4, heightAt(S.x - S.w / 2, S.z + S.d / 2), S.z + S.d / 2 + 0.4, 0), () => !field.visible); // (at its front corner: the snowmen in sight)
-      }
+      /* (412 · 사용자 12-14: 대청마당's small snow patch gone -- the big field by the event hill is the one) */
       const fbb = new THREE.Group(); mesh(new THREE.SphereGeometry(0.5, 12, 8), mat(0xf4f6f8), 0, 0.5, 0, fbb); ball.add(fbb); assets.attach('snow.ball', ball, fbb); ball.visible = false;
       xmas = { dress, sack, sackAt, field, mine, mineKey: '', mineAt: null, ball, rollFrom: 0, men: new Map(), gift: '', snow: null, snowOpen: false, play: makeXmasPlay(scene) }; /* (1.10.334: the sled hill and the forts) */
       xmas.sackRing = { x: sackAt.x, z: sackAt.z, r: 0, on: 0.45, festival: true }; setGridSolids('xmas:sack', [xmas.sackRing]); /* (272 A: made after the grid -- tagged, so the circles' grid and Rapier both have it) */
     }
     if (!xmas) return;
-    for (const g of [xmas.dress, xmas.sack, xmas.field, xmas.mine, xmas.play.root]) g.visible = on; const sackOn = on && fest.tasks.some((t) => t.id === 'gift'); xmas.sack.visible = sackOn; xmas.dress.visible = on && fest.id.startsWith('christmas'); /* (겨울방학: no gift sack, no Christmas stall dress) */ for (const s of xmas.play.rings) s.r = on ? s.on : 0; xmas.sackRing.r = sackOn ? xmas.sackRing.on : 0; /* (#652 review: the sack's ring too -- gone with it) */ festMarks = [...(on ? [{ x: P.snow.x, z: P.snow.z }, { x: XP.HILL.at.x, z: XP.HILL.at.z }] : []), ...festMarks.filter((m) => m.hill)]; minimapAt = 0;
+    for (const g of [xmas.dress, xmas.sack, xmas.play.root]) g.visible = on; xmas.on = on; xmas.field.visible = on && snowHill; xmas.mine.visible = on && snowHill; const sackOn = on && fest.tasks.some((t) => t.id === 'gift'); xmas.sack.visible = sackOn; xmas.dress.visible = on && fest.id.startsWith('christmas'); /* (겨울방학: no gift sack, no Christmas stall dress) */ for (const s of xmas.play.rings) s.r = on ? s.on : 0; xmas.sackRing.r = sackOn ? xmas.sackRing.on : 0; /* (#652 review: the sack's ring too -- gone with it) */ festMarks = [...(on ? [...(snowHill ? [(({ x, z }) => ({ x, z }))(XP.bigFieldAt())] : []) /* (412: the field by the event hill) */, { x: XP.HILL.at.x, z: XP.HILL.at.z }] : []), ...festMarks.filter((m) => m.hill)]; minimapAt = 0;
     const fight = on ? fest.tasks.find((t) => t.id === 'snowfight') : null; snowRound.open = Boolean(fight && fight.today < fight.perDay); if (!snowRound.open) snowRound.n = 0;
     const box = on && fest.gift ? fest.gift.box : ''; // (my gift: in my hand till it is handed over)
     if (box !== xmas.gift) { xmas.gift = box; if (box) assets.hold(me, `xmas.gift_hand_${box}`, 0, { key: 'gift', at: [0, -0.05, 0.12] }); else assets.letGo(me, 'gift'); }
@@ -4244,7 +4239,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const balls = xmas.snow?.balls || []; const key = `${balls.join(',')}|${festHill}`; /* (Codex 531~540 B3: the hill switched off -- my stack and its preview back to 대청마당's field) */
     if (key !== xmas.mineKey) { // (my stack, where my first ball was set down -- or the field's front)
       xmas.mineKey = key; xmas.mine.clear(); xmas.mineAt = null;
-      if (balls.length) { const S = P.snow; const a0 = xmas.snow?.at0; const p = xmas.mineAt || (xmas.mineAt = a0 && festHill && XP.inBigField(a0.x, a0.z, 1) ? { x: a0.x, z: a0.z } : { x: S.x, z: S.z + S.d / 2 - 0.6 }); /* (2부: on the big field, where my first ball was set down -- the server's, so a reload keeps it) */ const m = snowmanModel(balls); m.position.set(p.x, heightAt(p.x, p.z), p.z); m.rotation.y = Math.atan2(P.tree.x - p.x, P.tree.z - p.z) + Math.PI; xmas.mine.add(m); }
+      if (balls.length) { const a0 = xmas.snow?.at0; const p = xmas.mineAt || (xmas.mineAt = a0 && festHill && XP.inBigField(a0.x, a0.z, 1) ? { x: a0.x, z: a0.z } : XP.bigFieldAt()); /* (2부: on the big field, where my first ball was set down -- the server's, so a reload keeps it) */ const m = snowmanModel(balls); m.position.set(p.x, heightAt(p.x, p.z), p.z); m.rotation.y = Math.atan2(P.tree.x - p.x, P.tree.z - p.z) + Math.PI; xmas.mine.add(m); }
     }
     if (Array.isArray(snowmen)) { // (the day's snowmen, mine among them; a new one in its place)
       const seen = new Set();
@@ -4518,14 +4513,13 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // each frame: the snow field's SPACE follows me on it (roll, set down, dress); my ball grows as it rolls, before me
   function stepSnow() {
     delete eventDoors['fest:snow']; const m = me.root.position; const hill = Boolean(bigField?.visible) && XP.inBigField(m.x, m.z, 4); /* (2부: the big field by the hill, when near it -- its own cover's, not 대청마당's, which may be hidden that far off) */
-    if (!xmas || !xmas.snowOpen || !(hill || xmas.field.visible)) { if (xmas) xmas.ball.visible = false; return; }
-    const P0 = globalThis.IslandCalendar.PLACES.snow;
-    const F = hill ? XP.bigFieldAt() : null; const front = hill ? { x: F.x - Math.cos(F.yaw) * (F.d / 2 + 0.4), z: F.z + Math.sin(F.yaw) * (F.d / 2 + 0.4) } : { x: P0.x, z: P0.z + P0.d / 2 + 0.4 };
-    const inField = hill ? XP.inBigField(m.x, m.z) : Math.abs(m.x - P0.x) <= P0.w / 2 && Math.abs(m.z - P0.z) <= P0.d / 2; const S = P0;
+    if (!xmas || !xmas.snowOpen || !hill) { if (xmas) xmas.ball.visible = false; return; } /* (412: the one field, out with the hill) */
+    const F = XP.bigFieldAt(); const front = { x: F.x - Math.cos(F.yaw) * (F.d / 2 + 0.4), z: F.z + Math.sin(F.yaw) * (F.d / 2 + 0.4) };
+    const inField = XP.inBigField(m.x, m.z);
     const balls = xmas.snow?.balls?.length || 0; const rolling = Boolean(xmas.snow?.rolling);
     const name = rolling ? '눈덩이 내려놓기' : balls >= 3 ? '눈사람 꾸미기' : `눈덩이 굴리기 (${balls + 1}/3)`;
-    eventDoors['fest:snow'] = inField ? { x: m.x, z: m.z, name } : { x: front.x, z: front.z, name: `${hill ? '큰 눈밭' : '눈밭'} · ${name}` };
-    const nearField = hill || (Math.abs(m.x - S.x) <= S.w / 2 + 4 && Math.abs(m.z - S.z) <= S.d / 2 + 4); /* (cc07d978: walked off the field, the ball stays there -- not before me all over the island; back, it's before me again) */
+    eventDoors['fest:snow'] = inField ? { x: m.x, z: m.z, name } : { x: front.x, z: front.z, name: `눈밭 · ${name}` };
+    const nearField = hill; /* (cc07d978: walked off the field, the ball stays there -- not before me all over the island; back, it's before me again) */
     xmas.ball.visible = rolling && nearField;
     if (rolling && nearField) {
       const size = Math.min(1.1, 0.35 + (SNOW_RATE * Math.min(12000, performance.now() - xmas.rollFrom)) / 1000); const yaw = me.root.rotation.y; const d = 0.6 + size / 2;
@@ -4574,7 +4568,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // parked at its top, 「큰 언덕 썰매 타기」 there, the ride down the ground itself (XP.bigAt); the tigers' warning quiet in its round
   let festHill = false; let bigSled = null; let bigField = null; let bigDeco = null;
   function setFestHill(on) {
-    festHill = Boolean(on); tigerView.setFestSafe?.(festHill ? XP.BIG().safe : null);
+    festHill = Boolean(on); snowHill = festHill; if (xmas) { xmas.field.visible = Boolean(xmas.on) && festHill; xmas.mine.visible = Boolean(xmas.on) && festHill; } tigerView.setFestSafe?.(festHill ? XP.BIG().safe : null);
     if (festHill && !bigSled) { const B = XP.BIG(); const at = B.at(-2.4); bigSled = new THREE.Group(); bigSled.position.set(at.x, heightAt(at.x, at.z), at.z); bigSled.rotation.y = B.yaw + Math.PI / 2; scene.add(bigSled); const fb = new THREE.Group(); mesh(new THREE.BoxGeometry(0.46, 0.2, 1.22), mat(0xc0392b), 0, 0.28, 0, fb); bigSled.add(fb); assets.attach('xmas.ride_sled', bigSled, fb); }
     if (festHill && !bigField) { // (2부: the big snow field by the run-out -- a cover laid on the ground itself, its slope and all)
       const F = XP.bigFieldAt(); const geo = new THREE.PlaneGeometry(F.w, F.d, 36, 24); const pos = geo.attributes.position; const c = Math.cos(F.yaw); const s = Math.sin(F.yaw); const col = new Float32Array(pos.count * 3);

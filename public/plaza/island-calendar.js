@@ -157,7 +157,7 @@
     tent: Object.freeze({ x: 20.5, z: -104.2, yaw: Math.PI }), keeper: Object.freeze({ x: 20.5, z: -101.9, yaw: 0 }), /* (486 문제 기록 3a2e4dbf: square to 대청마당's paving, its front +z into the yard -- not turned to the disc) */ /* (총괄 238 검토 3: the tent's front to the disc, 가락 before it; v1.10.241: at the model's `keeper`, 2.3 m before its middle) */
     // X2 크리스마스: the plaza's tree (B 46, on the disc) for the evening gathering, and the snow field (its south-west paving,
     // clear of the gardens and seats) where the snowmen are rolled and the day's stand
-    tree: Object.freeze({ x: 0, z: -84 }), GATHER_R: 9, snow: Object.freeze({ x: -18, z: -99, w: 10, d: 7 }),
+    tree: Object.freeze({ x: 0, z: -84 }), GATHER_R: 9, /* (412: the snow field is the big one by the event hill -- XmasPlay.bigFieldAt) */
     // X2 카운트다운: the board where the feast table stood, read from the disc; its two launchers either side; the circle round it
     board: Object.freeze({ x: 0, z: -98, yaw: Math.PI }), launchers: Object.freeze([Object.freeze({ x: -6, z: -98.5 }), Object.freeze({ x: 6, z: -98.5 })]), COUNT_R: 12,
 // 1.10.325 크리스마스 마켓 (notes christmas-boost-20261115 P1, plaza-relayout 54A, assets 124): three stalls east of the contest tent,
