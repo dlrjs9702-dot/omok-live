@@ -4612,17 +4612,25 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       const wood = mat(0x8a6240); const dark = mat(0x5b3d26); const steel = mat(0x4a4d52, { roughness: 0.5, metalness: 0.3 }); const top = 8.0; const D = Z.deck;
       for (const x of [-1, 1]) for (const z of [-1, 1]) mesh(new THREE.BoxGeometry(0.22, top + 0.5, 0.22), dark, x, (top - 0.5) / 2, z, g); /* (legs 0.5 m into the ground: the cliff top is not quite level) */
       mesh(new THREE.BoxGeometry(2.4, 0.18, 2.4), wood, 0, D - 0.09, 0, g); mesh(new THREE.BoxGeometry(2.9, 0.14, 2.9), dark, 0, top + 0.07, 0, g);
-      for (const x of [-1.15, 1.15]) for (const y of [0.5, 1.0]) mesh(new THREE.BoxGeometry(0.07, 0.07, 2.3), wood, x, D + y, 0, g); /* (the sides' rails; the front open, the back the ladder's gap) */
+      const UU = Z.up.u; for (const x of [-1.15, UU + 0.55]) for (const y of [0.5, 1.0]) mesh(new THREE.BoxGeometry(0.07, 0.07, 2.3), wood, x, D + y, 0, g); /* (the sides' rails -- the +u one past the landing; the front open, the back the ladder's gap) */
+      mesh(new THREE.BoxGeometry(UU + 0.6 - 1.2, 0.18, 2.4), wood, (1.2 + UU + 0.6) / 2, D - 0.09, 0, g); /* (schedule 6: the landing off the way up, beside the deck) */
+      for (const z of [-1.1, 1.1]) mesh(new THREE.BoxGeometry(0.18, D + 0.5, 0.18), dark, UU + 0.6, (D - 0.5) / 2, z, g);
+      mesh(new THREE.BoxGeometry(UU + 0.3 - 1.15, 0.18, 0.18), dark, (1.15 + UU + 0.3) / 2, Z.y0 - Z.ground + 0.1, 0, g); mesh(new THREE.BoxGeometry(0.18, top - (Z.y0 - Z.ground), 0.18), dark, UU + 0.3, (top + Z.y0 - Z.ground) / 2, 0, g); /* (the beam's arm out over the up cable, held from the roof) */
       for (const x of [-0.75, 0.75]) for (const y of [0.5, 1.0]) mesh(new THREE.BoxGeometry(0.8, 0.07, 0.07), wood, x, D + y, -1.15, g);
       for (const x of [-0.3, 0.3]) mesh(new THREE.BoxGeometry(0.07, D + 1.0, 0.07), wood, x, (D + 1.0) / 2, Z.ladder, g);
       for (let y = 0.3; y < D; y += 0.35) mesh(new THREE.BoxGeometry(0.6, 0.05, 0.05), wood, 0, y, Z.ladder, g);
       mesh(new THREE.BoxGeometry(2.3, 0.18, 0.18), dark, 0, Z.y0 - Z.ground + 0.1, 0, g); /* (the cable's beam under the roof) */
-      const board = boardText('🪂 짚라인\n내려가기만', 1.3, 0.75, 2.0, -1.32); board.position.x = 1.0; g.add(board); /* (by the ladder, read from behind the tower: the way up) */
+      const board = boardText('🪂 짚라인\n타는 곳', 1.3, 0.75, 2.0, -1.32); board.position.x = 1.0; g.add(board); /* (by the ladder, read from behind the tower: the way up) */
       const pts = []; for (let i = 0; i <= 16; i += 1) { const s = (Z.len * i) / 16; const q = Q.zipPoint(s); pts.push(new THREE.Vector3(q.x, Q.zipCable(s), q.z)); }
       mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, 0.03, 5), steel, 0, 0, 0, zipView).castShadow = false;
+      const upPts = []; for (let i = 0; i <= 16; i += 1) { const s = (Z.len * i) / 16; const q = Q.zipUpPoint(s); upPts.push(new THREE.Vector3(q.x, Q.zipCable(s), q.z)); }
+      mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(upPts), 64, 0.03, 5), steel, 0, 0, 0, zipView).castShadow = false; /* (the way up's cable) */
       const b = Q.zipPoint(Z.len); const bg = heightAt(b.x, b.z); const ph = Q.zipCable(Z.len) - bg + 0.4; const post = new THREE.Group(); post.position.set(b.x, bg, b.z); post.rotation.y = Z.yaw; zipView.add(post);
       mesh(new THREE.BoxGeometry(0.3, ph + 0.3, 0.3), dark, 0, (ph - 0.3) / 2, 0, post); mesh(new THREE.BoxGeometry(1.0, 0.16, 0.16), dark, 0, ph - 0.25, 0, post);
       mesh(new THREE.TorusGeometry(0.28, 0.1, 6, 12), mat(0x2b2b2b), 0, ph - 0.62, -0.2, post); /* (the bumper on the cable's end) */
+      { const ub = Q.zipUpPoint(Z.len); const ubg = heightAt(ub.x, ub.z); const uph = Q.zipCable(Z.len) - bg + 0.4; mesh(new THREE.BoxGeometry(0.3, uph + 0.3 + (bg - ubg), 0.3), dark, Z.up.u, (uph - 0.3 - (bg - ubg)) / 2, 0, post); /* (the way up's foot post, on its own ground) */
+        mesh(new THREE.BoxGeometry(Z.up.u + 0.3, 0.16, 0.16), dark, Z.up.u / 2, ph - 0.05, 0, post); mesh(new THREE.TorusGeometry(0.28, 0.1, 6, 12), mat(0x2b2b2b), Z.up.u, ph - 0.62, -0.2, post); /* (a bar across both, the up cable's wheel) */
+        const ubd = boardText('🚡 올라가는 줄', 1.1, 0.5, 1.9, 0.0); ubd.position.x = Z.up.u + 0.45; ubd.rotation.y = Math.PI; post.add(ubd); }
       zipRings = Q.zipSolids().map((s) => ({ ...s, r: 0 })); setGridSolids('quarry:zip', zipRings); /* (272 A: made after the grid -- tagged, so the circles' grid and Rapier both have it) */
     }
     if (zipView) zipView.visible = zipOn; for (const s of zipRings) s.r = zipOn ? s.on : 0;
@@ -4633,13 +4641,13 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     mesh(new THREE.BoxGeometry(0.16, 0.14, 0.34), mat(0xd35400), 0, 0.06, 0, g); mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 10), mat(0x4a4d52), 0, 0.14, 0, g).rotation.z = Math.PI / 2;
     const strap = Z.hang - G.y; mesh(new THREE.BoxGeometry(0.04, strap, 0.04), mat(0x2b2b2b), 0, -strap / 2, 0, g); mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.3, 8), mat(0xd35400), 0, -strap, 0, g).rotation.x = Math.PI / 2; /* (the strap down to the handle in the fist) */
   }
-  function zipPose(c, r, aside = true) { const Z = globalThis.IslandQuarry.ZIP; const G = Z.grip; const s = Math.sin(Z.yaw); const k = Math.cos(Z.yaw); /* (aside: the body moved so the fist is under the cable -- mine; theirs come so already) */
-    c.root.position.set(r.x - (aside ? G.x * k + G.z * s : 0), r.y, r.z - (aside ? -G.x * s + G.z * k : 0)); c.root.rotation.y = Z.yaw; c.targetYaw = Z.yaw; if (c.zipT) c.zipT.visible = !r.up; }
+  function zipPose(c, r, aside = true, yaw = globalThis.IslandQuarry.ZIP.yaw) { const Z = globalThis.IslandQuarry.ZIP; const G = Z.grip; const s = Math.sin(yaw); const k = Math.cos(yaw); /* (aside: the body moved so the fist is under the cable -- mine; theirs come so already. yaw: the way up faces up the line) */
+    if (r.off) aside = false; c.root.position.set(r.x - (aside ? G.x * k + G.z * s : 0), r.y, r.z - (aside ? -G.x * s + G.z * k : 0)); c.root.rotation.y = yaw; c.targetYaw = yaw; if (c.zipT) c.zipT.visible = !r.up && !r.off; }
   function sledRide(kind) { // -> started
-    if (sledRun || (kind === 'zip' ? !zipOn : kind === 'big' ? !festHill : !xmas?.play?.root.visible) || mySpace !== 'island' || riding || taxiRide || liftRide || platform) return false;
+    if (sledRun || (kind === 'zip' || kind === 'zipup' ? !zipOn : kind === 'big' ? !festHill : !xmas?.play?.root.visible) || mySpace !== 'island' || riding || taxiRide || liftRide || platform) return false;
     if (sitting) standUp(); if (cycling) { cycling = null; onBike?.(false, null); } keys.clear(); correction = null;
-    sledRun = { t0: performance.now(), big: kind === 'big', zip: kind === 'zip' }; sledPeak = -Infinity; myAct.act = kind === 'zip' ? 'zip' : 'sled'; myAct.seat = null; myAct.n += 1;
-    if (kind === 'zip') { zipTrolley(me, true); me.anim?.loop?.('webHang'); stepSled(); placeCamera(true); return true; } /* (4ef09a35) */
+    sledRun = { t0: performance.now(), big: kind === 'big', zip: kind === 'zip' || kind === 'zipup', up: kind === 'zipup' }; sledPeak = -Infinity; myAct.act = kind === 'zip' || kind === 'zipup' ? kind : 'sled'; myAct.seat = null; myAct.n += 1;
+    if (sledRun.zip) { zipTrolley(me, true); me.anim?.loop?.('webHang'); stepSled(); placeCamera(true); return true; } /* (4ef09a35) */
     me.root.rotation.order = 'YXZ'; sledOf(me, true); me.anim?.loop?.('sitIdle'); me.tailTucked = true; me.tuckTail?.(true); stepSled(); placeCamera(true); return true;
   }
   function sledPose(c, z) { // on the track at the model's z (its height over the hill's foot; past the foot, the ground)
@@ -4649,8 +4657,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function bigPose(c, s) { const B = XP.BIG(); const q = B.at(s); c.root.position.set(q.x, heightAt(q.x, q.z) + XP.HILL.rider, q.z); c.root.rotation.y = B.yaw; c.targetYaw = B.yaw; c.root.rotation.x = Math.atan((B.y(s - 0.2) - B.y(s + 0.2)) / 0.4); }
   function stepSled() {
     if (!sledRun) return;
-    if (sledRun.zip) { const r = globalThis.IslandQuarry.zipAt(performance.now() - sledRun.t0); zipPose(me, r); sledPeak = Math.max(sledPeak, me.root.position.y, r.up ? -Infinity : globalThis.IslandQuarry.ZIP.ground + globalThis.IslandQuarry.ZIP.deck); /* (past the ladder: the deck was passed though a stalled page drew no frame there -- e2e flake 12-13) */ if (!r.done && zipOn && mySpace === 'island') return; /* (4ef09a35: off at the end, or when it is put away) */
-      sledRun = null; zipTrolley(me, false); me.anim?.release?.(); const p = me.root.position; p.y = heightAt(p.x, p.z); if (myAct.act === 'zip') myAct.act = null; return; }
+    if (sledRun.zip) { const Q = globalThis.IslandQuarry; const r = sledRun.up ? Q.zipUpAt(performance.now() - sledRun.t0) : Q.zipAt(performance.now() - sledRun.t0); zipPose(me, r, true, sledRun.up ? Q.ZIP.yaw + Math.PI : Q.ZIP.yaw);
+      if (r.off && !sledRun.offCable) { sledRun.offCable = true; zipTrolley(me, false); me.anim?.release?.(); } /* (the way up: off the cable at the top -- across the landing and down the ladder on foot) */ sledPeak = Math.max(sledPeak, me.root.position.y, r.up ? -Infinity : globalThis.IslandQuarry.ZIP.ground + globalThis.IslandQuarry.ZIP.deck); /* (past the ladder: the deck was passed though a stalled page drew no frame there -- e2e flake 12-13) */ if (!r.done && zipOn && mySpace === 'island') return; /* (4ef09a35: off at the end, or when it is put away) */
+      sledRun = null; zipTrolley(me, false); me.anim?.release?.(); const p = me.root.position; p.y = heightAt(p.x, p.z); if (myAct.act === 'zip' || myAct.act === 'zipup') myAct.act = null; return; }
     const big = sledRun.big; const r = big ? XP.bigAt(performance.now() - sledRun.t0) : XP.rideAt(performance.now() - sledRun.t0);
     if (big) bigPose(me, r.s); else { sledPose(me, r.z); me.root.rotation.x = r.pitch; } sledPeak = Math.max(sledPeak, me.root.position.y);
     if (!r.done && (big ? festHill : xmas?.play?.root.visible) && mySpace === 'island') return;
@@ -4694,13 +4703,17 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (on && !o.sledding) { o.c.root.rotation.order = 'YXZ'; o.c.anim?.loop?.('sitIdle'); o.c.tailTucked = true; o.c.tuckTail?.(true); }
     if (!on && o.sledding) { o.c.root.rotation.x = 0; o.c.root.rotation.order = 'XYZ'; o.c.anim?.release?.(); o.c.tailTucked = false; o.c.tuckTail?.(false); }
     o.sledding = on; sledOf(o.c, on && (Boolean(xmas?.play) || festHill));
-    const zon = act === 'zip' && zipOn && (p.space || 'island') === 'island'; /* (4ef09a35: on the zipline -- hanging from the trolley; only where it is out on this screen too, #704 review) */
+    const zon = (act === 'zip' || act === 'zipup') && zipOn && (p.space || 'island') === 'island'; o.zipUp = act === 'zipup'; /* (4ef09a35: on the zipline -- hanging from the trolley; only where it is out on this screen too, #704 review) */
     if (zon && !o.zipping) { o.zipAt = performance.now(); o.c.anim?.loop?.('webHang'); zipTrolley(o.c, true); }
     if (!zon && o.zipping) { o.c.anim?.release?.(); zipTrolley(o.c, false); }
     o.zipping = zon;
   }
   function remoteZip(o) { // where they are on the zipline: the cable's height there (up the ladder: by the time since they began) -> drawn
     if (!o.zipping) return false; const Q = globalThis.IslandQuarry; const p = o.c.root.position; const l = Q.zipLocal(p.x, p.z); const Z = Q.ZIP;
+    if (o.zipUp) { /* (schedule 6: on the way up -- on its cable: its height there; past it (landing, ladder): by the time since they began) */
+      if (l.s < Z.ladder - 1 || l.s > Z.end + 1 || l.u < -1.5 || l.u > Z.up.u + 1.5) return false; const onCable = Math.abs(l.u - Z.up.u) < 0.5 && l.s > Z.start - 0.2;
+      const r = Q.zipUpAt(performance.now() - o.zipAt); const y = onCable ? Math.min(Z.ground + Z.deck, Q.zipCable(l.s) - Z.hang) : r.off ? r.y : Z.ground + Z.deck;
+      if (!onCable && o.c.zipT) { o.c.anim?.release?.(); zipTrolley(o.c, false); } zipPose(o.c, { x: p.x, y, z: p.z, off: !onCable }, false, Z.yaw + Math.PI); o.sledPeak = Math.max(o.sledPeak ?? -Infinity, y); return true; }
     if (l.s < Z.ladder - 1 || l.s > Z.end + 1 || Math.abs(l.u) > 1.5) return false;
     const r = Q.zipAt(performance.now() - o.zipAt); const y = r.up && l.s < Z.start ? r.y : /* (Codex 531~540 B4: one first seen on the cable -- its height there, not the ladder's) */ Math.min(Z.ground + Z.deck, Q.zipCable(Math.max(Z.start, l.s)) - Z.hang);
     zipPose(o.c, { x: p.x, y, z: p.z, up: r.up && l.s < Z.start - 0.2 }, false); o.sledPeak = Math.max(o.sledPeak ?? -Infinity, y); return true;
@@ -4725,8 +4738,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     xmasDressed = n;
   }
   function stepXmasPlay() {
-    stepXmasDress(); delete eventDoors['fest:sled']; delete eventDoors['fest:snowball']; delete eventDoors['fest:sledbig']; delete eventDoors['zip:ride']; stepSled();
-    if (zipOn && mySpace === 'island' && !sledRun) { const d = globalThis.IslandQuarry.zipPoint(globalThis.IslandQuarry.ZIP.door); eventDoors['zip:ride'] = { x: d.x, z: d.z, name: '🪂 짚라인 타기' }; } /* (4ef09a35: at the ladder's foot only -- down only) */
+    stepXmasDress(); delete eventDoors['fest:sled']; delete eventDoors['fest:snowball']; delete eventDoors['fest:sledbig']; delete eventDoors['zip:ride']; delete eventDoors['zip:up']; stepSled();
+    if (zipOn && mySpace === 'island' && !sledRun) { const d = globalThis.IslandQuarry.zipPoint(globalThis.IslandQuarry.ZIP.door); eventDoors['zip:ride'] = { x: d.x, z: d.z, name: '🪂 짚라인 타기' }; const u = globalThis.IslandQuarry.zipUpPoint(globalThis.IslandQuarry.ZIP.end); eventDoors['zip:up'] = { x: u.x, z: u.z, name: '🚡 짚라인 올라가기' }; } /* (4ef09a35: at the ladder's foot; schedule 6: and the way up's foot below) */
     if (festHill && mySpace === 'island' && !sledRun) { const d = XP.BIG().door; eventDoors['fest:sledbig'] = { x: d.x, z: d.z, name: '🛷 큰 언덕 썰매 타기' }; }
     const now = performance.now(); const T = globalThis.IslandTerrain;
     for (let i = snowBalls.length - 1; i >= 0; i -= 1) { // the balls in the air: a hit, a fort's wall, the ground, or gone after 3 s

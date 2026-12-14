@@ -198,9 +198,10 @@
   // body's frame, measured in the game -- on the strap's handle under the trolley, the body moved aside to put it under the cable), off at
   // `end` 0.6 m over the ground, 1.2 m before the low post. Out while the server says (view.zip -- the 「짚라인」 switch)
   const ZIP = (() => { const top = Object.freeze({ x: 132.5, z: -46.5 }); const yaw = Math.atan2(-top.x, -top.z) - 5 * DEG; const dx = Math.sin(yaw); const dz = Math.cos(yaw); /* (5° off the middle: no tree under its low end) */
-    return Object.freeze({ top, dx, dz, yaw, len: 42, start: 0.4, end: 40.8, y0: 31.1, k: 0.656, sag: 0.3, hang: 2.2, grip: Object.freeze({ x: -0.594, y: 1.36, z: 0.15 }), ground: 23.36, deck: 5.2, ladder: -1.25, door: -2.1, UP_MS: 1500, MS: 7000 }); })();
+    return Object.freeze({ top, dx, dz, yaw, len: 42, start: 0.4, end: 40.8, y0: 31.1, k: 0.656, sag: 0.3, hang: 2.2, grip: Object.freeze({ x: -0.594, y: 1.36, z: 0.15 }), ground: 23.36, deck: 5.2, ladder: -1.25, door: -2.1, UP_MS: 1500, MS: 7000, up: Object.freeze({ u: 2.2, MS: 10000, OFF_MS: 1800 }) }); })(); /* (schedule 6, 374 A: the way up -- a second cable 2.2 m to the side, as a ski lift's: hung from it 10 s up from the bottom, then across the landing to the ladder and down it) */
   const zipPoint = (s) => ({ x: ZIP.top.x + ZIP.dx * s, z: ZIP.top.z + ZIP.dz * s });
   const zipCable = (s) => ZIP.y0 - ZIP.k * s - ZIP.sag * 4 * (s / ZIP.len) * (1 - s / ZIP.len);
+  const zipUpPoint = (s, u = ZIP.up.u) => ({ x: ZIP.top.x + ZIP.dx * s + ZIP.dz * u, z: ZIP.top.z + ZIP.dz * s - ZIP.dx * u });
   const zipLocal = (x, z) => ({ s: (x - ZIP.top.x) * ZIP.dx + (z - ZIP.top.z) * ZIP.dz, u: (x - ZIP.top.x) * ZIP.dz - (z - ZIP.top.z) * ZIP.dx });
   // the rider at t ms after starting: up the ladder (UP_MS), then down the cable (MS, eased in and out) -> { x, y, z, s, done }
   function zipAt(t) {
@@ -211,9 +212,20 @@
     const w = Math.min(1, (t - ZIP.UP_MS) / ZIP.MS); const e = w * w * (3 - 2 * w); const s = ZIP.start + (ZIP.end - ZIP.start) * e;
     return { ...zipPoint(s), y: Math.min(deckY, zipCable(s) - ZIP.hang), s, done: w >= 1, up: false };
   }
-  // the solids while it is out: the tower's foot and the low post (r 0 until then -- the page sets r from `on`)
-  const zipSolids = () => [{ ...zipPoint(0), on: 1.45 }, { ...zipPoint(ZIP.len), on: 0.4 }];
+  // the way up at t ms after starting at its foot: up the second cable (eased in and out) to the deck's height by the tower, across
+  // the landing to the ladder's top, then down the ladder -> { x, y, z, s, u, done, off } (off: off the cable -- walking or climbing)
+  function zipUpAt(t) {
+    const U = ZIP.up; const deckY = ZIP.ground + ZIP.deck;
+    if (t < U.MS) { const w = Math.max(0, t) / U.MS; const e = w * w * (3 - 2 * w); const s = ZIP.end + (ZIP.start - ZIP.end) * e; return { ...zipUpPoint(s), y: Math.min(deckY, zipCable(s) - ZIP.hang), s, u: U.u, done: false, off: false }; }
+    const t2 = t - U.MS; const walk = U.OFF_MS * 0.35;
+    if (t2 < walk) { const v = t2 / walk; const s = ZIP.start + (ZIP.ladder - ZIP.start) * v; const u = U.u * (1 - v); return { ...zipUpPoint(s, u), y: deckY, s, u, done: false, off: true }; }
+    const v = Math.min(1, (t2 - walk) / (U.OFF_MS - walk)); return { ...zipPoint(ZIP.ladder), y: deckY - ZIP.deck * v, s: ZIP.ladder, u: 0, done: v >= 1, off: true };
+  }
+  // the up line's low end kept clear of trees (one stood under it -- the down line was turned off them instead, 5°)
+  const zipUpClear = (x, z, r) => { const l = zipLocal(x, z); return l.s > 27 && l.s < ZIP.len + 1 && Math.abs(l.u - ZIP.up.u) < r + 1.2; };
+  // the solids while it is out: the tower's foot, the low posts, the landing's legs (r 0 until then -- the page sets r from `on`)
+  const zipSolids = () => [{ ...zipPoint(0), on: 1.45 }, { ...zipPoint(ZIP.len), on: 0.4 }, { ...zipUpPoint(ZIP.len), on: 0.4 }, ...[-1.1, 1.1].map((s) => ({ ...zipUpPoint(s, ZIP.up.u + 0.6), on: 0.25 }))];
   // the solids round a rock (its circle, turned with it: centred) and the sign's and pile's
   const solidsOf = () => [...ROCKS.map((r) => ({ x: r.x, z: r.z, r: SOLIDS[r.kind].r, quarry: r.id })), { x: SIGN.x, z: SIGN.z, r: SOLIDS.sign.r }, { x: PILE.x, z: PILE.z, r: SOLIDS.pile.r }, ...propSolids()];
-  return { ZIP, zipPoint, zipCable, zipLocal, zipAt, zipSolids, WALL, WALL_SPOTS, AREA, inArea, edgeDist, po, WALK, ROCKS, SIGN, PILE, SPOTS, SOLIDS, PROPS, RAIL, SHAPES, BATCHED, DECK, deckLift, HIT_TIP, SWING_MS, SWINGS, MINE_MS, END_MS, ORE_PER_ROCK, REGROW_MS, DAILY, PICK_USES, ROUNDS, ROUND_MS, GRACE_MS, BONUS_MS, HITS_NEEDED, CRACKS, lightOf, regrowOf, planOf, judge, tapAt, LAG_MIN, LAG_MAX, LAG_ALLOW, SHOWN_MAX, spotOf, standOf, rockById, spotCount, rockState, solidsOf, turn };
+  return { ZIP, zipPoint, zipUpPoint, zipCable, zipLocal, zipAt, zipUpAt, zipUpClear, zipSolids, WALL, WALL_SPOTS, AREA, inArea, edgeDist, po, WALK, ROCKS, SIGN, PILE, SPOTS, SOLIDS, PROPS, RAIL, SHAPES, BATCHED, DECK, deckLift, HIT_TIP, SWING_MS, SWINGS, MINE_MS, END_MS, ORE_PER_ROCK, REGROW_MS, DAILY, PICK_USES, ROUNDS, ROUND_MS, GRACE_MS, BONUS_MS, HITS_NEEDED, CRACKS, lightOf, regrowOf, planOf, judge, tapAt, LAG_MIN, LAG_MAX, LAG_ALLOW, SHOWN_MAX, spotOf, standOf, rockById, spotCount, rockState, solidsOf, turn };
 }));
