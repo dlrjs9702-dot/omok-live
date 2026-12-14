@@ -7068,7 +7068,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   }
   function stepShaping() {
     if (physics && physicsSoon.length) shapeSoon(4);
-    if (!shapeFor) { if (physics && running && (physicsDirtyLast || physicsDirty)) physicsScan(1.5); return; } /* (387 P3 ①: every frame only while a pass is finding new or moved things; a clean one goes on in the 0.2 s tick below) */ if (!physics) { shapeFor = null; return; }
+    if (!shapeFor) { if (physics && running && (physicsDirtyLast || physicsDirty)) physicsScan(3); return; } /* (387 P3 ①: every frame only while a pass is finding new or moved things; a clean one goes on in the 0.2 s tick below) */ if (!physics) { shapeFor = null; return; }
     if (shapeFor.part === 'ask') { physicsPart = roomParts(); shapeFor.part = Boolean(physicsPart); physicsInfo.partTop = physicsPart ? `${physicsPart.length}/${scene.children.length}` : null; }
     if (shapeFor.part && !physicsPart && shapeFor.space === 'home' && !shapeFor.again) { shapeFor.again = true; physicsPart = roomParts(); } /* (482~490 검토 C2: a home's things are shaped on their second, still look -- its part walked twice, as its whole pass is) */
     physicsScan(8); const tn = performance.now(); shapeFor.spent += Math.min(100, tn - shapeFor.last); shapeFor.last = tn; const ms = shapeFor.spent; /* (#636 review: frames' time -- a phone's app in the back no 8 s) */
