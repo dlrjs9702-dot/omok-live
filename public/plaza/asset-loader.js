@@ -16,7 +16,7 @@ import { preparePlatformSurfaces, prepareTownhallSurfaces } from './platform-sur
 const P = globalThis.AssetPipeline;
 
 // 370 A 팔 내리기: each person's extra arm drop in degrees (asset-pipeline createAnimator armDrop) -- the new models' 45° rest; the rest 0, as they were.
-// (새 마루 25 goes in with its new model, after the asset session's arm fix)
+// (392 A: 마루's own 14 motions were baked and checked at 0 -- none for him; 25 put his arms into his body)
 const ARM_DROP = Object.freeze({ barami: 25 });
 
 export function createIslandAssets({ registry, off = [], assetUrl = (path) => path, walkSpeed = 1, tier = 2, day = null, fogColor = 0xd7efff, fade = true, onError = () => {}, onSwapped = null }) {
@@ -801,7 +801,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     c.assetPending = hit.id; shown[hit.id] = 'loading';
     // v1.10.80 `motions`: a whole character on the common rig moved by the common motion files (the farmer)
     const base = hit.entry.motions ? registry['character.base'] : null; const preset = base ? hit.entry.preset || null : null; /* (1.10.328 주민 성격별 동작, assets 123: its own idle and gaits, their speeds at its size) */
-    const clipUrls = [...new Set([...Object.values(base?.clips || {}), ...Object.values(preset?.clips || {})])];
+    const clipUrls = [...new Set(Object.values({ ...(base?.clips || {}), ...(preset?.clips || {}) }))]; /* (392 A: a preset's file of a common name in its place -- not both fetched, two clips of one name) */
     // (F3 배회 주민, 2026-10-24: a whole character with a Low file -- the islanders, 31k triangles each -- has both: the Low
     // file's meshes bound by joint name to the High one's bones, one mixer for both, the pair switched by distance as a
     // worn character's (wearLod; a phone's lower tier sooner); a rigged model's two copies cannot be a THREE.LOD)

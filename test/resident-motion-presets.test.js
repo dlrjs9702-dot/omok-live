@@ -30,7 +30,12 @@ test('주민 성격별 동작: 묶음마다 자기 Idle·느린 걸음·걸음(�
       for (const clip of Object.values(p.animations)) assert.ok(p.clips[clip] || REGISTRY['character.base'].clips[clip], `${id} ${clip} loaded`);
     }
   }
-  for (const id of ['bomi', 'duri', 'bandi_work', 'maru_off', 'mulgyeol_work']) assert.equal(REGISTRY[`character.walker.${id}`].preset, undefined, `${id}: the common motions`);
+  for (const id of ['bomi', 'duri', 'bandi_work', 'mulgyeol_work']) assert.equal(REGISTRY[`character.walker.${id}`].preset, undefined, `${id}: the common motions`);
+  /* (392 A assets 200: 마루 his own 14 on the common names -- each file in the game folder and its sha as the bundle's) */
+  const want = Object.fromEntries(require('../tools/assets/island-models.json').files.filter((f) => f.src.startsWith('maru200:07. Maru-in/05. Motions-M/')).map((f) => [path.basename(f.out, '.glb').replace(/^Maru_/, ''), f.sha256]));
+  assert.equal(Object.keys(want).length, 14);
+  for (const id of ['maru_off', 'maru_work']) { const p = REGISTRY[`character.walker.${id}`].preset; assert.deepEqual(p.animations, {}, id); assert.deepEqual(Object.keys(p.clips).sort(), Object.keys(want).sort(), id);
+    for (const [n, url] of Object.entries(p.clips)) { assert.ok(REGISTRY['character.base'].clips[n], `${n}: a common name`); assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, '../public', url))).digest('hex'), want[n], `${id} ${n}`); } }
   const ted = REGISTRY['character.walker.ted_work']; assert.equal(ted.scale, 1.04);
 });
 
