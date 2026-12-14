@@ -6990,10 +6990,10 @@
   }
   /* (780e9cae: a talk or a door over 0.8 s -- how long each part took, one line to the server's log; no name, no place) */
   /* (780e9cae: then till the place lets go of the keys, and till the loading cover is gone; 387 P2: the room's name and the most of its own files waited for) */
-  async function doorSlow(flow, t0, t, parts, room) { let files = 0;
-    for (let r = plaza.controller?.readiness?.(); r?.held && performance.now() - t0 < 15000; r = plaza.controller?.readiness?.()) { files = Math.max(files, Number(r.roomFiles) || 0); await nextFrame(); } t = slowLap(parts, 'ready', t); parts.files = files;
-    while (!byId('loadingCover')?.classList.contains('hidden') && performance.now() - t0 < 20000) await nextFrame(); slowLap(parts, 'cover', t); slowNote(flow, t0, parts, room); }
-  function slowNote(flow, t0, parts, room) { const total = Math.round(performance.now() - t0); if (total > 800) api('/api/client/report', { method: 'POST', body: JSON.stringify({ kind: 'slow', flow, total, parts, ...(room ? { room } : {}) }) }).catch(() => {}); }
+  async function doorSlow(flow, t0, t, parts, room) { let files = 0; let wait = '';
+    for (let r = plaza.controller?.readiness?.(); r?.held && performance.now() - t0 < 15000; r = plaza.controller?.readiness?.()) { files = Math.max(files, Number(r.roomFiles) || 0); wait = !r.groundReady ? 'ground' : !r.shaped ? 'shape' : r.roomFiles ? 'files' : !r.compiled ? 'compile' : wait; await nextFrame(); } t = slowLap(parts, 'ready', t); parts.files = files; /* (#719 총괄: the last thing holding it -- did 1 fix the right wait) */
+    while (!byId('loadingCover')?.classList.contains('hidden') && performance.now() - t0 < 20000) await nextFrame(); slowLap(parts, 'cover', t); slowNote(flow, t0, parts, room, wait); }
+  function slowNote(flow, t0, parts, room, wait) { const total = Math.round(performance.now() - t0); if (total > 800) api('/api/client/report', { method: 'POST', body: JSON.stringify({ kind: 'slow', flow, total, parts, ...(room ? { room } : {}), ...(wait ? { wait } : {}) }) }).catch(() => {}); }
   const slowLap = (parts, key, since) => { const t = performance.now(); parts[key] = Math.round(t - since); return t; };
   const nextFrame = () => new Promise((r) => { requestAnimationFrame(() => r()); });
   async function talkResident(n, lead = null) { // (lead: a line of the place before their own words -- 바위 at the works)
