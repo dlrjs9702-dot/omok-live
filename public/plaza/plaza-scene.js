@@ -6987,7 +6987,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     ROOM, STORE.ROOM, FASH.ROOM, FURN.ROOM, PETS.ROOM, JAIL.ROOM, ...Object.values(MUS.ROOMS), EX.ROOM, DEN.ROOM,
     ...HOME.LOTS.flatMap((lot) => [HOME.roomOf(lot), HOME.roomOf({ ...lot, upper: true })].map((q) => ({ ...q, w: 16, d: 13 }))),
   ].map((q) => ({ room: true, x: q.x, z: q.z, hx: q.w / 2 + 1, hz: q.d / 2 + 1, r: Math.hypot(q.w / 2 + 1, q.d / 2 + 1), floor: q.y }));
-  const groundSpan = (o) => { if (o.room) return [o.floor, o.floor]; const h = [heightAt(o.x, o.z), heightAt(o.x + rr(o), o.z), heightAt(o.x - rr(o), o.z), heightAt(o.x, o.z + rr(o)), heightAt(o.x, o.z - rr(o))]; return [Math.min(...h), Math.max(...h)]; };
+  const spanMemo = new WeakMap(); /* (387 P5: a solid's ground span kept while it stands where it stood -- the scan asked it again for every mesh over it) */
+  const groundSpan = (o) => { if (o.room) return [o.floor, o.floor]; const m = spanMemo.get(o); if (m && m.x === o.x && m.z === o.z && m.r === rr(o)) return m.s; const s = groundSpanOf(o); spanMemo.set(o, { x: o.x, z: o.z, r: rr(o), s }); return s; };
+  const groundSpanOf = (o) => { const h = [heightAt(o.x, o.z), heightAt(o.x + rr(o), o.z), heightAt(o.x - rr(o), o.z), heightAt(o.x, o.z + rr(o)), heightAt(o.x, o.z - rr(o))]; return [Math.min(...h), Math.max(...h)]; };
   const OCT = Array.from({ length: 8 }, (_, e) => [Math.cos(e * Math.PI / 4), Math.sin(e * Math.PI / 4)]);
   /* (272 A 행사 가판대: a festival's rings -- shown now and then, r 0 when off -- shaped from their models at their shown size `on` (only ever smaller than
      the ring: the SPACE spot in front stays open); whether one blocks now is still blocksNow's, so a festival over lets them go with its rings) */

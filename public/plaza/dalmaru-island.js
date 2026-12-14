@@ -485,11 +485,14 @@
     return null;
   }
   const SIZE = 590; const SEG = 236; /* (v1.10.230: 380 -> 590 for the village south of the ring -- the same 2.5 m step, every point of the ground as before) */ const STEP = SIZE / SEG; const HALF = SIZE / 2; // the ground mesh: 2.5 m (step 1; the far rings come with the phone check)
+  /* (387 P5: the ground at the mesh's points, each worked out once -- a taxi ride's grass cells read it some 2,300 times a cell) */
+  const N1 = SEG + 2; const gridH = new Float64Array(N1 * N1).fill(NaN);
+  const groundPt = (i, j) => { const x = i * STEP - HALF; const z = j * STEP - HALF; if (i < 0 || j < 0 || i >= N1 || j >= N1) return ground(x, z); const k = i * N1 + j; let h = gridH[k]; if (h !== h) { h = ground(x, z); gridH[k] = h; } return h; };
   function meshGroundHeight(x, z) {
-    const x0 = Math.floor((x + HALF) / STEP) * STEP - HALF; const z0 = Math.floor((z + HALF) / STEP) * STEP - HALF;
+    const i = Math.floor((x + HALF) / STEP); const j = Math.floor((z + HALF) / STEP); const x0 = i * STEP - HALF; const z0 = j * STEP - HALF;
     const u = (x - x0) / STEP; const v = (z - z0) / STEP;
-    const a = ground(x0, z0); const b = ground(x0 + STEP, z0); const c = ground(x0, z0 + STEP);
-    return u + v <= 1 ? a * (1 - u - v) + b * u + c * v : b * (1 - v) + c * (1 - u) + ground(x0 + STEP, z0 + STEP) * (u + v - 1);
+    const a = groundPt(i, j); const b = groundPt(i + 1, j); const c = groundPt(i, j + 1);
+    return u + v <= 1 ? a * (1 - u - v) + b * u + c * v : b * (1 - v) + c * (1 - u) + groundPt(i + 1, j + 1) * (u + v - 1);
   }
   // 계절 구역 4곳 (dalmaru-terrain); 대청마당 stays the island's own green like the old plaza
   const seasonZoneAt = (x, z) => (inPlaza(x, z) ? -1 : D.seasonZoneAt(x, z));
