@@ -1415,7 +1415,7 @@ async function storyView(account) {
 // (R3 ③ 주민의 하루: the islanders walk that time of day's round -- the time held by the administrator, kept here as it changes)
 let walkerTimeMode = 'auto';
 IslandNpcs.setPhaseOf((ms) => islandPhase(walkerTimeMode, ms));
-const OPS_DEFAULTS = { signups: true, messenger: true, festHill: false /* (1.10.534 행사 언덕: off till the administrator's device check -- 310) */, zipline: false /* (4ef09a35 채석장 짚라인, 374 답 기다림 -- 추천 A로 먼저: off till the device check; the administrator's own account sees it) */, fishLine: false /* (맞히기 나머지 229 A: the bobber stopped by what is on its way -- off till the device check; the administrator's own account has it) */, festGoal: false /* (N4 섬 전체 목표: off till the device check -- 310; the administrator's own account has it) */ }; let opsCache = null;
+const OPS_DEFAULTS = { signups: true, messenger: true, festHill: false /* (1.10.534 행사 언덕: off till the administrator's device check -- 310) */, zipline: false /* (4ef09a35 채석장 짚라인, 374 답 기다림 -- 추천 A로 먼저: off till the device check; the administrator's own account sees it) */, festGoal: false /* (N4 섬 전체 목표: off till the device check -- 310; the administrator's own account has it) */ }; let opsCache = null;
 // world values read-modify-written one at a time (one server process; two admin saves must not undo each other)
 let worldQueue = Promise.resolve();
 let issueTidyDay = null; // (문제 기록 저장 정리: the Seoul day the list was last tidied)
@@ -1633,7 +1633,7 @@ async function taxNoteOf(account, now = nowMs()) {
   const due = (await pointStore.taxBills(account)).bills.filter((b) => b.due === tomorrow); if (!due.length) return null;
   return `주민세 고지서 ${due.reduce((n, b) => n + b.amount, 0).toLocaleString('ko-KR')}P · 내일(${taxMd(tomorrow)})까지예요 · 관공서 세금 창구`;
 }
-async function opsSwitches() { if (!opsCache) opsCache = { ...OPS_DEFAULTS, ...((await pointStore.worldValue('switches')) || {}) }; return opsCache; }
+async function opsSwitches() { if (!opsCache) { const kept = (await pointStore.worldValue('switches')) || {}; opsCache = Object.fromEntries(Object.entries(OPS_DEFAULTS).map(([k, v]) => [k, k in kept ? kept[k] : v])); } return opsCache; } /* (395: only the switches there are -- a gone one (fishLine) kept in the stored value is not shown) */
 // v1.10.250 기록의 탑: names for the board (a guest's file label, the administrator), the week's place of one account, the board
 async function soloNames() { const labels = new Map((await accessStore.list()).map((k) => [`guest:${k.id}`, k.label])); return (id) => labels.get(id) || (id === 'admin' ? '관리자' : '게스트'); }
 // (v1.10.251) a new week's 1st at a game's board level: told to the whole island once (the tower's ribbon); the 1st known per
@@ -10260,7 +10260,7 @@ async function requestHandler(req, res) {
     const fest = IslandCalendar.festivalAt(now, override); const next = fest ? null : IslandCalendar.nextFestival(now, override);
     const snowmen = fest?.tasks.snowman ? snowmenFor(account, await pointStore.worldValue(`snowmen:${fest.id}:${IslandCalendar.dayOf(now)}`)) : null; // (X2: the day's snowmen on the field)
     const goal = await festGoalLook(account, fest); /* (N4: before the view -- a step's bonus in its stamps) */
-    return sendJson(res, 200, { ok: true, festival: fest ? IslandFestival.view(fest, (await pointStore.questDoc(account, `fest:${fest.id}`)).doc, now, await festHad(account, fest)) : null, goal, snowmen, hill: await festHillOn(), zip: (await opsSwitches()).zipline === true || account === 'admin' /* (4ef09a35 짚라인) */, fishLine: (await opsSwitches()).fishLine === true || account === 'admin' /* (맞히기 나머지) */, next: next ? { id: next.id, name: next.name, start: next.start, end: next.end } : null, place: IslandCalendar.PLACES, now, contestTime: ((c) => `${c.hour}:${String(c.minute).padStart(2, '0')}`)(IslandContest.config((await pointStore.worldValue('contest'))?.config)) /* (381: the 섬 대회's time, in its line's hint) */ }); // (X2 카운트다운: the board's seconds by the server's clock)
+    return sendJson(res, 200, { ok: true, festival: fest ? IslandFestival.view(fest, (await pointStore.questDoc(account, `fest:${fest.id}`)).doc, now, await festHad(account, fest)) : null, goal, snowmen, hill: await festHillOn(), zip: (await opsSwitches()).zipline === true || account === 'admin' /* (4ef09a35 짚라인) */, next: next ? { id: next.id, name: next.name, start: next.start, end: next.end } : null, place: IslandCalendar.PLACES, now, contestTime: ((c) => `${c.hour}:${String(c.minute).padStart(2, '0')}`)(IslandContest.config((await pointStore.worldValue('contest'))?.config)) /* (381: the 섬 대회's time, in its line's hint) */ }); // (X2 카운트다운: the board's seconds by the server's clock)
   }
   if (pathname.startsWith('/api/island/festival/') && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return;

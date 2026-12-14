@@ -23,11 +23,9 @@ test('맞히기 나머지: Rapier 선 — 처음 닿는 것 · 원 기둥 여부
   w.free();
 });
 
-test('낚시 찌 길 스위치: 꺼진 채(관리자는 켜짐), 켜면 모두', async (t) => {
+test('낚시 찌 길: 스위치 없이 늘 켜짐 (395), 옛 저장값의 fishLine은 스위치 목록에 안 나옴', async (t) => {
   const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'hit-rest-')); rmAtExit(dir);
-  const server = await boot(t, dir); const { req } = server; const a = await server.enter(await server.issue('찌손님'));
-  assert.equal((await req('/api/island/festival', a)).data.fishLine, false);
-  assert.equal((await req('/api/island/festival', server.admin)).data.fishLine, true, '관리자 기기 확인');
-  assert.equal((await req('/api/admin/switches', server.admin, { fishLine: true })).data.switches.fishLine, true);
-  assert.equal((await req('/api/island/festival', a)).data.fishLine, true);
+  const server = await boot(t, dir); const { req } = server;
+  assert.equal((await req('/api/admin/switches', server.admin, { fishLine: true })).data.switches.fishLine, undefined);
+  assert.equal('fishLine' in (await req('/api/admin/switches', server.admin)).data.switches, false);
 });
