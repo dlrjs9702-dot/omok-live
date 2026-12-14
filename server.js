@@ -2752,7 +2752,7 @@ function questTalkPos(id, pos) {
 function questEntries(account) {
   const st = questCache.get(account); if (!st || st.week !== questWeek()) { questState(account).catch(() => {}); return { entries: [], track: [] }; }
   questBagFresh(st, account);
-  const entries = []; const track = []; const eq = equippedSkinCache.get(account); const worn = eq ? avatarLookOf(eq).look?.transform || null : undefined; /* (396: the hero worn now -- its stories' star only then) */
+  const entries = []; const track = []; const eq = equippedSkinCache.get(account); if (!eq) loadEquippedSkins(account); const worn = eq ? avatarLookOf(eq).look?.transform || null : null; /* (396: the hero worn now -- its stories' star only then; not loaded yet = not worn, filled for the next list) */
   for (const id of IslandQuests.visibleStories(st.doc,nowMs())) {
     const story=IslandQuests.STORIES[id]; if (story.ability && !abilityOpen(story.ability, account)) continue; /* (310 A: switched off -- not offered) */
     if (!IslandQuests.isOpen(id, nowMs())) continue; // v1.10.39: the Halloween kid only in October
