@@ -126,7 +126,7 @@ test('방 밖 따라 나가기: 서버가 방을 모를 때 방 좌표는 섬 �
   await req('/api/test/lobby/drop', a, { visit: true }); // (the visit dropped)
   const S = require('../public/plaza/island-store').ROOM; const H = require('../public/plaza/island-home'); const lot = H.LOTS[0];
   const home = H.roomOf(lot); const up = H.roomOf(H.upperLot(lot));
-  for (const [name, p] of [['구치소', inside], ['잡화점', { x: S.x, z: S.z }], ['집 1층', home], ['집 2층', up]]) {
+  for (const [name, p] of [['구치소', inside], ['잡화점', { x: S.x, z: S.z }], ['집 1층', home], ['집 2층', up], ['2번 집 (x 700, 540 밖 -- Codex 541 B1)', H.roomOf(H.LOTS[1])]]) {
     const d = (await req('/api/plaza/state', a, { x: p.x, z: p.z, yaw: 0 })).data;
     assert.equal(d.space, 'island', name); assert.ok(T.walkable(d.x, d.z), `${name}: 섬 땅으로 답함 (${d.x}, ${d.z})`); assert.equal(d.corrected, true, name);
   }

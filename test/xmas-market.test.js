@@ -44,4 +44,13 @@ test('크리스마스 마켓 서버: 겨울 장식일 때만, 가판대 앞에�
   await new Promise((ok) => setTimeout(ok, 1200)); /* (the place's own rate: the next move taken) */
   await req('/api/plaza/state', a, { x: buy.x + 6, z: buy.z, yaw: 0, moving: false });
   { const far = await order(a); assert.equal(far.data.error, 'TOO_FAR', JSON.stringify([far.status, far.data])); }
+  /* (Codex 541 A4 · B3: left the island while the charge waited -- the snack back in my hand when this page comes again; #722 review: once, this page only) */
+  let hit = false; for (let k = 0; k < 8 && !hit; k += 1) {
+    await new Promise((ok) => setTimeout(ok, 1200)); await req('/api/plaza/state', a, { x: buy.x, z: buy.z, yaw: 0, moving: false });
+    const [r] = await Promise.all([order(a), req('/api/plaza/leave', a, {})]); if (r.status !== 200) continue; /* (the leave first: TOO_FAR, nothing paid) */
+    const snap = await req('/api/test/plaza-snapshot', a); if ((snap.data.players || []).some((p) => p.snack)) continue; /* (the charge first: still on the island) */
+    hit = true; await req('/api/plaza/state', a, { x: buy.x, z: buy.z, yaw: 0, moving: false });
+    const back = (await req('/api/test/plaza-snapshot', a)).data.players.find((p) => p.name === '간식손님'); assert.equal(back?.snack, 'cocoa', `다시 들어와도 손에: ${JSON.stringify(back)}`);
+  }
+  assert.ok(hit, '결제 중 나가기가 한 번은 맞아떨어짐');
 });

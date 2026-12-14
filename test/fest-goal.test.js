@@ -17,6 +17,7 @@ test('N4 목표 계산: 각자 몫을 다시 적음(두 번 봐도 한 번), 단
   const p = F.goalPay(g, a); assert.equal(p.added, F.GOAL.bonus); a = p.doc; g = F.goalSet(g, 'a', a); assert.equal(F.goalTotal(g), 110, '보너스는 목표에 안 셈');
   assert.equal(F.goalPay(g, a).added, 0, '한 번만'); assert.equal(F.goalPay(g, { stamps: 0 }).added, 0, '보태지 않은 사람은 없음');
   assert.equal(F.goalGive(a, 0).error, 'BAD_COUNT'); assert.equal(F.goalGive(a, 99).error, 'NOT_ENOUGH');
+  { const r1 = F.goalGive(a, 5, 'rid-1').doc; const r2 = F.goalGive(r1, 5, 'rid-1'); assert.equal(r2.same, true); assert.equal(F.left(r2.doc), F.left(a) - 5, 'Codex 541 A1: 같은 요청 다시 -- 한 번만'); assert.equal(F.left(F.goalGive(r1, 5, 'rid-2').doc), F.left(a) - 10); }
   const gv = F.goalGive(a, 10).doc; assert.equal(F.left(gv), 52); g = F.goalSet(g, 'a', gv); assert.equal(F.goalTotal(g), 120);
   g = F.goalSet(g, 'c', { stamps: 400 }); assert.equal(F.goalReached(F.goalTotal(g)), 3); assert.equal(F.goalPay(g, gv).added, 2 * F.GOAL.bonus, '남은 두 단계 몫');
 });
@@ -77,4 +78,12 @@ test('네온 P2-1 · P3-1: 내 도장으로 단계를 넘긴 그 순간 보너�
   const fest = { id: 'x', start: '2027-03-01', end: '2027-03-31', shop: [], tasks: { walk: { name: '깃발', stamps: 1, perDay: 2, points: [{ x: 0, z: 0 }, { x: 9, z: 0 }] } } };
   const noon = Date.parse('2027-03-10T12:00:00+09:00'); let d = F.passPoint(fest, {}, 'walk', 0, noon).doc; let s = F.passPoint(fest, d, 'walk', 1, noon); assert.equal(s.done, true);
   d = F.award(fest, s.doc, 'walk', noon).doc; assert.equal(F.passPoint(fest, d, 'walk', 0, noon).done, false, '2회차 시작');
+});
+
+test('Codex 541 B2: 바꾼 가구가 창고에 안 들어갔으면 가판대에 「받기」(owed), 들어가면 「받음」', () => {
+  const C = require('../public/plaza/island-calendar'); const ms = Date.parse('2026-12-22T12:00:00+09:00'); const fest = C.festivalAt(ms);
+  const g = fest.shop.find((x) => x.kind === 'furniture'); const at = (doc) => F.view(fest, doc, ms).shop.find((x) => x.id === g.id);
+  const bought = { stamps: 99, spent: g.stamps, owned: [g.id], atomic: { [g.id]: true } };
+  assert.deepEqual([at(bought).owned, at(bought).owed], [true, true]);
+  assert.equal(at({ ...bought, handed: [g.id] }).owed, undefined); assert.equal(at({ stamps: 99 }).owed, undefined);
 });
