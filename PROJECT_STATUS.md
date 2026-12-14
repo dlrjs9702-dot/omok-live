@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.550 — 387 P3 프레임 줄이기
+
+- 날거나 택시를 탈 때 화면이 덜 끊기도록 충돌 모양 만들기를 잘게 나누고, 방 안 · 미니맵 · 지도판이 쓸데없이 다시 계산하던 것을 줄였어요.
+
 ## v1.10.549 — v1.10.549: 택시 안 이름표를 지붕 위로 (d326e86a)
 
 - 택시를 타면 이름표가 지붕 위에 보여요.
