@@ -2659,7 +2659,7 @@ async function islandFarm() {
   const g = helpersGen; const ids = (await weekHelpers()).farmer;
   const labels = new Map((await accessStore.list()).map((k) => [`guest:${k.id}`, k.label]));
   const names = ids.map((id) => (id === 'admin' ? '관리자' : labels.get(id))).filter(Boolean);
-  const view = { stage: Math.min(3, names.length), names }; if (g === helpersGen) { islandFarmView = { week, view }; islandFarmAt = nowMs(); }
+  const view = { stage: Math.min(3, names.length), names }; islandFarmView = { week, view }; islandFarmAt = g === helpersGen ? nowMs() : 0; /* (#711 2차 P3: its week always kept -- the harvest checks it; cleared meanwhile, read again next time) */
   return view;
 }
 // v1.10.93 마을 공동 진행도 (IDEAS #future-island-minigames C안): this week's helpers of the painter and the busker change the
@@ -2670,7 +2670,7 @@ async function islandVillage() {
   if (villageView?.week === week && nowMs() - villageAt < 60000) return villageView.view; /* (387 P1: 60 s, was 10) */
   const g = helpersGen; const { painter, busker, electrician, builder, librarian } = await weekHelpers();
   // (A2b: the lamps mended one per helper, the stepping stones in four stages, the book cart filled once helped)
-  const view = { mural: Math.min(3, painter.length), busk: busker.length > 0, lamps: Math.min(3, electrician.length), stones: Math.min(3, builder.length), books: librarian.length > 0 }; if (g === helpersGen) { villageView = { week, view }; villageAt = nowMs(); }
+  const view = { mural: Math.min(3, painter.length), busk: busker.length > 0, lamps: Math.min(3, electrician.length), stones: Math.min(3, builder.length), books: librarian.length > 0 }; villageView = { week, view }; villageAt = g === helpersGen ? nowMs() : 0;
   return view;
 }
 // v1.10.69 오늘의 문제: the settlement of an account's first clear of a game, level and day (A2b: has it been solved today?)

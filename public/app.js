@@ -2755,7 +2755,7 @@
   // v1.10.195 가방 개편 (docs/bag-redesign-20261027.md): round slots, a picture and its count; picked (a click, a tap, Enter)
   // its name under the pouch and, when it can do something, a small bubble of those; my own order -- dragged (PC), held
   // 0.4 s then tapped where (a phone), Shift+arrows (keys) -- kept on the server; 정리 sorts it
-  let bagNow = null; let bagPicked = null; let bagHeld = null; let bagMoveSeq = 0;
+  let bagCarryKey = null; let bagErrandTimer = 0; let bagNow = null; let bagPicked = null; let bagHeld = null; let bagMoveSeq = 0;
   let bagAuto = true; /* (431 자동 정리, 결정 91: a person's switch from GET /api/island/bag `autoSort`) */
   let bagKeep = new Set(); let discardUndo = null; /* (432 버리기: the errand's things kept; the last 되돌리기 { token, name, until, timer }) */
   /* 1.10.432 가방 버리기 (사용자 결정 92 전부 A) · 1.10.433 Codex P1-1·P1-3: asked on paper -- what and how many (a stack: 1개 · 전부 · a number),
@@ -2979,6 +2979,8 @@
     const { autoSort: _autoSort, ...rest } = full; const bag = { ...rest, items: full.items || [] }; /* (431: the switch read once from the server's answer -- a redraw from bagNow never sets it back) */
     if ('boxGrow' in full) boxGrowNow = full.boxGrow; if ('sections' in full) bagRooms = full.sections;
     boxNow = { boxes: full.boxes || boxNow.boxes, items: bag.items.filter((e) => e.box) }; for (const [id] of BOX_BTNS) byId(id).classList.add('hidden');
+    { const k = bag.items.map((e) => `${e.itemId}:${e.qty || 1}`).sort().join(); /* (#711 2차 P3: what I carry changed with an errand going -- its marks (「가져왔어요」) asked again once, not left to the 60 s poll) */
+      let going = false; try { going = errandTrack.length > 0; } catch { /* (before errandTrack's line: none yet) */ } if (bagCarryKey !== null && k !== bagCarryKey && going) { clearTimeout(bagErrandTimer); bagErrandTimer = setTimeout(refreshErrands, 800); } bagCarryKey = k; }
     drawBagGrow(full); bagNow = bag; quickItems = full.items || []; drawQuick(); /* (v1.10.236: the 빠른 칸's counts) */ if (bagHeld != null && !bag.items[bagHeld]) bagHeld = null; const grid = document.getElementById('islandBagGrid'); grid.replaceChildren(); // (C5 P2-2: one picked up stays picked up through a redraw)
     if ('autoSort' in full) { bagAuto = full.autoSort !== false; bagSortReset(); }
     if (Array.isArray(full.keep)) bagKeep = new Set(full.keep); /* (432: an errand's things, from GET /api/island/bag) */
