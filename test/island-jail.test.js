@@ -109,3 +109,25 @@ test('관리자 구치소: 보내면 섬에서 바로 감방, 사유 필수, 반
   await req('/api/test/jail', a, { adminExpire: true });
   assert.deepEqual((await req('/api/admin/jail', server.admin)).data.jailed, [], '기간 끝');
 });
+
+// c61c2197 · 네온 #710 P1: a room's coordinates are never kept as an island place -- the server let me out with the page never told (its
+// answer lost), or lost the room (a dropped visit, a restart): a pose from the jail, the 잡화점 or a house is answered with an island spot
+test('방 밖 따라 나가기: 서버가 방을 모를 때 방 좌표는 섬 자리로 안 받고, 마지막 섬 자리 · 대청마당 도착점으로 답함', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'jail-out-')); rmAtExit(dir);
+  const server = await boot(t, dir); const { req } = server;
+  const a = await server.enter(await server.issue('밖으로')); const gate = T.facilityDoor('jail');
+  await req('/api/plaza/state', a, { x: gate.x, z: gate.z, yaw: 0 });
+  assert.equal((await req('/api/island/jail/enter', a, {})).status, 200);
+  const inside = J.world(-2, 0); assert.equal((await req('/api/plaza/state', a, { x: inside.x, z: inside.z, yaw: 0 })).data.space, 'jail');
+  const ex = J.world(J.ROOM.exit.lx, J.ROOM.exit.lz); await req('/api/plaza/state', a, { x: ex.x, z: ex.z, yaw: 0 });
+  assert.equal((await req('/api/island/jail/leave', a, {})).status, 200); // (the page never told)
+  const lost = (await req('/api/plaza/state', a, { x: inside.x, z: inside.z, yaw: 0 })).data;
+  assert.deepEqual([lost.space, lost.corrected, J.inJail(lost.x, lost.z, 2)], ['island', true, false], '나가기 답을 잃음: 섬 자리로 답함');
+  await req('/api/test/lobby/drop', a, { visit: true }); // (the visit dropped)
+  const S = require('../public/plaza/island-store').ROOM; const H = require('../public/plaza/island-home'); const lot = H.LOTS[0];
+  const home = H.roomOf(lot); const up = H.roomOf(H.upperLot(lot));
+  for (const [name, p] of [['구치소', inside], ['잡화점', { x: S.x, z: S.z }], ['집 1층', home], ['집 2층', up]]) {
+    const d = (await req('/api/plaza/state', a, { x: p.x, z: p.z, yaw: 0 })).data;
+    assert.equal(d.space, 'island', name); assert.ok(T.walkable(d.x, d.z), `${name}: 섬 땅으로 답함 (${d.x}, ${d.z})`); assert.equal(d.corrected, true, name);
+  }
+});

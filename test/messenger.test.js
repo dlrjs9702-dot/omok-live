@@ -99,7 +99,7 @@ test('메신저 저장소: PostgreSQL — 같은 동작, 동시에 보내도 번
 test('메신저 API: 관리자 허용 계정만(서버 확인), 방 만들기·초대·대화·나가기, 방 밖·허용 해제는 막힘', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'messenger-server-'));
   rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const { req, base } = await boot(t, dir);
+  const { req, base, logs, issue, enter } = await boot(t, dir);
   let ip = 0;
   const call = async (route, body, account) => {
     const headers = { 'X-Forwarded-For': `10.78.${Math.floor(++ip / 200)}.${ip % 200 + 1}`, ...(account ? { 'X-Account-Token': account } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) };
@@ -148,6 +148,11 @@ test('메신저 API: 관리자 허용 계정만(서버 확인), 방 만들기·�
   assert.equal((await call(`/api/messenger/rooms/${room.id}/messages`, { text: '김치찌개' }, dad.token)).status, 201);
   const got = (await call(`/api/messenger/rooms/${room.id}/messages`, undefined, dad.token)).data;
   assert.deepEqual(got.messages.map((m) => [m.seq, m.label, m.text]), [[1, '엄마', '엄마님이 아빠님을 초대했습니다.'], [2, '엄마', '저녁 뭐 먹어?'], [3, '아빠', '김치찌개']]);
+  /* (780e9cae [slow]: a request over 1 s -- one line with its route, the room's id hidden; the refused one posts nothing) */
+  await req('/api/test/messenger/slow', null, { ms: 1100, fail: true }); assert.equal((await call(`/api/messenger/rooms/${room.id}/messages`, { text: '늦게' }, dad.token)).status, 503); await req('/api/test/messenger/slow', null, { ms: 0 });
+  await new Promise((r) => setTimeout(r, 200)); const slow = logs().split('\n').find((l) => l.includes('[slow]') && l.includes('/api/messenger/rooms/')) || ''; /* (review: other slow lines may come first) */ assert.match(slow, /\[slow\] POST \/api\/messenger\/rooms\/:x\/messages \d+ms 503 dbwait=-/); assert.ok(!slow.includes(room.id));
+  assert.equal((await req('/api/client/report', await enter(await issue('느린화면')), { kind: 'slow', flow: 'talk', total: 1234.4, parts: { pose: 10, api: 1200, who: '엄마' } })).data.ok, true); /* (a page's slow talk: its parts' times, nothing else) */
+  await new Promise((r) => setTimeout(r, 200)); assert.ok(logs().includes('[slow] client talk 1234ms pose=10 api=1200\n'), logs().split('\n').filter((l) => l.includes('client')).join('|'));
   // v1.10.88 읽음 (server): mom has read up to her own line 2, dad all 3 by looking
   let momList = (await call('/api/messenger', undefined, mom.token)).data.rooms[0];
   assert.deepEqual([momList.unread, momList.reads[mom.id], momList.reads[dad.id], momList.last.label], [1, 2, 3, '아빠']);
@@ -226,7 +231,7 @@ test('메신저 저장소: 밀린 메시지 100개 넘어도 빠짐없이, 동�
 test('운영 스위치: 가입 신청 멈춤·메신저 끄기, 관리자만', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'switches-'));
   rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
-  const { req, base } = await boot(t, dir);
+  const { req, base, logs } = await boot(t, dir);
   const call = async (route, body, account) => { const res = await fetch(base + route, { method: body === undefined ? 'GET' : 'POST', headers: { 'X-Forwarded-For': `10.91.0.${Math.floor(Math.random() * 200) + 1}`, ...(account ? { 'X-Account-Token': account } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) }); return { status: res.status, data: await res.json().catch(() => ({})) }; };
   const admin = (await req('/api/admin/login', null, { password: 'look-test' })).data.sessionToken;
   assert.equal((await req('/api/admin/switches', null, { signups: false })).status, 401);

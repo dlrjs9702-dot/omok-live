@@ -2700,6 +2700,8 @@ const atPost = (pos, post) => { const p = POST_AT[post]; const w = p?.[1](); ret
 /* 344 A 설날 세배: the islander I bowed to -- within 1.5 m of where they walk (a slow screen's few seconds behind too), or at their counter's
    front; the nearest. Once a new bow (its actN), the stamp: one each islander a day, three a day, a 덕담 back */
 const sebaeActs = new Map(); // token -> the bow's actN last looked at
+/* (네온 #710 P1: any room's floor, off the island -- the 관공서, 구치소, 박물관, 거래소, 도박장, 잡화점, 백화점 floors, the houses and their upper floors) */
+const inAnyRoom = (x, z) => { x = Number(x); z = Number(z); return IslandTerrain.inRoom(x, z, 2) || IslandJail.inJail(x, z, 2) || IslandMuseum.inMuseum(x, z, 2) || IslandExchange.inRoom(x, z, 2) || IslandDenRoom.inRoom(x, z, 2) || IslandStore.inStore(x, z, 2) || IslandPetShop.inRoom(x, z, 2) || IslandFashion.inRoom(x, z, 2) || IslandFurniture.inRoom(x, z, 2) || IslandHome.LOTS.some((l) => IslandHome.inRoom(l, x, z, 2) || IslandHome.inRoom(IslandHome.upperLot(l), x, z, 2)); };
 function sebaeTo(pos) {
   if (!pos) return null; const now = nowMs(); let best = null; let bestD = Infinity;
   for (let n = 0; n < IslandCast.RESIDENTS.length; n += 1) {
@@ -5631,7 +5633,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.545' });
+    return sendJson(res, 200, { ok: true, version: '1.10.546' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -6858,6 +6860,7 @@ async function requestHandler(req, res) {
     } else {
       const late = ((IslandTerrain.inRoom(Number(body.x), Number(body.z), 2) || IslandJail.inJail(Number(body.x), Number(body.z), 2) || IslandMuseum.inMuseum(Number(body.x), Number(body.z), 2) || IslandExchange.inRoom(Number(body.x), Number(body.z), 2)) && plazaPresence.get(session.token)) || heldNewer(); // v1.10.84: a pose from the room after going out (CI 3차 검토: or from before the one I hold)
       spot = late ? { x: late.x, z: late.z } : collecting ? collecting.pos : plazaSeparate(session.token, wanted.x, wanted.z, plazaPresence.get(session.token) || plazaLastPos.get(session.token));
+      if (inAnyRoom(spot.x, spot.z)) { const back = plazaLastPos.get(session.token); spot = back && !inAnyRoom(back.x, back.z) ? { x: back.x, z: back.z } : { x: IslandTerrain.SPAWN.x, z: IslandTerrain.SPAWN.z }; } /* (네온 #710 P1: a room's coordinates never kept as an island place -- a pose from a room the server no longer has me in (a restart, a dropped visit, a house or a floor): my last island spot, or 대청마당's arrival) */
       if (IslandTerrain.inTownhallYard(spot.x, spot.z) && !passesGate(session)) spot = { ...TOWNHALL_GATE_OUT }; // v1.10.41: not let in yet
       { /* (383 Codex 371~380 #7: a bike in 별마루섬's swamp at the swamp's own pace on the server too -- the tigers chase where the server has one) */
         const was = plazaPresence.get(session.token);
@@ -6919,7 +6922,7 @@ async function requestHandler(req, res) {
     const sebae = body.act === 'bow' && Number.isSafeInteger(body.actN) && sebaeActs.get(session.token) !== body.actN ? await sebaeOf(session, body.actN).catch(() => null) : null; /* (344 A 설날 세배) */
     const taxNote = await taxNoteOf(account); // (주민세 고지서: a bill whose last day is tomorrow -- said once that day)
     const stockNews = await stockNewsFor(session.token, account).catch(() => null); /* (102A: my companies' news, its hour posted) */
-    return sendJson(res, 200, { ok: true, taxNote, ...(sebae ? { sebae } : {}), ...((fe) => (fe && nowMs() - fe.at < 10000 ? { flight: fe } : {}))(flightEnds.get(session.token)), ...(stockNews ? { stockNews } : {}), ...(denEscort.has(session.token) ? { escort: true } : {}) /* (D4) */, id: session.plazaId, x: spot.x, z: spot.z, corrected, taxiStops: taxiStopsView(), jail: jailInside.has(session.token) ? { inmate: jailMode(session.token) } : null, townhallPass: passesGate(session), ride: ride ? { id: ride.id, seat: ride.seat } : null, boat: boatSeat ? { id: boatSeat.boat.id, seat: boatSeat.seat, n: boatSeat.boat.n ?? 0 } : null, boatOut, boats: boatsView() /* (390: a page whose scene came after the stream's first `boats`) */, taxi: taxi || null /* (317: the ride itself -- its road clock, warp, and its wait, blockedAt, as the server moves them) */, ...(taxiDone ? { taxiDone } : {}), platform, trainShift, trainService: trainService(), events: [...islandEvents.nearby(spot.x, spot.z, account), ...quests.entries], residents: islandEvents.residents(), quests: quests.track, abilities: quests.abilities || [], now: nowMs() }); // v1.10.11: the events near me; v1.10.12: the server clock (islanders)
+    return sendJson(res, 200, { ok: true, space: plazaPresence.get(session.token)?.space || 'island' /* (c61c2197: where the server has me -- a page still in a room it left follows) */, taxNote, ...(sebae ? { sebae } : {}), ...((fe) => (fe && nowMs() - fe.at < 10000 ? { flight: fe } : {}))(flightEnds.get(session.token)), ...(stockNews ? { stockNews } : {}), ...(denEscort.has(session.token) ? { escort: true } : {}) /* (D4) */, id: session.plazaId, x: spot.x, z: spot.z, corrected, taxiStops: taxiStopsView(), jail: jailInside.has(session.token) ? { inmate: jailMode(session.token) } : null, townhallPass: passesGate(session), ride: ride ? { id: ride.id, seat: ride.seat } : null, boat: boatSeat ? { id: boatSeat.boat.id, seat: boatSeat.seat, n: boatSeat.boat.n ?? 0 } : null, boatOut, boats: boatsView() /* (390: a page whose scene came after the stream's first `boats`) */, taxi: taxi || null /* (317: the ride itself -- its road clock, warp, and its wait, blockedAt, as the server moves them) */, ...(taxiDone ? { taxiDone } : {}), platform, trainShift, trainService: trainService(), events: [...islandEvents.nearby(spot.x, spot.z, account), ...quests.entries], residents: islandEvents.residents(), quests: quests.track, abilities: quests.abilities || [], now: nowMs() }); // v1.10.11: the events near me; v1.10.12: the server clock (islanders)
   }
   // v1.9.4 상시 등반 도전 ------------------------------------------------------------------------------------
   if (pathname === '/api/climb' && req.method === 'GET') {
@@ -7596,6 +7599,11 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res); if (!session) return;
     if (!checkRateLimit(`client-report:${session.token}`, 20, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req);
+    if (body.kind === 'slow') { /* (780e9cae: a page's slow talk or door -- the parts' times only) */
+      const n = (v) => Math.max(0, Math.min(600000, Math.round(Number(v) || 0))); const parts = body.parts && typeof body.parts === 'object' ? body.parts : {};
+      if (['talk', 'door-in', 'door-out'].includes(body.flow)) console.log(`[slow] client ${body.flow} ${n(body.total)}ms ${['pose', 'bye', 'api', 'ui', 'setSpace', 'ready', 'cover'].filter((k) => parts[k] != null).map((k) => `${k}=${n(parts[k])}`).join(' ')}`);
+      return sendJson(res, 200, { ok: true });
+    }
     if (body.kind === 'usage') { const ok = UsageCount.CLIENT_FEATURES.has(body.feature); if (ok) usage.hit(body.feature, usageOf(session)); return sendJson(res, 200, { ok: true, kept: ok }); } /* (1.10.469: what only the page knows -- the light theme on) */
     const kept = clientReports.add({ kind: body.kind, text: body.text, fps: body.fps, tier: body.tier, scale: body.scale, long: body.long /* (1.10.440 ④ P2) */, device: body.device });
     return sendJson(res, 200, { ok: true, kept });
@@ -9176,7 +9184,7 @@ async function requestHandler(req, res) {
     const claim = puzzleClaim(account, game, level, date);
     const out = await pointStore.soloClear({ userId: account, gameId: `pz-${claim}`, game, level, ms: score, points: 0,
       title: `${PuzzleDaily.GAMES[game]} ${PuzzleDaily.LEVELS[level]} 오늘의 문제`, week: climbWeekOf(nowMs()) }); if (out.applied && !fast) await soloFairNote(account, game, level, score); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */
-    islandProgress(`minigame:${game}`, account, 1); // A2b 마을 주민 부탁: a right answer of the day counts
+    islandProgress(`minigame:${game}`, account, 1, { level }); /* (2a043d7e: the level solved) */ // A2b 마을 주민 부탁: a right answer of the day counts
     return sendJson(res, 200, { ok: true, already: !out.applied, fast, best: out.best, newBest: Boolean(out.applied && out.newBest), weekRank: await soloWeekRank(account, game, level) });
   }
   // v1.10.70 카드 게임 (lib/cards.js): the server deals (the round's seed) and pays a clear only after playing its action
@@ -9840,7 +9848,7 @@ async function requestHandler(req, res) {
       if(!IslandQuests.visibleStories(st.doc,nowMs()).includes(story)) return sendError(res,409,'QUEST_BUSY','지금은 받을 수 없는 부탁입니다.');
       if (IslandQuests.STORIES[story].ability && !abilityOpen(IslandQuests.STORIES[story].ability, account)) return sendError(res, 409, 'QUEST_BUSY', '지금은 받을 수 없는 부탁입니다.'); /* (310 A: switched off) */
       // A2b: a puzzle step is today's 오늘의 문제 -- already solved today (in the game hall), it counts at once
-      const puzzleDone = async () => { const d = (await questState(account)).doc[story]; const s = IslandQuests.STORIES[story].steps[d?.step]; if (!d?.taken || d.done || !s?.puzzle || d.count >= 1 || !(await puzzleSolved(account, s.game, s.level))) return false; await islandProgress(`minigame:${s.game}`, account, 1); return true; };
+      const puzzleDone = async () => { const d = (await questState(account)).doc[story]; const s = IslandQuests.STORIES[story].steps[d?.step]; if (!d?.taken || d.done || !s?.puzzle || d.count >= 1 || !(await puzzleSolved(account, s.game, s.level))) return false; await islandProgress(`minigame:${s.game}`, account, 1, { level: s.level }); return true; }; /* (2a043d7e: the step's level -- 아이언맨's 네모로직 보통 never counted) */
       await puzzleDone();
       // (Q 부탁 받기: a story not under way is offered -- nothing kept -- until 「할게요!」 sends accept)
       { const tf = IslandQuests.STORIES[story].transform; if (tf && body.accept === true && !(await pointStore.skinState(account)).owned.includes(SkinCatalog.transformSkinId(tf))) return sendError(res, 409, 'NEED_TRANSFORM', '그 변신이 있어야 받을 수 있어요.'); } /* (481) */
@@ -12237,6 +12245,9 @@ async function main() {
   }
 
   const server = http.createServer((req, res) => {
+    /* (780e9cae: a request over 0.3 s -- its route, time, status and the requests waiting for a DB connection, one line; no query, any part
+       not a plain word (an id, a name) as :x; the three held-open streams left out -- their headers go by writeHead, not getHeader: 네온 #710) */
+    const t0 = Date.now(); res.on('finish', () => { const ms = Date.now() - t0; if (ms > 300 && !/^\/api\/(lobby\/events|room\/events|messenger\/stream)/.test(String(req.url || ''))) console.log(`[slow] ${req.method} ${String(req.url || '').split('?')[0].split('/').map((p) => (/^[a-z][a-z-]*$/.test(p) || !p ? p : ':x')).join('/')} ${ms}ms ${res.statusCode} dbwait=${pointStore.pool?.waitingCount ?? '-'}`); });
     requestHandler(req, res).catch((err) => {
       console.error(err);
       if (!res.headersSent) sendError(res, err.status || 500, 'SERVER_ERROR', err.status === 400 ? '요청 형식이 올바르지 않습니다.' : '서버 오류가 발생했습니다.');
@@ -12244,6 +12255,10 @@ async function main() {
     });
   });
 
+  { /* (780e9cae: the server's own loop held up over 0.2 s in the last 10 s -- one line) */
+    const loop = require('node:perf_hooks').monitorEventLoopDelay({ resolution: 20 }); loop.enable();
+    setInterval(() => { const max = loop.max / 1e6; if (max > 200) console.log(`[slow] loop max ${Math.round(max)}ms`); loop.reset(); }, 10000).unref();
+  }
   setInterval(() => {
     const now = nowMs();
     for (const [token, session] of sessions) {
@@ -12284,7 +12299,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.545 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.546 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
