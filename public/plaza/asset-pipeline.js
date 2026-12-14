@@ -52,10 +52,12 @@
   const RETRY_MS = 30000;
   function createLoadCache(load, onError, retryMs = RETRY_MS) {
     const byUrl = new Map(); const state = new Map(); // url -> 'loading' | 'loaded' | 'failed: <reason>'
+    const asked = new Map(); let seq = 0; /* (387 P2: url -> when it was last asked, so a room counts only what it asked for) */
     return {
       get(url) {
+        if (state.get(url) === 'loading') asked.set(url, ++seq); /* (#719 review: one the island asked for, still coming, asked again by the room -- the room's too) */
         if (!byUrl.has(url)) {
-          state.set(url, 'loading');
+          state.set(url, 'loading'); asked.set(url, ++seq);
           byUrl.set(url, Promise.resolve().then(() => load(url)).then((value) => {
             if (!value) throw new Error('empty asset');
             state.set(url, 'loaded'); return value;
@@ -70,9 +72,10 @@
         return byUrl.get(url);
       },
       status: () => Object.fromEntries(state),
-      pending: () => { let n = 0; for (const v of state.values()) if (v === 'loading') n += 1; return n; }, // (368: asked every frame under the loading cover -- no object made)
+      pending: (since = 0) => { let n = 0; for (const [u, v] of state) if (v === 'loading' && asked.get(u) > since) n += 1; return n; }, // (368: asked every frame under the loading cover -- no object made; 387 P2: since a mark(), only what was asked after it)
+      mark: () => seq,
       // frees what was loaded (the caller says how); later `get`s load again
-      clear(free) { for (const p of byUrl.values()) p.then((value) => { if (value) free?.(value); }); byUrl.clear(); state.clear(); },
+      clear(free) { for (const p of byUrl.values()) p.then((value) => { if (value) free?.(value); }); byUrl.clear(); state.clear(); asked.clear(); },
     };
   }
 

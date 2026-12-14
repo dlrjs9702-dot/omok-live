@@ -635,6 +635,10 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // winter decor, three stalls east of the contest tent facing the fountain -- the name on each FACE, their counters solid
   // (124 solids), SPACE at the `buy` spot buys its snack (app.js) -- and the snack in a hand (mine or anyone's) while it lasts
   var marketFx = null; /* (var: setWinter may run before this line -- setIsland's first call) */
+  /* (387 P2: a thing of the island's turned on while I am in a room -- the market, the festival hill, the zipline -- not drawn in the room: put away
+     with what the room hid, out again as I leave; turned off, never brought back. try: setWinter may run before mySpace's line) */
+  function showOutside(o, on) { let inside = false; try { inside = mySpace !== 'island' && roomHidden.length > 0; /* (the room's hiding done -- before it, it hides this with the rest) */ } catch { /* (before mySpace: the island) */ }
+    const k = inside ? roomHidden.indexOf(o) : -1; if (on && inside) { o.visible = false; if (k < 0) roomHidden.push(o); } else { o.visible = on; if (k >= 0) roomHidden.splice(k, 1); } }
   const stallGroups = new Map(); let tteokOn = false; /* (344 A 설날: the 떡국 shop open -- the festival view's task) */
   function setMarket(on) {
     const T = globalThis.IslandCalendar?.PLACES?.tteokguk; const M = globalThis.IslandCalendar?.PLACES?.market && T ? [...globalThis.IslandCalendar.PLACES.market, T] : null; if (!M) return; const shown = (m) => (m === T ? tteokOn : on && !(tteokOn && m.id === T.look)); /* (the 떡국 shop in the 군고구마 stall's place) */
@@ -652,7 +656,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       marketFx = { group, solids: added };
     }
     if (!marketFx) return;
-    marketFx.group.visible = true; for (const m of M) { const g = stallGroups.get(m); if (g) g.visible = shown(m); }
+    showOutside(marketFx.group, true); for (const m of M) { const g = stallGroups.get(m); if (g) g.visible = shown(m); }
     { const now = marketFx.solids.filter((s) => shown(s.stall)); const key = M.filter((m) => shown(m)).map((m) => m.id).join(); if (key !== marketFx.shownKey) { marketFx.shownKey = key; setGridSolids('market', now); } } /* (Codex 531~540 B2: a push into `solids` was walked through -- the walk's grid is made once and Rapier from its copy; set as a tagged list, only when what shows changes) */
     for (const m of M) { const key = `market:${m.id}`; if (shown(m)) doors[key] = { x: m.x - Math.sin(m.yaw) * 1.13, z: m.z - Math.cos(m.yaw) * 1.13, name: `${m.name} 사기 · ${m.price}P`, ...(m === M[1] ? { mapName: '크리스마스 마켓' } : m === T ? { mapName: '떡국집' } : {}) }; else delete doors[key]; }
   }
@@ -2617,7 +2621,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   /* (488 사용자 「완전히 나가거나 들어가질 때까지 조작을 막아」: a place change -- held till its shapes and models are in and two frames drawn
      (8 s at most); the page's own (a door's request, the loading cover) on top -- keys, the stick, SPACE and clicks let go meanwhile, never replayed) */
   let escortMine = null; let escortWalk = false; let escortSpeed = 1.4; /* (D4 걸어서 이송) */
-  const inputHolds = []; /* (each door's own start -- 482~490 검토 C1: a stuck one no longer keeps a newer one's 10 s going) */ let placeHoldUntil = 0; let placeReadyFrames = 0; let placeShapedAt = 0; let coverHeld = false; /* (the cover's own apart: it waits for the others -- 네온 P1) */
+  const inputHolds = []; /* (each door's own start -- 482~490 검토 C1: a stuck one no longer keeps a newer one's 10 s going) */ let placeHoldUntil = 0; let placeMark = null; let placeReadyFrames = 0; let placeShapedAt = 0; let coverHeld = false; /* (the cover's own apart: it waits for the others -- 네온 P1) */
   const placeHeld = () => inputHolds.some((h) => performance.now() - h.at < 10000) || placeHoldUntil > 0; /* (488 API 검토: a door request that never answers lets go after 10 s) */ let heldSeenAt = -1e9; const held = () => { const h = placeHeld() || coverHeld || Boolean(escortMine); /* (D4: walked to the 구치소 -- no keys) */ if (h) heldSeenAt = performance.now(); return h; }; const afterHold = () => performance.now() - heldSeenAt < 500 /* (488 CI: SPACE mashed through a door -- the press just after the hold is let go too, not straight back out by the way out) */;
   const holdStart = () => { keys.clear(); camKeys.clear(); tapped.clear(); grabDownAt = 0; netAimEnd(); window.dispatchEvent(new Event('gc:held')); }; /* (a press begun before: let go, not finished under the hold -- 네온 P2) */
   let blockedAt = -1; let blockedNow = false; /* (by the time, not the render count: a frame not drawn must not keep an old answer) */
@@ -4596,7 +4600,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.24), new THREE.MeshLambertMaterial({ color: 0xffd98a, emissive: 0xffb84d, emissiveIntensity: 0.7 })); lamp.position.set(top.x, top.y + 0.12, top.z); bigDeco.add(lamp);
         mesh(new THREE.ConeGeometry(0.2, 0.14, 4), mat(0x3a3a3a), top.x, top.y + 0.34, top.z, bigDeco); }
     }
-    if (bigSled) bigSled.visible = festHill; if (bigField) bigField.visible = festHill; if (bigDeco) { bigDeco.visible = festHill; if (bigDeco.userData.gridOn !== festHill) { bigDeco.userData.gridOn = festHill; physicsWakeAsk = true; setGridSolids('fest:hill', festHill ? bigDeco.userData.solids : []); } /* (387 P3 ④: only when it changes -- setFestival runs on every view) */ } /* (#702 review: made after the grid -- tagged, so the circles' grid and Rapier both have the poles, and lose them when the hill is put away) */
+    if (bigSled) showOutside(bigSled, festHill); if (bigField) showOutside(bigField, festHill); if (bigDeco) { showOutside(bigDeco, festHill); /* (387 P2: kept hidden in a room) */ if (bigDeco.userData.gridOn !== festHill) { bigDeco.userData.gridOn = festHill; physicsWakeAsk = true; setGridSolids('fest:hill', festHill ? bigDeco.userData.solids : []); } /* (387 P3 ④: only when it changes -- setFestival runs on every view) */ } /* (#702 review: made after the grid -- tagged, so the circles' grid and Rapier both have the poles, and lose them when the hill is put away) */
     festMarks = festMarks.filter((m) => !m.hill); if (festHill) { const d = XP.BIG().door; festMarks.push({ x: d.x, z: d.z, hill: true }); } /* (the minimap: the hill's top) */
     const head = doors['taxi:head']; if (head) { head.name = festHill ? `${TX.stopOf('head').sign} · ⛷️ 행사 언덕 걸어서 가까이` : TX.stopOf('head').sign; } /* (택시 길 안내: the stop nearest the hill, 120 m) */
   }
@@ -4633,7 +4637,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         const ubd = boardText('🚡 올라가는 줄', 1.1, 0.5, 1.9, 0.0); ubd.position.x = Z.up.u + 0.45; ubd.rotation.y = Math.PI; post.add(ubd); }
       zipRings = Q.zipSolids().map((s) => ({ ...s, r: 0 })); setGridSolids('quarry:zip', zipRings); /* (272 A: made after the grid -- tagged, so the circles' grid and Rapier both have it) */
     }
-    if (zipView) zipView.visible = zipOn; for (const s of zipRings) s.r = zipOn ? s.on : 0;
+    if (zipView) showOutside(zipView, zipOn); for (const s of zipRings) s.r = zipOn ? s.on : 0;
   }
   function zipTrolley(c, on) { // the trolley in a rider's hands, ZIP.hang over their feet
     if (!on) { if (c.zipT) { c.zipT.removeFromParent(); disposeOwn(c.zipT); c.zipT = null; } return; } /* (Codex 531~540 B8: its own geometries let go, as the sled's) */ if (c.zipT) return;
@@ -5735,7 +5739,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     else if (R.layers.stairs) { R.layers.stairs.root.removeFromParent(); delete R.layers.stairs; }
     const want = new Map(home.pieces.map((p) => [p.uid, p]));
     const roomKey = `${lot.id}:${homeHere.floor}`; // (R8: another floor -- another room's pieces)
-    for (const [uid, v] of R.pieces) { const p = want.get(uid); if (!p || v.key !== pieceKey(p) || R.lot !== roomKey) { v.root.removeFromParent(); R.pieces.delete(uid); } }
+    for (const [uid, v] of R.pieces) { const p = want.get(uid); if (!p || v.key !== pieceKey(p) || R.lot !== roomKey) { v.root.removeFromParent(); assets.detach(v.root); /* (387 P2: its loader record let go -- kept, and walked each frame, before) */ R.pieces.delete(uid); } }
     R.lot = roomKey;
     for (const p of home.pieces) if (!R.pieces.has(p.uid)) R.pieces.set(p.uid, drawPiece(p));
     SEATS.push(...HOME.allSeatsOf(lot, home).map((s) => ({ ...s, name: '앉기' }))); // (the 큰 집's window seat too)
@@ -5855,7 +5859,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     }
   }
   function homeGhost(p) { // -> why not (Korean) or null; the placed piece hides while its ghost shows
-    if (homeGhostV) { homeGhostV.root.removeFromParent(); homeGhostV.mark.removeFromParent(); if (homeGhostV.hid) homeGhostV.hid.visible = true; homeGhostV = null; }
+    if (homeGhostV) { homeGhostV.root.removeFromParent(); assets.detach(homeGhostV.root); homeGhostV.mark.removeFromParent(); if (homeGhostV.hid) homeGhostV.hid.visible = true; homeGhostV = null; }
     if (!p || !homeRoomV || !homeHere) { editFocus = null; return null; }
     { const w = homeRoomV.group.localToWorld(new THREE.Vector3(p.x, 0.3 + HOME.liftOf(p, homeHere.home.pieces), p.z)); editFocus = { x: w.x, y: w.y, z: w.z }; } /* (v1.10.315: the camera zooms in to it) */
     const why = HOME.placeError(p, homeHere.home.pieces.filter((x) => x.uid !== p.uid), homeHere.home.stage); const b = HOME.boxOf(p); if (!b) return why;
@@ -6373,6 +6377,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // (v1.10.254) the ways between the rooms: each by its doorway, 0.9 m in from the wall (SPACE there, or walked through)
   for (const [id, p] of Object.entries(MUS.PASSAGES)) { const inward = p.from === 'hall' ? [Math.sign(p.door.lx) * -0.9, 0] : [0, 0.9]; doors[`museum:go:${id}`] = { ...MUS.worldIn(p.from, p.door.lx + inward[0], p.door.lz + inward[1]), name: p.from === 'hall' ? `${p.sign} 들어가기` : '입구 홀로' }; }
   function setSpace(space, x, z) { // the server moved me (in or out): there at once, the camera with me
+    placeMark = assets.mark?.() ?? null; /* (387 P2: what this room asks for from here on is what its cover waits for) */
     if (placeAim) { const end = placeAim.onEnd; placeTool(null); end?.(); } // (총괄 232 검토: the 배치 도구 never outlives the place it was for)
     mySpace = ['townhall', 'store', 'fashion', 'furniture', 'petshop', 'home', 'jail', 'museum', 'exchange', 'den'].includes(space) ? space : 'island'; quiet(); if (mySpace !== 'island') setEscort(false); /* (D4: in the cell -- the walk over) */ // (5회차 1: a room's load is not a slow PC)
     if (mySpace === 'home') buildHomeRoom(); else if (homeHere) setHome(null); // (묶음 4: out of a house, its pets go)
@@ -7600,7 +7605,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     /* (groundReady: the ground's pictures in and the first compile done -- what the short cover waits for; a model streaming in near me
        comes in as before 368, under no cover: CI #519) */
     const physicsWait = physicsInfo.want && !physicsInfo.on && !physicsInfo.failed; /* (1.10.467 로딩 화면 b: Rapier, once on, getting its world ready -- the cover's 「땅·충돌 준비」 waits for it) */
-    return { held: placeHeld() /* (488: a door's or a place's -- not the cover's own) */, running, textures, files, compiled, physics: physicsWait, ready: running && compiled && !physicsWait, shaped: !shapeFor?.hold /* (482: this place's shapes made) */, shapeTimes, groundReady: running && !textures /* (369 검토 #5: not the compile's -- where the first never ran, every place change brought the cover back for 8 s) */, place: placeGen };
+    return { held: placeHeld() /* (488: a door's or a place's -- not the cover's own) */, running, textures, files, roomFiles: placeMark === null ? files : Number(assets.pendingSince?.(placeMark)) || 0 /* (387 P2: the room's own, for the [slow] line) */, compiled, physics: physicsWait, ready: running && compiled && !physicsWait, shaped: !shapeFor?.hold /* (482: this place's shapes made) */, shapeTimes, groundReady: running && !textures /* (369 검토 #5: not the compile's -- where the first never ran, every place change brought the cover back for 8 s) */, place: placeGen };
   }
   function placeMoved(force = false) {
     const { x, z } = me.root.position; const jump = !Number.isFinite(placeWas.x) || Math.hypot(x - placeWas.x, z - placeWas.z) > 30; placeWas.x = x; placeWas.z = z;
@@ -7613,7 +7618,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const real = Math.max(0, (now - (last || now)) / 1000); /* (439: never back in time -- a test's fake clock starts below the real one: a step back put NaN in my place) */ const dt = Math.min(0.05, real); last = now; clock += dt;
     camDt = Math.min(0.25, real); // v1.10.21: turning keeps to the clock on a slow PC (the animation step is capped)
     step(dt);
-    if (placeHoldUntil) { const r = readiness(); if (performance.now() > placeHoldUntil) placeHoldUntil = 0; else if (r.groundReady && r.shaped && (placeShapedAt ||= performance.now()) && (mySpace === 'island' || !r.files || performance.now() - placeShapedAt > 2000)) { if (++placeReadyFrames >= 2) placeHoldUntil = 0; } /* (488 API 검토 P3: files counts the island's far ones too -- a room shaped waits for them 2 s at most; ponytail: a count per place if 2 s still shows) */ /* (a room: its models in; out on the island: its ground -- the island's far ones stream as before, 네온 P2) */ else placeReadyFrames = 0; } /* (488) */
+    if (placeHoldUntil) { const r = readiness(); if (performance.now() > placeHoldUntil) placeHoldUntil = 0; else if (r.groundReady && r.shaped && (placeShapedAt ||= performance.now()) && (mySpace === 'island' || !(placeMark === null ? r.files : Number(assets.pendingSince?.(placeMark)) || 0) || performance.now() - placeShapedAt > 2000)) { if (++placeReadyFrames >= 2) placeHoldUntil = 0; } /* (488 API 검토 P3: files counts the island's far ones too -- a room shaped waits for them 2 s at most; ponytail: a count per place if 2 s still shows) */ /* (a room: its models in; out on the island: its ground -- the island's far ones stream as before, 네온 P2) */ else placeReadyFrames = 0; } /* (488) */
     if (builds.length) { const sn = Date.now() + serverOffset; for (const b of builds) poseBuild(b, sn); } /* (1.10.463 집 공사 연출) */
     if (now - coverCheckedAt > 250) { coverCheckedAt = now; covered = windowCovers(); }
     if (covered && now - drawnAt < 500) return;

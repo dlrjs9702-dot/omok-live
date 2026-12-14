@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.555 — 387 P2 방 전환: 방 덮개는 그 방 파일만 기다림 · 지운 가구 detach · 마켓/행사 언덕/짚라인 실내 숨김 · 문 [slow]에 room/files
+
+- 방에 들어갈 때 그 방에 필요한 파일만 기다려요. 섬의 다른 모델을 아직 받는 중이어도 방 덮개가 더 빨리 걷혀요.
+
 ## v1.10.554 — schedule 6 짚라인 양방향 · 늘 켜기
 
 - 채석장 짚라인에 올라가는 줄이 생겼어요. 아래 「짚라인 올라가기」로 매달려 올라가고, 위에서 사다리로 내려와요. 이제 늘 탈 수 있어요.
