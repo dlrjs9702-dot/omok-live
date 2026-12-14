@@ -129,13 +129,14 @@
   // forest kept off the lane. A ramp: a 3 m flat top, `len` m down along `yaw` (smooth both ends, 0.26 on average like the old
   // run), banks round it at `bank` (with the run's own fall 0.8 at most -- walkable, terrain-brushes.test); the run-out and the
   // snow field (`field`: s along, u across) on the flat grass past its foot. The biggest that keeps off the walks there (scratchpad fit)
-  const SLED_HILL = Object.freeze({ x: 93.1, z: 14.3, yaw: 3.7525, h: 9.5 /* (8.5 m over the grass: the soft foot takes 1) */, len: 32.7, top: 3, bank: 0.65, run: 10, half: 1.6, clear: 3.2, safe: 45, field: Object.freeze({ s: 43.7, u: -11, w: 12, d: 8 }) });
+  const SLED_HILL = Object.freeze({ x: 87.5, z: 15, yaw: 3.7525 /* (215°: down to the south-west) */, h: 8 /* (409 A: 7 m over the grass -- the soft foot takes 1) */, len: 26.9 /* (0.26 a metre) */, ease: 4, top: 3, bank: 0.72, run: 10, half: 1.6, clear: 3.2, safe: 45, field: Object.freeze({ s: 37.9, u: -11, w: 12, d: 8 }) });
   const SH_UX = Math.sin(SLED_HILL.yaw); const SH_UZ = Math.cos(SLED_HILL.yaw);
   const SH_REACH = SLED_HILL.len + SLED_HILL.h / SLED_HILL.bank + 6; /* (a round round all of it: cheap out) */
   function rampAt(x, z) {
     const H = SLED_HILL; const dx = x - H.x; const dz = z - H.z; if (dx * dx + dz * dz > SH_REACH * SH_REACH) return 0;
     const s = dx * SH_UX + dz * SH_UZ; const u = dx * SH_UZ - dz * SH_UX;
-    const c = H.h * (1 - smooth(0, H.len, s)); /* (the lane's height at s: the flat top for s < 0) */
+    const E = H.ease; const lin = (t) => (t <= 0 ? 0 : t >= E ? t - E / 2 : (t * t) / (2 * E)); const ss = Math.max(0, Math.min(H.len, s));
+    const c = Math.max(0, H.h - (H.h / (H.len - E)) * (lin(ss) - lin(ss - (H.len - E)))); /* (409 A: one even slope, its top and foot eased over 4 m -- the flat top for s < 0) */
     const soft = (d) => (d <= -1.5 ? 0 : d >= 1.5 ? d : ((d + 1.5) * (d + 1.5)) / 6); const out = Math.hypot(soft(-H.top - s), soft(Math.abs(u) - H.clear)); /* (how far outside the lane and its top -- its edges rounded over 3 m: the 2 m drawn ground cuts no crease, dalmaru-island heightAt) */
     const v = c - H.bank * out; return v <= 0 ? 0 : v >= 2 ? v - 1 : (v * v) / 4; /* (soft at the foot, 0 past it: no kink to trip on -- the top 1 m under h + 1) */
   }
