@@ -1835,6 +1835,7 @@ const PLAZA_SERVER_MIN = 0.5;
 // The last position stored for a session, kept when its plaza entry drops (a lost stream, a slow client) so the next
 // update is still checked along its path. Only an explicit leave (room, classic lobby, logout) forgets it.
 const plazaLastPos = new Map(); // session token -> { x, z }
+const marketSnacks = new Map(); /* (Codex 541 A4 · B3) account -> the market snack paid for { id, at, until }; ponytail: one per account, an old one dropped when read past its time */
 // Only the sender moves: out of anyone else it overlaps, to the nearest spot on that person's circle (a few passes for
 // a crowd). Returns the corrected position.
 /* 1.10.473 결정 204 C: a room as the island -- the server keeps a pose inside its walls (0.3 m off them) only; what stands in it is the
@@ -6868,7 +6869,7 @@ async function requestHandler(req, res) {
     } else {
       const late = ((IslandTerrain.inRoom(Number(body.x), Number(body.z), 2) || IslandJail.inJail(Number(body.x), Number(body.z), 2) || IslandMuseum.inMuseum(Number(body.x), Number(body.z), 2) || IslandExchange.inRoom(Number(body.x), Number(body.z), 2)) && plazaPresence.get(session.token)) || heldNewer(); // v1.10.84: a pose from the room after going out (CI 3차 검토: or from before the one I hold)
       spot = late ? { x: late.x, z: late.z } : collecting ? collecting.pos : plazaSeparate(session.token, wanted.x, wanted.z, plazaPresence.get(session.token) || plazaLastPos.get(session.token));
-      if (inAnyRoom(spot.x, spot.z)) { const back = plazaLastPos.get(session.token); spot = back && !inAnyRoom(back.x, back.z) ? { x: back.x, z: back.z } : { x: IslandTerrain.SPAWN.x, z: IslandTerrain.SPAWN.z }; } /* (네온 #710 P1: a room's coordinates never kept as an island place -- a pose from a room the server no longer has me in (a restart, a dropped visit, a house or a floor): my last island spot, or 대청마당's arrival) */
+      if (inAnyRoom(spot.x, spot.z) || (!late && inAnyRoom(body.x, body.z))) { const back = plazaLastPos.get(session.token); /* (Codex 541 B1: the raw spot too -- 2번 집 at x 700 is past the 540 bound, the clamped one is open sea) */ spot = back && !inAnyRoom(back.x, back.z) ? { x: back.x, z: back.z } : { x: IslandTerrain.SPAWN.x, z: IslandTerrain.SPAWN.z }; } /* (네온 #710 P1: a room's coordinates never kept as an island place -- a pose from a room the server no longer has me in (a restart, a dropped visit, a house or a floor): my last island spot, or 대청마당's arrival) */
       if (IslandTerrain.inTownhallYard(spot.x, spot.z) && !passesGate(session)) spot = { ...TOWNHALL_GATE_OUT }; // v1.10.41: not let in yet
       { /* (383 Codex 371~380 #7: a bike in 별마루섬's swamp at the swamp's own pace on the server too -- the tigers chase where the server has one) */
         const was = plazaPresence.get(session.token);
@@ -6903,7 +6904,7 @@ async function requestHandler(req, res) {
       platform, ride: ride ? { id: ride.id, seat: ride.seat } : null, // v1.10.47
       taxi: taxi || null /* (317: the ride itself -- its road clock, warp, and its wait, blockedAt, as the server moves them) */, // v1.10.271 (the road and its clock: every screen draws the same)
       boat: boatSeat ? { id: boatSeat.boat.id, seat: boatSeat.seat, n: boatSeat.boat.n ?? 0 } : null, // 1.10.390 (the boats' own clock and seats: every screen draws the same)
-      snack: (() => { const s = plazaPresence.get(session.token)?.snack; return s && nowMs() < s.until && !ride && !taxi ? s : null; })(), /* (1.10.325 크리스마스 마켓: the snack in my hand till its time is up) */
+      snack: (() => { const s = plazaPresence.get(session.token)?.snack || marketSnacks.get(account); return s && nowMs() < s.until && !ride && !taxi ? s : null; })(), /* (Codex 541 A4 · B3: paid while I left -- back in my hand on return) */ /* (1.10.325 크리스마스 마켓: the snack in my hand till its time is up) */
       home: homeInside.has(session.token) ? ((l) => (l && floorOf(session.token) === 2 ? `${l}:2` : l || null))(homeCache.get(homeInside.get(session.token))?.lot) : null, /* (R8: the 2층 is `<lot>:2` -- one sees the people on the same floor) */ // (묶음 4: which house, by its lot -- one sees the people in the same one)
       space: jailInside.has(session.token) ? 'jail' : museumInside.has(session.token) ? 'museum' : exchangeInside.has(session.token) ? 'exchange' : denInside.has(session.token) ? 'den' : homeInside.has(session.token) ? 'home' : townhallInside.has(session.token) ? 'townhall' : petshopInside.has(session.token) ? 'petshop' : furnitureInside.has(session.token) ? 'furniture' : fashionInside.has(session.token) ? 'fashion' : storeInside.has(session.token) ? 'store' : 'island', // v1.10.84, v1.10.92, 묶음 2·2-2
       // v1.10.44: what they are doing (sitting on the seat they hold, a wave or a cheer -- actN tells a new one)
@@ -7585,7 +7586,7 @@ async function requestHandler(req, res) {
   }
   // 1.10.325 크리스마스 마켓 (IslandCalendar.PLACES.market, assets 124): while the winter decor is up, a snack bought at a stall's
   // front -- its price taken once a request -- and held SNACK_MS (everyone sees it in my hand)
-  if (pathname === '/api/island/market/buy' && req.method === 'POST') {
+  if (pathname === '/api/island/market/buy' && req.method === 'POST') { /* (marketSnacks: module level, account -> the snack paid for, till its time is up) */
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const now = nowMs();
     const body = await parseJson(req); const requestId = String(body.requestId || ''); if (!/^[A-Za-z0-9_-]{8,64}$/.test(requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const T = IslandCalendar.PLACES.tteokguk; const stall = String(body.stall || '') === T.id ? T : IslandCalendar.PLACES.market.find((m) => m.id === String(body.stall || '')); if (!stall) return sendError(res, 404, 'NO_STALL', '그런 가판대는 없어요.');
@@ -7596,8 +7597,9 @@ async function requestHandler(req, res) {
     const out = await pointStore.charge({ userId: account, claimId: `market:${crypto.createHash('sha1').update(account).digest('hex').slice(0, 16)}:${requestId}`, price: stall.price, title: stall === T ? '설날 떡국' : `크리스마스 마켓 ${stall.name}` }).catch(() => null);
     if (!out) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
     const live = plazaPresence.get(session.token) || at; /* (Codex 531~540 A1: a place sent while the charge waited made a new presence object -- the snack goes on the one there now, not the old one: 크리스마스 마켓 and 떡국 alike) */
-    if (!out.applied) return sendJson(res, 200, { ok: true, snack: live.snack || null, name: stall.name, balance: out.balanceAfter ?? null }); /* (487 보안 고침 #14: a request again -- no second snack) */
-    live.snack = { id: stall.id, at: now, until: now + IslandCalendar.PLACES.SNACK_MS }; plazaDirty = true; notifyPointsChanged([account]);
+    const kept = marketSnacks.get(account); if (kept && now >= kept.until) marketSnacks.delete(account);
+    if (!out.applied) { if (!live.snack && kept && now < kept.until) { live.snack = kept; plazaDirty = true; } return sendJson(res, 200, { ok: true, snack: live.snack || null, name: stall.name, balance: out.balanceAfter ?? null }); } /* (487 보안 고침 #14: a request again -- no second snack; Codex 541 A4 · B3: the paid one back if I had left) */
+    live.snack = { id: stall.id, at: now, until: now + IslandCalendar.PLACES.SNACK_MS }; marketSnacks.set(account, live.snack); plazaDirty = true; /* (Codex 541 A4 · B3: kept by account too -- the presence may be gone by now) */ notifyPointsChanged([account]);
     return sendJson(res, 200, { ok: true, snack: live.snack, name: stall.name, balance: out.balance ?? null });
   }
   // 1.10.324 스스로 알려 주는 섬: a screen's error or its frame rate, sent by the page itself (a signed-in page only, 20 a minute;
@@ -10377,7 +10379,7 @@ async function requestHandler(req, res) {
     if (action === 'goal') { /* (N4 섬 전체 목표: leftover stamps put in -- anywhere on the island, the switch on) */
       if ((await opsSwitches()).festGoal !== true && account !== 'admin') return sendError(res, 409, 'TASK_CLOSED', fail.TASK_CLOSED);
       if (!fest.shop?.length) return sendError(res, 409, 'TASK_CLOSED', fail.TASK_CLOSED);
-      const r = await pointStore.questApply(account, key, (doc) => { const g = IslandFestival.goalGive(doc, body.stamps); return g.error ? { error: g.error } : { doc: g.doc }; });
+      const r = await pointStore.questApply(account, key, (doc) => { const g = IslandFestival.goalGive(doc, body.stamps, body.rid); return g.error ? { error: g.error } : { doc: g.doc }; });
       if (r?.error) return sendError(res, 409, r.error, r.error === 'NOT_ENOUGH' ? '남은 도장이 모자라요.' : '넣을 도장 수가 맞지 않아요.');
       const goal = await festGoalLook(account, fest);
       return sendJson(res, 200, { ok: true, goal, festival: IslandFestival.view(fest, (await pointStore.questDoc(account, key)).doc, now) });

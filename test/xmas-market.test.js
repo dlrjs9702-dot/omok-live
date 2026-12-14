@@ -44,4 +44,9 @@ test('크리스마스 마켓 서버: 겨울 장식일 때만, 가판대 앞에�
   await new Promise((ok) => setTimeout(ok, 1200)); /* (the place's own rate: the next move taken) */
   await req('/api/plaza/state', a, { x: buy.x + 6, z: buy.z, yaw: 0, moving: false });
   { const far = await order(a); assert.equal(far.data.error, 'TOO_FAR', JSON.stringify([far.status, far.data])); }
+  /* (Codex 541 A4 · B3: paid, then left the island before it showed -- the snack back in my hand when I come again) */
+  assert.equal((await req('/api/plaza/leave', a, {})).status, 200);
+  await req('/api/plaza/state', a, { x: buy.x + 6, z: buy.z, yaw: 0, moving: false });
+  const snap = await (await fetch(`${server.base}/api/test/plaza-snapshot`)).json(); const mine = (snap.players || []).find((p) => p.snack);
+  assert.equal(mine?.snack, 'cocoa', `다시 들어와도 손에: ${JSON.stringify(mine)}`);
 });

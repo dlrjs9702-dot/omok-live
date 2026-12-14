@@ -3553,6 +3553,7 @@
     if (last?.top?.length) card.append(el('p', 'smallMuted', `지난 ${last.name}(${last.day.slice(5).replace('-', '/')}) · ${last.top.map((t) => `${t.rank}위 ${t.name} ${t.score}점`).join(' · ')}`));
   }
   setInterval(refreshFestival, 60000);
+  let goalRid = null;
   async function festivalPost(action, body = {}) {
     if (festivalBusy) return null; festivalBusy = true;
     try {
@@ -3730,7 +3731,7 @@
           const marks = el('div', 'festGoalSteps'); g.steps.forEach((s, k) => { const m = el('span', k < g.reached ? 'on' : '', `${k + 1}단계 ${s}`); m.style.left = `${(s / top) * 100}%`; marks.append(m); });
           const give = el('input', 'festGoalGive'); give.type = 'number'; give.min = '1'; give.max = String(Math.max(1, f.stamps)); give.value = '1'; give.setAttribute('aria-label', '넣을 도장');
           const go = el('button', 'secondary tiny', '넣기'); go.type = 'button'; go.disabled = f.stamps < 1;
-          go.addEventListener('click', async () => { const r = await festivalPost('goal', { stamps: Number(give.value) }); if (r) { showToast(r.goal?.paidNow ? `🤝 섬 전체 목표 ${r.goal.reached}단계 · 도장 +${r.goal.paidNow}` : `🤝 섬 전체 목표에 도장 ${give.value}개를 넣었어요.`, 4000); draw('tasks'); } /* (#707 검토: a step reached by this one -- its bonus told) */ });
+          go.addEventListener('click', async () => { const n = Number(give.value); if (goalRid?.n !== n) goalRid = { n, id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}` }; /* (Codex 541 A1: one id per put-in, the same on a retry) */ const r = await festivalPost('goal', { stamps: n, rid: goalRid.id }); if (r) { goalRid = null; showToast(r.goal?.paidNow ? `🤝 섬 전체 목표 ${r.goal.reached}단계 · 도장 +${r.goal.paidNow}` : `🤝 섬 전체 목표에 도장 ${give.value}개를 넣었어요.`, 4000); draw('tasks'); } /* (#707 검토: a step reached by this one -- its bonus told) */ });
           box.append(el('strong', '', `🤝 섬 전체 목표 ${g.total} · 내 몫 ${g.mine}`), bar, marks, el('div', 'festGoalRow'));
           box.lastChild.append(give, go); body.append(box);
         }
@@ -3747,7 +3748,7 @@
         else body.append(...picks, go);
       } else {
         const list = el('ul', 'festivalShop');
-        for (const g of f.shop) { const li = el('li', g.owned ? 'owned' : ''); li.append(el('span', '', `${g.name} · 도장 ${g.stamps}개`)); if (g.had) li.append(el('span', 'festivalBadge festivalHad', '가짐')); /* (N7: had from a past year) */ const later = g.from && !g.open && !g.owned; /* (N1) */ const b = el('button', g.owned || later ? 'ghost tiny' : 'primary tiny', g.owned ? '받음' : later ? `${mdOf(g.from)}부터` : '바꾸기'); b.type = 'button'; b.disabled = g.owned || later || f.stamps < g.stamps; b.addEventListener('click', async () => { const r = await festivalPost('buy', { id: g.id }); if (r) { showToast(`🎁 ${r.good.name}${r.good.kind === 'furniture' ? ' · 가구 창고에 넣었어요' : ' · 내 정보에서 칭호를 쓸 수 있어요'}`); draw('shop'); } }); li.append(b); list.append(li); }
+        for (const g of f.shop) { const li = el('li', g.owned ? 'owned' : ''); li.append(el('span', '', `${g.name} · 도장 ${g.stamps}개`)); if (g.had) li.append(el('span', 'festivalBadge festivalHad', '가짐')); /* (N7: had from a past year) */ const later = g.from && !g.open && !g.owned; /* (N1) */ const b = el('button', (g.owned && !g.owed) || later ? 'ghost tiny' : 'primary tiny', g.owed ? '받기' : g.owned ? '받음' : later ? `${mdOf(g.from)}부터` : '바꾸기'); b.type = 'button'; b.disabled = g.owed ? false : g.owned || later || f.stamps < g.stamps; /* (Codex 541 B2: owed -- the server hands it over on this press) */ b.addEventListener('click', async () => { const r = await festivalPost('buy', { id: g.id }); if (r) { showToast(`🎁 ${r.good.name}${r.good.kind === 'furniture' ? ' · 가구 창고에 넣었어요' : ' · 내 정보에서 칭호를 쓸 수 있어요'}`); draw('shop'); } }); li.append(b); list.append(li); }
         body.append(list);
       }
       card.replaceChildren(head, tabs, body);
