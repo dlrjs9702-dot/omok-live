@@ -3420,7 +3420,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     let aimed = null; let ad = Infinity; for (const { n, c, w } of wanderers) { if (!c.root.visible) continue; const d = inFan(w.x, w.z); if (d < ad) { ad = d; aimed = n; } }
     return new Promise((done) => setTimeout(() => {
       let best = null; let bd = Infinity; const hoop = mine(NET_HOOP_AT[kind]); let caught = null;
-      for (const [, h] of insectShown) { if (h.flee || h.hide > performance.now() || wallBetween(h.c.root.position.x, h.c.root.position.z)) continue; /* (Codex 541 A6: not through a wall, as an islander) */ const d = h.c.root.position.distanceTo(hoop); if (d < NET_HIT_R && d < bd) { bd = d; best = { insect: h.b.id }; caught = h; } } // (260: the hoop within 0.9 m)
+      for (const [, h] of insectShown) { if (h.flee || h.hide > performance.now() || wallBetween(h.c.root.position.x, h.c.root.position.z, 1.2)) continue; /* (Codex 541 A6: not through a wall, as an islander -- the plant it sits on not counted) */ const d = h.c.root.position.distanceTo(hoop); if (d < NET_HIT_R && d < bd) { bd = d; best = { insect: h.b.id }; caught = h; } } // (260: the hoop within 0.9 m)
       if (kind === 'down') fxAt('fx.leaf_puff', new THREE.Vector3(hoop.x, heightAt(hoop.x, hoop.z), hoop.z), me.root.rotation.y, 500, 1.4);
       if (caught) { netIn(caught); setTimeout(() => netClose(), sw.ms - sw.hit); }
       else setTimeout(() => { if (!best && !netBag) netMissed(target); }, sw.ms - sw.hit); // (nothing met -- an islander struck is no miss)
@@ -3508,7 +3508,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   let snowEnd = null; let flinchN = 0; /* (the debug's: where my last ball ended, how many flinched) */
   function residentFlinch(c) { const now = performance.now(); if ((c.flinchAt || 0) > now - 900) return; c.flinchAt = now; flinchN += 1; c.anim?.play?.('hitReact'); feelBurst('dust', c.root.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 1.0, 0)), 0.5); } /* (네온 P2-2: world place) */
   // a wall between me and (x, z) at chest height (Rapier on): the net's swing does not reach through it
-  const wallBetween = (x, z) => { const m = me.root.position; const dx = x - m.x; const dz = z - m.z; const d = Math.hypot(dx, dz); if (!physics?.castSeg || d < 0.3) return false; const g = heightAt(m.x, m.z); const h = physics.castSeg(m.x, g + 1.0, m.z, dx / d, 0, dz / d, d - 0.25); return Boolean(h?.o && !(h.column && (h.o.h ?? COLUMN_H) < 1.0)); }; /* (#705 검토: the ground's tile no wall; a column only as tall as its thing) */
+  const wallBetween = (x, z, host = 0) => { const m = me.root.position; const dx = x - m.x; const dz = z - m.z; const L = Math.hypot(dx, dz); const d = L - host; /* (host: stop so far short -- an insect's own tree or bush is no wall, #724 CI) */ if (!physics?.castSeg || d < 0.3) return false; const g = heightAt(m.x, m.z); const h = physics.castSeg(m.x, g + 1.0, m.z, dx / L, 0, dz / L, d - 0.25); return Boolean(h?.o && !(h.column && (h.o.h ?? COLUMN_H) < 1.0)); }; /* (#705 검토: the ground's tile no wall; a column only as tall as its thing) */
   function residentHit(n) {
     const r = wanderers.find((x) => x.n === n); if (!r) return; const { c } = r; const m = me.root.position;
     c.hitUntil = performance.now() + 2700; c.hitYaw = Math.atan2(m.x - c.root.position.x, m.z - c.root.position.z);
