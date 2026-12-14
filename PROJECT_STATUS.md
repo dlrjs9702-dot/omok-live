@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.563 — 348 6: 택시 타는 중 카메라를 차와 함께 먼저 옮기고 돌기 · 확대만 부드럽게 — 느린 폰(CPU 3배)에서 차 대비 카메라 흔들림 0.13 m → 0.002 m
+
+- 느린 폰에서 택시를 탈 때 화면이 앞뒤로 흔들리던 것을 줄였어요.
+
 ## v1.10.562 — 387 P5: 땅 격자 점 높이 한 번만 계산(같은 값, 77배 빠름) · 물리 검사 고정물 땅 범위 기억 — 택시 타는 중 땅 계산 15% → 3%
 
 - 택시를 타고 섬을 지날 때 땅 높이 계산이 줄어 화면이 덜 끊겨요.
