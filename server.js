@@ -1348,11 +1348,11 @@ async function errandKeep(account) {
   const done = new Set(await pointStore.claimedEvents(account, errands.map((e) => e.id))); return [...IslandErrands.heldGoods(errands, stages, done)];
 }
 const bagCounts = (items) => { const m = new Map(); for (const e of items || []) m.set(e.itemId, (m.get(e.itemId) || 0) + (Number(e.qty) || 0)); return m; };
-async function errandView(account) {
+async function errandView(account, have = {}) { /* (387 P1: have -- the done errands and the bag a talk has already read, as they are now) */
   const day = errandDay(); const errands = IslandErrands.errandsOf(day, errandWalkers);
   for (const k of errandStages.keys()) if (!k.startsWith(`${day}|`)) errandStages.delete(k); // (yesterday's)
-  const done = new Set(await pointStore.claimedEvents(account, errands.map((e) => e.id))); const stages = errandStages.get(`${day}|${account}`) || {};
-  const goods = bagCounts((await pointStore.islandBag(account)).items); /* (366 재료 부탁: so many of each) */
+  const done = have.done || new Set(await pointStore.claimedEvents(account, errands.map((e) => e.id))); const stages = errandStages.get(`${day}|${account}`) || {};
+  const goods = bagCounts((have.bag || await pointStore.islandBag(account)).items); /* (366 재료 부탁: so many of each) */
   return { marks: IslandErrands.marks(errands, stages, done, goods), track: IslandErrands.track(errands, stages, done).map((t) => { const e = errands.find((x) => x.id === t.id); return { ...t, reward: Economy.value(`errand:${e.kind}`) + Economy.value('errand:far') * (e.far || 0) }; }), done: done.size, total: errands.length };
 }
 // the island's time of day for a resident's words (the administrator's fixed one, or Seoul's hour)
@@ -2646,26 +2646,32 @@ function questBagFresh(st, account) {
   st.reading = true;
   pointStore.questDoc(account, st.week).then(({ bag }) => { st.bag = bag; st.bagAt = nowMs(); }).catch(() => {}).finally(() => { st.reading = false; });
 }
-let islandFarmAt = 0; let islandFarmView = null; // v1.10.80: asked again at most every 10 s (and at once after a helped round)
+/* (387 P1: this week's helpers of the farmer and the five villagers in one read, kept 60 s -- the farm's poll is every 15 s; a helped story's
+   pay clears it, as before) */
+const HELP_STORIES = ['farmer', 'painter', 'busker', 'electrician', 'builder', 'librarian']; let helpersAt = 0; let helpersView = null; let helpersGen = 0;
+/* (review #711 P3: a read already out when a pay cleared it -- its older list not kept: each keeps only if no clear came meanwhile) */
+const helpersClear = () => { helpersAt = 0; helpersGen += 1; };
+async function weekHelpers() { const week = questWeek(); if (helpersView?.week === week && nowMs() - helpersAt < 60000) return helpersView.by; const g = helpersGen; const by = await pointStore.questHelpersOf(week, HELP_STORIES); if (g === helpersGen) { helpersView = { week, by }; helpersAt = nowMs(); } return by; }
+let islandFarmAt = 0; let islandFarmView = null; // v1.10.80: asked again at most every 60 s (387 P1; was 10) and at once after a helped round
 async function islandFarm() {
   const week = questWeek();
-  if (islandFarmView?.week === week && nowMs() - islandFarmAt < 10000) return islandFarmView.view;
-  const ids = await pointStore.questHelpers(week, 'farmer');
+  if (islandFarmView?.week === week && nowMs() - islandFarmAt < 60000) return islandFarmView.view;
+  const g = helpersGen; const ids = (await weekHelpers()).farmer;
   const labels = new Map((await accessStore.list()).map((k) => [`guest:${k.id}`, k.label]));
   const names = ids.map((id) => (id === 'admin' ? '관리자' : labels.get(id))).filter(Boolean);
-  islandFarmView = { week, view: { stage: Math.min(3, names.length), names } }; islandFarmAt = nowMs();
-  return islandFarmView.view;
+  const view = { stage: Math.min(3, names.length), names }; islandFarmView = { week, view }; islandFarmAt = g === helpersGen ? nowMs() : 0; /* (#711 2차 P3: its week always kept -- the harvest checks it; cleared meanwhile, read again next time) */
+  return view;
 }
 // v1.10.93 마을 공동 진행도 (IDEAS #future-island-minigames C안): this week's helpers of the painter and the busker change the
 // island for everyone -- the mural in four stages (one more per helper), the stage playing once someone helped
 let villageAt = 0; let villageView = null;
 async function islandVillage() {
   const week = questWeek();
-  if (villageView?.week === week && nowMs() - villageAt < 10000) return villageView.view;
-  const [painter, busker, electrician, builder, librarian] = await Promise.all(['painter', 'busker', 'electrician', 'builder', 'librarian'].map((id) => pointStore.questHelpers(week, id)));
+  if (villageView?.week === week && nowMs() - villageAt < 60000) return villageView.view; /* (387 P1: 60 s, was 10) */
+  const g = helpersGen; const { painter, busker, electrician, builder, librarian } = await weekHelpers();
   // (A2b: the lamps mended one per helper, the stepping stones in four stages, the book cart filled once helped)
-  villageView = { week, view: { mural: Math.min(3, painter.length), busk: busker.length > 0, lamps: Math.min(3, electrician.length), stones: Math.min(3, builder.length), books: librarian.length > 0 } }; villageAt = nowMs();
-  return villageView.view;
+  const view = { mural: Math.min(3, painter.length), busk: busker.length > 0, lamps: Math.min(3, electrician.length), stones: Math.min(3, builder.length), books: librarian.length > 0 }; villageView = { week, view }; villageAt = g === helpersGen ? nowMs() : 0;
+  return view;
 }
 // v1.10.69 오늘의 문제: the settlement of an account's first clear of a game, level and day (A2b: has it been solved today?)
 const puzzleClaim = (account, game, level, date) => crypto.createHash('sha256').update(`puzzle|${account}|${game}|${level}|${date}`).digest('hex').slice(0, 40);
@@ -3369,6 +3375,8 @@ async function ownedEventTitles(account) { return ((await pointStore.questDoc(ac
 async function festGoalLook(account, fest) {
   if (!fest || !fest.shop?.length || ((await opsSwitches()).festGoal !== true && account !== 'admin')) return null;
   const key = `festgoal:${fest.id}`; let goal = null;
+  { const pre = (await pointStore.worldValue(key)) || { by: {} }; const preDoc = (await pointStore.questDoc(account, `fest:${fest.id}`)).doc;
+    if (IslandFestival.goalSet(pre, account, preDoc) === pre && !IslandFestival.goalPay(pre, preDoc).added) return IslandFestival.goalView(pre, account); } /* (387 P1: nothing of mine to set or pay -- no world lock, no writes; else as before, read again under the lock) */
   await worldEdit(async () => { goal = (await pointStore.worldValue(key)) || { by: {} };
     /* (네온 P2-1: my number set first, then paid -- the step my own stamps crossed paid in this same look; the bonus itself is not counted, goalMine) */
     const next = IslandFestival.goalSet(goal, account, (await pointStore.questDoc(account, `fest:${fest.id}`)).doc); if (next !== goal) { goal = next; await pointStore.setWorldValue(key, goal); }
@@ -5633,7 +5641,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.546' });
+    return sendJson(res, 200, { ok: true, version: '1.10.547' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -9860,8 +9868,8 @@ async function requestHandler(req, res) {
       const solvedToday = await puzzleDone(); // (a step just taken)
       const keeperN = IslandCast.keeperN(story); let keeperLevel = 1; // v1.10.91 호감도: a talk a day, a story step
       if (keeperN != null) { keeperLevel = IslandCast.levelOf((await pointStore.affinityOf(account))[keeperN] || 0); await pointStore.affinityAdd(account, kstDate(nowMs()), [{ n: keeperN, delta: IslandCast.GAIN.talk, daily: true }, ...(r.paid ? [{ n: keeperN, delta: IslandCast.GAIN.story }] : [])]); }
-      if (story === 'farmer' && r.paid) islandFarmAt = 0; // the field may grow at once
-      if (['painter', 'busker', 'electrician', 'builder', 'librarian'].includes(story) && r.paid) villageAt = 0; // (v1.10.93: the mural, the stage, the lamps, the stones, the cart)
+      if (story === 'farmer' && r.paid) { islandFarmAt = 0; helpersClear(); } // the field may grow at once
+      if (['painter', 'busker', 'electrician', 'builder', 'librarian'].includes(story) && r.paid) { villageAt = 0; helpersClear(); } // (v1.10.93: the mural, the stage, the lamps, the stones, the cart)
       const quests = questEntries(account);
       // v1.10.80: a game step now under way -- which round to open ([도와줄게요] in the talk)
       const cur = (await questState(account)).doc[story]; const stepNow = IslandQuests.STORIES[story].steps[cur?.step];
@@ -10724,14 +10732,14 @@ async function requestHandler(req, res) {
     const affinityView = (points) => ({ points, level: IslandCast.levelOf(points), name: IslandCast.LEVELS[IslandCast.levelOf(points)].name });
     // (대화창 새 단장: the choices are only what can be done today -- the day's story and gift not yet, an errand to do with them)
     // (v1.10.266 대화 나무) their topics open to me today: done today or not, how many left today (3), the hint told or not
-    const talksToday = async () => {
-      const [aff, doc, tmDoc] = await Promise.all([pointStore.affinityOf(account), storyDoc(account), pointStore.questDoc(account, 'talkmem')]); const lvl = IslandCast.levelOf(aff[n] || 0); const tm = tmDoc.doc || {};
+    const talksToday = async (have = {}) => { /* (387 P1: have.aff -- the 호감도 a talk already holds, after its own gain) */
+      const [aff, doc, tmDoc] = await Promise.all([have.aff || pointStore.affinityOf(account), storyDoc(account), pointStore.questDoc(account, 'talkmem')]); const lvl = IslandCast.levelOf(aff[n] || 0); const tm = tmDoc.doc || {};
       const done = tm.day === day ? tm.started?.[n] || [] : []; const told = tm.day === day && tm.hintFrom?.[n] === day;
       return { topics: IslandTalks.openTopics(n, { level: lvl, storyDone: Number(doc.chapters?.[n]) || 0 }).map((id) => ({ id, label: IslandTalks.labelOf(n, id), done: done.includes(id), fresh: !tm.last?.[n]?.[id] })), left: Math.max(0, IslandTalks.PER_DAY - done.length), hintTold: told };
     };
-    const sendTalk = async (view) => {
+    const sendTalk = async (view, have = {}) => { /* (387 P1: have -- { done, bag, aff } already read as they are now: not read again) */
       const errands = IslandErrands.errandsOf(errandDay(), errandWalkers);
-      const [memDoc, claimed, bag, talks, sdoc] = await Promise.all([pointStore.questDoc(account, 'resmem'), pointStore.claimedEvents(account, errands.map((e) => e.id)), pointStore.islandBag(account), talksToday(), storyDoc(account)]); /* (361: together) */
+      const [memDoc, claimed, bag, talks, sdoc] = await Promise.all([pointStore.questDoc(account, 'resmem'), have.done || pointStore.claimedEvents(account, errands.map((e) => e.id)), have.bag || pointStore.islandBag(account), talksToday(have), storyDoc(account)]); /* (361: together) */
       const mem = memDoc.doc; const done = new Set(claimed); const goods = new Set((bag.items || []).map((e) => e.itemId));
       return sendJson(res, 200, { ...view, talks, today: { asked: mem?.asked?.[n] === day, gifted: mem?.gifted?.[n] === day, errand: Boolean(IslandErrands.talk(errands, errandStages.get(`${errandDay()}|${account}`) || {}, done, n, goods)), story: IslandStory.talkState(sdoc, n, level), storyTitle: IslandStory.talkTitle(sdoc, n, level), final: n === 5 && IslandStory.finalOpen(sdoc, IslandCast.levelOf(before[4] || 0)) } });
     };
@@ -10905,7 +10913,7 @@ async function requestHandler(req, res) {
       errandStages.set(key, a.stages);
       return sendTalk(view(a.say, { errand: true, accepted: { id: a.took.id, title: IslandErrands.title(a.took) }, ...(await errandView(account)) }));
     }
-    const goods = bagCounts((await pointStore.islandBag(account)).items); // v1.10.92: what I carry, for a 'buy' errand (366: how many, for a 재료 부탁)
+    const bag0 = await pointStore.islandBag(account); const goods = bagCounts(bag0.items); // v1.10.92: what I carry, for a 'buy' errand (366: how many, for a 재료 부탁)
     // (Codex review: the bought thing is handed over before the reward is kept -- a thing already handed over for an
     // unpaid errand counts as carried, so the next talk pays it; its hand-over id is the same, so it is never taken twice)
     const useId = (id) => `errand-${id}-${account.slice(-12)}`.replace(/[^A-Za-z0-9-]/g, '-').slice(0, 64);
@@ -10918,6 +10926,7 @@ async function requestHandler(req, res) {
        pay that failed; a 1.10.380 note (only its time) made whole from its id (errand_YYYYMMDD_k: that day's list); each struck off only once paid) */
     const owedOf = (d) => ({ ...(d.owed || {}), ...(d.day && d.day !== mDay ? Object.fromEntries(Object.entries(d.given || {}).map(([id, v]) => [id, v?.e ? v : { at: Number(v) || 0 }])) : {}) });
     const errandOfId = (id) => { const day = String(id).replace(/^errand_(\d{4})(\d\d)(\d\d)_.*$/, '$1-$2-$3'); return /^\d{4}-\d\d-\d\d$/.test(day) ? IslandErrands.errandsOf(day, errandWalkers).find((x) => x.id === id) || null : null; };
+    let moved = Object.keys(owedOf(matDoc)).length > 0; /* (387 P1: owed paid, an errand handed in -- the done list and the bag read again at the end; a plain talk keeps the first reads) */
     if (Object.keys(owedOf(matDoc)).length) {
       const paidIds = [];
       for (const [id, v] of Object.entries(owedOf(matDoc))) {
@@ -10930,7 +10939,7 @@ async function requestHandler(req, res) {
     }
     const matGiven = (id) => matDoc.day === mDay && Boolean(matDoc.given?.[id]);
     for (const e of errands) if (e.kind === 'material' && !done.has(e.id) && matGiven(e.id)) goods.set(e.good, Math.max(e.count, goods.get(e.good) || 0));
-    let r = IslandErrands.talk(errands, errandStages.get(key) || {}, done, n, goods);
+    let r = IslandErrands.talk(errands, errandStages.get(key) || {}, done, n, goods); if (r?.take || r?.pay) moved = true;
     if (r?.take && r.pay.kind === 'material') { if (!matGiven(r.pay.id)) { const e = r.pay; const out = await pointStore.questApply(account, 'errandmat', (d, bag) => (d.day === mDay && d.given?.[e.id] ? null : bagCount(bag, e.good) < e.count ? { error: 'MISSING' } : { doc: { day: mDay, owed: owedOf(d) /* (395 #4: a day gone by's unpaid kept) */, given: { ...(d.day === mDay ? d.given : {}), [e.id]: { at: nowMs(), e: { id: e.id, kind: e.kind, from: e.from, to: e.to, good: e.good, count: e.count, far: e.far || 0 }, pay: errandPay(e, before), title: IslandErrands.title(e) } } }, take: { itemId: e.good, qty: e.count } })).catch(() => null); /* (1.10.403 Codex 391~400 #17: the pay as it was at the hand-over kept with it) */ /* (383 #4: the errand kept with them -- paid on a later day if not today) */ if (!out?.doc?.given?.[e.id]) r = null; } }
     else if (r?.take) { const used = await pointStore.islandUse({ userId: account, requestId: useId(r.pay.id), itemId: r.take }); if (!used.applied && !used.already) r = null; } // (gone meanwhile)
     let reward = 0; const gains = [{ n, delta: IslandCast.GAIN.talk, daily: true }]; // v1.10.91 호감도
@@ -10973,7 +10982,8 @@ async function requestHandler(req, res) {
     const offer = r?.offer ? { id: r.offer.id, title: IslandErrands.title(r.offer), where: r.offer.where || null, reward: errandPay(r.offer, before), until: '오늘 안에' } : null;
     // (Q 끝내기) a paid one's card: what came of it -- the points and the 호감도 with each
     const finished = r?.pay && reward ? { title: IslandErrands.title(r.pay), reward, gains: [...new Map(gains.filter((g) => !g.daily).map((g) => [g.n, { name: IslandCast.RESIDENTS[g.n].name, /* (v1.10.220: an errand's asker any of the 27) */ delta: (after[g.n] || 0) - (before[g.n] || 0) }])).values()].filter((g) => g.delta > 0) } : null;
-    return sendTalk({ ok: true, n, name: c.name, role: c.role, say, reward, errand: Boolean(r), choices: true, offer, finished, affinity: affinityView(points), stages: await affinityStages(account, before, after, String(session.label || '')), ...(await errandView(account)) });
+    const [doneNow, bagNow] = moved ? await Promise.all([pointStore.claimedEvents(account, errands.map((e) => e.id)), pointStore.islandBag(account)]) : [done, bag0]; const have = { done: new Set(doneNow), bag: bagNow, aff: after }; /* (387 P1: one read each, as they are now) */
+    return sendTalk({ ok: true, n, name: c.name, role: c.role, say, reward, errand: Boolean(r), choices: true, offer, finished, affinity: affinityView(points), stages: await affinityStages(account, before, after, String(session.label || '')), ...(await errandView(account, have)) }, have);
   }
   // A4 날씨: the island's weather now (the same for everyone) and when it changes; the administrator may hold it
   if (pathname === '/api/island/weather' && req.method === 'GET') {
@@ -12157,6 +12167,16 @@ async function main() {
   // v1.10.35: new accounts start at 0P; the test server keeps an opening 100,000P so its shop tests can buy
   bootMark('stores-before-points');
   pointStore = await createPointStore({ dataDir: DATA_DIR, databaseUrl: DATABASE_URL, initialGrant: process.env.NODE_ENV === 'test' ? 100_000 : undefined });
+  { /* (387 P1 ④: the island's time, weather, season, decor and contest settings -- read on most talks and polls, changed only by the administrator --
+       kept in memory; every write through the store clears its key, before and after, so a read in flight meanwhile is never kept) */
+    const HOT = new Set(['time', 'weather', 'season', 'decor', 'contest']); const hot = new Map(); const s = pointStore;
+    const read = s.worldValue.bind(s); const write = s.setWorldValue.bind(s); const writeAll = s.setWorldValues.bind(s); const drop = s.deleteWorldValue.bind(s);
+    const around = async (keys, f) => { for (const k of keys) hot.delete(k); try { return await f(); } finally { for (const k of keys) hot.delete(k); } };
+    s.worldValue = async (key) => { if (!HOT.has(key)) return read(key); if (!hot.has(key)) { const p = read(key); hot.set(key, p); p.catch(() => { if (hot.get(key) === p) hot.delete(key); }); } return structuredClone(await hot.get(key)); };
+    s.setWorldValue = (key, value) => around([key], () => write(key, value));
+    s.setWorldValues = (entries) => around(Object.keys(entries || {}), () => writeAll(entries));
+    s.deleteWorldValue = (key) => around([key], () => drop(key));
+  }
   abilitySwitch = { ...ABILITY_DEFAULT, ...(((await pointStore.worldValue('abilitySwitch').catch(() => null)) || {})) }; /* (변신 1차 310 A) */
   heroesOnAt = Number(await pointStore.worldValue('heroesOnAt').catch(() => null)) || null; heroNotice = heroesNotice(heroesOnAt); await heroesMark().catch((error) => console.error('[ability] 켠 시각 저장 실패:', error.message));
   await boardLoad().catch((error) => console.error('[board] read failed -- writes wait for a good read', error.message)); /* (330; Codex 516 A1) */
@@ -12299,7 +12319,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.546 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.547 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

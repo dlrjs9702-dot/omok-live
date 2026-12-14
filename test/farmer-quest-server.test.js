@@ -77,5 +77,17 @@ test('농부 밭: 도운 사람 목록 — JSON·PostgreSQL 같은 답(그 주, 
     await set('guest:00000000-0000-4000-8000-00000000000c', '2026-10-12', { farmer: { step: 0, taken: true, count: 1, done: false } }); // the game done, not handed in
     await set('guest:00000000-0000-4000-8000-00000000000d', '2026-10-05', { farmer: { step: 1, taken: true, count: 0, done: false } }); // last week
     assert.deepEqual(await store.questHelpers('2026-10-12', 'farmer'), ['guest:00000000-0000-4000-8000-00000000000a', 'guest:00000000-0000-4000-8000-00000000000b']);
+    await set('guest:00000000-0000-4000-8000-00000000000c', '2026-10-12', { farmer: { step: 0 }, painter: { step: 1 } }); /* (387 P1: several stories in one read -- the same answers) */
+    assert.deepEqual(await store.questHelpersOf('2026-10-12', ['farmer', 'painter', 'busker']), { farmer: ['guest:00000000-0000-4000-8000-00000000000a', 'guest:00000000-0000-4000-8000-00000000000b'], painter: ['guest:00000000-0000-4000-8000-00000000000c'], busker: [] });
   }
+});
+
+// 387 P1 ④: the island's weather (time, season, decor, contest alike) kept in memory -- the administrator's change read back at once
+test('섬 날씨 설정: 메모리에 두어도 관리자가 바꾸면 바로 바뀐 값', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'world-hot-')); rmAtExit(dir);
+  const server = await boot(t, dir); const { req } = server; const a = await server.enter(await server.issue('날씨손님'));
+  const mode = async () => (await req('/api/island/weather', a)).data.mode;
+  assert.equal(await mode(), 'auto'); assert.equal(await mode(), 'auto'); // (kept)
+  assert.equal((await req('/api/admin/island/weather', server.admin, { mode: 'rain' })).status, 200); assert.equal(await mode(), 'rain');
+  assert.equal((await req('/api/admin/island/weather', server.admin, { mode: 'auto' })).status, 200); assert.equal(await mode(), 'auto');
 });
