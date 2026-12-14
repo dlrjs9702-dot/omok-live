@@ -825,13 +825,18 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   for (const type of ['pointerdown', 'pointerup', 'touchstart', 'mousedown']) minimap.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
   minimap.addEventListener('click', (e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent('gc:minimap')); });
   let minimapAt = 0; let minimapTurn = 0; let minimapShown = 0; let mapMarkers = []; let festMarks = []; // (X2: the snow field) // markers: the events near me (v1.10.11)
+  let minimapKey = null;
   function refreshMinimap(now) {
     if (now - minimapAt < 120) return;
-    minimapAt = now;
-    const places = Object.entries(doors).filter(([id, d]) => !id.startsWith('room:') && !id.startsWith('trophy:') && !id.startsWith('quarry:') /* (1.10.323: the rocks' many spots -- the chip says 채석장) */ && !id.endsWith(':back') && (!id.startsWith('home:') || d.mine)).map(([, d]) => ({ x: d.x, z: d.z, name: d.mapName || d.name })); // (v1.10.84: the map says 관공서, the hint 관공서 들어가기)
-    { const D2 = globalThis.IslandTerrain.DOCK2; if (D2) places.push({ x: D2.x, z: D2.z, name: '부두' }, { x: D2.x + 8.8, z: D2.z, name: '부두 문' }); } /* (1.10.389 N3-a: 별마루섬 부두 and its gate -- the map shows one name where they meet) */
+    const forced = minimapAt === 0; /* (minimapAt = 0: drawn now, whatever) */ minimapAt = now;
     if (pinMark && now > pinMark.until) pinMark = null;
     if (now - placeChipAt > 1000) { placeChipAt = now; const w = placeWords(); if (w !== placeText.textContent) placeText.textContent = w; placeChip.hidden = !w; }
+    /* (387 P3 ⑤: drawn again only when what it shows moved -- me (0.25 m), my turn, the marks, the size -- or 2 s on; standing still it was redrawn 8 times a second) */
+    const p = me.root.position; const mk = minimapKey;
+    if (mk && !forced && now - mk.at < 2000 && Math.abs(mk.x - p.x) < 0.25 && Math.abs(mk.z - p.z) < 0.25 && Math.abs(mk.yaw - camYaw) < 0.02 && mk.markers === mapMarkers && mk.n === mapMarkers.length + festMarks.length + tentMarks.length && mk.pin === pinMark && mk.w === minimap.width && mk.doors === Object.keys(doors).length) return;
+    minimapKey = { at: now, x: p.x, z: p.z, yaw: camYaw, markers: mapMarkers, n: mapMarkers.length + festMarks.length + tentMarks.length, pin: pinMark, w: minimap.width, doors: Object.keys(doors).length };
+    const places = Object.entries(doors).filter(([id, d]) => !id.startsWith('room:') && !id.startsWith('trophy:') && !id.startsWith('quarry:') /* (1.10.323: the rocks' many spots -- the chip says 채석장) */ && !id.endsWith(':back') && (!id.startsWith('home:') || d.mine)).map(([, d]) => ({ x: d.x, z: d.z, name: d.mapName || d.name })); // (v1.10.84: the map says 관공서, the hint 관공서 들어가기)
+    { const D2 = globalThis.IslandTerrain.DOCK2; if (D2) places.push({ x: D2.x, z: D2.z, name: '부두' }, { x: D2.x + 8.8, z: D2.z, name: '부두 문' }); } /* (1.10.389 N3-a: 별마루섬 부두 and its gate -- the map shows one name where they meet) */
     ({ turn: minimapTurn, shown: minimapShown } = island.drawMinimap(minimap.getContext('2d'), minimap.width, { x: me.root.position.x, z: me.root.position.z }, camYaw, places, festMarks.length || tentMarks.length || pinMark ? mapMarkers.concat(festMarks, tentMarks, pinMark ? [pinMark] : []) : mapMarkers));
   }
   // 1.10.322 편의 1 U5 「지금 자리」 (notes mokpo-onxdo-ui-ideas-20261115): over the minimap's top, where I am -- the nearest named part
