@@ -7187,6 +7187,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
 
   let overview = false; let overviewAt = [20, 550, -45]; let riding = null; // initialize before the first camera placement
   const camPos = new THREE.Vector3();
+  let camCarry = null; /* (348 6: where I sat in the taxi last frame -- the camera carried along with the car, then eased; THREE.Vector3 or null) */
   const camLook = new THREE.Vector3();
   const OFFSET = new THREE.Vector3(0, 7.4, 10.8);
   const CAM_DIST = Math.hypot(OFFSET.y, OFFSET.z); const CAM_ELEV = Math.atan2(OFFSET.y, OFFSET.z); // the default view: 13.1 away, 34.4° up
@@ -7413,6 +7414,10 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       const y = yardsShown.get(yardHere); const b = YARD.boxOf(y.lot, y.stage, y.level); const c = YARD.world(y.lot, (b[0] + b[1]) / 2, (b[2] + b[3]) / 2); const d = Math.max(b[1] - b[0], b[3] - b[2]) * 1.15 * Math.max(1, 0.9 / camera.aspect) * insetZoom(); const h = heightAt(c.x, c.z); // (v1.10.232: upright, farther)
       editAt(c.x, h, c.z, d, 1.0);
     }
+    /* (348 6 낮은 폰 택시 흔들림: the ease toward a car going 8 m/s lagged by an amount set by each frame's length -- frames of 70 and 170 ms on a slow
+       phone, the view 0.1-0.4 m back and forth against the car. Riding, the camera goes with the car first; the ease then only for turning and zoom) */
+    if (!snap && !fp && camCarry && taxiRide) { const dx = p.x - camCarry.x; const dy = p.y - camCarry.y; const dz = p.z - camCarry.z; if (Math.hypot(dx, dz) < 20) { camPos.x += dx; camPos.y += dy; camPos.z += dz; camLook.x += dx; camLook.y += dy; camLook.z += dz; } }
+    if (!snap && taxiRide) (camCarry ||= new THREE.Vector3()).copy(p); else camCarry = null; /* (snap first: the setup's placeCamera(true) runs before taxiRide's let) */
     if (snap || fp) { camPos.copy(want); camLook.copy(look); } else { camPos.lerp(want, cameraEase(0.08, camDt)); camLook.lerp(look, cameraEase(0.1, camDt)); } // (V1: the first at my eyes, no lag, no bob)
     if (!fp) camPos.y = camFloor(camPos.x, camPos.z, p.y, camPos.y); // easing never dips it into a gentle slope either
     camera.position.copy(camPos); camera.lookAt(camLook); stepInset();
