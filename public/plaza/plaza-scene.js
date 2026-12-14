@@ -651,7 +651,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         const c = document.createElement('canvas'); c.width = 352; c.height = 80; const g = c.getContext('2d'); g.fillStyle = '#f4ead2'; g.fillRect(0, 0, 352, 80); g.fillStyle = '#7a2a22'; g.font = 'bold 54px Pretendard, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m.name, 176, 44);
         const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; textures.push(tex);
         const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.15), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, ...SIGN_PUSH })); plate.position.set(0, 2.46, -0.693); plate.rotation.y = Math.PI; h.add(plate); /* (124 FACE: (0, 2.46), 0.66 x 0.15, its front z -0.691) */
-        const co = Math.cos(m.yaw); const si = Math.sin(m.yaw); for (const [cx, cz, r] of MARKET_CIRCLES) added.push({ x: m.x + cx * co + cz * si, z: m.z - cx * si + cz * co, r, market: true, stall: m });
+        const co = Math.cos(m.yaw); const si = Math.sin(m.yaw); for (const [cx, cz, r] of MARKET_CIRCLES) added.push({ x: m.x + cx * co + cz * si, z: m.z - cx * si + cz * co, r, market: true, stall: m, off: () => !h.visible }); /* (Codex 541 C2: a stall put away blocks no more) */
       }
       marketFx = { group, solids: added };
     }
@@ -1912,7 +1912,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       let o = others.get(p.id);
       if (o && o.key !== key) { // a new look or title: rebuild in place
         const pos = o.c.root.position.clone(); const yaw = o.c.root.rotation.y; const tucked = o.c.tailTucked; const noTuck = o.c.noTuck; disposeCharacter(o.c);
-        o.c = makeCharacter({ ...OTHER_BASE, look: p.look || {} }); o.c.player = true; o.c.tailTucked = tucked; o.c.noTuck = noTuck; o.c.root.position.copy(pos); o.c.root.rotation.y = yaw; o.key = key;
+        o.c = makeCharacter({ ...OTHER_BASE, look: p.look || {} }); o.c.player = true; o.c.tailTucked = tucked; o.c.noTuck = noTuck; o.c.inTaxi = Boolean(o.taxi); /* (Codex 541 C4: rebuilt in a taxi -- its tag at the seat's height) */ o.c.root.position.copy(pos); o.c.root.rotation.y = yaw; o.key = key;
         o.c.tag = makeTag(p.name || '', p.title || null, p.champion, p.hoguking, p.delinquent, p.away || false); o.away = p.away || false; o.c.tag.material.fog = false; o.c.root.add(o.c.tag); fitTag(o.c); scene.add(o.c.root); assets.dress('character.player', o.c); dressUp(o.c, p.look || {});
       }
       if (!o) {
@@ -5250,7 +5250,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         const lv = l.owner !== null ? l.yardLevel || 1 : 1; if (lv < YARD.LEVELS) { const [x0, x1, , z1] = YARD.fenceOf(YARD.LEVELS); for (const [sx, sz] of [[x0, gz], [x1, gz], [x0, z1], [x1, z1]]) mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 6), mat(0xc9a77a), sx, 0.3, sz, root); } }
       homesShown.set(l.id, { key, ext, lv, decay, root, owned: l.owner !== null, stage: l.owner !== null ? HOME.stageOf(l.stage).n : null }); if (l.owner !== null) buildingRoots.push(root); // (faded when it stands between the camera and me, like the other buildings)
     }
-    if (yardsMoved) drawYards();
+    if (yardsMoved) { drawYards(); physicsWakeAsk = true; } /* (Codex 541 C3: a yard alone changed -- the walk's sweep now, the old pieces' bodies gone at once, not after the slow round) */
     drawFarm(lots); /* (318: the beds' crops, the box, the yard weeds, 허름함) */
   }
   // v1.10.225 마당 꾸미기 (IslandYard, assets 70 yard-v1): each lot's yard, for everyone -- one batch a shape over all the

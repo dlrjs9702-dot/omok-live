@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.559 — Codex 541~550 C2 치운 가판대 충돌 끔 · C3 마당만 바뀌어도 물리 바로 훑기 · C4 택시 안 캐릭터 다시 만들 때 이름표 높이
+
+- 치운 마켓 가판대와 바꾼 마당 물건 자리에서 더는 막히지 않아요. 택시 탄 사람의 이름표가 제자리에 보여요.
+
 ## v1.10.558 — Codex 541~550 P1: A1 목표 넣기 요청 ID · B1 방 좌표 원래 값으로 검사(2번 집 x 700) · B2 미지급 가구 받기 · A4/B3 간식 계정별 보관
 
 - 섬 전체 목표에 도장을 넣다 연결이 끊겨 다시 눌러도 한 번만 들어가요. 바꾼 가구가 창고에 안 들어갔으면 가판대에서 다시 받을 수 있어요. 산 간식은 섬을 잠깐 나갔다 와도 손에 있어요. 2번 집에서 길을 잃어도 섬으로 돌아와요.
