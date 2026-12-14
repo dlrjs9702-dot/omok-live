@@ -3854,8 +3854,7 @@
     if (storeBusy) return; storeBusy = true; const held488 = plaza.controller?.holdInput?.(true); /* (488: no keys till through the door) */
     const t0 = performance.now(); const parts = {}; let t = t0; /* (387 P2: timed as the townhall's) */
     try {
-      const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); t = slowLap(parts, 'pose', t);
-      if (entering) await loadStoreGoods();
+      const p = plaza.controller?.pose?.(); await Promise.all([p ? api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}) : null, entering ? loadStoreGoods() : null]); t = slowLap(parts, 'pose', t); /* (387 P4 3: the goods asked for alongside the pose) */
       const r = await api(entering ? '/api/island/store/enter' : '/api/island/store/leave', { method: 'POST', body: '{}' }); t = slowLap(parts, 'api', t);
       closeIslandWindows(); plaza.controller?.setSpace?.(r.space, r.x, r.z); document.body.classList.toggle('townhallRoom', r.space !== 'island'); t = slowLap(parts, 'setSpace', t);
       doorSlow(entering ? 'door-in' : 'door-out', t0, t, parts, r.space);
@@ -7002,13 +7001,15 @@
     talkWork = talkWorkNext; talkWorkNext = null; talkSeq += 1;
     residentBusy = true; lostCard.classList.add('talkWaiting');
     const t0 = performance.now(); const parts = {}; let t = t0;
+    let waitSign = false; const signTimer = setTimeout(() => { waitSign = true; showToast(TALK_WAIT, 6000); }, 300); /* (387 P4 4: an answer over 0.3 s -- a short sign, gone as it comes) */
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); t = slowLap(parts, 'pose', t);
       endResidentTalk(); await Promise.race([residentBye, new Promise((r) => { setTimeout(r, 1500); })]); t = slowLap(parts, 'bye', t); // (C4 P3-8: a stuck bye -- not every talk shut)
       const data = await api('/api/island/resident/talk', { method: 'POST', body: JSON.stringify({ n }) }); t = slowLap(parts, 'api', t); if (lead && Array.isArray(data.say)) data.say = [lead, ...data.say];
       showResidentTalk(data, true); nextFrame().then(() => { slowLap(parts, 'ui', t); slowNote('talk', t0, parts); }); /* (ui: till the window's first frame) */
-    } catch (error) { showToast(error.message); if (error.status === 409 && plazaDialog.open && plazaDialog.classList.contains('talkMode')) plazaDialog.close(); /* (v1.10.240 3b: the resident taken meanwhile -- the old talk's window, its keep already ended, closed too) */ } finally { residentBusy = false; lostCard.classList.remove('talkWaiting'); }
+    } catch (error) { showToast(error.message); if (error.status === 409 && plazaDialog.open && plazaDialog.classList.contains('talkMode')) plazaDialog.close(); /* (v1.10.240 3b: the resident taken meanwhile -- the old talk's window, its keep already ended, closed too) */ } finally { residentBusy = false; lostCard.classList.remove('talkWaiting'); clearTimeout(signTimer); if (waitSign && toast.textContent.endsWith('말 거는 중…') /* (iconLine may take the 💬 off) */) toast.classList.add('hidden'); }
   }
+  const TALK_WAIT = '💬 말 거는 중…';
   let islandEventBusy = false;
   async function solveIslandEvent(key) {
     const id = key.split(':')[2];
@@ -7355,8 +7356,20 @@
     return sessionRole === 'admin' ? '관리자 세션' : `${sessionLabel || '게스트'} · 입장 파일 세션`;
   }
 
+  /* 387 P4 1 (총괄 A): the pose before a press is not sent again when the server's answer to my last one (within 2 s, none on its way) has me
+     where I stand -- its own x, z and space, pushes counted -- and nothing else of the pose changed; refused by place after a skip: sent, asked once more */
+  let poseAck = null; let poseFlying = 0; let poseSkippedAt = 0;
+  const POSE_REFUSED = new Set(['TOO_FAR', 'NOT_HERE', 'NOT_FISHING_SPOT', 'TOWNHALL_AWAY']);
+  const poseRest = (q) => JSON.stringify({ ...q, t: 0, x: 0, z: 0 });
+  function poseKnown(body) {
+    const a = poseAck; if (!a || poseFlying > 0 || Date.now() - a.at > 2000) return false;
+    let p; try { p = JSON.parse(body); } catch { return false; }
+    return !p.moving && (plaza.controller?.space?.() || 'island') === a.space && Math.hypot(p.x - a.x, p.z - a.z) <= 0.05 && poseRest(p) === a.rest;
+  }
   async function api(path, options = {}) {
     const requestToken = sessionToken; // keep the initiating account across awaits
+    const posePost = path === '/api/plaza/state' && options.method === 'POST';
+    if (posePost && !options.signal && poseKnown(options.body)) { poseSkippedAt = Date.now(); return poseAck.data; } /* (the 3 s beat, with its signal, always goes) */
     const headers = { ...(options.headers || {}) };
     if (options.method === 'POST' && document.body.classList.contains('plazaMode')) {
       const places = { '/api/points/attendance': 'attendance', '/api/donation': 'donate', '/api/nickname': 'naming', '/api/climb/start': 'climb', '/api/avatar/surgery': 'faces', '/api/avatar/dye': 'dye' };
@@ -7376,9 +7389,15 @@
     }
     if (requestToken) headers['X-Session-Token'] = requestToken;
     if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
-    let res; try { res = await fetch(path, { ...options, headers, cache: 'no-store' }); } catch (error) { if (error?.name === 'AbortError') throw error; /* (484 네온: a cancel is no lost connection) */ throw new Error('인터넷 연결이 끊겼어요. 잠시 뒤 다시 해 주세요.'); } /* (484 결정 256: not 「Failed to fetch」 -- no status, so a retry may go again) */
+    if (posePost) poseFlying += 1;
+    let res; try { res = await fetch(path, { ...options, headers, cache: 'no-store' }).finally(() => { if (posePost) poseFlying -= 1; }); } catch (error) { if (error?.name === 'AbortError') throw error; /* (484 네온: a cancel is no lost connection) */ throw new Error('인터넷 연결이 끊겼어요. 잠시 뒤 다시 해 주세요.'); } /* (484 결정 256: not 「Failed to fetch」 -- no status, so a retry may go again) */
     let data = {};
     try { data = await res.json(); } catch {}
+    if (posePost && res.ok && Number.isFinite(data.x)) { let sent = null; try { sent = JSON.parse(options.body); } catch { /* (none) */ } poseAck = sent ? { x: data.x, z: data.z, space: data.space || 'island', at: Date.now(), rest: poseRest(sent), data } : null; }
+    if (!res.ok && !posePost && !options.poseAgain && POSE_REFUSED.has(data.error) && Date.now() - poseSkippedAt < 5000) {
+      poseAck = null; poseSkippedAt = 0; const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
+      return api(path, { ...options, poseAgain: true });
+    }
     if (!res.ok) {
       if (res.status === 401 && requestToken && requestToken === sessionToken) expireSession(data.message); // (not before entering: the 로그인 screen's own calls)
       const err = new Error(data.message || '요청을 처리하지 못했습니다.');
