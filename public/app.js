@@ -3703,7 +3703,7 @@
     const draw = async (which) => {
       const mine = ++drawn;
       let view; try { view = await api('/api/island/festival'); } catch (error) { if (mine === drawn) card.replaceChildren(el('p', 'emptyState', error.message)); return; }
-      if (mine !== drawn) return; festivalView = view; plaza.controller?.setFestival?.(festivalView); // (C5 Codex 4차 P3-5: a late answer never over a newer one)
+      if (mine !== drawn) return; festivalView = view; plaza.controller?.setFestival?.(festivalView); if (view.goal?.paidNow) showToast(`🤝 섬 전체 목표 ${view.goal.reached}단계 · 도장 +${view.goal.paidNow}`, 4000); /* (네온 P2-1: the card's own look pays too) */ // (C5 Codex 4차 P3-5: a late answer never over a newer one)
       const f = festivalView.festival;
       if (!f) { card.replaceChildren(el('p', 'emptyState', festivalView.next ? `다음 행사 「${festivalView.next.name}」는 ${festivalView.next.start.slice(5).replace('-', '월 ')}일에 시작해요.` : '지금은 행사가 없어요.')); return; }
       const stall = f.shop.length > 0; // (X2 카운트다운: no stall -- its stamp opens the end story, the card says only where to be)

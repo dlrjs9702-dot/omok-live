@@ -3368,9 +3368,10 @@ async function festGoalLook(account, fest) {
   if (!fest || !fest.shop?.length || ((await opsSwitches()).festGoal !== true && account !== 'admin')) return null;
   const key = `festgoal:${fest.id}`; let goal = null;
   await worldEdit(async () => { goal = (await pointStore.worldValue(key)) || { by: {} };
+    /* (네온 P2-1: my number set first, then paid -- the step my own stamps crossed paid in this same look; the bonus itself is not counted, goalMine) */
+    const next = IslandFestival.goalSet(goal, account, (await pointStore.questDoc(account, `fest:${fest.id}`)).doc); if (next !== goal) { goal = next; await pointStore.setWorldValue(key, goal); }
     const r = await pointStore.questApply(account, `fest:${fest.id}`, (doc) => { const p = IslandFestival.goalPay(goal, doc); return p.added ? { doc: p.doc, added: p.added } : { doc, added: 0 }; });
-    const doc = (await pointStore.questDoc(account, `fest:${fest.id}`)).doc; const next = IslandFestival.goalSet(goal, account, doc);
-    if (next !== goal) { goal = next; await pointStore.setWorldValue(key, goal); } if (r?.added) goal = { ...goal, paidNow: r.added }; });
+    if (r?.added) goal = { ...goal, paidNow: r.added }; });
   return { ...IslandFestival.goalView(goal, account), ...(goal.paidNow ? { paidNow: goal.paidNow } : {}) };
 }
 /* N7 「가짐」 (결정 237 A: last year's goods sold again the next year): the goods of this festival I already have -- a piece handed over in
@@ -5630,7 +5631,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.544' });
+    return sendJson(res, 200, { ok: true, version: '1.10.545' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -10314,16 +10315,16 @@ async function requestHandler(req, res) {
       const r = await apply((doc) => IslandFestival.finishSnowman(fest, doc, body.parts, now)); if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.');
       // (Codex 검토 5차 P3-4 ②: finished in my doc first, then put on the field -- a field save that fails leaves it to the next 「finish」)
       const dayKey = `snowmen:${fest.id}:${day}`; // (the day's on the field for everyone, the latest 12 -- each in the next of 12 places)
-      await worldEdit(async () => { const list = (await pointStore.worldValue(dayKey)) || []; const made = list.length ? list[list.length - 1].made + 1 : 0; await pointStore.setWorldValue(dayKey, [...list, { ...r.snowman, account, name: String(session.label || '게스트'), made, slot: made % 12, at: now }].slice(-12)); });
+      await worldEdit(async () => { const list = (await pointStore.worldValue(dayKey)) || []; if (r.snowman.id != null && list.some((x) => x.account === account && x.id === r.snowman.id)) return; /* (네온 P2-b: already on the field) */ const made = list.length ? list[list.length - 1].made + 1 : 0; await pointStore.setWorldValue(dayKey, [...list, { ...r.snowman, account, name: String(session.label || '게스트'), made, slot: made % 12, at: now }].slice(-12)); });
       await apply((doc) => IslandFestival.snowmanShown(doc));
       return sendJson(res, 200, { ok: true, added: r.added, score: r.snowman.score, say: r.say, festival: await view(), snowmen: snowmenFor(account, await pointStore.worldValue(dayKey)) });
     }
     if (action === 'tteokguk' && fest.tasks.tteokguk) { // 344 A 떡국 먹기: a bowl bought at 대청마당's 떡국 shop a moment ago
-      const s = plazaPresence.get(session.token)?.snack; if (!s || s.id !== 'tteokguk' || nowMs() - s.at > IslandCalendar.PLACES.SNACK_MS) return sendError(res, 409, 'NO_SNACK', '마당 떡국집에서 떡국을 사 주세요.');
+      const s = plazaPresence.get(session.token)?.snack; if (!s || s.id !== 'tteokguk' || nowMs() - s.at > IslandCalendar.PLACES.SNACK_MS || IslandCalendar.dayOf(s.at) !== IslandCalendar.dayOf(nowMs()) /* (네온 P2-a: bought today) */) return sendError(res, 409, 'NO_SNACK', '마당 떡국집에서 떡국을 사 주세요.');
       return sendStamp(await stamp('tteokguk'));
     }
     if (action === 'market' && fest.tasks.market) { // 1.10.325 P1 마켓 들르기: a snack bought at the 크리스마스 마켓 a moment ago
-      const s = plazaPresence.get(session.token)?.snack; if (!s || nowMs() - s.at > IslandCalendar.PLACES.SNACK_MS) return sendError(res, 409, 'NO_SNACK', '크리스마스 마켓에서 간식을 사 주세요.');
+      const s = plazaPresence.get(session.token)?.snack; if (!s || nowMs() - s.at > IslandCalendar.PLACES.SNACK_MS || IslandCalendar.dayOf(s.at) !== IslandCalendar.dayOf(nowMs()) /* (네온 P2-a: bought today) */) return sendError(res, 409, 'NO_SNACK', '크리스마스 마켓에서 간식을 사 주세요.');
       return sendStamp(await stamp('market'));
     }
     if (action === 'snowball' && fest.tasks.snowfight && flying(session.token)) return sendError(res, 409, 'FLYING', '내려와서 해요.');
@@ -10341,7 +10342,10 @@ async function requestHandler(req, res) {
     }
     if (action === 'midnight' && fest.tasks.midnight) { // X2 카운트다운: round the board from 0:00 to 0:10 -- the title 「해피 뉴 이어」 and a stamp (it opens the end story)
       if (!near(P.board, P.COUNT_R)) return sendError(res, 409, 'TOO_FAR', '대청마당 카운트다운 판 둘레로 와 주세요.');
-      const r = await stamp('midnight'); if (!r.error || r.error === 'TASK_DONE') await eventTitleGive(account, fest.tasks.midnight.title); // (Codex 검토 5차 P3-4 ①: the stamp saved, the title's save failed -- asked again, the title; the title once whatever)
+      const r = await stamp('midnight'); /* (네온 P3: stamped before -- after 0:10 too (closed is asked first) -- the title given again, answered as done) */
+      const had = !r.error || ((r.error === 'TASK_DONE' || r.error === 'TASK_CLOSED') && Object.values((await pointStore.questDoc(account, key)).doc?.days || {}).some((d) => d?.midnight > 0));
+      if (had) await eventTitleGive(account, fest.tasks.midnight.title);
+      if (r.error && had) return sendJson(res, 200, { ok: true, added: 0, festival: await view(), title: IslandCalendar.titleOf(fest.tasks.midnight.title) }); // (Codex 검토 5차 P3-4 ①: the stamp saved, the title's save failed -- asked again, the title; the title once whatever)
       return sendStamp(r, { title: r.error ? null : IslandCalendar.titleOf(fest.tasks.midnight.title) });
     }
     if (action === 'feast') { // 주민 잔치: the last day's evening, round the feast table
@@ -12280,7 +12284,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.544 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.545 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
