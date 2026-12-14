@@ -61,8 +61,8 @@ test('철이 2단계: 초승역 이름판 앞에서 「다음 열차 세기」�
 });
 
 // 293 (총괄 12-10): 캡틴 방패 이야기 by talk -- 시장 마루 at the 관공서 gate (the roster on before the page, as live): 📜 부탁 ->
-// 할게요 refused without the transformation (NEED_TRANSFORM), taken with it. Before: 'questcap_shield' was refused 400 by the event's id check
-test('방패 이야기: 시장 마루에게 말 걸어 받기 — 변신 없으면 거절, 있으면 받음', async ({ browser, request }) => {
+// (396: offered only as that hero -- not wearing it, only a line 「캡틴 아메리카로 변신하고 오면」, no 할게요) taken worn. Before: 'questcap_shield' was refused 400 by the event's id check
+test('방패 이야기: 시장 마루에게 말 걸어 받기 — 변신 안 했으면 한 줄만, 변신하면 받음', async ({ browser, request }) => {
   test.setTimeout(240000);
   test.skip(!T.dalmaru, '달마루섬');
   expect((await request.post('/api/test/roster', { data: { on: true } })).ok()).toBe(true);
@@ -70,15 +70,15 @@ test('방패 이야기: 시장 마루에게 말 걸어 받기 — 변신 없으�
     const g = T.townhallWorld(0, T.TOWNHALL.yard.z1 + 1.4);
     const run = async (label, tf) => { /* (one without the transformation, one that bought it before the island -- a buy on the island is at the 의상실 only) */
       const who = await shopper(browser, request, label, tf ? 50000000 : 0, 'male'); const { page } = who;
-      if (tf) { const b = await post(request, '/api/skins/buy', who.token, { skinId: 'avatar_tf_captainamerica' }); expect(b.status, JSON.stringify(b.data)).toBe(200); }
+      if (tf) { const b = await post(request, '/api/skins/buy', who.token, { skinId: 'avatar_tf_captainamerica' }); expect(b.status, JSON.stringify(b.data)).toBe(200); expect((await post(request, '/api/skins/equip', who.token, { skinId: 'avatar_tf_captainamerica' })).status).toBe(200); }
       await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); });
       await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
       await expect.poll(async () => { if (await page.locator('button[data-topic="quest"]:visible').count()) return 1; /* (the talk left open between tries: a warp ends it) */
         const talkTo = page.locator('button:visible', { hasText: '이야기해요' }).first(); if (await talkTo.isVisible().catch(() => false)) { await talkTo.click(); await expect(page.locator('button[data-topic="quest"]:visible').first()).toBeVisible({ timeout: 15000 }); return 1; } /* (its line typed first, then the choices) */
         await page.evaluate(([x, z]) => window.PlazaWarp(x, z), [g.x, g.z]); await page.waitForTimeout(1200); await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); return 0; }, { timeout: 60000, intervals: [1500] }).toBeGreaterThan(0);
-      await page.locator('button[data-topic="quest"]:visible').first().click(); const yes = page.locator('button:visible', { hasText: '할게요' }).first(); await expect(yes).toBeVisible({ timeout: 10000 }); await yes.click();
-      if (tf) await expect.poll(async () => ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).some((t) => t.story === 'cap_shield'), { timeout: 15000 }).toBe(true);
-      else await expect(page.locator('#toast')).toContainText('그 변신이 있어야 받을 수 있어요', { timeout: 10000 });
+      await page.locator('button[data-topic="quest"]:visible').first().click(); const yes = page.locator('button:visible', { hasText: '할게요' }).first();
+      if (tf) { await expect(yes).toBeVisible({ timeout: 10000 }); await yes.click(); await expect.poll(async () => ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).some((t) => t.story === 'cap_shield'), { timeout: 15000 }).toBe(true); }
+      else { await expect(page.getByText('캡틴 아메리카로 변신하고 오면 부탁할게요').first()).toBeVisible({ timeout: 10000 }); await expect(yes).toHaveCount(0); }
       await expectNoScriptError(page); await who.context.close();
     };
     await run('방패없음', false); await run('방패있음', true);
@@ -152,6 +152,7 @@ test('배트맨 배트모빌: 스위치, 마루에게 받기, 깃털 들고 다�
   const space = async () => { await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); };
   try {
     expect((await post(request, '/api/skins/buy', who.token, { skinId: 'avatar_tf_batman' })).status).toBe(200);
+    expect((await post(request, '/api/skins/equip', who.token, { skinId: 'avatar_tf_batman' })).status, '396: 변신해야 받음').toBe(200);
     const g = T.townhallWorld(0, T.TOWNHALL.yard.z1 + 1.4); const talk = (accept) => post(request, '/api/island/event', who.token, { id: 'questbat_car', ...(accept ? { accept: true } : {}) });
     await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); });
     await ready(); expect((await talk(true)).status, '꺼져 있으면 안 받음').toBe(409);

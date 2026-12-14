@@ -200,3 +200,15 @@ test('고정 이야기 PostgreSQL: 동시 최종 지급·기념사진 원자성�
   const db=await testDatabase();t.after(()=>db.stop());const store=new PostgresPointStore(db.url);t.after(()=>store.pool.end());
   await store.init();await fixedFlow(store,true);
 });
+
+test('영웅 부탁(396): 그 영웅으로 변신했을 때만 별 · 제안 · 받기, 이미 받은 건 그대로', () => {
+  const id = 'iron_fly'; const pos = at(id);
+  assert.equal(Q.markOf(id, Q.storyState({}, id), [], null), null, '맨몸이면 별 없음');
+  assert.equal(Q.markOf(id, Q.storyState({}, id), [], 'batman'), null, '다른 영웅도 없음');
+  assert.equal(Q.markOf(id, Q.storyState({}, id), [], 'ironman'), 'new');
+  const no = Q.talk({}, id, [], pos, Date.now(), true, Math.random, null);
+  assert.equal(no.needTransform, 'ironman'); assert.ok(!no.accepted && !no.offer); assert.match(no.say, /아이언맨으로 변신하고 오면/); assert.deepEqual(no.doc, {});
+  const yes = Q.talk({}, id, [], pos, Date.now(), true, Math.random, 'ironman'); assert.equal(yes.accepted, true);
+  const going = Q.talk(yes.doc, id, [], pos, Date.now(), false, Math.random, null); assert.ok(!going.needTransform, '받은 건 맨몸이어도 이어감');
+  assert.ok(!Q.talk({}, 'granny', [], at('granny'), Date.now(), false, Math.random, null).needTransform, '영웅 부탁이 아니면 그대로');
+});

@@ -2752,13 +2752,13 @@ function questTalkPos(id, pos) {
 function questEntries(account) {
   const st = questCache.get(account); if (!st || st.week !== questWeek()) { questState(account).catch(() => {}); return { entries: [], track: [] }; }
   questBagFresh(st, account);
-  const entries = []; const track = [];
+  const entries = []; const track = []; const eq = equippedSkinCache.get(account); if (!eq) loadEquippedSkins(account); const worn = eq ? avatarLookOf(eq).look?.transform || null : null; /* (396: the hero worn now -- its stories' star only then; not loaded yet = not worn, filled for the next list) */
   for (const id of IslandQuests.visibleStories(st.doc,nowMs())) {
     const story=IslandQuests.STORIES[id]; if (story.ability && !abilityOpen(story.ability, account)) continue; /* (310 A: switched off -- not offered) */
     if (!IslandQuests.isOpen(id, nowMs())) continue; // v1.10.39: the Halloween kid only in October
     const s = IslandQuests.storyState(st.doc, id); // (3회차 17: an old photo request under way counts as done)
     const place = questPlace(id); const at = place.walker != null ? IslandNpcs.residentAt(place.walker, nowMs(), islandEvents.residents()[place.walker]) : place.at || story.at; // (C1: at a counter -- the island's spot stays, empty: `post`; C2: walking -- where they are now, `walker`)
-    entries.push({ id: `quest${id}`, kind: 'quest_npc', x: at.x, z: at.z, verb: '말 걸기', mark: IslandQuests.markOf(id, s, st.bag), story: id, name: story.name, done: Boolean(s.done), requested: Boolean(s.taken && !s.done), ...(place.post ? { post: place.post } : {}), ...(place.walker != null ? { walker: place.walker } : {}) });
+    entries.push({ id: `quest${id}`, kind: 'quest_npc', x: at.x, z: at.z, verb: '말 걸기', mark: IslandQuests.markOf(id, s, st.bag, worn), story: id, name: story.name, done: Boolean(s.done), requested: Boolean(s.taken && !s.done), ...(place.post ? { post: place.post } : {}), ...(place.walker != null ? { walker: place.walker } : {}) });
     const t0 = IslandQuests.trackOf(id, s, st.bag); const t = t0?.fetch ? { ...t0, fetch: { ...t0.fetch, carry: [...fetchRuns.values()].some((r) => r.account === account && r.story === id) } } : t0; /* (변신 1차: the feather in my hand) */
     if (t) { track.push(t); if (t.to && !t.ready) entries.push({ id: `questspot${id}`, kind: 'quest_spot', x: t.to.x, z: t.to.z, verb: null }); }
   }
@@ -5641,7 +5641,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.552' });
+    return sendJson(res, 200, { ok: true, version: '1.10.553' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -9859,11 +9859,11 @@ async function requestHandler(req, res) {
       const puzzleDone = async () => { const d = (await questState(account)).doc[story]; const s = IslandQuests.STORIES[story].steps[d?.step]; if (!d?.taken || d.done || !s?.puzzle || d.count >= 1 || !(await puzzleSolved(account, s.game, s.level))) return false; await islandProgress(`minigame:${s.game}`, account, 1, { level: s.level }); return true; }; /* (2a043d7e: the step's level -- 아이언맨's 네모로직 보통 never counted) */
       await puzzleDone();
       // (Q 부탁 받기: a story not under way is offered -- nothing kept -- until 「할게요!」 sends accept)
-      { const tf = IslandQuests.STORIES[story].transform; if (tf && body.accept === true && !(await pointStore.skinState(account)).owned.includes(SkinCatalog.transformSkinId(tf))) return sendError(res, 409, 'NEED_TRANSFORM', '그 변신이 있어야 받을 수 있어요.'); } /* (481) */
-      const out = await questApply(account, (doc, bag) => { const r = IslandQuests.talk(doc, story, bag, talkPos, nowMs(), body.accept === true); return r.error ? r : r.offer ? null : { ...r, payKey: `quest:${week}:${account}:${story}:${r.step}` }; },IslandQuests.scopeOf(story));
+      const worn = avatarLookOf(equippedSkinCache.get(account) || (await pointStore.skinState(account)).equipped).look?.transform || null; /* (396: offered and taken only as that hero -- the outfit worn now, not only owned (481)) */
+      const out = await questApply(account, (doc, bag) => { const r = IslandQuests.talk(doc, story, bag, talkPos, nowMs(), body.accept === true, Math.random, worn); return r.error ? r : r.offer || r.needTransform ? null : { ...r, payKey: `quest:${week}:${account}:${story}:${r.step}` }; },IslandQuests.scopeOf(story));
       if (out?.error === 'TOO_FAR') return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.');
       if (out?.error) return sendError(res, 409, 'QUEST_BUSY', '잠시 후 다시 말을 걸어 주세요.');
-      const r = out || IslandQuests.talk((await questState(account)).doc, story, (await questState(account)).bag, talkPos); // nothing changed: what they say now
+      const r = out || IslandQuests.talk((await questState(account)).doc, story, (await questState(account)).bag, talkPos, nowMs(), false, Math.random, worn); // nothing changed: what they say now
       if (r.reward) notifyPointsChanged([account]);
       const solvedToday = await puzzleDone(); // (a step just taken)
       const keeperN = IslandCast.keeperN(story); let keeperLevel = 1; // v1.10.91 호감도: a talk a day, a story step
@@ -12319,7 +12319,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.552 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.553 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
