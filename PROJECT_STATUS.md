@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.553 — 396 영웅 부탁 변신했을 때만
+
+- 영웅 부탁은 그 영웅으로 변신해야 받을 수 있어요. 이미 받은 부탁은 그대로 이어서 해요.
+
 ## v1.10.552 — 395 낚시 찌 길 늘 켜기
 
 - 낚싯대를 던지면 찌까지 가는 줄이 언제나 보여요.
