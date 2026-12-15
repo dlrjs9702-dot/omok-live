@@ -8540,82 +8540,82 @@
     },
     {
       "out": "characters/npc_walker_useong_off.glb",
-      "src": "walker121:01. High/npc_walker_useong_off.glb",
-      "sha256": "b594340ad3b7781bc2f6f5cafb590dfac0e138d17dfbf545ff3f0139d4c6a7f1",
-      "lowSrc": "walker121:02. Low/npc_walker_useong_off_low.glb",
-      "lowSha256": "211d3c2a5255184463295b9521f8a346c14fc4a79c7d0aa0fb255eda44b3e503",
+      "src": "barami200:12. Useong-in/01. High/npc_walker_useong_off.glb",
+      "sha256": "e6e809ff67eb0a6ca95a28ce942a1289b4b3ab8d48c077a0cccdfe4d8fb048d1",
+      "lowSrc": "barami200:12. Useong-in/02. Low/npc_walker_useong_off_low.glb",
+      "lowSha256": "72da54912b00170c990c16fc813dd190f0368977062a64998bd4868cef72aa1c",
       "precompressed": true
     },
     {
       "out": "characters/npc_walker_useong_work.glb",
-      "src": "walker121:01. High/npc_walker_useong_work.glb",
-      "sha256": "7c0544e03de777fa944b9952fa49297c019077c94240f684d986c6603052333a",
-      "lowSrc": "walker121:02. Low/npc_walker_useong_work_low.glb",
-      "lowSha256": "17b460651a401ad810c99870d331d3b4ac960301b1237c4e4d182c0783d3f006",
+      "src": "barami200:12. Useong-in/01. High/npc_walker_useong_work.glb",
+      "sha256": "b2146e4b12cd7ebf180185f878fe7cf61efbaedee9c09488bd60483dc2611aff",
+      "lowSrc": "barami200:12. Useong-in/02. Low/npc_walker_useong_work_low.glb",
+      "lowSha256": "080f54ed22ee858863d11899c13d9fc792653d1fb6ff8c2d06d45ee5a841e0a4",
       "precompressed": true
     },
     {
       "out": "characters/npc_walker_danbi_off.glb",
-      "src": "walker121:01. High/npc_walker_danbi_off.glb",
-      "sha256": "19510bde0a4450afd338cf2b0b8efc63af28da88c6e466f94eec354552b423aa",
-      "lowSrc": "walker121:02. Low/npc_walker_danbi_off_low.glb",
-      "lowSha256": "463c65c5d65ae2632800127f444e408e7ee6824a98dab0b7748161c19d762a35",
+      "src": "barami200:14. Danbi-in/01. High/npc_walker_danbi_off.glb",
+      "sha256": "c6ae94425795411eb9fbe3c941f2134260635d32cb0440777b73125e2b1c74e0",
+      "lowSrc": "barami200:14. Danbi-in/02. Low/npc_walker_danbi_off_low.glb",
+      "lowSha256": "1f3a1ec9a2db9069451461117f59ca0f61e03745551870658ceac116ae97e03b",
       "precompressed": true
     },
     {
       "out": "characters/npc_walker_danbi_work.glb",
-      "src": "walker121:01. High/npc_walker_danbi_work.glb",
-      "sha256": "bce2ff80fc40513d6ee407a2ddc28a115fdca6c779ff704bc55a330fb69ea9f6",
-      "lowSrc": "walker121:02. Low/npc_walker_danbi_work_low.glb",
-      "lowSha256": "eb00b661484dd2a9cdf62a11e4bedffb4f403b5ce9d1a9e04b1b1fa6f42d890c",
+      "src": "barami200:14. Danbi-in/01. High/npc_walker_danbi_work.glb",
+      "sha256": "892387a0decb8dc61e9b7dcca31cc1fa9e7a1e0de088c265ce6c357ec0f56015",
+      "lowSrc": "barami200:14. Danbi-in/02. Low/npc_walker_danbi_work_low.glb",
+      "lowSha256": "4e9c78957069adf97eee4d604213984137d85f143b4fa03eb021c9529636ca6e",
       "precompressed": true
     },
     {
       "out": "characters/npc_walker_hansol_off.glb",
-      "src": "walker121:01. High/npc_walker_hansol_off.glb",
-      "sha256": "7e3240cf33e22e13e05113e1bd84b584c7f25c63a0fac1d547c55f33b7489599",
-      "lowSrc": "walker121:02. Low/npc_walker_hansol_off_low.glb",
-      "lowSha256": "5d313ae277061df1e6afeaa07262cf55b644e4252fa320559a4ebd27d9659d07",
+      "src": "barami200:16. Hansol-in/01. High/npc_walker_hansol_off.glb",
+      "sha256": "c9d675f009ae1b6511d185e502f4c05a665e864814745b0c10ab04d1b39d2cbc",
+      "lowSrc": "barami200:16. Hansol-in/02. Low/npc_walker_hansol_off_low.glb",
+      "lowSha256": "89655f09cc137a4df986314deaa3cde47a3d9ea97d74342f75d43b2f22f24857",
       "precompressed": true
     },
     {
       "out": "characters/npc_walker_hansol_work.glb",
-      "src": "walker121:01. High/npc_walker_hansol_work.glb",
-      "sha256": "fabf17d8bbdd5e4a0fae61ada07aabf4c907d76eb4ace921fec20df5aed6224a",
-      "lowSrc": "walker121:02. Low/npc_walker_hansol_work_low.glb",
-      "lowSha256": "f823d7c6432c156e4c27774693297085f67e6279870df7430c613e0faa6b3423",
+      "src": "barami200:16. Hansol-in/01. High/npc_walker_hansol_work.glb",
+      "sha256": "ddf0f4f293fafcddc7ce857ff6c3df0ebf044ac38eb7b3fc1a0b72d6edf17afc",
+      "lowSrc": "barami200:16. Hansol-in/02. Low/npc_walker_hansol_work_low.glb",
+      "lowSha256": "426668a11200f67482af346fc8a100dbaba90b72a33d2069e02d437878ac25c3",
       "precompressed": true
     },
     {
       "out": "characters/npc_walker_saerom_off.glb",
-      "src": "walker121:01. High/npc_walker_saerom_off.glb",
-      "sha256": "c93efc432aeb7e3aad23d729b192818f9e8db8284b914eb6aa4fb81c47e041b4",
-      "lowSrc": "walker121:02. Low/npc_walker_saerom_off_low.glb",
-      "lowSha256": "c3cea4b818c817eae5e03c8d5650b6c0d51a3f5318766933c5f4f8fde2e7250b",
+      "src": "barami200:17. Saerom-in/01. High/npc_walker_saerom_off.glb",
+      "sha256": "c70ad6c20122adbba5c378173af7957221f79770160a6cdabbee187bce5bd893",
+      "lowSrc": "barami200:17. Saerom-in/02. Low/npc_walker_saerom_off_low.glb",
+      "lowSha256": "1aabc79b66c918ce4c7abba4ff0cab54a66788dad580cb9537a0e1416fde991c",
       "precompressed": true
     },
     {
       "out": "characters/npc_walker_saerom_work.glb",
-      "src": "walker121:01. High/npc_walker_saerom_work.glb",
-      "sha256": "6066d424c929809d55576178a7828188435dad7ada7659c9ccb2f3837f3a1731",
-      "lowSrc": "walker121:02. Low/npc_walker_saerom_work_low.glb",
-      "lowSha256": "0fc50ea2f29e17d1f0bdf2aa5ab57cf5c352e339afd9d4fbfb400afa94a202b6",
+      "src": "barami200:17. Saerom-in/01. High/npc_walker_saerom_work.glb",
+      "sha256": "4df9e7a6c70ca93bc636391785392a165f895ea2ce0073568ac5e81dc44c7e4b",
+      "lowSrc": "barami200:17. Saerom-in/02. Low/npc_walker_saerom_work_low.glb",
+      "lowSha256": "023a466f55fb26a220c11cde392eaca57847bff418151f1e0d97fdaa094fce36",
       "precompressed": true
     },
     {
       "out": "characters/npc_walker_darae_off.glb",
-      "src": "walker121:01. High/npc_walker_darae_off.glb",
-      "sha256": "b631e2f72e5e0fe466e27814cc0c912bcc77bcff62540d6f3f3f0388c0467a98",
-      "lowSrc": "walker121:02. Low/npc_walker_darae_off_low.glb",
-      "lowSha256": "8259a2b04608ba815fa2cfdff61b725c4d4c13942e3e693a23a88a0ec0d23644",
+      "src": "barami200:15. Darae-in/01. High/npc_walker_darae_off.glb",
+      "sha256": "19451a20b768ccef39315156b4a09b756ec70c471cad9bb476ab72e2522eefd9",
+      "lowSrc": "barami200:15. Darae-in/02. Low/npc_walker_darae_off_low.glb",
+      "lowSha256": "c21320874006d0b65aac1e3df2e2960ce2023f11522ad07e000f3d2710804e4c",
       "precompressed": true
     },
     {
       "out": "characters/npc_walker_darae_work.glb",
-      "src": "walker121:01. High/npc_walker_darae_work.glb",
-      "sha256": "b5fa3f9c5e0a0dba973229d2da7e6bb2a1d9cad7afc2d9aa73c595870a65db21",
-      "lowSrc": "walker121:02. Low/npc_walker_darae_work_low.glb",
-      "lowSha256": "96f8d2c2b6121bc4e2f6d2850acc74d29be99291daa06749b06d270781f1c38a",
+      "src": "barami200:15. Darae-in/01. High/npc_walker_darae_work.glb",
+      "sha256": "2d1c2b48c688b55e78af939edc5085ac0251f3aa9f10aadc45b310a78f4a1a41",
+      "lowSrc": "barami200:15. Darae-in/02. Low/npc_walker_darae_work_low.glb",
+      "lowSha256": "d29d601f98b4ec94f52f791b80101a1244f84a03b5e12a89922762d9bb018c57",
       "precompressed": true
     },
     {
@@ -9739,8 +9739,8 @@
     },
     {
       "out": "characters/npc_face_hansol.glb",
-      "src": "faces102:01. High/npc_face_hansol.glb",
-      "sha256": "6533baeeded7b37179cf4bb5bca4c1b4180bf20598ab30d700ea69f26f798eea",
+      "src": "barami200:16. Hansol-in/01. High/npc_face_hansol.glb",
+      "sha256": "ab8a64c6cef38f8e8f560479355a2d473ab6dc0555980db02e710dc4c34868b6",
       "precompressed": true
     },
     {
@@ -9757,14 +9757,14 @@
     },
     {
       "out": "characters/npc_face_saerom.glb",
-      "src": "faces102:01. High/npc_face_saerom.glb",
-      "sha256": "067498b11d275ca791b429b203e47da53103540b39694ca6aa42db86a65341da",
+      "src": "barami200:17. Saerom-in/01. High/npc_face_saerom.glb",
+      "sha256": "572a6799aef9b92e65ba0578ba2a13391e140b14cca13c59fc6a87195d7998c6",
       "precompressed": true
     },
     {
       "out": "characters/npc_face_darae.glb",
-      "src": "darae110:01. High/npc_face_darae.glb",
-      "sha256": "1e3ca27cc7d097e7b4efa2605b4416bb0d4e6d8c7ee56fdc24db30d57a0d1a98",
+      "src": "barami200:15. Darae-in/01. High/npc_face_darae.glb",
+      "sha256": "ebd4354ac2458ad669d3426057d396688e4f446a0aa93d279ce6d5dfc686df9b",
       "precompressed": true
     },
     {
@@ -9823,14 +9823,14 @@
     },
     {
       "out": "characters/npc_face_useong.glb",
-      "src": "faces102:01. High/npc_face_useong.glb",
-      "sha256": "48638f91e0f10a5a1fdd65af5e25152f04a412e390683acc3511155a015797c1",
+      "src": "barami200:12. Useong-in/01. High/npc_face_useong.glb",
+      "sha256": "9744a35cb18095d128548d996a5dd9dd1f0a560e4dd9000f6725c1faf7396173",
       "precompressed": true
     },
     {
       "out": "characters/npc_face_danbi.glb",
-      "src": "faces102:01. High/npc_face_danbi.glb",
-      "sha256": "2cf8ee0bf7167914bed2610b483e4a08830e0580ac37d983153d77b505dd57c3",
+      "src": "barami200:14. Danbi-in/01. High/npc_face_danbi.glb",
+      "sha256": "a35c0e848af775d3ddfeabbc000c6b1d29a81f3130fefa4d4200871b918f1236",
       "precompressed": true
     },
     {
@@ -14175,16 +14175,16 @@
     },
     {
       "out": "characters/npc_walker_ted_work.glb",
-      "src": "ted119:01. High/npc_walker_ted_work.glb",
-      "sha256": "380d43981c5b844836c1c59935161e6ac5f5a559ae44e739aee033fa1269ab64",
-      "lowSrc": "ted119:02. Low/npc_walker_ted_work_low.glb",
-      "lowSha256": "7d7099c737399928f9a15140a892f324deddf65e91e9d6dbea4dde83233cd83a",
+      "src": "barami200:13. Ted-in/01. High/npc_walker_ted_work.glb",
+      "sha256": "d2c521dfe6f63f4d6ca112ebc9fc13d803ed1b23764d08b3acfdf42a167b667a",
+      "lowSrc": "barami200:13. Ted-in/02. Low/npc_walker_ted_work_low.glb",
+      "lowSha256": "70aa312231109d0dc7e1b400649bee144817d190545d770fb05bdc3316eeaa4c",
       "precompressed": true
     },
     {
       "out": "characters/npc_face_ted.glb",
-      "src": "ted119:01. High/npc_face_ted.glb",
-      "sha256": "6ff3640d4edec943073151cb95509a2244fb9057e38ac99e08635b20e2ca6637",
+      "src": "barami200:13. Ted-in/01. High/npc_face_ted.glb",
+      "sha256": "b9ff16ebe880ab974269a624640defc064d5d2d43497252d93db447f326ff4c4",
       "precompressed": true
     },
     {

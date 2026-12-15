@@ -6080,7 +6080,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     mesh(new THREE.BoxGeometry(1.1, 1.05, 0.5), mat(0x2c3a66), EX.CLERK.lx, 0.52, EX.CLERK.lz - 0.75, standIn); // (the small counter)
     assets.attach('stocks.room', room, standIn, (entry) => { if (!entry) return; fitStockScreen(room); const front = room.getObjectByName('front_wall'); if (front) front.visible = false; }); // (the door's wall toward the camera: not drawn, as the other rooms have none)
     const t = makeCharacter({ shirt: 0x24305a, hair: 0x1f1a17, skin: 0xffdcbc }); t.root.position.set(EX.CLERK.lx, 0, EX.CLERK.lz); t.root.rotation.y = EX.CLERK.yaw; g.add(t.root);
-    assets.dress(['character.walker.ted_work', 'character.npc'], t); t.headTop = 2.4; t.resident = 'ted'; t.root.userData.resident = 'ted';
+    assets.dress(['character.walker.ted_work', 'character.npc'], t); t.headTop = 2.27; t.resident = 'ted'; /* (202 assets 200 테드: his top 2.18 x 1.04) */ t.root.userData.resident = 'ted';
     const at = EX.world(EX.CLERK.lx, EX.CLERK.lz); t.home = { x: at.x, z: at.z, yaw: worldYaw(t.root), id: 'exchange:clerk' };
     counterKeepers.push({ id: 'exchange:clerk', k: t, spot: () => EX.world(EX.TALK.lx, EX.TALK.lz) }); npcs.push(t);
     for (const [lx, lz] of [[-2.5, -1], [2.5, -1], [0, 2]]) { const light = new THREE.PointLight(0xfff1d6, 12, 12, 1.2); light.position.set(lx, 3.6, lz); g.add(light); }
