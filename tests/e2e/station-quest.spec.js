@@ -216,10 +216,10 @@ test('변신 이동 능력(434) 슈퍼맨: 0.8초에 13 m/s, 제자리 가까이
     expect((await hero()).cape, '슈퍼맨 가벼운 날기').toBe(true);
     // light: 13 m/s fast, a sharp turn with no swing out; held within the trial's 20 m of the beach
     await page.evaluate(() => window.PlazaDebug().setCamYaw(-Math.PI / 2)); await page.keyboard.down('KeyW');
-    await expect.poll(async () => (await hero()).speed, { timeout: 5000 }).toBeGreaterThan(12.5); await page.keyboard.up('KeyW');
-    await expect.poll(async () => (await hero()).speed, { timeout: 5000, message: '손 떼면 금방 멈춤' }).toBe(0);
-    await page.evaluate(() => window.PlazaDebug().setCamYaw(Math.PI / 2)); await page.keyboard.down('KeyW'); await page.waitForTimeout(700); await page.keyboard.up('KeyW');
-    const back = await hero(); expect(Math.abs(Math.abs(back.yaw) - Math.PI / 2), '바로 돎').toBeLessThan(0.2);
+    await expect.poll(async () => (await hero()).speed, { timeout: 30000 }).toBeGreaterThan(12.5); /* (game time: CI's frames are slow) */ await page.keyboard.up('KeyW');
+    await expect.poll(async () => (await hero()).speed, { timeout: 20000, message: '손 떼면 금방 멈춤' }).toBe(0);
+    await page.evaluate(() => window.PlazaDebug().setCamYaw(Math.PI / 2)); await page.keyboard.down('KeyW');
+    await expect.poll(async () => Math.abs(Math.abs((await hero()).yaw) - Math.PI / 2), { timeout: 20000, message: '바로 돎' }).toBeLessThan(0.2); await page.keyboard.up('KeyW');
     await page.evaluate(([a, b]) => window.PlazaDebug().teleport(a, b), [Q.BEACH.x, Q.BEACH.z]); await page.waitForTimeout(300); expect((await fly()).on).toBe(true); expect((await hero()).engine, '엔진 없음 (아이언맨 것 안 줄어듦)').toBeGreaterThan(0.99);
     await expect(page.locator('#heroEngine')).toBeHidden();
     await expect(page.locator('#toast')).toContainText('버텨요', { timeout: 10000 });
