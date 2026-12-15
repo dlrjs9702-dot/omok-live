@@ -301,8 +301,8 @@ test('변신 이동 능력(437) 스파이더맨: F로 줄 쏴 그네(가장 낮�
     const mid = await page.evaluate(() => ({ x: window.PlazaDebug().x, z: window.PlazaDebug().z }));
     await F(); const h2 = await hero(); expect(h2.next || (h2.spin && h2.swing < 0.4), '이어 쏘기 = 다음 줄 (or begun already)').toBe(true); expect(mid.x - x0, '동쪽으로 계속 (방향 고정)').toBeGreaterThan(15); expect(Math.abs(mid.z + 96), '돌려도 안 꺾임').toBeLessThan(3);
     await expect.poll(async () => { const f = await fly(); maxY = Math.max(maxY, f.y); return (await hero()).next; }, { timeout: 40000, intervals: [100] }).toBe(false); /* (the next swing begun: the camera's way then) */
+    await expect.poll(async () => { const f = await fly(); maxY = Math.max(maxY, f.y); return f.on; }, { timeout: 60000, intervals: [100], message: '줄 없으면 떨어져 착지' }).toBe(false);
     expect(maxY, '그네 끝 땅+15 가까이').toBeGreaterThan(10);
-    await expect.poll(async () => (await fly()).on, { timeout: 60000, message: '줄 없으면 떨어져 착지' }).toBe(false);
     await expectNoScriptError(page);
   } finally { await sw(false); await who.context.close(); }
 });
