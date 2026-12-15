@@ -16646,7 +16646,7 @@
     {
       "out": "characters/motions/Barami_Bow.glb",
       "src": "barami200:06. Barami-in-393/05. Motions-B/Bow.glb",
-      "sha256": "d131d88a38f3ea567a5e84f80596c9c06764822e8ec56463b90df5b5400f8836",
+      "sha256": "60a1b0a0b622ca7afa627a82ef91ab382dbe52bc2f33691a49827c208f5c1c91",
       "precompressed": true
     },
     {
@@ -16658,7 +16658,7 @@
     {
       "out": "characters/motions/Barami_Clap.glb",
       "src": "barami200:06. Barami-in-393/05. Motions-B/Clap.glb",
-      "sha256": "dd32dd1127f45697039ff7ff56968a1cd3fa6dfaf157aec7a1b4c13daebe4351",
+      "sha256": "9263576f6b6ca5dff02782f31450d4bf7fddb10b75ca3c74cfb18e85b8ba2d13",
       "precompressed": true
     },
     {
@@ -16736,7 +16736,7 @@
     {
       "out": "characters/motions/Barami_Usher.glb",
       "src": "barami200:06. Barami-in-393/05. Motions-B/Usher.glb",
-      "sha256": "06281b8c458a7e4c520ffd357588aded76d364feefbc69407445f35dc1366569",
+      "sha256": "6c280f62e595e28f65adc717eb027af5b04b878b56136db03332a4031b79bfd9",
       "precompressed": true
     },
     {
@@ -16766,7 +16766,7 @@
     {
       "out": "characters/motions/Noeul_Clap.glb",
       "src": "barami200:09. Noeul-in/05. Motions-N/Clap.glb",
-      "sha256": "ef0cbaed2f6d190a21ea44a68b791efa032b6f70c04cefff3bb87f6efa51627f",
+      "sha256": "317aa4a4b4e08767d9f979848a61d02021cbb3e369c5d8eacb312af340960a05",
       "precompressed": true
     },
     {
@@ -16838,7 +16838,7 @@
     {
       "out": "characters/motions/Noeul_Usher.glb",
       "src": "barami200:09. Noeul-in/05. Motions-N/Usher.glb",
-      "sha256": "6e4cbc8db86da4a49d58dac9de33da363d4310212f546e3bb7fe0ca1ed54bded",
+      "sha256": "e283a7bca873cb65045b4f62c084b3fdd72e289410c84c913d296bb7100ad1a8",
       "precompressed": true
     },
     {
@@ -16862,199 +16862,199 @@
     {
       "out": "characters/motions/Garam_Bow.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/Bow.glb",
-      "sha256": "d7a046cbe296dfcd2c66dc943381d09a7f9f5a340c14b83dfee398f0bfce6e1d",
+      "sha256": "4711c06b7453d09a2664b92caedf0a12b247ca60dfbd8a9d8e9d8b24d4ee16da",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_Cheer.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/Cheer.glb",
-      "sha256": "f81bf1174f10e91db43ac664efa4758942430c7e1e5b9719be3b6cd069582969",
+      "sha256": "e71d3e2bcdb1143aca0ccece9161173f2cdc353434ccd6d9a7b4597f55231bb1",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_Clap.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/Clap.glb",
-      "sha256": "5b2b57fcb1cf86cd316cd69c911326a709a8b557b37c2ce23fa06e17dcae5ac0",
+      "sha256": "3b4e01350581190ce29e03bd04d211224b44a3ec95b9ee5af93bb6ebca8c2cf4",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_Give.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/Give.glb",
-      "sha256": "c576daed8c2c578863d4df646722f0360933c3a394fa894bb373d3906c82a18d",
+      "sha256": "91311eeeeed3279ceb105022c757a2cec11caa02146c5040bdbad526827f6f73",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_GreetingSmall.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/GreetingSmall.glb",
-      "sha256": "689a357c72720f1b7cdf15300618ede9ade5e5ca61de27b81394181e3f9eaf11",
+      "sha256": "f433f2917ec95e12fc5e56c1b33e99991ef1749b15e9d1a18bb17d6dbbf6c7c1",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_Idle.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/Idle.glb",
-      "sha256": "ea3ea7017e40a806e216483f0e759d311b67ebbfe353dadf51384ce3657bf0cc",
+      "sha256": "54f81e345ffecefe4566867e0eace5002937f2ca013df95663ca3ae39108b56f",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_Idle_Kid.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/Idle_Kid.glb",
-      "sha256": "b895177dde71bb565e4a4a5c679581c10091f83afad5e95325d4d20e8b28511c",
+      "sha256": "28d1a73597c9792b7487788ef3a62e0a346f80312c9f84143ae566469aa4e42e",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_Interact.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/Interact.glb",
-      "sha256": "9d7c78c98b45b29f335f6e684db54a6916c64bd5fc64d5d73f6b4565b2fa0fb0",
+      "sha256": "eda4665037e9a17b6379b028b8a7f36a7d66b39c8bcf5272e953dbccf2447fa4",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_Pickup.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/Pickup.glb",
-      "sha256": "c9900fe1af4612495efa5feeff70542892f539be8a5ebd39a042b1a41bf1ed9d",
+      "sha256": "6659364358b2a5a2b52861c46f4d3b13b08476f6faf41eadd5fe0392cdffe7cc",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_Receive.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/Receive.glb",
-      "sha256": "7962fc822fccb69a4211f48306c469433e80f5abdc35c4375127b481ac458823",
+      "sha256": "492de6c2e321d99839c97be140161c45a1ab18918607e4dd1ffd6461bb967616",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_Run.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/Run.glb",
-      "sha256": "5e35aee15dab538e01232066ce0455f7bb49de716574685a08f3e3ab5cb15554",
+      "sha256": "d042dfb56406aff5fcd889e00ff4efb02b2fbabfe99e2a761e19a4b9076b2507",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_Run_Kid.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/Run_Kid.glb",
-      "sha256": "c616960b7676394b60b5f17893419cd976ffcbc53ab4b9a4a0f9b1fdfa75586c",
+      "sha256": "68e51778383e941e3eecc809575d11e62a43a37528c56e261fbbe2cd18333144",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_SitIdle.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/SitIdle.glb",
-      "sha256": "e6455f24b4261aebcdb2b1bfbaf54c635ac97c60493ef3f6f40bd091d9136dcd",
+      "sha256": "bd016979b64e1a0ba8dcc4833d5443bd009c5ae8e8d380fd229b12351fa11bd8",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_SlowWalk.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/SlowWalk.glb",
-      "sha256": "72d6dd91c018b4a595740044a2f59263ed2f1fdf80e2a205795763f456af7fa3",
+      "sha256": "1f8b2f865af7393a76b3ae9059bd63cf82a5824ec7c2e623c6ad0de1ca8fb60e",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_SlowWalk_Kid.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/SlowWalk_Kid.glb",
-      "sha256": "bff6c0f82f2b117903fa010aab4a1f2e38ed2a970d7d97ee9d58122433b2c94a",
+      "sha256": "8e924055009955295eb2f33ae1f5b276b86329779b6974d607e25b82cef95057",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_Usher.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/Usher.glb",
-      "sha256": "364487e72ef26ec67ed417e5cf121576f549aac6a696c257901e46156aba7dd1",
+      "sha256": "a1bbd81600d9d2b4b0e8edc367f49701fd9d326a7f52562c9f79b8ea2b171a29",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_Walk.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/Walk.glb",
-      "sha256": "e7cf2ecab1f01be3ddb5f37e965a31cafb13f49d93f1536c1872f517ef67ff3f",
+      "sha256": "7bafce90583cfa033eae254f089f644f94cc04b514366d15232e993beea237b1",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_Walk_Kid.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/Walk_Kid.glb",
-      "sha256": "32e7b1c68752aa6d34b956b1e9f2420c508d52583a9cb142a8928e31048bfb02",
+      "sha256": "fe91234ef5e7e8ee7aba0e110d48d69744e1a0b5d1334538f44c8939550d3c9a",
       "precompressed": true
     },
     {
       "out": "characters/motions/Garam_Wave.glb",
       "src": "barami200:10. Garam-in/05. Motions-G/Wave.glb",
-      "sha256": "dc6036b08cb970046b0afbe2757e45000dc7f803aa51241fdbf43b58ac62f951",
+      "sha256": "af03aa6920df2b2b30b27472e645d6aee73d0c41fa27237c2b56042bb17365ea",
       "precompressed": true
     },
     {
       "out": "characters/motions/Bandi_Cheer.glb",
       "src": "barami200:11. Bandi-in/05. Motions-Bd/Cheer.glb",
-      "sha256": "914153504681583e9ad5865decfccf813e8177b032ad819d8648bfe50f73a467",
+      "sha256": "b06212fea817d38f7001af498b29f73423d7b5c4777d4e2ec82669cd81b19db9",
       "precompressed": true
     },
     {
       "out": "characters/motions/Bandi_Clap.glb",
       "src": "barami200:11. Bandi-in/05. Motions-Bd/Clap.glb",
-      "sha256": "6a635a6c68422f8bebeb662f2fbad41c7c1d69fecd4ec920f80bc28e005db63d",
+      "sha256": "cf915fd857d49bc4e19a9cb8599265c9313e7abbd123f6be193e32f43a9e4e43",
       "precompressed": true
     },
     {
       "out": "characters/motions/Bandi_Give.glb",
       "src": "barami200:11. Bandi-in/05. Motions-Bd/Give.glb",
-      "sha256": "97b75385f28322e16c09d7438ac083cf2c6350cc910cc3d6512eb34c6eb7be20",
+      "sha256": "daea72950126a42ab4401b48a20222de2906f467150b1df766453da3d8048a17",
       "precompressed": true
     },
     {
       "out": "characters/motions/Bandi_GreetingSmall.glb",
       "src": "barami200:11. Bandi-in/05. Motions-Bd/GreetingSmall.glb",
-      "sha256": "7e9470812862fd270f1e8c36f9c616c9b47e51270914ad87bae36981cd412e2b",
+      "sha256": "f303bf57dac63d3cfb7eab86c963dd4088a5ba33bc47ec6372fae7a1fdeef996",
       "precompressed": true
     },
     {
       "out": "characters/motions/Bandi_Idle.glb",
       "src": "barami200:11. Bandi-in/05. Motions-Bd/Idle.glb",
-      "sha256": "d76f4df3f1952adcd04f4b971889ba91eddc290c2d9994ab96e7ad8e5c7522dd",
+      "sha256": "f749fb396cbcd4647305c0ba08275949ffe5cb3ba54a2f31b43715da65f4b5a5",
       "precompressed": true
     },
     {
       "out": "characters/motions/Bandi_Interact.glb",
       "src": "barami200:11. Bandi-in/05. Motions-Bd/Interact.glb",
-      "sha256": "9982a8a86bcba3ec269603191dabc392556fa8d8f0072eebf6d30bfdeea68120",
+      "sha256": "610bab2d71c0bcfb661156de3e0481a95c041e6fac9e74a4b781726e27e596c3",
       "precompressed": true
     },
     {
       "out": "characters/motions/Bandi_Pickup.glb",
       "src": "barami200:11. Bandi-in/05. Motions-Bd/Pickup.glb",
-      "sha256": "3f03fe445520a87d94bcc493771cd8843186eb7a660b8b544225d5385fa51798",
+      "sha256": "d53f4cf9a0bce14233344f42fb66165317787fae82a27a8ed88e5169fdfece82",
       "precompressed": true
     },
     {
       "out": "characters/motions/Bandi_Receive.glb",
       "src": "barami200:11. Bandi-in/05. Motions-Bd/Receive.glb",
-      "sha256": "8140c9bb60ec1fc638b7bbc373fe87661b20bd5d06a699b4a06454e22436e38c",
+      "sha256": "558682b7efdbdfd43e44a4dac314cbedaf434f53c74e21581e5563072e1a7e68",
       "precompressed": true
     },
     {
       "out": "characters/motions/Bandi_Run.glb",
       "src": "barami200:11. Bandi-in/05. Motions-Bd/Run.glb",
-      "sha256": "80ba1ca4991d2ec5b3a50bf0c875c2ae7fe982bd6cdea41663106c75c83a6339",
+      "sha256": "c4684d60f93f65e77560ecf5432fc6a21f6f2413a657880c4176cf4ca4327786",
       "precompressed": true
     },
     {
       "out": "characters/motions/Bandi_SitIdle.glb",
       "src": "barami200:11. Bandi-in/05. Motions-Bd/SitIdle.glb",
-      "sha256": "3376eb572d257d8cb148380a51a52732e8da7c043e4a049ba157ebe26da75685",
+      "sha256": "e1c97f5792b68054fa0c32c4605c4e69c0b55bf476e923c83235565cde586bd6",
       "precompressed": true
     },
     {
       "out": "characters/motions/Bandi_SlowWalk.glb",
       "src": "barami200:11. Bandi-in/05. Motions-Bd/SlowWalk.glb",
-      "sha256": "6d9f43ce833abfd08087f68738d285a5bd2a5701e87fad08b6def88eb44d9c8c",
+      "sha256": "ae636abbb5ef7298d46b3d70ea208ee9e4335021aa9cc06cc04a13c8055399b3",
       "precompressed": true
     },
     {
       "out": "characters/motions/Bandi_Usher.glb",
       "src": "barami200:11. Bandi-in/05. Motions-Bd/Usher.glb",
-      "sha256": "160b44a4f25234eace4018008cbe019042bd7e3b5253df45cf0a1c1147eae684",
+      "sha256": "83a23b8db8ca6a2b92a2cd5c348abe3856d301c62daebea7f93ad3e10caa4aa3",
       "precompressed": true
     },
     {
       "out": "characters/motions/Bandi_Walk.glb",
       "src": "barami200:11. Bandi-in/05. Motions-Bd/Walk.glb",
-      "sha256": "5cd8d92fe9d28145efcb8c7ec7fa708bec16c951fbae5bf7d20e88ceb669b117",
+      "sha256": "bca67437937cad08386c14a0c3810c563db873dfcdbc82770c4254acf7e0b030",
       "precompressed": true
     },
     {
       "out": "characters/motions/Bandi_Wave.glb",
       "src": "barami200:11. Bandi-in/05. Motions-Bd/Wave.glb",
-      "sha256": "b0a7619003c989e87f934252571ee960f576fcd9af5d3628d40503f97aca5748",
+      "sha256": "cfb0435d0c999bc109429c70add658329c0efb15d08190d150de916f205efbb6",
       "precompressed": true
     },
     {
