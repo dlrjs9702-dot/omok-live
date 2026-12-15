@@ -241,7 +241,7 @@ test('변신 이동 능력(435) 배트맨: F로 타고 내리기, 관성 붙어 
     await sw(true); await post(request, '/api/test/quest/take', who.token, { stories: ['bat_car'], step: 4 }); /* (the lap's car: out without the earlier steps) */
     await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
     await expect.poll(async () => (await hero()).heroMove, { timeout: 30000 }).toBe(true);
-    const A = { x: 0, z: -84 }; const B = { x: 58, z: -110 };
+    const A = { x: 0, z: -60 }; const B = { x: 0, z: 0 }; /* (off the plaza's tree at 0,-84: north up the open way) */
     await expect.poll(async () => { await page.evaluate(([a, b]) => window.PlazaWarp(a, b), [A.x, A.z]); await page.waitForTimeout(800); return page.evaluate(() => window.PlazaDebug().carInfo().doors); }, { timeout: 30000, intervals: [1500] }).toContain('car:toggle');
     await ability(); await expect.poll(car, { timeout: 10000, message: 'F로 탐' }).toBe('bat'); expect((await hero()).car).toBe(true);
     {
