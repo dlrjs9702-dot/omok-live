@@ -75,3 +75,10 @@ test('435 배트맨: 2.5초에 20 m/s, 초당 90°, 커브에서 밀려 나감, 
   assert.equal(Q.lapCheck(run, step, { x: 130, z: 0 }, 5000).error, 'LAP_FAST', '18 m/s cap (×1.25) without heroMove');
   assert.equal(Q.lapCheck(run, step, { x: 130, z: 0 }, 5000, 20).error, undefined, '20 under heroMove');
 });
+
+test('436 캡틴: 달리기 12, 돌진 18 m/s 1.5초, 5초마다', () => {
+  const C = H.CAP; assert.equal(C.run, 12); assert.equal(C.dash, 18);
+  assert.ok(H.dashOn(1000, 2400) && !H.dashOn(1000, 2500), '1.5 s of dash');
+  assert.ok(!H.dashReady(1000, 5999) && H.dashReady(1000, 6000), 'once in 5 s');
+  assert.ok(H.dashReady(-Infinity, 0), 'the first one at once');
+});

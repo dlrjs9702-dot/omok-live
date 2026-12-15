@@ -13,6 +13,9 @@
   const CAPE = Object.freeze({ top: 13, accel: 13 / 0.8, coast: 13 / 0.6, turn: (200 * Math.PI) / 180, slide: 0, spin: 2 });
   /* 배트맨 (435): the ground's fastest -- 20 m/s in 2.5 s, 90° a second, slides out on a curve; in the swamp it drives on, slower (436 A) */
   const CAR = Object.freeze({ top: 20, accel: 20 / 2.5, coast: 6, turn: Math.PI / 2, slide: 0.5, spin: 2, swamp: 8 });
+  /* 캡틴 아메리카 (436): runs 12 m/s anywhere (the tigers' island too, no swamp / slope / crowd slowing), the ability key a dash -- 18 m/s for 1.5 s, once in 5 s */
+  const CAP = Object.freeze({ run: 12, dash: 18, dashMs: 1500, everyMs: 5000 });
+  const dashOn = (at, now, C = CAP) => now - at < C.dashMs; const dashReady = (at, now, C = CAP) => now - at >= C.everyMs;
   const SEA_FLOOR = 1; /* (over the sea a flyer stays this far up -- landing there is a fall) */
   /* 439 A 비행 고도 (아이언맨 · 슈퍼맨): a height kept from the sea (absolute y), not the ground's -- rising ground pushes it up to 1 m over
      it (eased, ~0.2 s), SPACE climbs to 12 m over the ground below, over lower ground it holds then glides down 1 m/s to that */
@@ -52,5 +55,5 @@
     return null;
   }
 
-  return { IRON, CAPE, CAR, SEA_FLOOR, ALT, altStep, inertiaStep, engineStep, nearestShore };
+  return { IRON, CAPE, CAR, CAP, dashOn, dashReady, SEA_FLOOR, ALT, altStep, inertiaStep, engineStep, nearestShore };
 }));
