@@ -2413,12 +2413,12 @@ const tigerTicker = setInterval(() => {
   /* (383 Codex 371~380 #15: the two tigers' places only to those near 별마루섬, in their own small frame -- not the whole plaza to everyone ten times a second) */
   if (near) { const frame = sseFrame('tigers', { list: tigerSim.view() }); for (const entry of [...lobbyStreams]) { const p = plazaPresence.get(entry.sessionToken); if (!p || (p.space || 'island') !== 'island' || !Number.isFinite(p.x) || Math.hypot(p.x - I.x, p.z - I.z) >= I.r + 160) continue; try { sseSend(entry.res, frame, { skipIfBehind: true }); } catch { lobbyStreams.delete(entry); } } }
   for (const e of events) if (e.type === 'catch') { fetchRuns.delete(e.token); nearRuns.delete(e.token); } /* (caught: the feather back in its place; 우레's 5 s from the start) */
-  { /* 변신 1차 PR3 슈퍼맨 tiger_near: 25 m of 우레 for 5 s (added up, on the island), then the lookout's 12 m uncaught */
+  { /* 변신 1차 PR3 슈퍼맨 tiger_near: 25 m of 우레 for 5 s (added up, on the island), then the lookout's 12 m uncaught; 422 A 배트맨: 안개 10 m for 3 s, then the bridge gate */
     const tg = tigerSim.state();
-    for (const q of people) { const p = plazaPresence.get(q.token); const st = p && questCache.get(p.account); const step = st && IslandQuests.stepOf(st.doc, 'super_fly', 'tiger_near', nowMs());
+    for (const q of people) { const p = plazaPresence.get(q.token); const st = p && questCache.get(p.account); const id = st && ['super_fly', 'bat_car'].find((k) => IslandQuests.stepOf(st.doc, k, 'tiger_near', nowMs())); const step = id && IslandQuests.stepOf(st.doc, id, 'tiger_near', nowMs());
       if (!step) { nearRuns.delete(q.token); continue; } const run = nearRuns.get(q.token) || { ms: 0 }; const t = tg.find((k) => k.id === step.tiger && k.placed);
       if (run.ms < step.ms) { if (t && tigerSim.huntable(q.x, q.z) && Math.hypot(t.x - q.x, t.z - q.z) <= step.near) run.ms += TIGER_TICK_MS; nearRuns.set(q.token, run); }
-      else if (Math.hypot(q.x - step.spot.x, q.z - step.spot.z) <= step.r) { nearRuns.delete(q.token); islandProgress('tiger_near', p.account, 1); }
+      else if (Math.hypot(q.x - step.spot.x, q.z - step.spot.z) <= step.r) { nearRuns.delete(q.token); islandProgress('tiger_near', p.account, 1, { only: id }); }
     }
     for (const token of nearRuns.keys()) if (!people.some((q) => q.token === token)) nearRuns.delete(token); /* (off the island: from the start) */
   }
@@ -2485,6 +2485,7 @@ async function tigerCatch(token, def) {
      finds it done and takes nothing again) */
   /* (tiger review #4: the move told at once -- the first try's loss with it; a try that failed goes on behind and its loss follows as 'tigerLost'.
      #6: `who` -- only the screen caught goes to the mayor; the account's other screens have the bag and the word) */
+  if (account) questApply(account, (doc) => { const next = IslandQuests.findLose(doc, def.id); return next ? { doc: next, reward: 0 } : null; }, 'fixed').catch((error) => console.error('[tiger] 별 조각 잃기 실패:', error.message)); /* (422 A: 우레's catch -- the 별 조각 picked so far dropped) */
   const out = account ? await tigerLoseOnce(account, id, def.id, now) : null;
   console.log(`[tiger] caught by=${def.id} lost=${out?.lost?.length ?? 0}${account && !out ? ' retrying' : ''}`); /* (no account in the log) */
   notifyAccount(account, 'tigerCaught', { id, who: session.plazaId, ...(wasAway ? { away: true } : {}), by: def.name, lost: out?.lost || [], x: spot.x, z: spot.z, ...(out?.bag ? { bag: out.bag } : {}), ...(account && !out ? { pending: true } : {}) });
@@ -2701,10 +2702,10 @@ async function questApply(account, fn, scope = 'week') {
 function islandProgress(kind, account, qty, where = null, once = null) { // (A2b: a promise -- a talk may wait for it; once: a run's id, counted once a scope however often it is sent)
   const what = kind === 'weed_pull' ? 'weed' : kind;
   return questState(account).then((st) => {
-    if (!IslandQuests.note(st.doc, what, { qty, ...(where || {}), bag: st.bag })) return null; // nothing of mine waits on it
+    if (!IslandQuests.note(st.doc, what, { qty, ...(where || {}), bag: st.bag, who: account })) return null; // nothing of mine waits on it
     return Promise.all(['week','fixed'].map(scope=>questApply(account, (doc, bag)=>{
       if (once && (doc.counted || []).includes(once)) return null; /* (485 review: one scope saved, the other failed -- the retry does not count the saved one again) */
-      const next=IslandQuests.note(doc,what,{qty,...(where||{}),scope,bag});
+      const next=IslandQuests.note(doc,what,{qty,...(where||{}),scope,bag,who:account});
       return next?{doc:once?{...next,counted:[...(doc.counted||[]).slice(-19),once]}:next,reward:0}:null;
     },scope)));
   }).catch((error) => { console.error('연계 퀘스트 기록 실패:', error.message); return false; }); /* (485 Codex A10: false -- failed, for one that asks again) */
@@ -2775,7 +2776,7 @@ function questEntries(account) {
     const s = IslandQuests.storyState(st.doc, id); // (3회차 17: an old photo request under way counts as done)
     const place = questPlace(id); const at = place.walker != null ? IslandNpcs.residentAt(place.walker, nowMs(), islandEvents.residents()[place.walker]) : place.at || story.at; // (C1: at a counter -- the island's spot stays, empty: `post`; C2: walking -- where they are now, `walker`)
     entries.push({ id: `quest${id}`, kind: 'quest_npc', x: at.x, z: at.z, verb: '말 걸기', mark: IslandQuests.markOf(id, s, st.bag, worn), story: id, name: story.name, done: Boolean(s.done), requested: Boolean(s.taken && !s.done), ...(place.post ? { post: place.post } : {}), ...(place.walker != null ? { walker: place.walker } : {}) });
-    const t0 = IslandQuests.trackOf(id, s, st.bag); const t = t0?.fetch ? { ...t0, fetch: { ...t0.fetch, carry: [...fetchRuns.values()].some((r) => r.account === account && r.story === id) } } : t0; /* (변신 1차: the feather in my hand) */
+    const t0 = IslandQuests.trackOf(id, s, st.bag, account); const t = t0?.fetch ? { ...t0, fetch: { ...t0.fetch, carry: [...fetchRuns.values()].some((r) => r.account === account && r.story === id) } } : t0; /* (변신 1차: the feather in my hand) */
     if (t) { track.push(t); if (t.to && !t.ready) entries.push({ id: `questspot${id}`, kind: 'quest_spot', x: t.to.x, z: t.to.z, verb: null }); }
   }
   return { entries, track, abilities: IslandQuests.abilitiesOf(st.doc).filter((a) => abilityOpen(a, account)) };
@@ -6949,7 +6950,7 @@ async function requestHandler(req, res) {
         if (r.error || r.done) { flightRuns.delete(session.token); const kept = r.done ? (await islandProgress(step.kind, account, 1, { only: fr.story })) !== false : true; flightEnds.set(session.token, { end: r.done ? (kept ? 'done' : 'SAVE_FAILED') : r.error, at: nowMs() }); /* (Codex 521~530 A4: 'done' only once the step is saved) */ /* (Codex B4: the page told the server's word -- kept 10 s, an aborted answer no loss, #692 review) */ console.log(`[flight] ${r.done ? (kept ? 'done' : 'done, not saved') : r.error}`); } else fr.run = r; } }
     const corrected = !ride && !taxi && !boatSeat && !held && (spot.x !== wanted.x || spot.z !== wanted.z);
     const quests = questEntries(account); // v1.10.37 연계 퀘스트
-    if (quests.track.some((t) => !t.ready && t.to && Math.hypot(t.to.x - spot.x, t.to.z - spot.z) <= 4.5)) (plazaPresence.get(session.token)?.fly > 1 ? null : islandProgress('at', account, 1, { x: spot.x, z: spot.z })) /* (결정 208: a place flown to does not count) */;
+    if (quests.track.some((t) => !t.ready && ((t.to && Math.hypot(t.to.x - spot.x, t.to.z - spot.z) <= 4.5) || t.find?.spots.some((o) => Math.hypot(o.x - spot.x, o.z - spot.z) <= 4.5)))) /* (422 A: any of one's things to pick up) */ (plazaPresence.get(session.token)?.fly > 1 ? null : islandProgress('at', account, 1, { x: spot.x, z: spot.z })) /* (결정 208: a place flown to does not count) */;
     if ((plazaPresence.get(session.token)?.space || 'island') === 'island') storyArrive(account, spot); // (S1: a story's place)
     const sebae = body.act === 'bow' && Number.isSafeInteger(body.actN) && sebaeActs.get(session.token) !== body.actN ? await sebaeOf(session, body.actN).catch(() => null) : null; /* (344 A 설날 세배) */
     const taxNote = await taxNoteOf(account); // (주민세 고지서: a bill whose last day is tomorrow -- said once that day)

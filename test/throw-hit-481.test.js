@@ -76,7 +76,7 @@ test('481 캡틴 방패 이야기: caught only, the big fish and its ease, the t
 
 // 변신 1차 PR2 배트맨 (결정 304 · 305): 흑요석 3 · 석탄 10 → 큰 대왕오징어 → 검은 깃털(tiger_fetch) → 밤 구치소 앞 달빛석(give_at) →
 // 배트모빌 한 바퀴(lapCheck: 차례, 시간, 차보다 빠르면 거절)
-test('배트맨 배트모빌 이야기: 다섯 단계, 밤의 구치소 앞, 한 바퀴 판정', () => {
+test('배트맨 배트모빌 이야기: 다섯 단계, 안개 몰래 → 구치소 앞(422 A 밤 없음), 한 바퀴 판정', () => {
   const Q = require('../lib/island-quests.js'); const id = 'bat_car'; const S = Q.STORIES[id]; const at = S.at;
   const DAY = Date.parse('2026-12-11T03:00:00Z'); const NIGHT = Date.parse('2026-12-11T13:00:00Z'); /* (서울 12시 · 22시) */
   assert.deepEqual([S.ability, S.transform, S.steps.map((s) => s.kind)], ['car', 'batman', ['give', 'give_big', 'tiger_fetch', 'give_at', 'trial_lap']]);
@@ -88,10 +88,12 @@ test('배트맨 배트모빌 이야기: 다섯 단계, 밤의 구치소 앞, 한
   assert.ok(Q.stepOf(doc, id, 'tiger_fetch', DAY)); assert.equal(Q.trackOf(id, doc[id], []).fetch.spot, Q.FEATHER);
   doc = Q.note(doc, 'tiger_fetch') || doc; doc = Q.talk(doc, id, [], at, DAY).doc; assert.equal(doc[id].step, 3);
   const Y = Q.JAIL_YARD; const moon = [bag('gem_moonstone', 1)];
-  assert.equal(Q.note(doc, 'at', { x: Y.x, z: Y.z, now: DAY, bag: moon }), null, '낮에는 안 셈');
+  assert.equal(Q.note(doc, 'at', { x: Y.x, z: Y.z, now: DAY, bag: moon }), null, '422 A: 안개 몰래 먼저');
+  { const pre = Q.stepOf(doc, id, 'tiger_near', DAY); assert.ok(pre?.isPre); assert.equal(pre.tiger, 'angae'); assert.equal(pre.near, 10); assert.equal(pre.ms, 3000); assert.deepEqual(pre.spot, Q.BRIDGE_GATE); assert.deepEqual(Q.trackOf(id, doc[id], moon).to, Q.BRIDGE_GATE); }
+  doc = Q.note(doc, 'tiger_near', { only: id }) || doc; assert.equal(doc[id].run.pre, true); assert.equal(doc[id].step, 3);
   assert.equal(Q.progress(id, doc[id], moon).ready, false, '가 보기 전엔 안 됨');
   assert.equal(Q.note(doc, 'at', { x: Y.x, z: Y.z, now: NIGHT, bag: [] }), null, '달빛석 없이 가면 안 셈 (검토 P3)');
-  doc = Q.note(doc, 'at', { x: Y.x, z: Y.z, now: NIGHT, bag: moon }) || doc; assert.equal(Q.progress(id, doc[id], moon).ready, true);
+  doc = Q.note(doc, 'at', { x: Y.x, z: Y.z, now: DAY, bag: moon }) || doc; /* (422 A: 낮에도) */ assert.equal(Q.progress(id, doc[id], moon).ready, true);
   assert.equal(Q.progress(id, doc[id], [bag('gem_moonstone', 1, { bought: true })]).ready, false, '산 달빛석은 안 됨');
   const r4 = Q.talk(doc, id, moon, at, DAY); assert.deepEqual(r4.take, [{ itemId: 'gem_moonstone', qty: 1, caught: true }]); doc = r4.doc; assert.equal(doc[id].step, 4);
   const step = Q.stepOf(doc, id, 'trial_lap', DAY); const P = step.points; const t0 = 1e6;
