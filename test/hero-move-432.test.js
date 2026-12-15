@@ -53,3 +53,12 @@ test('439 A 비행 고도: 바다 기준 높이 유지, 높은 땅은 땅+1 m로
   assert.ok(Math.abs(step(30, 0, 30) - 12) < 1e-9, 'down to the cap, then held');
   assert.equal(step(5, 0, 3, false, true), 0, 'Shift: down to the ground (landing)');
 });
+
+test('434 슈퍼맨: 0.8초에 13 m/s, 초당 200°, 손 떼면 금방 멈춤, 옆 밀림 거의 없음', () => {
+  const C = H.CAPE;
+  const runC = (s, wish, secs) => { for (let t = 0; t < secs - 1e-9; t += 1 / 60) s = H.inertiaStep(s, wish, 1 / 60, C); return s; };
+  const top = runC(still, 0, 0.8); assert.ok(Math.abs(top.speed - 13) < 0.3, `0.8 s: ${top.speed}`);
+  assert.equal(runC(top, null, 0.65).speed, 0, 'stopped within 0.6 s');
+  const half = runC(runC(still, 0, 2), Math.PI / 2, 0.25); assert.ok(Math.abs(half.yaw - (50 * Math.PI) / 180) < 0.02, `0.25 s: ${(half.yaw * 180) / Math.PI}°`);
+  assert.ok(Math.abs(Math.atan2(half.vx, half.vz) - half.yaw) < 0.05, 'the velocity keeps up with the heading');
+});
