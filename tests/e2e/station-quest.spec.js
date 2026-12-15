@@ -179,16 +179,16 @@ test('변신 이동 능력(432~437) 아이언맨: F로 날기, 관성으로 백�
     // 439 A: off the quarry's north-west edge (23.5 m down to 1.3 m) -- the height from the sea held, gliding 1 m/s
     await ready(); const C = Q.QUARRY_TOP; await warp(C.x, C.z, 1500); await takeOff(); await up(800);
     await page.evaluate(() => window.PlazaDebug().setCamYaw((2 * Math.PI) / 3)); await page.keyboard.down('KeyW'); /* (heading 300°: W = the camera's yaw + 180°) */
-    await expect.poll(() => page.evaluate(([cx, cz]) => Math.hypot(window.PlazaDebug().x - cx, window.PlazaDebug().z - cz), [C.x, C.z]), { timeout: 20000 }).toBeGreaterThan(32); await page.keyboard.up('KeyW');
+    await expect.poll(() => page.evaluate(([cx, cz]) => Math.hypot(window.PlazaDebug().x - cx, window.PlazaDebug().z - cz), [C.x, C.z]), { timeout: 60000 }).toBeGreaterThan(32); /* (CI's slow frames: game time, not the wall clock) */ await page.keyboard.up('KeyW');
     const off = await fly(); expect(off.on, '절벽 밖으로 날아 나감').toBe(true); expect(off.at, '바다 기준 높이 유지 (발밑 1 m 땅)').toBeGreaterThan(18);
     await ready(); await warp(Q.BEACH.x, Q.BEACH.z, 1500); await takeOff(); await up(800);
     await page.evaluate(() => window.PlazaDebug().setCamYaw(-Math.PI / 2)); await page.keyboard.down('KeyW');
-    await expect.poll(async () => (await hero()).over, { timeout: 20000 }).toBe(true); await page.waitForTimeout(1500); await page.keyboard.up('KeyW');
+    await expect.poll(async () => (await hero()).over, { timeout: 60000 }).toBe(true); await page.waitForTimeout(1500); await page.keyboard.up('KeyW');
     const sea = await hero(); expect(sea.engine, '엔진 줄어듦').toBeLessThan(1); expect((await fly()).at, '바다 위 1 m 넘게').toBeGreaterThan(0.9);
-    await expect.poll(async () => (await hero()).speed, { timeout: 20000, message: '손 떼면 밀려 나가 멈춤' }).toBeLessThan(1); /* (4 s of the game's time -- a slow runner's frames longer) */ expect((await hero()).over, '아직 바다 위').toBe(true);
+    await expect.poll(async () => (await hero()).speed, { timeout: 40000, message: '손 떼면 밀려 나가 멈춤' }).toBeLessThan(1); /* (4 s of the game's time -- a slow runner's frames longer) */ expect((await hero()).over, '아직 바다 위').toBe(true);
     await ability(); await expect(page.locator('#toast')).toContainText('바다 위에선 내릴 수 없어요', { timeout: 5000 }); expect((await fly()).on).toBe(true);
-    await page.evaluate(() => window.PlazaDebug().setEngine(0)); await expect.poll(async () => (await hero()).fall, { timeout: 15000 }).toBe(true);
-    await expect(page.locator('#toast')).toContainText('가장 가까운 바닷가', { timeout: 10000 });
+    await page.evaluate(() => window.PlazaDebug().setEngine(0)); await expect.poll(async () => (await hero()).fall, { timeout: 30000 }).toBe(true);
+    await expect(page.locator('#toast')).toContainText('가장 가까운 바닷가', { timeout: 20000 });
     const out = await hero(); expect(out.over, '땅 위').toBe(false); expect((await fly()).on).toBe(false);
     const p = await page.evaluate(() => ({ x: window.PlazaDebug().x, z: window.PlazaDebug().z })); expect(Math.hypot(p.x - Q.BEACH.x, p.z - Q.BEACH.z), '빠진 곳 가까운 바닷가').toBeLessThan(60);
     await page.evaluate(() => window.PlazaDebug().setEngine(0)); await ability(); await expect(page.locator('#toast')).toContainText('엔진이 비었어요', { timeout: 5000 }); /* (on the ground it fills -- emptied again) */
