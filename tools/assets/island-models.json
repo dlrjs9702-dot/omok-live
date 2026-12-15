@@ -14617,10 +14617,10 @@
     },
     {
       "out": "xmas-v2/resident_santa_hat.glb",
-      "src": "xmas138:01. High/xmas-v2/resident_santa_hat.glb",
-      "sha256": "3836866e87361c8ff59a8194df123316ed0f0dae95c27ee609faaa2f82229df8",
-      "lowSrc": "xmas138:02. Low/xmas-v2/resident_santa_hat_low.glb",
-      "lowSha256": "81b17e902a8070e25ba2bbc46504bca880ec6404b6fe07134daa713fe91b6055",
+      "src": "santa206:01. High/xmas-v2/resident_santa_hat.glb",
+      "sha256": "b25801e632b2f796b52367dbc48064a02eb0bc22ea4c4b54b79eee0af4fdc2d4",
+      "lowSrc": "santa206:02. Low/xmas-v2/resident_santa_hat_low.glb",
+      "lowSha256": "2a47a669e904668b781defa7b7e743800953318be8e3660437ce3c6351e1c353",
       "precompressed": true
     },
     {
@@ -17601,6 +17601,7 @@
     "xmas127": "127. Game Island xmas santa sleigh 2026-11-15",
     "xmas128": "128. Game Island xmas sled hill fort 2026-11-15",
     "xmas138": "138. Game Island resident xmas hats scarves 2026-11-16",
+    "santa206": "206. Game Island resident santa hat v2 2026-12-15",
     "xmas149": "149. Game Island xmas stamp shop furniture 2026-11-16",
     "seollal191": "191. Game Island seollal furniture 2026-12-08",
     "fountain148": "148. Game Island fountain crescent 2026-11-16",
