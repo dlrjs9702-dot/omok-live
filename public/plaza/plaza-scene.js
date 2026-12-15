@@ -4502,7 +4502,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function spinShoot() { const yaw = camYaw + Math.PI; if (spin.sw) spin.next = yaw; else spinGo(yaw); }
   function stepSpin(dt) {
     const m = me.root.position; const now = performance.now(); if (flight.abs == null) flight.abs = m.y; if (!spin.sw && !spin.falling) spinGo(camYaw + Math.PI);
-    if (spin.sw && (now - spin.t0) / 1000 >= HM.SWING.T) { const e = HM.swingAt(spin.sw, 1); if (spin.next != null) spinGo(spin.next, e); else { spin.sw = null; spin.falling = true; spin.vy = 0; spin.v = 10; } }
+    if (spin.sw && (now - spin.t0) / 1000 >= HM.SWING.T) { const e = HM.swingAt(spin.sw, 1); if (spin.next != null) spinGo(spin.next, e); else { spin.sw = null; spin.falling = true; spin.vy = 0; spin.v = 10; m.x = e.x; m.z = e.z; flight.abs = e.y; } } /* (from the swing's own end -- a slow frame's last place short of it skipped the climb) */
     let x; let z; let a;
     if (spin.sw) { const p = HM.swingAt(spin.sw, Math.min(1, (now - spin.t0) / 1000 / HM.SWING.T)); x = p.x; z = p.z; a = p.y; }
     else { spin.vy -= HM.SWING.fall * dt; spin.v = Math.max(0, spin.v - 3 * dt); x = m.x + Math.sin(spin.yaw) * spin.v * dt; z = m.z + Math.cos(spin.yaw) * spin.v * dt; a = flight.abs + spin.vy * dt; }
