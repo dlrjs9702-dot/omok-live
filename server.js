@@ -396,7 +396,8 @@ function boardNoticeOf(raw, id) { return validateEvent({ id, notice: true, rewar
 /* (변신 5종 켜기, 12-12 총괄 A: the moment all five ability switches were first on, kept once -- its notice 3 days from then; none in tests, like the code's own) */
 let heroesOnAt = null; let heroNotice = null;
 let hillOnAt = null; let hillNoticeEv = null; let hillLoaded = false; /* (415 B: the hill's first open moment, kept once -- see festHillCheck) */
-async function hillMark(now = nowMs()) { if (hillOnAt) return; await pointStore.setWorldValue('festHillOnAt', now); hillOnAt = now; hillNoticeEv = hillNotice(now); }
+async function hillMark(now = nowMs()) { if (!hillLoaded) await hillLoad(); if (hillOnAt) return; await pointStore.setWorldValue('festHillOnAt', now); hillOnAt = now; hillNoticeEv = hillNotice(now); }
+async function hillLoad() { const v = Number(await pointStore.worldValue('festHillOnAt')) || null; hillOnAt = v; hillNoticeEv = hillNotice(v); hillLoaded = true; } /* (#728 review P3: only a read that worked lets it be marked -- a failed one leaves it to the next try) */
 async function heroesMark(now = nowMs()) { const at = heroesOnAtNext(heroesOnAt, abilitySwitch, now); if (!at || at === heroesOnAt) return; await pointStore.setWorldValue('heroesOnAt', at); heroesOnAt = at; heroNotice = heroesNotice(at); /* (682 검토 P3: kept first -- a failed write tries again on the next switch) */ console.log(`[ability] 다섯 모두 켜짐: 알림 ${new Date(now).toISOString()}부터 3일`); }
 function eventsForAccount(userId) { return [...eventRegistry, ...boardNotices, ...(heroNotice && process.env.NODE_ENV !== 'test' ? [heroNotice] : []), ...(hillNoticeEv && process.env.NODE_ENV !== 'test' ? [hillNoticeEv] : [])].filter(event => !eventAudience.has(event.id) || eventAudience.get(event.id).has(userId)); }
 let indexTemplate = '';
@@ -3388,7 +3389,7 @@ async function putSnowman(account, label, festId, day, snowman, now) {
   await worldEdit(async () => { const list = (await pointStore.worldValue(dayKey)) || []; if (snowman.id != null && list.some((x) => x.account === account && x.id === snowman.id)) return; const made = list.length ? list[list.length - 1].made + 1 : 0; await pointStore.setWorldValue(dayKey, [...list, { ...snowman, account, name: String(label || '게스트'), made, slot: made % 12, at: now }].slice(-12)); });
   return dayKey;
 }
-async function festHillOn() { const f = IslandCalendar.festivalAt(festivalNow(), await calendarOverride()); const on = Boolean((await opsSwitches()).festHill && f && /^(christmas|winter)-/.test(f.id)); if (on && hillLoaded && !hillOnAt) hillMark().catch((error) => console.error('[festival] 언덕 연 시각 저장 실패:', error.message)); return on; } /* (415 B: every reader -- the festival GET, the snow, the tiger tick -- marks the first open moment) */
+async function festHillOn() { const f = IslandCalendar.festivalAt(festivalNow(), await calendarOverride()); const on = Boolean((await opsSwitches()).festHill && f && /^(christmas|winter)-/.test(f.id)); if (on && !hillOnAt) hillMark().catch((error) => console.error('[festival] 언덕 연 시각 저장 실패:', error.message)); return on; } /* (415 B: every reader -- the festival GET, the snow, the tiger tick -- marks the first open moment) */
 let festHillAt = 0; const festHillCheck = () => { if (Date.now() - festHillAt < 5000) return; festHillAt = Date.now(); festHillOn().then((on) => tigerSim.setFestSafe(on ? XmasPlay.BIG().safe : null)).catch(() => {}); };
 async function calendarOverride() { if (!calendarCache) calendarCache = (await pointStore.worldValue('calendar')) || {}; return calendarCache; }
 const festivalNow = () => (process.env.NODE_ENV === 'test' && festivalClock ? festivalClock.at + (festivalClock.tick ? nowMs() - festivalClock.set : 0) : nowMs());
@@ -12215,7 +12216,7 @@ async function main() {
     s.deleteWorldValue = (key) => around([key], () => drop(key));
   }
   abilitySwitch = { ...ABILITY_DEFAULT, ...(((await pointStore.worldValue('abilitySwitch').catch(() => null)) || {})) }; /* (변신 1차 310 A) */
-  hillOnAt = Number(await pointStore.worldValue('festHillOnAt').catch(() => null)) || null; hillNoticeEv = hillNotice(hillOnAt); hillLoaded = true;
+  await hillLoad().catch((error) => console.error('[festival] 언덕 연 시각 읽기 실패:', error.message));
   heroesOnAt = Number(await pointStore.worldValue('heroesOnAt').catch(() => null)) || null; heroNotice = heroesNotice(heroesOnAt); await heroesMark().catch((error) => console.error('[ability] 켠 시각 저장 실패:', error.message));
   await boardLoad().catch((error) => console.error('[board] read failed -- writes wait for a good read', error.message)); /* (330; Codex 516 A1) */
   bootMark('points');
