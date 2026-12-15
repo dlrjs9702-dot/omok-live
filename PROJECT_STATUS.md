@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.569 — v1.10.569: 낚시 손맛(379 B) — fishFeel 스위치(꺼짐), 그림자 · 끌림 · 놓아 주기 · 첫 잡이 말풍선
+
+- 낚시에 물고기 그림자 · 찌 끌림 · 놓아 주기가 들어왔어요. 관리자 확인 뒤에 켜져요.
+
 ## v1.10.568 — v1.10.568: 바람이 + 2무리(노을 · 가람 · 반디 · 바위 · 해송) 새 몸 · 얼굴 · 움직임(413 A)
 
 - 바람이 · 노을 · 가람 · 반디 · 바위 · 해송이 새 모습과 자기만의 움직임으로 돌아다녀요.
