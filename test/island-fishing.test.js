@@ -85,6 +85,12 @@ test('낚시 서버: 물가에서만 던지고, 입질 때 당기면 가방·도
   await req('/api/test/island/give', sa, { itemId: 'fishing_rod', qty: 1 });
   const early = (await req('/api/island/fish/start', sa, {})).data; assert.ok(early.biteIn >= 5000 && early.biteIn <= 10000);
   assert.equal((await req('/api/island/fish/finish', sa, { fishId: early.fishId })).data.error, 'FISH_EARLY');
+  // (379 B 낚시 손맛: the screen's switch -- off, the cast says so; on, every cast; the bite and the judging as ever)
+  assert.equal(early.feel, false, '꺼진 채');
+  assert.equal((await req('/api/admin/switches', server.admin, { fishFeel: true })).data.switches.fishFeel, true);
+  const felt = (await req('/api/island/fish/start', sa, {})).data; assert.equal(felt.feel, true, '켜면 화면 손맛'); assert.ok(felt.biteIn >= 5000 && felt.biteIn <= 10000);
+  assert.equal((await req('/api/island/fish/cancel', sa, {})).status, 200); assert.equal((await req('/api/island/fish/finish', sa, { fishId: felt.fishId })).data.error !== undefined, true, '놓아 주면 그 낚시는 끝');
+  await req('/api/admin/switches', server.admin, { fishFeel: false });
   // (Codex 검토 #1) the arrows are the server's: the cast's twelve, the fish's first n pressed in order within their time --
   // a wrong one starts it over (사용자 지시 10/26); never finished, or finished after the bar: away
   const press = (seq, n = 12, step = 150) => seq.slice(0, n).map((dir, i) => ({ dir, t: i * step }));

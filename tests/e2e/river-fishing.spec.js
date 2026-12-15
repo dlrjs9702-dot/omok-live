@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, post, get, expectNoScriptError, pressFishArrows, bagTabFor, quietContest } = require('./skin-support');
+const { shopper, post, get, expectNoScriptError, pressFishArrows, bagTabFor, quietContest, adminToken } = require('./skin-support');
 quietContest(test); // (466: no contest toast over the ones waited for)
 
 // v1.10.90 낚시 도감 21종 (IDEAS #future-fishing-dex): a stream's bank is a fishing spot too -- the float lands on the
@@ -170,6 +170,17 @@ test('강 낚시: 개울가에서 던지면 찌가 개울에, 강 물고기를 �
   const k = await page.locator('.islandDexCell.opens.unfound').evaluateAll((cells, ids) => cells.findIndex((c) => !ids.includes(c.dataset.item)), shown); expect(k).toBeGreaterThanOrEqual(0);
   await page.locator('.islandDexCell.opens.unfound').nth(k).click(); await expect(card.locator('.catchBack')).toHaveClass(/unfound/); await expect(card.locator('.catchBack .catchName')).toHaveText('???');
   await expect(card.locator('.catchStory p')).toHaveCount(0); await shot('dex-unfound'); await card.locator('#catchCloseBtn').click();
+  /* (378 A · 379 B 낚시 손맛, the fishFeel switch: a shadow comes to the float, the bite drags it aside, 놓아 주기 sends it off -- the bait spent, no fish) */
+  const admin = await adminToken(request); const feelSw = (on) => post(request, '/api/admin/switches', admin, { fishFeel: on });
+  expect((await feelSw(true)).status).toBe(200);
+  try {
+    if (await page.locator('#islandBagCloseBtn').isVisible()) await page.locator('#islandBagCloseBtn').click(); await castNow(); expect(await page.evaluate(() => window.PlazaDebug().fishing().feel)).toBe(true);
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().fishing()?.shadow || false), { timeout: 15000 }).toBe(true); await shot('feel-shadow');
+    await page.evaluate(() => window.PlazaDebug().fishBiteNow(14)); await expect(page.locator('#fishLetGo')).toBeVisible({ timeout: 10000 });
+    await expect.poll(() => page.evaluate(() => Math.abs(window.PlazaDebug().fishing()?.drag || 0)), { timeout: 5000 }).toBeGreaterThan(0.1); await shot('feel-bite');
+    await page.locator('#fishLetGo').click(); await expect(page.locator('#toast')).toContainText('놓아 줬어요');
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().fishing()?.phase || null), { timeout: 10000 }).not.toBe('bite'); await expect(page.locator('#fishLetGo')).toBeHidden();
+  } finally { await feelSw(false); }
   await expectNoScriptError(page);
   await who.context.close();
 });

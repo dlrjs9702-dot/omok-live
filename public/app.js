@@ -5435,7 +5435,8 @@
         const data = await api('/api/island/fish/start', { method: 'POST', body: '{}' });
         fishId = data.fishId; fishSeq = Array.isArray(data.seq) ? data.seq : null; fishMode = data.mode === 'timing' && data.timing ? 'timing' : 'arrows'; fishPlan = data.timing || null;
         if (data.bait) showToast(`🪱 ${data.bait}를 썼어요.`); // v1.10.92
-        if (!plaza.controller?.fishBegin?.(data, () => { fishId = null; fishArrowsEnd(); fishTimingEnd(); }, (n, ms) => (fishMode === 'timing' ? fishTimingStart(ms) : fishArrowsStart(n, ms)))) { fishId = null; api('/api/island/fish/cancel', { method: 'POST', body: '{}' }).catch(() => {}); }
+        document.body.classList.toggle('fishFeel', data.feel === true); /* (379 B: the let-go button with the bite's games) */
+        if (!plaza.controller?.fishBegin?.(data, () => { fishId = null; fishArrowsEnd(); fishTimingEnd(); document.body.classList.remove('fishFeel'); }, (n, ms) => (fishMode === 'timing' ? fishTimingStart(ms) : fishArrowsStart(n, ms)))) { fishId = null; api('/api/island/fish/cancel', { method: 'POST', body: '{}' }).catch(() => {}); }
       } else if (phase === 'cast' || phase === 'wait') await pullFish(); // (too early: it got away)
     } catch (error) { showToast(error.message); } finally { fishBusy = false; }
   }
@@ -5450,6 +5451,7 @@
     guideDone('fish'); /* (458) */
     { /* (1.10.355 잡았을 때: the fish leaps out of the water first -- 「찰방!」, a big one's splash bigger) */ const p = plaza.controller?.fishFeel?.('catch', data.grade === 'big' ? 1.8 : 1); if (p) window.IslandFeel?.word('찰방!', p.x, p.y - 20, 'splash'); window.IslandFeel?.sound('splash'); }
     plaza.controller?.fishResult?.(data.species);
+    if (data.firstTime && document.body.classList.contains('fishFeel')) plaza.controller?.fishFirst?.(`처음 잡았다! ${data.name}`); /* (379 B: a fish new to my book -- said over my head) */
     catchShow(`fish_${data.species}`, data, `${data.grade === 'big' ? '🎉 대어! ' : ''}🐟 ${data.name}${Number.isFinite(data.size) ? ` ${data.size} cm` : ''} +1${data.best ? ' · 내 최고!' : ''}${data.firstTime ? ' · 도감 등록' : ''}`); toolWorn(data.tool, data.bag); // (v1.10.231 물고기 크기 · 257 잡기 카드)
   }
   // (문제 기록 3회차 4 「낚시 미니게임: 입질 때 화살표」) at the bite, arrows to press in order (4~12, more the rarer the
@@ -5557,6 +5559,13 @@
     catch (error) { plaza.controller?.fishResult?.(null); showToast(error.message); console.info('fish', error.data?.error); }
     finally { fishBusy = false; }
   }
+  /* (379 B 놓아 주기: during the bite's games -- the cast called off as a getaway is, the bait spent at the cast as ever) */
+  byId('fishLetGo')?.addEventListener('click', () => {
+    if (!fishId || fishBusy || !document.body.classList.contains('fishFeel')) return; /* (#732 검토: not once the arrows' or the tug's answer is on its way -- that one decides) */
+    if (fishTug) { const g = fishTug; fishTug = null; cancelAnimationFrame(g.raf); tugUp(); fishTugBox.classList.add('hidden'); fishTugReel.classList.remove('on'); fishTugBox.classList.remove('reeling'); window.IslandFeel?.edge(0); }
+    fishArrowsEnd(); fishTimingEnd(); document.body.classList.remove('islandFishing');
+    api('/api/island/fish/cancel', { method: 'POST', body: '{}' }).catch(() => {}); plaza.controller?.fishLetGo?.(); showToast('🐟 놓아 줬어요. 미끼만 썼어요.', 2500);
+  });
   window.addEventListener('keydown', (e) => { if (!fishTug || !(e.code === 'Space' || FISH_KEYS[e.code])) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.code === 'Space' && !e.repeat) tugDown(); }, true);
   window.addEventListener('keyup', (e) => { if (!fishTug || e.code !== 'Space') return; e.preventDefault(); e.stopImmediatePropagation(); tugUp(); }, true);
   fishTugReel.addEventListener('pointerdown', (e) => { e.preventDefault(); try { fishTugReel.setPointerCapture(e.pointerId); } catch {} tugDown(); });
