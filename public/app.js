@@ -5561,7 +5561,7 @@
   }
   /* (379 B 놓아 주기: during the bite's games -- the cast called off as a getaway is, the bait spent at the cast as ever) */
   byId('fishLetGo')?.addEventListener('click', () => {
-    if (!fishId || !document.body.classList.contains('fishFeel')) return;
+    if (!fishId || fishBusy || !document.body.classList.contains('fishFeel')) return; /* (#732 검토: not once the arrows' or the tug's answer is on its way -- that one decides) */
     if (fishTug) { const g = fishTug; fishTug = null; cancelAnimationFrame(g.raf); tugUp(); fishTugBox.classList.add('hidden'); fishTugReel.classList.remove('on'); fishTugBox.classList.remove('reeling'); window.IslandFeel?.edge(0); }
     fishArrowsEnd(); fishTimingEnd(); document.body.classList.remove('islandFishing');
     api('/api/island/fish/cancel', { method: 'POST', body: '{}' }).catch(() => {}); plaza.controller?.fishLetGo?.(); showToast('🐟 놓아 줬어요. 미끼만 썼어요.', 2500);
