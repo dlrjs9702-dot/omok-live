@@ -947,12 +947,14 @@
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
     "characters/npc_walker_garam.glb": {
+      "meshes": 3,
       "triangles": 11600,
       "unquantized": true,
       "sourceSha256": "588e4757ef602d7f5d6b5b9f05e2b26dc8d1c424675b43bae0209a13df2f2070",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); v1.10.217 assets 89·90: 고은 얼굴·팔, 하람 얼굴, 가람·꽃님·콩이 팔; global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
     "characters/npc_walker_garam_low.glb": {
+      "meshes": 3,
       "triangles": 4097,
       "unquantized": true,
       "sourceSha256": "756765b2c9ca0217df5e7bd01cd7a535e90ef4c7565e1f3cff3ab00bbfb0b5b7",
@@ -1261,12 +1263,14 @@
       "reason": "v1.10.211 assets 82: gltfpack -km -kn keeps the named nodes (README 규격) -- the root, and the lift panel buttons, the lift house doors, the fitting room curtains, the exterior sign"
     },
     "characters/npc_walker_bandi_off.glb": {
+      "meshes": 3,
       "triangles": 11151,
       "unquantized": true,
       "sourceSha256": "c5bea263bca9b15e3894d0bd678876247e2cb5cb162caa0e0b79e4208162f72c",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
     "characters/npc_walker_bandi_off_low.glb": {
+      "meshes": 3,
       "triangles": 4410,
       "unquantized": true,
       "sourceSha256": "437f538cf8c1fc2145a815289c469ceae49da3a70b41ab0f37d94879a6c2ddf6",
