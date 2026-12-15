@@ -216,6 +216,34 @@
       "nodes": 2,
       "reason": "assets 124 크리스마스 마켓: the snack node kept (-kn)"
     },
+    "xmas-v2/sled_start_sign.glb": {
+      "meshes": 2,
+      "nodes": 4,
+      "reason": "assets 205 썰매장 소품: 글씨 판 plate 노드를 따로 둠(-kn) -- 게임이 그 위에 글씨를 씀"
+    },
+    "xmas-v2/sled_start_sign_low.glb": {
+      "meshes": 2,
+      "nodes": 4,
+      "reason": "assets 205 썰매장 소품: 글씨 판 plate 노드를 따로 둠(-kn) -- 게임이 그 위에 글씨를 씀"
+    },
+    "xmas-v2/sled_arrival_gate.glb": {
+      "meshes": 2,
+      "nodes": 4,
+      "reason": "assets 205 썰매장 소품: 글씨 판 plate 노드를 따로 둠(-kn) -- 게임이 그 위에 글씨를 씀"
+    },
+    "xmas-v2/sled_arrival_gate_low.glb": {
+      "meshes": 2,
+      "nodes": 4,
+      "reason": "assets 205 썰매장 소품: 글씨 판 plate 노드를 따로 둠(-kn) -- 게임이 그 위에 글씨를 씀"
+    },
+    "xmas-v2/sled_hay_bale.glb": {
+      "nodes": 2,
+      "reason": "assets 205 썰매장 짚단: 뿌리 노드 하나 더"
+    },
+    "xmas-v2/sled_hay_bale_low.glb": {
+      "nodes": 2,
+      "reason": "assets 205 썰매장 짚단: 뿌리 노드 하나 더"
+    },
     "xmas-v2/market_stall_cocoa.glb": {
       "nodes": 6,
       "reason": "assets 124 크리스마스 마켓: vendor / buy / steam / FACE anchors kept (-kn)"

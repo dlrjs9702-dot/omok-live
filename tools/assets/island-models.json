@@ -14616,6 +14616,30 @@
       "precompressed": true
     },
     {
+      "out": "xmas-v2/sled_start_sign.glb",
+      "src": "sled205:01. High/sled-v1/sled_start_sign.glb",
+      "sha256": "8792ce2f7180b8a60865e2873e2a003c32050668a63713a56c1ccbedf4032dbf",
+      "lowSrc": "sled205:02. Low/sled-v1/sled_start_sign_low.glb",
+      "lowSha256": "43471cfa2fe3abaadd5a8320c84db1b1bc48134352c3144c40634d0ace0a607d",
+      "precompressed": true
+    },
+    {
+      "out": "xmas-v2/sled_arrival_gate.glb",
+      "src": "sled205:01. High/sled-v1/sled_arrival_gate.glb",
+      "sha256": "28957559e1189f9b67212f29dfedfc33ceb8f37de4e8181e8ba68c9b29d1b669",
+      "lowSrc": "sled205:02. Low/sled-v1/sled_arrival_gate_low.glb",
+      "lowSha256": "007ea92cfa7de7e1e2ac5cc437993df916265ff8791fc2291068baa92a92f653",
+      "precompressed": true
+    },
+    {
+      "out": "xmas-v2/sled_hay_bale.glb",
+      "src": "sled205:01. High/sled-v1/hay_bale.glb",
+      "sha256": "f1d8c623c867ae022a92350372a2331407021fadc88c1cc18faa6fbe5c9d57f6",
+      "lowSrc": "sled205:02. Low/sled-v1/hay_bale_low.glb",
+      "lowSha256": "410427c26a88563ddfa71d6200e3d1fdcc07d6ef118007c753c3dc5fda4f90f0",
+      "precompressed": true
+    },
+    {
       "out": "xmas-v2/resident_santa_hat.glb",
       "src": "santa206:01. High/xmas-v2/resident_santa_hat.glb",
       "sha256": "b25801e632b2f796b52367dbc48064a02eb0bc22ea4c4b54b79eee0af4fdc2d4",
@@ -17601,6 +17625,7 @@
     "xmas127": "127. Game Island xmas santa sleigh 2026-11-15",
     "xmas128": "128. Game Island xmas sled hill fort 2026-11-15",
     "xmas138": "138. Game Island resident xmas hats scarves 2026-11-16",
+    "sled205": "205. Game Island sled run props 2026-12-15",
     "santa206": "206. Game Island resident santa hat v2 2026-12-15",
     "xmas149": "149. Game Island xmas stamp shop furniture 2026-11-16",
     "seollal191": "191. Game Island seollal furniture 2026-12-08",
