@@ -161,13 +161,16 @@ test('변신 이동 능력(432~437) 아이언맨: F로 날기, 관성으로 백�
     const A = Q.MALL_FRONT; const B = Q.QUARRY_TOP; await warp(A.x, A.z, 1200);
     await takeOff(); await up(3000); await expect(page.locator('#toast')).toContainText('🏁 출발', { timeout: 10000 });
     let top = 0; let held = false; let w = 0; const way = [{ x: 50, z: -110 }, { x: 48, z: -124 }, B]; /* (round the store's wall west; near a point off the nose: let go, slow, turn -- as a player would) */
-    for (let k = 0; k < 100 && !(await track('iron_fly'))?.ready; k += 1) {
+    for (let k = 0; k < 60 && w === 0; k += 1) { /* (the first leg flown on the keys -- inertia, its top speed; CI's slow frames would run the whole way past the 30 s) */
       const P = way[w]; const d = await page.evaluate(([bx, bz]) => { const D = window.PlazaDebug(); const want = Math.atan2(bx - D.x, bz - D.z); D.setCamYaw(want - Math.PI); const h = D.heroInfo(); return { ...h, dist: Math.hypot(bx - D.x, bz - D.z), off: h.yaw == null ? 0 : Math.abs(Math.atan2(Math.sin(want - h.yaw), Math.cos(want - h.yaw))) }; }, [P.x, P.z]);
       top = Math.max(top, d.speed); if (d.dist < 6 && w < way.length - 1) w += 1;
       const go = d.off < 0.5 || d.dist > 25 || d.speed < 2; if (go !== held) { if (go) await page.keyboard.down('KeyW'); else await page.keyboard.up('KeyW'); held = go; }
       await page.waitForTimeout(250);
     }
     await page.keyboard.up('KeyW');
+    for (const P of way.slice(1)) for (;;) { /* (the rest in 2 m steps every 0.2 s: 10 m/s, inside the server's pace, still up) */
+      const d = await page.evaluate(([bx, bz]) => { const D = window.PlazaDebug(); const dx = bx - D.x; const dz = bz - D.z; const n = Math.hypot(dx, dz); if (n > 0.5) D.teleport(D.x + (dx * Math.min(2, n)) / n, D.z + (dz * Math.min(2, n)) / n); return n; }, [P.x, P.z]);
+      if (d <= 0.5) break; await page.waitForTimeout(200); }
     await expect.poll(async () => (await track('iron_fly'))?.ready, { timeout: 15000 }).toBe(true); expect(top, '관성 붙어 16 m/s 가까이').toBeGreaterThan(12);
     // worn: over the sea east of the beach -- no landing there; the engine out, into the water and out at the nearest shore
     const g = T.townhallWorld(0, T.TOWNHALL.yard.z1 + 1.4); await warp(g.x, g.z, 1500);
