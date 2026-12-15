@@ -4352,7 +4352,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return [mat(0xb22c32), new THREE.MeshLambertMaterial({ map: t }), mat(0x9aa0a6)]; })();
   function setShield({ abilities, track } = {}) {
     if (Array.isArray(abilities)) shield.abilities = abilities;
-    if (Array.isArray(track)) { const t = track.find((q) => q.trial); shield.trial = t ? t.trial : null; const h = track.find((q) => q.hover); hover.trial = h ? { ...h.hover, story: h.story } : null; const fd = track.find((q) => q.find); findState = fd ? { ...fd.find, story: fd.story } : null; /* (422 A) */ const f = track.find((q) => q.fetch); carState.fetch = f ? { ...f.fetch, story: f.story } : null; const g = track.find((q) => q.flight); flight.trial = g ? { ...g.flight, story: g.story } : null; const l = track.find((q) => q.lap); carState.lap = l ? { ...l.lap, story: l.story } : null; } /* (변신 1차 배트맨: the feather, the lap) */ /* (변신 1차: the stage's float trial) */
+    if (Array.isArray(track)) { const t = track.find((q) => q.trial); shield.trial = t ? t.trial : null; const h = track.find((q) => q.hover); hover.trial = h ? { ...h.hover, story: h.story } : null; findState = track.flatMap((q) => (q.find ? q.find.spots.map((o) => ({ x: o.x, z: o.z, glow: q.find.glow, star: q.find.thing === '별 조각' })) : [])); /* (every story's: 아이언맨 and 슈퍼맨 at once both shown) */ /* (422 A) */ const f = track.find((q) => q.fetch); carState.fetch = f ? { ...f.fetch, story: f.story } : null; const g = track.find((q) => q.flight); flight.trial = g ? { ...g.flight, story: g.story } : null; const l = track.find((q) => q.lap); carState.lap = l ? { ...l.lap, story: l.story } : null; } /* (변신 1차 배트맨: the feather, the lap) */ /* (변신 1차: the stage's float trial) */
     const key = shield.trial ? JSON.stringify(shield.trial.hit) : ''; if (key === shield.key) return; shield.key = key; /* (481 review.mjs: only when the targets or hits change -- not every place reply) */
     if (shield.marks) { scene.remove(shield.marks); disposeOwn(shield.marks); shield.marks = null; }
     if (!shield.trial) return;
@@ -4412,10 +4412,10 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   const featherMesh = (() => { const g = new THREE.Group(); const m = mesh(new THREE.ConeGeometry(0.18, 1.1, 6), mat(0x101014), 0, 0.9, 0, g); m.rotation.z = 0.5; g.visible = false; scene.add(g); return g; })(); /* (변신 1차 3단계: the black feather) */
   /* 422 A: a story's things on 별마루섬 to walk onto (불씨 돌, 별 조각) -- glowing within `glow` m, the server takes them by place */
   function stepFind() {
-    const S = findState; const m = me.root.position; const star = S?.thing === '별 조각';
-    for (let k = 0; k < Math.max(findMeshes.length, S?.spots.length || 0); k += 1) {
-      const o = S?.spots[k]; let h = findMeshes[k];
-      const on = Boolean(o && mySpace === 'island' && Math.hypot(m.x - o.x, m.z - o.z) <= S.glow);
+    const S = findState || []; const m = me.root.position;
+    for (let k = 0; k < Math.max(findMeshes.length, S.length); k += 1) {
+      const o = S[k]; let h = findMeshes[k]; const star = Boolean(o?.star);
+      const on = Boolean(o && mySpace === 'island' && Math.hypot(m.x - o.x, m.z - o.z) <= o.glow);
       if (!h) { if (!on) continue; h = findMeshes[k] = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), new THREE.MeshBasicMaterial({ color: 0xffffff })); h.renderOrder = 3; scene.add(h); }
       h.visible = on; if (!on) continue;
       h.material.color.setHex(star ? 0xffe27a : 0xff6a2a); const t = performance.now() / 1000;
