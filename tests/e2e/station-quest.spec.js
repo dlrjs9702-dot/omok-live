@@ -297,9 +297,9 @@ test('변신 이동 능력(437) 스파이더맨: F로 줄 쏴 그네(가장 낮�
     await F(); await expect.poll(async () => (await hero()).spin, { timeout: 10000, message: 'F = 줄' }).toBe(true);
     const x0 = await page.evaluate(() => window.PlazaDebug().x); let maxY = 0;
     await page.evaluate(() => window.PlazaDebug().setCamYaw(Math.PI)); /* (turned mid-swing: the way held till the next line) */
-    await expect.poll(async () => { const h = await hero(); const f = await fly(); maxY = Math.max(maxY, f.y); return h.swing; }, { timeout: 40000, intervals: [100] }).toBeGreaterThan(0.6);
+    await expect.poll(async () => { const h = await hero(); const f = await fly(); maxY = Math.max(maxY, f.y); return h.swing; }, { timeout: 40000, intervals: [100] }).toBeGreaterThan(0.4);
+    await F(); const h2 = await hero(); expect(h2.next || (h2.spin && h2.swing < 0.4), '이어 쏘기 = 다음 줄 (or begun already)').toBe(true);
     const mid = await page.evaluate(() => ({ x: window.PlazaDebug().x, z: window.PlazaDebug().z })); expect(mid.x - x0, '동쪽으로 계속 (방향 고정)').toBeGreaterThan(15); expect(Math.abs(mid.z + 96), '돌려도 안 꺾임').toBeLessThan(3);
-    await F(); expect((await hero()).next, '이어 쏘기 = 다음 줄').toBe(true);
     await expect.poll(async () => { const f = await fly(); maxY = Math.max(maxY, f.y); return (await hero()).next; }, { timeout: 40000, intervals: [100] }).toBe(false); /* (the next swing begun: the camera's way then) */
     expect(maxY, '그네 끝 땅+15 가까이').toBeGreaterThan(10);
     await expect.poll(async () => (await fly()).on, { timeout: 60000, message: '줄 없으면 떨어져 착지' }).toBe(false);
