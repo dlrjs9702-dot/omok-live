@@ -2415,10 +2415,12 @@ const tigerTicker = setInterval(() => {
   for (const e of events) if (e.type === 'catch') { fetchRuns.delete(e.token); nearRuns.delete(e.token); } /* (caught: the feather back in its place; 우레's 5 s from the start) */
   { /* 변신 1차 PR3 슈퍼맨 tiger_near: 25 m of 우레 for 5 s (added up, on the island), then the lookout's 12 m uncaught; 422 A 배트맨: 안개 10 m for 3 s, then the bridge gate */
     const tg = tigerSim.state();
-    for (const q of people) { const p = plazaPresence.get(q.token); const st = p && questCache.get(p.account); const id = st && ['super_fly', 'bat_car'].find((k) => IslandQuests.stepOf(st.doc, k, 'tiger_near', nowMs())); const step = id && IslandQuests.stepOf(st.doc, id, 'tiger_near', nowMs());
-      if (!step) { nearRuns.delete(q.token); continue; } const run = nearRuns.get(q.token) || { ms: 0 }; const t = tg.find((k) => k.id === step.tiger && k.placed);
-      if (run.ms < step.ms) { if (t && tigerSim.huntable(q.x, q.z) && Math.hypot(t.x - q.x, t.z - q.z) <= step.near) run.ms += TIGER_TICK_MS; nearRuns.set(q.token, run); }
-      else if (Math.hypot(q.x - step.spot.x, q.z - step.spot.z) <= step.r) { nearRuns.delete(q.token); islandProgress('tiger_near', p.account, 1, { only: id }); }
+    for (const q of people) { const p = plazaPresence.get(q.token); const st = p && questCache.get(p.account); const runs = nearRuns.get(q.token) || {}; /* (#729 review: each story its own time -- both under way at once both count, none carried to the other) */
+      for (const id of ['super_fly', 'bat_car']) { const step = st && IslandQuests.stepOf(st.doc, id, 'tiger_near', nowMs());
+        if (!step) { delete runs[id]; continue; } const run = runs[id] || (runs[id] = { ms: 0 }); const t = tg.find((k) => k.id === step.tiger && k.placed);
+        if (run.ms < step.ms) { if (t && tigerSim.huntable(q.x, q.z) && Math.hypot(t.x - q.x, t.z - q.z) <= step.near) run.ms += TIGER_TICK_MS; }
+        else if (Math.hypot(q.x - step.spot.x, q.z - step.spot.z) <= step.r) { delete runs[id]; islandProgress('tiger_near', p.account, 1, { only: id }); } }
+      if (Object.keys(runs).length) nearRuns.set(q.token, runs); else nearRuns.delete(q.token);
     }
     for (const token of nearRuns.keys()) if (!people.some((q) => q.token === token)) nearRuns.delete(token); /* (off the island: from the start) */
   }
