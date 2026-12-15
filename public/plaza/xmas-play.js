@@ -51,7 +51,7 @@
   let big = null;
   function BIG() {
     if (big) return big;
-    const T = typeof require === 'function' ? require('./island-terrain.js') : self.IslandTerrain; const S = T.dalmaru.NEW_ISLE.sledHill;
+    const T = typeof require === 'function' ? require('./island-terrain.js') : self.IslandTerrain; const S = T.dalmaru.SLED_HILL; /* (399 A: on the grass by the coastal road now -- was 별마루섬's NEW_ISLE.sledHill) */
     const ux = Math.sin(S.yaw); const uz = Math.cos(S.yaw); const at = (s) => ({ x: S.x + ux * s, z: S.z + uz * s }); const y = (s) => { const p = at(s); return T.heightAt(p.x, p.z); };
     const table = [[0, 0]]; let t = RIDE.wait; let s = 0; let v = RIDE.v0; const dt = 1 / 60; table.push([t, 0]);
     while (s < S.len + S.run && v > 0.05 && t < 30000) {
@@ -69,6 +69,8 @@
   const bigLocal = (x, z) => { const B = BIG(); const dx = x - B.x; const dz = z - B.z; return { s: dx * B.ux + dz * B.uz, u: dx * B.uz - dz * B.ux }; };
   // 행사 언덕 2부: the big snow field by the run-out (sledHill.field: its middle s along, u across -- the trail's side -- w along, d across)
   const bigFieldAt = () => { const B = BIG(); const F = B.field; return { x: B.x + B.ux * F.s + B.uz * F.u, z: B.z + B.uz * F.s - B.ux * F.u, w: F.w, d: F.d, yaw: B.yaw }; };
+  /* (412: the day's 12 snowmen stand on the big field, 4 along and 3 across -- the field the server checks, one constant) */
+  const snowSlotAt = (k) => { const B = BIG(); const F = B.field; const s = F.s + ((k % 4) - 1.5) * (F.w / 4); const u = F.u + (Math.floor(k / 4) % 3 - 1) * (F.d / 3.4); return { x: B.x + B.ux * s + B.uz * u, z: B.z + B.uz * s - B.ux * u }; };
   const inBigField = (x, z, m = 0) => { const B = BIG(); const F = B.field; const l = bigLocal(x, z); return Math.abs(l.s - F.s) <= F.w / 2 + m && Math.abs(l.u - F.u) <= F.d / 2 + m; };
   const onBig = (x, z, m = 0) => { const B = BIG(); const l = bigLocal(x, z); return Math.abs(l.u) <= B.half + m && l.s >= -2 - m && l.s <= B.len + B.run + m; };
   // the hill's model point (x across, z along) on the island
@@ -101,5 +103,5 @@
   // the act a throw is seen by (its metres, whole, so the others draw the same arc)
   const throwAct = (d) => `snow:throw:${Math.max(THROW.near, Math.min(THROW.far, Math.round(d || THROW.far)))}`;
   const ACTS = Object.freeze(['snow:hit', 'sled', ...Array.from({ length: THROW.far - THROW.near + 1 }, (_, k) => `snow:throw:${THROW.near + k}`)]);
-  return { BIG, bigAt, bigLocal, onBig, bigFieldAt, inBigField, HILL, FORTS, FORT_PIECES, FIGHT, THROW, RIDE, RUN, RIDE_MS, trackY, rideAt, hillPoint, hillLocal, onHill, solids, inFight, throwOf, ballAt, hits, throwAct, ACTS, turn };
+  return { BIG, bigAt, bigLocal, onBig, bigFieldAt, inBigField, snowSlotAt, HILL, FORTS, FORT_PIECES, FIGHT, THROW, RIDE, RUN, RIDE_MS, trackY, rideAt, hillPoint, hillLocal, onHill, solids, inFight, throwOf, ballAt, hits, throwAct, ACTS, turn };
 }));

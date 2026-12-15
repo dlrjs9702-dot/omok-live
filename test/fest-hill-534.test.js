@@ -15,7 +15,7 @@ test('행사 언덕 썰매 길: 땅 높이 따라 내려가고, 숲 · 걷는 �
   const B = X.BIG(); const end = B.end;
   assert.ok(end > B.len && end <= B.len + B.run + 0.01, `끝 ${end}`); assert.ok(B.ms > 6000 && B.ms < 20000, `${B.ms} ms`);
   for (let i = 1; i < B.table.length; i += 1) assert.ok(B.table[i][1] >= B.table[i - 1][1], '뒤로 안 감');
-  assert.ok(B.y(0) - B.y(B.len) > 9, '10 m 가까이 내려감');
+  assert.ok(B.y(0) - B.y(B.len) > 6.5, '409 A: 7 m 가까이 내려감');
   for (let s = -2; s <= end + 1; s += 1) { const p = B.at(s); assert.ok(T.walkDist(p.x, p.z) > 6, `걷는 길과 떨어짐 s=${s}`); assert.ok(T.walkable(p.x, p.z), `걸을 수 있는 땅 s=${s}`); }
   const onLane = T.natureSolids().filter((o) => { const l = X.bigLocal(o.x, o.z); return l.s > -3 && l.s < end + 1 && Math.abs(l.u) < B.half + 0.4 + (o.r || 0); });
   assert.deepEqual(onLane, [], '나무 · 바위 없음');
@@ -25,9 +25,9 @@ test('행사 언덕 썰매 길: 땅 높이 따라 내려가고, 숲 · 걷는 �
 
 test('356 A 호랑이: 행사 언덕이 나와 있는 동안 둘레는 안전 구역', () => {
   const tigers = require('../lib/island-tigers.js').createTigers({ T, P: require('../public/plaza/isle2-props.js') }); const B = X.BIG(); const p = B.at(B.len * 0.7);
-  assert.equal(tigers.huntable(p.x, p.z), true, '꺼져 있으면 보통 숲'); tigers.setFestSafe(B.safe);
+  assert.equal(tigers.huntable(p.x, p.z), false, '409 A: 달마루섬 F -- 호랑이 땅 아님'); tigers.setFestSafe(B.safe);
   assert.equal(tigers.huntable(p.x, p.z), false); assert.equal(tigers.safeAt(B.at(0).x, B.at(0).z), true, '꼭대기도');
-  tigers.setFestSafe(null); assert.equal(tigers.huntable(p.x, p.z), true);
+  tigers.setFestSafe(null); assert.equal(tigers.huntable(p.x, p.z), false, '409 A: 꺼도 호랑이 땅 아님');
   { // (#698 review: walked toward the round's middle from outside -- stopped at its edge, never in)
     tigers.setFestSafe(B.safe); const S = B.safe; const t0 = Date.parse('2026-12-20T12:00:00+09:00'); tigers.warm();
     const ids = tigers.state().map((g) => g.id); const g = tigers.state()[0]; void ids;
@@ -65,6 +65,13 @@ test('행사 언덕 2부 큰 눈밭: 썰매 길 옆, 걷는 길에서 들어가�
   for (let k = 0; k < 3; k += 1) { if (k) { await wait(1100); assert.equal((await roll()).status, 200); } await wait(800); await at(P[k]); await wait(900); const d = await req('/api/island/festival/snowman', a, { step: 'drop' }); assert.equal(d.status, 200, JSON.stringify(d.data)); }
   const two = await Promise.all([0, 1].map(() => req('/api/island/festival/snowman', a, { step: 'finish', parts: { carrot: 1, coal: 2 } }))); const fin = two.find((x) => x.status === 200); assert.ok(fin, JSON.stringify(two.map((x) => x.data)));
   const field = (await req('/api/island/festival', a)).data.snowmen || []; assert.equal(field.filter((s) => s.mine).length, 1, `네온 P2-b: 두 탭 동시 꾸미기도 눈밭엔 한 번 ${JSON.stringify(field)}`);
+  /* (Codex 541~550 B5: finished, its field save failed -- the next look at the festival puts it up, once) */
+  await req('/api/test/festival/clock', null, { at: Date.parse('2026-12-21T12:00:00+09:00') }); await at(0); await wait(600);
+  assert.equal((await roll()).status, 200);
+  for (let k = 0; k < 3; k += 1) { if (k) { await wait(1100); assert.equal((await roll()).status, 200); } await wait(800); await at(P[k]); await wait(900); assert.equal((await req('/api/island/festival/snowman', a, { step: 'drop' })).status, 200); }
+  await req('/api/test/festival/snowfail', null, {}); assert.equal((await req('/api/island/festival/snowman', a, { step: 'finish', parts: { carrot: 1 } })).status, 500, '저장 실패');
+  const back = (await req('/api/island/festival', a)).data.snowmen || []; assert.equal(back.filter((s) => s.mine).length, 1, `다시 볼 때 세워짐 ${JSON.stringify(back)}`);
+  assert.equal(((await req('/api/island/festival', a)).data.snowmen || []).filter((s) => s.mine).length, 1, '한 번만');
 });
 
 test('#700 검토: 첫 눈덩이 내려놓은 자리(at0)를 서버가 기억, 다음 공에도 그대로', () => {

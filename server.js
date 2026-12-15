@@ -3378,6 +3378,14 @@ async function treeSettle(fest, now) {
 }
 // 1.10.534 행사 언덕 (747f37c0, 355 A · 356 A; 총괄: 크리스마스 or 겨울방학 with the one switch): the big sled run out, and its round the
 // tigers' safe place -- looked at every few seconds by the tigers' ticker, and in the festival's own answer
+// X2 the day's snowmen on the field for everyone, the latest 12 -- each in the next of 12 places; one already there (its own id) not twice
+// (네온 P2-b). Codex 541~550 B5: also what puts up one finished but never shown, as the festival is next looked at
+let snowPutFails = 0; /* (test: the next field saves that fail) */
+async function putSnowman(account, label, festId, day, snowman, now) {
+  const dayKey = `snowmen:${festId}:${day}`; if (snowPutFails > 0) { snowPutFails -= 1; throw new Error('test: field save failed'); }
+  await worldEdit(async () => { const list = (await pointStore.worldValue(dayKey)) || []; if (snowman.id != null && list.some((x) => x.account === account && x.id === snowman.id)) return; const made = list.length ? list[list.length - 1].made + 1 : 0; await pointStore.setWorldValue(dayKey, [...list, { ...snowman, account, name: String(label || '게스트'), made, slot: made % 12, at: now }].slice(-12)); });
+  return dayKey;
+}
 async function festHillOn() { const f = IslandCalendar.festivalAt(festivalNow(), await calendarOverride()); return Boolean((await opsSwitches()).festHill && f && /^(christmas|winter)-/.test(f.id)); }
 let festHillAt = 0; const festHillCheck = () => { if (Date.now() - festHillAt < 5000) return; festHillAt = Date.now(); festHillOn().then((on) => tigerSim.setFestSafe(on ? XmasPlay.BIG().safe : null)).catch(() => {}); };
 async function calendarOverride() { if (!calendarCache) calendarCache = (await pointStore.worldValue('calendar')) || {}; return calendarCache; }
@@ -5655,7 +5663,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.563' });
+    return sendJson(res, 200, { ok: true, version: '1.10.564' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -10272,6 +10280,10 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res); if (!session) return;
     const account = pointAccountForSession(session); const now = festivalNow(); const override = await calendarOverride();
     const fest = IslandCalendar.festivalAt(now, override); const next = fest ? null : IslandCalendar.nextFestival(now, override);
+    if (fest?.tasks.snowman) { /* (Codex 541~550 B5: finished, its field save failed -- put up now, by its own id, then let go; a failure again waits for the next look) */
+      const u = (await pointStore.questDoc(account, `fest:${fest.id}`)).doc?.unshown;
+      if (u?.day === IslandCalendar.dayOf(now) && u.snowman) { try { await putSnowman(account, session.label, fest.id, u.day, u.snowman, now); await pointStore.questApply(account, `fest:${fest.id}`, (doc) => { const r = IslandFestival.snowmanShown(doc); return r.error ? { error: r.error } : r; }); } catch (error) { console.error('눈사람 다시 세우기 실패:', error.message); } }
+    }
     const snowmen = fest?.tasks.snowman ? snowmenFor(account, await pointStore.worldValue(`snowmen:${fest.id}:${IslandCalendar.dayOf(now)}`)) : null; // (X2: the day's snowmen on the field)
     const goal = await festGoalLook(account, fest); /* (N4: before the view -- a step's bonus in its stamps) */
     if (fest) { /* (Codex 541 B4 · #722 read B2 ②: a title its stamp doc says is mine -- the midnight round stamped, a stall title bought -- whose own save failed: given on the next look) */
@@ -10343,16 +10355,16 @@ async function requestHandler(req, res) {
       return sendJson(res, 200, { ok: true, added: r.added, name: IslandCast.RESIDENTS[n].name, festival: await view() });
     }
     if (action === 'snowman' && fest.tasks.snowman) { // X2 눈사람 만들기: roll (from), set down (the ball's size by the server's clock), dress
-      const S = P.snow; const inField = Boolean(at) && (at.space || 'island') === 'island' && ((Math.abs(at.x - S.x) <= S.w / 2 + 1 && Math.abs(at.z - S.z) <= S.d / 2 + 1) || (XmasPlay.inBigField(at.x, at.z, 1) && await festHillOn())); /* (행사 언덕 2부: the big field by the hill too, while it is out) */
+      const onField = async (m) => Boolean(at) && (at.space || 'island') === 'island' && XmasPlay.inBigField(at.x, at.z, m) && await festHillOn(); /* (412: the one snow field, by the hill -- the screen's door reads the same XmasPlay field; out with the hill's switch) */
+      const inField = await onField(1);
       if (body.step !== 'finish' && !inField) return sendError(res, 409, 'TOO_FAR', '눈밭 안에서 굴려 주세요.');
       if (body.step === 'roll') { const r = await apply((doc) => IslandFestival.rollStart(fest, doc, now, nowMs(), at)); if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.'); return sendJson(res, 200, { ok: true, festival: await view() }); }
       if (body.step === 'drop') { const r = await apply((doc) => IslandFestival.rollEnd(doc, nowMs(), at)); if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.'); return sendJson(res, 200, { ok: true, size: r.size, festival: await view() }); }
       if (body.step !== 'finish') return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
-      if (!near(S, Math.hypot(S.w, S.d) / 2 + 3) && !(Boolean(at) && (at.space || 'island') === 'island' && XmasPlay.inBigField(at.x, at.z, 3) && await festHillOn())) return sendError(res, 409, 'TOO_FAR', '눈밭에서 꾸며 주세요.'); /* (Codex 531~540 A2: the big field's 「눈사람 꾸미기」 too, while the hill is out) */
+      if (!await onField(3)) return sendError(res, 409, 'TOO_FAR', '눈밭에서 꾸며 주세요.'); /* (Codex 531~540 A2: the big field's 「눈사람 꾸미기」 too, while the hill is out) */
       const r = await apply((doc) => IslandFestival.finishSnowman(fest, doc, body.parts, now)); if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.');
       // (Codex 검토 5차 P3-4 ②: finished in my doc first, then put on the field -- a field save that fails leaves it to the next 「finish」)
-      const dayKey = `snowmen:${fest.id}:${day}`; // (the day's on the field for everyone, the latest 12 -- each in the next of 12 places)
-      await worldEdit(async () => { const list = (await pointStore.worldValue(dayKey)) || []; if (r.snowman.id != null && list.some((x) => x.account === account && x.id === r.snowman.id)) return; /* (네온 P2-b: already on the field) */ const made = list.length ? list[list.length - 1].made + 1 : 0; await pointStore.setWorldValue(dayKey, [...list, { ...r.snowman, account, name: String(session.label || '게스트'), made, slot: made % 12, at: now }].slice(-12)); });
+      const dayKey = await putSnowman(account, session.label, fest.id, day, r.snowman, now);
       await apply((doc) => IslandFestival.snowmanShown(doc));
       return sendJson(res, 200, { ok: true, added: r.added, score: r.snowman.score, say: r.say, festival: await view(), snowmen: snowmenFor(account, await pointStore.worldValue(dayKey)) });
     }
@@ -10500,6 +10512,7 @@ async function requestHandler(req, res) {
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/now' && req.method === 'GET') { const now = nowMs(); return sendJson(res, 200, { ok: true, now, day: kstDate(now), week: climbWeekOf(now) }); } // (466 결정 186 A: e2e read the server's day and time, not their own)
   if (globalThis.__serverClock && pathname === '/api/test/server-clock' && req.method === 'POST') { const body = await parseJson(req); globalThis.__serverClock(body.at); for (let i = 0; i < 2; i += 1) { taxDay = null; await Promise.all([weekTick(), eventTick(), contestTick(), collectTaxes()]); } /* (twice: a settling already running from before the move hands back its old clock's run) */ return sendJson(res, 200, { ok: true, now: nowMs() }); } // (466: the whole server's clock moved, then the minute tickers run once)
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/festival/titlefail' && req.method === 'POST') { titleFails = Number((await parseJson(req)).n) || 0; return sendJson(res, 200, { ok: true }); }
+  if (process.env.NODE_ENV === 'test' && pathname === '/api/test/festival/snowfail' && req.method === 'POST') { snowPutFails = 1; return sendJson(res, 200, { ok: true }); } /* (Codex 541~550 B5) */
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/festival/clock' && req.method === 'POST') { const body = await parseJson(req); festivalClock = Number(body.at) ? { at: Number(body.at), set: nowMs(), tick: Boolean(body.tick) } : null; return sendJson(res, 200, { ok: true }); } // (tests: the festival's own clock -- held, or running on from there: X2 카운트다운's last seconds)
   // v1.10.90 잡초 게시판 (IDEAS #future-weed-board): by the town hall's gate -- today's pulls and hand-ins (top 10 and mine,
   // the island's totals), yesterday's island pull count and today's weeds, yesterday's two best hand-ins (named as they
@@ -12341,7 +12354,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.563 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.564 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

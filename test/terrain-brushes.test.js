@@ -23,6 +23,26 @@ test('동산 다듬기: 모양마다 빈 땅에(길·문·집·계단·다리·�
     for (let a = 0; a < 48; a += 1) for (let d = 0; d < b.r; d += 0.5) { const x = b.x + Math.cos((a / 48) * Math.PI * 2) * d; const z = b.z + Math.sin((a / 48) * Math.PI * 2) * d; steep = Math.max(steep, Math.hypot(T.heightAt(x + 0.25, z) - T.heightAt(x - 0.25, z), T.heightAt(x, z + 0.25) - T.heightAt(x, z - 0.25)) / 0.5); }
     if (steep > 0.85) problems.push(`${name}: 비탈 ${steep.toFixed(2)}`);
   }
+  { /* (399 A 행사 언덕: the ramp -- every point it raises, its run-out and field the same: open ground, walkable banks) */
+    const H = D.SLED_HILL; let steep = 0; const hit = new Set();
+    for (let x = H.x - 60; x <= H.x + 60; x += 1) for (let z = H.z - 60; z <= H.z + 60; z += 1) {
+      if (!D.onSledHill(x, z)) continue;
+      if (T.walkDist(x, z) < 1) hit.add('길'); if (T.coastDist(x, z) < 4) hit.add('바닷가');
+      for (const b of D.BRUSHES) if (Math.hypot(b.x - x, b.z - z) < b.r) hit.add(`${b.kind}(${b.x},${b.z})`);
+      for (const p of points) if (Math.hypot(p.x - x, p.z - z) < (p.r || 0) + 3) hit.add(`${p.id || p.kind || ''}(${Math.round(p.x)},${Math.round(p.z)})`);
+      steep = Math.max(steep, Math.hypot(D.heightAt(x + 0.25, z) - D.heightAt(x - 0.25, z), D.heightAt(x, z + 0.25) - D.heightAt(x, z - 0.25)) / 0.5); /* (its own formula: the island's eases onto the 2 m drawn ground on a bend -- what is walked checked next) */
+      if (!T.walkable(x, z)) hit.add(`못 걷는 곳(${x},${z})`);
+      for (const p of T.PADS || []) if (Math.hypot(p.x - x, p.z - z) < p.r + 6) hit.add(`평평한 터(${Math.round(p.x)},${Math.round(p.z)})`); /* (a pad levels 5 m round it) */
+    }
+    for (const h of hit) problems.push(`행사 언덕: ${h}`); if (steep > 0.85) problems.push(`행사 언덕: 비탈 ${steep.toFixed(2)}`);
+    assert.ok(T.heightAt(H.x, H.z) - T.heightAt(H.x + Math.sin(H.yaw) * (H.len + 4), H.z + Math.cos(H.yaw) * (H.len + 4)) > H.h - 1, '언덕이 섰음');
+    /* (412 · 사용자 12-14: the hill's named round holds all of it, and nothing grows there -- no weed's place, no scattered piece's, no tree) */
+    const E = D.EVENT_HILL; for (let x = H.x - 60; x <= H.x + 60; x += 2) for (let z = H.z - 60; z <= H.z + 60; z += 2) if (D.onSledHill(x, z) && !D.inEventHill(x, z)) problems.push(`행사 구역 밖 언덕(${x},${z})`);
+    const W = require('../lib/island-weeds.js'); assert.ok(W.BASE.length > 100, '잡초 자리 읽힘');
+    assert.deepEqual(W.BASE.filter((w) => D.inEventHill(w.x, w.z)).map((w) => w.id), [], '행사 구역에 잡초 자리 없음');
+    for (let x = E.x - E.r; x <= E.x + E.r; x += 1.5) for (let z = E.z - E.r; z <= E.z + E.r; z += 1.5) if (D.inEventHill(x, z) && T.settledSpot(x, z)) { problems.push(`행사 구역에 자라는 자리(${x},${z})`); break; }
+    const lamps = T.nature().lampSpots || []; assert.deepEqual(T.natureSolids().filter((o) => D.inEventHill(o.x, o.z) && !lamps.some((l) => Math.hypot(l.x - o.x, l.z - o.z) < 0.01)).map((o) => `${o.x},${o.z}`), [], '행사 구역에 나무 · 바위 없음 (길가 등불은 그대로)');
+  }
   assert.deepEqual(problems, []);
   // (검토: trees went missing round the shapes) the scenery is picked on the ground before the shapes -- only what would
   // stand on a steep new bank is left out, nothing else moves: no tree or bush on a bank, and the counts as they were

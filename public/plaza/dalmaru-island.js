@@ -877,9 +877,7 @@
     const PIER2 = { x: 230, z: 197.3 }; const I2 = { trees: [], bushes: [], rocks: [], flowers: [], grass: [], logs: [] };
     const A = ANCIENT; const KEEP = 18; const offAncient = (x, z, r) => Math.hypot(x - A.x, z - A.z) > KEEP + r;
     const HEAD_END = TX?.EXT ? TX.EXT[TX.EXT.length - 1] : null; /* (1.10.397: 별마루섬 입구's stop -- its places, shelter and drop spot, 10 m round as the other stops) */
-    const SL = ISLE2.sledHill; const sledLane = SL ? [[SL.x - Math.sin(SL.yaw) * 5, SL.z - Math.cos(SL.yaw) * 5], [SL.x + Math.sin(SL.yaw) * (SL.len + SL.run + 3), SL.z + Math.cos(SL.yaw) * (SL.len + SL.run + 3)]] : null; /* (1.10.534 행사 언덕: its lane and the top's start kept clear of the wood, year round -- a clearing down the slope) */
-    const sledField = SL?.field ? (x, z, r) => { const dx = x - SL.x; const dz = z - SL.z; const s = dx * Math.sin(SL.yaw) + dz * Math.cos(SL.yaw); const u = dx * Math.cos(SL.yaw) - dz * Math.sin(SL.yaw); return Math.abs(s - SL.field.s) <= SL.field.w / 2 + 1.5 + r && Math.abs(u - SL.field.u) <= SL.field.d / 2 + 1.5 + r; } : () => false; /* (행사 언덕 2부: the big snow field's ground open too) */
-    const isle2Free = (x, z, r) => !(sledLane && lineDist(x, z, sledLane) < SL.clear + r) && !sledField(x, z, r) && roadClear({ x, z }, r) /* (1.10.396 N4-c: the taxi's road in through the wide gate) */ && !(HEAD_END && Math.hypot(x - HEAD_END[0], z - HEAD_END[1]) < 10 + r) && D.newIsleCoast(x, z) > 4 + r && slopeAt(x, z) < 0.6 && D.creekDist(x, z) > 1.5 + r && !onBridge(x, z) && Math.hypot(x - ISLE2.camp.x, z - ISLE2.camp.z) > (ISLE2.camp.ring ? ISLE2.camp.ring.r + 1.2 : ISLE2.camp.r + 1) + r /* (1.10.413 S1: out past the palisade's outer face) */
+    const isle2Free = (x, z, r) => /* (399 A: the 행사 언덕 lane and field gone to F -- the wood back) */ roadClear({ x, z }, r) /* (1.10.396 N4-c: the taxi's road in through the wide gate) */ && !(HEAD_END && Math.hypot(x - HEAD_END[0], z - HEAD_END[1]) < 10 + r) && D.newIsleCoast(x, z) > 4 + r && slopeAt(x, z) < 0.6 && D.creekDist(x, z) > 1.5 + r && !onBridge(x, z) && Math.hypot(x - ISLE2.camp.x, z - ISLE2.camp.z) > (ISLE2.camp.ring ? ISLE2.camp.ring.r + 1.2 : ISLE2.camp.r + 1) + r /* (1.10.413 S1: out past the palisade's outer face) */
       && Math.hypot(x - ISLE2.peak.x, z - ISLE2.peak.z) > 9 + r && Math.hypot(x - PIER2.x, z - PIER2.z) > 8 + r && walkDist(x, z) > 1.6 + r && offAncient(x, z, r) && !natureBlocks.some((fn) => fn(x, z, r))
       && !isle2PropsNear(x, z, r); /* (1.10.375 N2a-1: off the fence, the cave, the camp's pieces, 우레's rock and the swamps -- isle2-props.js) */
     const at2 = () => { const a = rnd() * TAU; const d = Math.sqrt(rnd()) * (ISLE2.r + 8); return [ISLE2.x + Math.cos(a) * d, ISLE2.z + Math.sin(a) * d]; };
@@ -953,6 +951,7 @@
       } }
     g4.grass.push(...I2.grass); g4.logs.push(...I2.logs);
     natureCache = { ...g4, forest, trees: [...keptTrees, ...I2.trees], flowers: [...flowers.filter((p) => !blocked(p, 0.3) && roadClear(p, 0.2)), ...I2.flowers], bushes: [...keptBushes, ...I2.bushes], tufts: tufts.filter((t) => !onBank(t, 0.5) && roadClear(t, 0.2)), rocks: [...rocks.filter((r) => slopeAt(r.x, r.z) < 1 && walkDist(r.x, r.z) > 1.5 && roadClear(r, r.s) && !byWideBridge(r.x, r.z, 0.8 * r.s)), ...I2.rocks] /* (묶음 1: none on a cliff face -- set at the ground under its middle, it hung in the air there; 6회차 1: none on a walk) */, posts: [], lampSpots };
+    if (D.inEventHill) for (const [k, a] of Object.entries(natureCache)) if (Array.isArray(a)) natureCache[k] = a.filter((o) => !(o && Number.isFinite(o.x) && D.inEventHill(o.x, o.z, 1.5))); /* (409 A · 412: the event hill's ground clear -- taken out after the layout, not a block in it, so the rest of the island's draw stays as it was) */
     natureBase = natureCache; natureCache = overlayNature(natureBase); /* (442 L1) */
     return natureCache;
   }
@@ -1090,7 +1089,7 @@
   // the formula's ground and the drawn one together (not a cliff's edge, where the 2 m mesh cuts the corner), and off the
   // walks and stairs
   function settledSpot(x, z) {
-    const h = meshGroundHeight(x, z); if (Math.abs(ground(x, z) - h) >= 0.15 || walkDist(x, z) <= 0.3 || onStairs(x, z) || inFarmYard(x, z, 0.3)) return false;
+    const h = meshGroundHeight(x, z); if (Math.abs(ground(x, z) - h) >= 0.15 || walkDist(x, z) <= 0.3 || onStairs(x, z) || inFarmYard(x, z, 0.3) || D.inEventHill?.(x, z)) return false; /* (412: nothing grows on the event hill's round) */
     for (let a = 0; a < 8; a += 1) if (h - meshGroundHeight(x + Math.cos(a * Math.PI / 4) * 0.3, z + Math.sin(a * Math.PI / 4) * 0.3) > 0.09) return false;
     return true;
   }

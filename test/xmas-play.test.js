@@ -15,12 +15,12 @@ const T = require('../public/plaza/island-terrain.js');
 const C = require('../public/plaza/island-calendar.js');
 
 test('썰매 언덕·눈 요새 자리: 눈사람 밭 남쪽 풀밭·사이 포장, 길·물·막힘·영웅마루 벽감·눈밭과 안 겹침, 마주 보는 요새 둘', () => {
-  const S = C.PLACES.snow; const island = [...T.structureSolids(), ...T.natureSolids(), ...(T.villageSolids ? T.villageSolids() : [])];
+  const island = [...T.structureSolids(), ...T.natureSolids(), ...(T.villageSolids ? T.villageSolids() : [])];
   const mine = X.solids(); assert.equal(mine.length, 36 + 2 * (2 + 3 * 7), '언덕 원 36 + 요새마다 모서리 2·벽 3×7');
   for (const s of mine) {
     assert.ok(T.walkable(s.x, s.z), `물 위 아님 ${s.x},${s.z}`); assert.ok(T.walkDist(s.x, s.z) >= s.r + 0.5, `산책길 아님 ${s.x},${s.z}`);
     assert.ok(!island.some((q) => Math.hypot(q.x - s.x, q.z - s.z) < (q.r || 0) + s.r + 0.3), `섬 막힘과 안 겹침 ${s.x},${s.z}`);
-    assert.ok(!(Math.abs(s.x - S.x) < S.w / 2 + s.r + 0.5 && Math.abs(s.z - S.z) < S.d / 2 + s.r + 0.5), '눈사람 밭 밖');
+    assert.ok(!X.inBigField(s.x, s.z, s.r + 0.5), '눈사람 밭 밖'); /* (412: the one field, by the hill) */
     for (const n of T.NICHES) assert.ok(Math.hypot(n.x - s.x, n.z - s.z) >= n.m * 0.4 + 2, '영웅마루 벽감 앞 비움');
   }
   for (const s of mine.filter((q) => q.kind === 'hill')) assert.ok(!T.inPlaza(s.x, s.z), '언덕은 대청마당 포장 밖 풀밭');
@@ -57,7 +57,7 @@ test('눈싸움 서버: 요새 둘레에서만, 0.8 s 간격, 다섯 번째에 �
   const F = X.FORTS[0]; const inside = X.turn(F, 0, 1.6);
   try {
     await clock('2026-12-21T12:00:00');
-    const far = await throwAt(C.PLACES.snow.x, C.PLACES.snow.z); assert.equal(far.status, 409); assert.equal(far.data.error, 'TOO_FAR', '눈밭에서는 아님');
+    const far = await throwAt(C.PLACES.tree.x, C.PLACES.tree.z + 6); /* (대청마당: far from the forts) */ assert.equal(far.status, 409); assert.equal(far.data.error, 'TOO_FAR', '눈밭에서는 아님');
     const r1 = await throwAt(inside.x, inside.z); assert.equal(r1.status, 200, JSON.stringify(r1.data)); assert.deepEqual([r1.data.throws, r1.data.of, r1.data.added], [1, 5, 0]);
     const fast = await req('/api/island/festival/snowball', a, {}); assert.equal(fast.data.error, 'TOO_FAST', '너무 빨리');
     let last = null; for (let k = 2; k <= 5; k += 1) { await wait(750); last = await req('/api/island/festival/snowball', a, {}); assert.equal(last.status, 200, JSON.stringify(last.data)); }
