@@ -9,6 +9,8 @@
   /* 아이언맨 (432): 16 m/s in 2 s, 70° a second at most, let go it coasts down 4 m/s² (4 s from the top); the part of the velocity off
      the heading halves each second -- a turn swings out. The engine: 60 s in the air, filled only standing on the ground (20 s) */
   const IRON = Object.freeze({ top: 16, accel: 8, coast: 4, turn: (70 * Math.PI) / 180, slide: 0.5, spin: 2, engineS: 60, fillS: 20, low: 0.2 });
+  /* 슈퍼맨 (434): the freest in the air -- 13 m/s in 0.8 s, 200° a second, let go it stops in 0.6 s, no slide (the velocity on the heading); no engine */
+  const CAPE = Object.freeze({ top: 13, accel: 13 / 0.8, coast: 13 / 0.6, turn: (200 * Math.PI) / 180, slide: 0, spin: 2 });
   const SEA_FLOOR = 1; /* (over the sea a flyer stays this far up -- landing there is a fall) */
   /* 439 A 비행 고도 (아이언맨 · 슈퍼맨): a height kept from the sea (absolute y), not the ground's -- rising ground pushes it up to 1 m over
      it (eased, ~0.2 s), SPACE climbs to 12 m over the ground below, over lower ground it holds then glides down 1 m/s to that */
@@ -48,5 +50,5 @@
     return null;
   }
 
-  return { IRON, SEA_FLOOR, ALT, altStep, inertiaStep, engineStep, nearestShore };
+  return { IRON, CAPE, SEA_FLOOR, ALT, altStep, inertiaStep, engineStep, nearestShore };
 }));

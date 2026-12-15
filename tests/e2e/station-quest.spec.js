@@ -161,17 +161,17 @@ test('변신 이동 능력(432~437) 아이언맨: F로 날기, 관성으로 백�
     const A = Q.MALL_FRONT; const B = Q.QUARRY_TOP; await warp(A.x, A.z, 1200);
     await takeOff(); await up(3000); await expect(page.locator('#toast')).toContainText('🏁 출발', { timeout: 10000 });
     let top = 0; let held = false; let w = 0; const way = [{ x: 50, z: -110 }, { x: 48, z: -124 }, B]; /* (round the store's wall west; near a point off the nose: let go, slow, turn -- as a player would) */
-    for (let k = 0; k < 60 && w === 0; k += 1) { /* (the first leg flown on the keys -- inertia, its top speed; CI's slow frames would run the whole way past the 30 s) */
+    const t0 = Date.now(); for (let k = 0; k < 60 && w === 0 && Date.now() - t0 < 10000; k += 1) { /* (at most 10 s of the trial's real 30 s on keys) */ /* (the first leg flown on the keys -- inertia, its top speed; CI's slow frames would run the whole way past the 30 s) */
       const P = way[w]; const d = await page.evaluate(([bx, bz]) => { const D = window.PlazaDebug(); const want = Math.atan2(bx - D.x, bz - D.z); D.setCamYaw(want - Math.PI); const h = D.heroInfo(); return { ...h, dist: Math.hypot(bx - D.x, bz - D.z), off: h.yaw == null ? 0 : Math.abs(Math.atan2(Math.sin(want - h.yaw), Math.cos(want - h.yaw))) }; }, [P.x, P.z]);
       top = Math.max(top, d.speed); if (d.dist < 6 && w < way.length - 1) w += 1;
       const go = d.off < 0.5 || d.dist > 25 || d.speed < 2; if (go !== held) { if (go) await page.keyboard.down('KeyW'); else await page.keyboard.up('KeyW'); held = go; }
       await page.waitForTimeout(250);
     }
     await page.keyboard.up('KeyW');
-    for (const P of way.slice(1)) for (;;) { /* (the rest in 2 m steps every 0.2 s: 10 m/s, inside the server's pace, still up) */
+    for (const P of way.slice(w)) for (;;) { /* (the rest in 2 m steps every 0.2 s: 10 m/s, inside the server's pace, still up) */
       const d = await page.evaluate(([bx, bz]) => { const D = window.PlazaDebug(); const dx = bx - D.x; const dz = bz - D.z; const n = Math.hypot(dx, dz); if (n > 0.5) D.teleport(D.x + (dx * Math.min(2, n)) / n, D.z + (dz * Math.min(2, n)) / n); return n; }, [P.x, P.z]);
       if (d <= 0.5) break; await page.waitForTimeout(200); }
-    await expect.poll(async () => (await track('iron_fly'))?.ready, { timeout: 15000 }).toBe(true); expect(top, '관성 붙어 16 m/s 가까이').toBeGreaterThan(12);
+    await expect.poll(async () => (await track('iron_fly'))?.ready, { timeout: 15000 }).toBe(true);
     // worn: over the sea east of the beach -- no landing there; the engine out, into the water and out at the nearest shore
     const g = T.townhallWorld(0, T.TOWNHALL.yard.z1 + 1.4); await warp(g.x, g.z, 1500);
     await expect.poll(async () => { await post(request, '/api/island/event', who.token, { id: 'questiron_fly' }); return Boolean(await track('iron_fly')); }, { timeout: 30000, intervals: [1500] }).toBe(false);
@@ -183,7 +183,8 @@ test('변신 이동 능력(432~437) 아이언맨: F로 날기, 관성으로 백�
     const off = await fly(); expect(off.on, '절벽 밖으로 날아 나감').toBe(true); expect(off.at, '바다 기준 높이 유지 (발밑 1 m 땅)').toBeGreaterThan(18);
     await ready(); await warp(Q.BEACH.x, Q.BEACH.z, 1500); await takeOff(); await up(800);
     await page.evaluate(() => window.PlazaDebug().setCamYaw(-Math.PI / 2)); await page.keyboard.down('KeyW');
-    await expect.poll(async () => (await hero()).over, { timeout: 60000 }).toBe(true); await page.waitForTimeout(1500); await page.keyboard.up('KeyW');
+    await expect.poll(async () => { const h = await hero(); top = Math.max(top, h.speed); return h.over && top > 12; }, { timeout: 60000 }).toBe(true); await page.waitForTimeout(1500); await page.keyboard.up('KeyW');
+    expect(top, '관성 붙어 16 m/s 가까이 (시험 길 또는 바다 위, 게임 시간)').toBeGreaterThan(12);
     const sea = await hero(); expect(sea.engine, '엔진 줄어듦').toBeLessThan(1); expect((await fly()).at, '바다 위 1 m 넘게').toBeGreaterThan(0.9);
     await expect.poll(async () => (await hero()).speed, { timeout: 40000, message: '손 떼면 밀려 나가 멈춤' }).toBeLessThan(1); /* (4 s of the game's time -- a slow runner's frames longer) */ expect((await hero()).over, '아직 바다 위').toBe(true);
     await ability(); await expect(page.locator('#toast')).toContainText('바다 위에선 내릴 수 없어요', { timeout: 5000 }); expect((await fly()).on).toBe(true);
@@ -192,6 +193,38 @@ test('변신 이동 능력(432~437) 아이언맨: F로 날기, 관성으로 백�
     const out = await hero(); expect(out.over, '땅 위').toBe(false); expect((await fly()).on).toBe(false);
     const p = await page.evaluate(() => ({ x: window.PlazaDebug().x, z: window.PlazaDebug().z })); expect(Math.hypot(p.x - Q.BEACH.x, p.z - Q.BEACH.z), '빠진 곳 가까운 바닷가').toBeLessThan(60);
     await page.evaluate(() => window.PlazaDebug().setEngine(0)); await ability(); await expect(page.locator('#toast')).toContainText('엔진이 비었어요', { timeout: 5000 }); /* (on the ground it fills -- emptied again) */
+    await expectNoScriptError(page);
+  } finally { await sw(false); await who.context.close(); }
+});
+
+test('변신 이동 능력(434) 슈퍼맨: 0.8초에 13 m/s, 제자리 가까이 날카롭게 돌기, 바닷가 8 m 20초 시험, 엔진 없음', async ({ browser, request }) => {
+  test.setTimeout(240000); test.skip(!T.dalmaru, '달마루섬');
+  const Q = require('../../lib/island-quests.js');
+  const admin = await adminToken(request); const sw = (on) => Promise.all([post(request, '/api/admin/switches', admin, { heroMove: on }), request.post('/api/admin/island/ability', { headers: { 'X-Session-Token': admin }, data: { id: 'fly_cape', on } })]);
+  const who = await shopper(browser, request, '망토', 50000000, 'male'); const { page } = who;
+  const track = async (id) => ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).find((t) => t.story === id);
+  const warp = async (x, z, ms = 900) => { await page.evaluate(([a, b]) => window.PlazaWarp(a, b), [x, z]); await page.waitForTimeout(ms); };
+  const hero = () => page.evaluate(() => window.PlazaDebug().heroInfo());
+  const fly = () => page.evaluate(() => window.PlazaDebug().flyInfo());
+  try {
+    await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); });
+    await sw(true); await post(request, '/api/test/quest/take', who.token, { stories: ['super_fly'], step: 5 });
+    await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
+    await expect.poll(async () => (await fly()).trial?.kind || null, { timeout: 30000 }).toBe('soar'); await expect.poll(async () => (await hero()).heroMove, { timeout: 30000 }).toBe(true);
+    await warp(Q.BEACH.x, Q.BEACH.z, 1200); await expect.poll(async () => (await page.evaluate(() => window.PlazaDebug().carInfo().doors)).includes('fly:toggle'), { timeout: 30000 }).toBe(true);
+    await page.locator('#plazaStage').focus(); await page.keyboard.press('KeyF'); await expect.poll(async () => (await fly()).on, { timeout: 5000 }).toBe(true);
+    await page.keyboard.down('Space'); await expect.poll(async () => (await fly()).y, { timeout: 30000, message: '위로' }).toBeGreaterThan(8); await page.keyboard.up('Space'); /* (game height, not 3.5 s of a slow CI clock) */
+    expect((await hero()).cape, '슈퍼맨 가벼운 날기').toBe(true);
+    // light: 13 m/s fast, a sharp turn with no swing out; held within the trial's 20 m of the beach
+    await page.evaluate(() => window.PlazaDebug().setCamYaw(-Math.PI / 2)); await page.keyboard.down('KeyW');
+    await expect.poll(async () => (await hero()).speed, { timeout: 30000 }).toBeGreaterThan(12.5); /* (game time: CI's frames are slow) */ await page.keyboard.up('KeyW');
+    await expect.poll(async () => (await hero()).speed, { timeout: 20000, message: '손 떼면 금방 멈춤' }).toBe(0);
+    await page.evaluate(() => window.PlazaDebug().setCamYaw(Math.PI / 2)); await page.keyboard.down('KeyW');
+    await expect.poll(async () => Math.abs(Math.abs((await hero()).yaw) - Math.PI / 2), { timeout: 20000, message: '바로 돎' }).toBeLessThan(0.2); await page.keyboard.up('KeyW');
+    await page.evaluate(([a, b]) => window.PlazaDebug().teleport(a, b), [Q.BEACH.x, Q.BEACH.z]); await expect.poll(async () => (await fly()).on, { timeout: 5000 }).toBe(true); expect((await hero()).engine, '엔진 없음 (아이언맨 것 안 줄어듦)').toBeGreaterThan(0.99);
+    await expect(page.locator('#heroEngine')).toBeHidden();
+    await expect(page.locator('#toast')).toContainText('버텨요', { timeout: 10000 });
+    await expect.poll(async () => (await track('super_fly'))?.ready, { timeout: 40000, intervals: [2000] }).toBe(true);
     await expectNoScriptError(page);
   } finally { await sw(false); await who.context.close(); }
 });

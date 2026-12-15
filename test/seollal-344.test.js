@@ -42,7 +42,8 @@ test('설날 서버: 떡국집은 설날에만 · 사면 도장 하루 1, 세배
   let got = null; let actN = 0;
   for (const n of N.walking()) { const p = N.residentAt(n, Date.now()); if (!p) continue; actN += 1; const res = (await stand(p, { act: 'bow', actN })).data; if (res.sebae) { got = { n, p, s: res.sebae }; break; } }
   assert.ok(got, '걷는 이웃 곁에서 절'); assert.equal(got.s.added, 1); assert.match(got.s.say, /새해/);
-  actN += 1; const again = (await stand(N.residentAt(got.n, Date.now()), { act: 'bow', actN })).data.sebae; assert.equal(again?.added, 0, '같은 이웃은 하루 한 번');
+  let again; for (let k = 0; k < 10 && again === undefined; k += 1) { actN += 1; again = (await stand(N.residentAt(got.n, Date.now()), { act: 'bow', actN })).data.sebae; } /* (a slow CI box: the walker is past 1.5 m by the time the server looks -- bow again, as the first loop does) */
+  assert.equal(again?.added, 0, '같은 이웃은 하루 한 번');
   assert.equal((await stand(N.residentAt(got.n, Date.now()), { act: 'bow', actN })).data.sebae, undefined, '같은 절(actN)은 다시 안 봄');
 });
 
