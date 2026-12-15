@@ -2257,6 +2257,15 @@ body.touchIsland .islandCtl.islandTurnBtn.hidden { display: none; }
 .seatLeftBtn { right: 90px; } .seatRightBtn { right: 36px; }
 @media (max-height: 500px) { .islandSeatBtn { bottom: 200px; } }
 body.touchIsland .islandCtl.islandSeatBtn.hidden { display: none; }
+/* 432~438 변신 이동 능력: 능력 by 뛰기; the engine bar over 걷기 (a PC the same place) */
+.islandAbilityBtn { right: 176px; bottom: 66px; width: 58px; height: 58px; font-size: .82rem; border: 2px solid var(--isle-tag); }
+body.touchIsland .islandCtl.islandAbilityBtn.hidden { display: none; }
+.heroEngine { position: absolute; z-index: 3; right: 18px; bottom: 232px; width: 120px; height: 10px; border-radius: 5px; background: rgba(40, 30, 20, .45); border: 1px solid rgba(255, 246, 227, .8); overflow: hidden; pointer-events: none; }
+.heroEngine.hidden { display: none; }
+.heroEngine span { display: block; height: 100%; width: 100%; background: #f2a93b; transform-origin: left; }
+.heroEngine.low span { background: #d2332b; animation: heroEngineBlink .5s steps(2) infinite; }
+@keyframes heroEngineBlink { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .heroEngine.low span { animation: none; } }
 .islandRunBtn.on, .islandRunBtn:active { background: var(--isle-select); box-shadow: 0 0 0 3px rgba(200, 50, 40, .7); }
 body.photoMode .islandCtl { visibility: hidden !important; }
 body.stickEdit .islandCtl { outline: 2px dashed #facc15; outline-offset: 3px; cursor: move; }

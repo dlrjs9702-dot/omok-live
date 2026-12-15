@@ -1,0 +1,55 @@
+'use strict';
+// 432~438 변신 이동 능력: Iron Man's inertia, the engine, the nearest shore (public/plaza/hero-move.js)
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const H = require('../public/plaza/hero-move.js');
+
+const run = (s, wish, secs, dt = 1 / 60) => { for (let t = 0; t < secs - 1e-9; t += dt) s = H.inertiaStep(s, wish, dt); return s; };
+const still = { yaw: 0, speed: 0, vx: 0, vz: 0 };
+
+test('아이언맨: 2초에 최고 16 m/s, 손 떼면 4초 밀려 나가 멈춤', () => {
+  const top = run(still, 0, 2);
+  assert.ok(Math.abs(top.speed - H.IRON.top) < 0.2, `2 s: ${top.speed}`);
+  assert.ok(run(still, 0, 1).speed < 9, 'not at the top in 1 s');
+  const coast = run(top, null, 2);
+  assert.ok(coast.speed > 6 && coast.speed < 10, `2 s let go: ${coast.speed}`);
+  assert.ok(run(top, null, 4.1).speed === 0, 'stopped after 4 s');
+});
+
+test('아이언맨: 초당 70°만 돌고, 돌 때 바깥으로 밀림', () => {
+  const top = run(still, 0, 3);
+  const half = run(top, Math.PI / 2, 0.5);
+  assert.ok(Math.abs(half.yaw - (35 * Math.PI) / 180) < 0.02, `0.5 s turn: ${(half.yaw * 180) / Math.PI}°`);
+  const way = Math.atan2(half.vx, half.vz);
+  assert.ok(way < half.yaw - 0.05, 'the velocity lags the heading (swings out)');
+  const done = run(top, Math.PI / 2, 4);
+  assert.ok(Math.abs(done.yaw - Math.PI / 2) < 1e-6, 'gets there and stops turning');
+});
+
+test('엔진: 60초 날기, 땅에 서 있을 때만 20초에 가득', () => {
+  let e = 1; for (let t = 0; t < 30; t += 1) e = H.engineStep(e, 1, true, false);
+  assert.ok(Math.abs(e - 0.5) < 1e-9);
+  for (let t = 0; t < 40; t += 1) e = H.engineStep(e, 1, true, false);
+  assert.equal(e, 0);
+  assert.equal(H.engineStep(0.3, 5, false, false), 0.3, 'in the air, landing or not on ground: no fill');
+  for (let t = 0; t < 20; t += 1) e = H.engineStep(e, 1, false, true);
+  assert.ok(Math.abs(e - 1) < 1e-9);
+});
+
+test('바다에 빠지면 가장 가까운 바닷가, 2 m 안쪽', () => {
+  const land = (x) => x >= 40; /* (the shore: x = 40, land east) */
+  const p = H.nearestShore(0, 0, (x) => land(x));
+  assert.ok(p && p.x >= 42 && Math.abs(p.z) < 1, JSON.stringify(p));
+  assert.equal(H.nearestShore(0, 0, () => false, 20), null);
+});
+
+test('439 A 비행 고도: 바다 기준 높이 유지, 높은 땅은 땅+1 m로 밀어 올림, 상한 땅+12 m, 낮은 땅 위에선 초당 1 m 활공', () => {
+  const step = (abs, g, secs, climb = false, down = false) => { for (let t = 0; t < secs - 1e-9; t += 1 / 60) abs = H.altStep(abs, g, 1 / 60, climb, down); return abs; };
+  assert.equal(step(20, 10, 2), 20, 'held: the same y over lower ground within 12 m');
+  assert.ok(Math.abs(step(20, 19.5, 1) - 20.5) < 0.01, 'a hill: pushed up to ground + 1 m');
+  assert.ok(step(20, 19.5, 0.2) > 20.3, 'within ~0.2 s');
+  assert.ok(Math.abs(step(0, 0, 10, true) - 12) < 1e-9, 'SPACE: to ground + 12 m, no more');
+  const glide = step(30, 0, 3); assert.ok(Math.abs(glide - 27) < 0.05, `off a cliff: 1 m/s down (${glide})`);
+  assert.ok(Math.abs(step(30, 0, 30) - 12) < 1e-9, 'down to the cap, then held');
+  assert.equal(step(5, 0, 3, false, true), 0, 'Shift: down to the ground (landing)');
+});
