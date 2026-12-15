@@ -17278,6 +17278,222 @@
       "src": "group2c201:06. Codex-build/Haesong-in/05. Motions/Haesong_Wave.glb",
       "sha256": "211f027a147ba9108382b17ce2aa8c57cded2d6c0ebf35e39d290679e28d5377",
       "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_Bow.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/Bow.glb",
+      "sha256": "48fd90207e57607823e39ff5b8ae4e993b39cca97ed99375d56d1cc695d4335e",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_Cheer.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/Cheer.glb",
+      "sha256": "017b3b23385d42ec642a9b5835633d6cda41bb8edbf554a591873cc426a6b378",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_Clap.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/Clap.glb",
+      "sha256": "8a42bfc79531b456878a506f400670c76b0ad1b8ff714f4234400aef81a5ee6a",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_Give.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/Give.glb",
+      "sha256": "770c38cf2fcfdafb3b26da75b6e42f16d303b7a1a56072886576523550c85c37",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_GreetingSmall.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/GreetingSmall.glb",
+      "sha256": "fe684564a5f033c25b6179ef31a9385e2813ca283973980f226a6aae3e3bec6c",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_Idle.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/Idle.glb",
+      "sha256": "6968d232dcc1622dc76a226876115d8e0c6c57b1723a9e56983ea2ed39914c36",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_Idle_Formal.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/Idle_Formal.glb",
+      "sha256": "b6b8d6b988120277960db8c5c15c3ce1ef9ef6f76717275e0c18b2cc56eabae1",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_Interact.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/Interact.glb",
+      "sha256": "db39ab0bb0dc3d769e01c5feab3d77b57753d84c2d548f01318ab03b6b331192",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_Pickup.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/Pickup.glb",
+      "sha256": "b09a73fd7d48856ab3284f9fbeec0b495bb49181720be5182e3fd5dc7837c8ec",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_Receive.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/Receive.glb",
+      "sha256": "50d6a985bdbf3303c2648a51add4cc8c025ea0c840f5aded86136298be9b9206",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_Run.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/Run.glb",
+      "sha256": "5ab8bfbffa8e3405dea72c4744f1e3e3d294597e0a8ca1005886b675b3010932",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_SitIdle.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/SitIdle.glb",
+      "sha256": "9d1e1cc5c12f7cd67e8adf360eafeee20753f8ce34867a0315b4bb455f1a29f4",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_SlowWalk.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/SlowWalk.glb",
+      "sha256": "d5caa1f21085c5a5b3e29a334b4ef6aea945241d368b1a1391f4876b7b877e71",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_SlowWalk_Formal.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/SlowWalk_Formal.glb",
+      "sha256": "a9d0b2361b2fcda8d0316e24ac582eb28b1511798afdc8ddb4fd028d324f4823",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_Usher.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/Usher.glb",
+      "sha256": "bd0032b110ca327a5b22cb404f5da5da098dab81125a8f043bc81caa9e4c5f4c",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_Walk.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/Walk.glb",
+      "sha256": "5cfb61bd01eb05ccec3312020b0b8bfe9ba6f80b7916e5a5cdbf331e6b7bd1cd",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_Walk_Formal.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/Walk_Formal.glb",
+      "sha256": "705f1e27c0c78cfbe617c5d444bee0af036216d6cf4b536ac3af35cbbbcc3fca",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Useong_Wave.glb",
+      "src": "barami200:12. Useong-in/05. Motions-U/Wave.glb",
+      "sha256": "454247a23c786153f8743c4d67896a80bb50e658a9b314a9e4cc457c21e38c45",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_Bow.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/Bow.glb",
+      "sha256": "8dfa8880673a73a18a37ae578ca246481efbf8614252d166575d64c1309287f6",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_Cheer.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/Cheer.glb",
+      "sha256": "18046be11da368dc8fa9085f8fe26ff1cc39a7247f4330523965d6d4f3a04ef0",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_Clap.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/Clap.glb",
+      "sha256": "d763e86576555b681f7290287de603e98c010358f14c01e5812c7f0d30c8dfa2",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_Give.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/Give.glb",
+      "sha256": "e7a82b41aa5108d6a0870478a7dbf748ff3e6e7366ec43ca670afd08f0db903d",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_GreetingSmall.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/GreetingSmall.glb",
+      "sha256": "a3ee2300dcf91aa3abece08443ea2c1151a92724adababc12edbc61c76edf146",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_Idle.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/Idle.glb",
+      "sha256": "efa44298bd9b90e3a5edb6d7eb803c223792a217d1e21c6b8c7a8790a73f2261",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_Idle_Formal.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/Idle_Formal.glb",
+      "sha256": "eb7686fc0d3fda38cbef139293aa24003626b1cf23031ea83693c376bdd48e20",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_Interact.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/Interact.glb",
+      "sha256": "c6d8edc5f67845a07e200b6e6e5afad8ab790b169caf358b9bdbc6b879d26fbe",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_Pickup.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/Pickup.glb",
+      "sha256": "02dee407d5c95673feeccd7fd533431e573f6a222e18e53c8450fb0c2aabb507",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_Receive.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/Receive.glb",
+      "sha256": "8bc7103d5e400431d275f3a610d50f174ed653af6bb5f6b6d380059b3e780dab",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_Run.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/Run.glb",
+      "sha256": "d728c81b2e92bb7d0c8a31b7eb70597d3f6df5cddaf51c537a6264a1bf813554",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_SitIdle.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/SitIdle.glb",
+      "sha256": "e9f7e5e35fc63efff57483001f2582a100eb32834ad9bad58bdd59463d28a46f",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_SlowWalk.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/SlowWalk.glb",
+      "sha256": "9faa4a13344f8d70e170af2bee5aafda5b14cf99a9fc6d3e55128e66ba418378",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_SlowWalk_Formal.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/SlowWalk_Formal.glb",
+      "sha256": "f8d7690169842bee54f98d8c6dee5b67bcc606edacf229f173b657b543e23212",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_Usher.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/Usher.glb",
+      "sha256": "f8bdb5cdd88e3ea71cdd7d1a1d6c94747464a583139ba00fb71c3d815302cf05",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_Walk.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/Walk.glb",
+      "sha256": "b87bce41c117362e2edf3e7a6dbc0889ee96e45f0f8188f12162fcc82aa5f526",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_Walk_Formal.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/Walk_Formal.glb",
+      "sha256": "f6fc772c12dfe7145778a33b38d3926460cf41e30a036d7cdd9bb93869db0a88",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Danbi_Wave.glb",
+      "src": "barami200:14. Danbi-in/05. Motions-S/Wave.glb",
+      "sha256": "31f484c53db82f8eb1e505c8e7638564ea639a6fe5fcf2cfbae229e260bbd028",
+      "precompressed": true
     }
   ],
   "sources": {

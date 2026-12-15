@@ -420,8 +420,11 @@
   const COMMON14 = ['Idle', 'Walk', 'SlowWalk', 'Run', 'SitIdle', 'Wave', 'Give', 'Interact', 'Pickup', 'GreetingSmall', 'Receive', 'Cheer', 'Usher', 'Clap'];
   const OWN_CLIPS = { Barami: [...COMMON14, 'Bow', 'Idle_Brisk', 'SlowWalk_Brisk', 'Walk_Brisk', 'Run_Brisk'], Noeul: [...COMMON14, 'Idle_ElderBrisk', 'SlowWalk_ElderBrisk', 'Walk_ElderBrisk'],
     Garam: [...COMMON14, 'Bow', 'Idle_Kid', 'SlowWalk_Kid', 'Walk_Kid', 'Run_Kid'], Bandi: COMMON14, Bawi: [...COMMON14, 'Bow', 'Idle_Brisk', 'SlowWalk_Brisk', 'Walk_Brisk', 'Run_Brisk'],
-    Haesong: [...COMMON14, 'Bow', 'Idle_Elder', 'SlowWalk_Elder', 'Walk_Elder'] };
-  for (const [id, who] of Object.entries({ barami: 'Barami', noeul_granny: 'Noeul', garam: 'Garam', bandi_work: 'Bandi', bandi_off: 'Bandi', bawi_work: 'Bawi', bawi_off: 'Bawi', sea_grandpa: 'Haesong' })) {
+    Haesong: [...COMMON14, 'Bow', 'Idle_Elder', 'SlowWalk_Elder', 'Walk_Elder'],
+    /* (202 3무리, assets 200: 우성's long-armed bakes, 테드 on the same bytes; 단비's short-armed ones, 다래 · 한솔 · 새롬 on the same -- 한결 keeps the common Formal) */
+    Useong: [...COMMON14, 'Bow', 'Idle_Formal', 'SlowWalk_Formal', 'Walk_Formal'], Danbi: [...COMMON14, 'Bow', 'Idle_Formal', 'SlowWalk_Formal', 'Walk_Formal'] };
+  for (const [id, who] of Object.entries({ barami: 'Barami', noeul_granny: 'Noeul', garam: 'Garam', bandi_work: 'Bandi', bandi_off: 'Bandi', bawi_work: 'Bawi', bawi_off: 'Bawi', sea_grandpa: 'Haesong',
+    useong_work: 'Useong', useong_off: 'Useong', ted_work: 'Useong', danbi_work: 'Danbi', danbi_off: 'Danbi', darae_work: 'Danbi', darae_off: 'Danbi', hansol_work: 'Danbi', hansol_off: 'Danbi', saerom_work: 'Danbi', saerom_off: 'Danbi' })) {
     const e = REGISTRY[`character.walker.${id}`]; if (!e) continue; const clips = Object.fromEntries(OWN_CLIPS[who].map((n) => [n, `${CH}/motions/${who}_${n}.glb`]));
     e.preset = Object.freeze(e.preset ? { ...e.preset, clips: Object.freeze(clips) } : { kind: who, animations: {}, clips: Object.freeze(clips) });
   }
