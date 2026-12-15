@@ -82,3 +82,12 @@ test('436 캡틴: 달리기 12, 돌진 18 m/s 1.5초, 5초마다', () => {
   assert.ok(!H.dashReady(1000, 5999) && H.dashReady(1000, 6000), 'once in 5 s');
   assert.ok(H.dashReady(-Infinity, 0), 'the first one at once');
 });
+
+test('437 스파이더맨: 그네 3초 48 m, 가장 낮을 때 22 m/s · 평균 16, 끝 땅+15, 중간 땅+2.5, 방향 그대로', () => {
+  const S = H.SWING; const flat = () => 0; const sw = H.swingStart(0, 0, 15, Math.PI / 2, flat);
+  const v = (u) => { const a = H.swingAt(sw, u); const b = H.swingAt(sw, u + 1e-4); return Math.hypot(b.x - a.x, b.z - a.z) / (1e-4 * S.T); };
+  assert.ok(Math.abs(v(0.5) - 22) < 0.1, `bottom ${v(0.5)}`); assert.ok(Math.abs(v(0) - 10) < 0.1, `ends ${v(0)}`);
+  const end = H.swingAt(sw, 1); assert.ok(Math.abs(end.x - 48) < 1e-6 && Math.abs(end.z) < 1e-6, 'the way held (east)'); assert.ok(Math.abs(end.y - 15) < 1e-6, 'its end at ground + 15');
+  assert.ok(Math.abs(H.swingAt(sw, 0.5).y - 2.5) < 1e-6, 'low over the ground + 2.5'); assert.ok(sw.anchor.y > 15 && Math.abs(sw.anchor.x - 24) < 1e-6, 'the anchor over the low point');
+  const hill = (x) => (x > 30 ? 10 : 0); const up = H.swingStart(0, 0, 3, Math.PI / 2, hill); assert.ok(Math.abs(H.swingAt(up, 1).y - 25) < 1e-6, 'the end over a rise');
+});

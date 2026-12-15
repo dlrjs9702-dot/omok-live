@@ -3361,7 +3361,7 @@ function heroSeen(body, spot, fly, token = null) {
   if (thr && token && thr.n !== was?.n) { heroThrAt.set(token, { n: thr.n, at: now }); if (heroThrAt.size > 500) for (const [k, v] of heroThrAt) if (now - v.at > 60000) heroThrAt.delete(k); }
   return { thr, web: heroWeb(body, spot, fly) };
 }
-const heroWeb = (body, spot, fly) => (fly > 0 && nearSpot(body.web, spot, 35) ? { x: Math.round(body.web.x * 10) / 10, z: Math.round(body.web.z * 10) / 10 } : null);
+const heroWeb = (body, spot, fly) => (fly > 0 && nearSpot(body.web, spot, 35) ? { x: Math.round(body.web.x * 10) / 10, z: Math.round(body.web.z * 10) / 10, ...(Number.isFinite(body.web.y) ? { y: Math.round(Math.max(0, Math.min(60, body.web.y)) * 10) / 10 } : {}) } : null); /* (437: a swing's anchor in the air, its height) */
 const flyCap = (was) => (was?.fly || 0) + 3 * 1.25 * Math.min(5, Math.max(0, (nowMs() - (was?.poseAt || was?.at || 0)) / 1000)) + 0.5; /* (the client climbs 3 m a second) */
 function flyOk(account, look, x, z) {
   const st = questCache.get(account); if (!st || (IslandTerrain.onIsle2(x, z) && IslandTerrain.dalmaru.newIsleCoast(x, z) > 4)) return false;
@@ -9351,6 +9351,11 @@ async function requestHandler(req, res) {
     if (typeof body.open === 'boolean') for (const id of Array.isArray(body.stories) ? body.stories : []) if (IslandQuests.STORIES[id]) IslandQuests.openForTest(id, body.open); // (v1.10.233: a story of another week -- 철이's -- open for a test, closed after)
     if (body.open === false) return sendJson(res, 200, { ok: true });
     for (const id of Array.isArray(body.stories) ? body.stories : []) if (IslandQuests.STORIES[id]) { const steps = IslandQuests.STORIES[id].steps; const k = Number.isInteger(body.step) ? body.step : body.visit ? Math.max(0, steps.findIndex((x) => x.task)) : 0; /* (481: at a given step) */ const pick = body.visit ? IslandQuests.drawPick(steps[k]) : null; /* (206: at its visit, the pick drawn) */ await questApply(account, (doc) => ({ doc: { ...doc, [id]: { step: k, taken: true, count: 0, v: 2, ...(pick ? { pick } : {}) } }, reward: 0 }), IslandQuests.scopeOf(id)); }
+    return sendJson(res, 200, { ok: true, track: questEntries(account).track });
+  }
+  if (process.env.NODE_ENV === 'test' && pathname === '/api/test/quest/grant' && req.method === 'POST') { /* (437 tests: the five abilities as the admin's own 받기 gives them -- for a worn transform's moves) */
+    const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
+    await questApply(account, (doc) => { const next = IslandQuests.adminGrant(doc, []); return next ? { doc: next, reward: 0 } : null; }, 'fixed');
     return sendJson(res, 200, { ok: true, track: questEntries(account).track });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/quest/note' && req.method === 'POST') {

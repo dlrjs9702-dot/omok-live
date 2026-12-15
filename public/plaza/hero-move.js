@@ -16,6 +16,19 @@
   /* 캡틴 아메리카 (436): runs 12 m/s anywhere (the tigers' island too, no swamp / slope / crowd slowing), the ability key a dash -- 18 m/s for 1.5 s, once in 5 s */
   const CAP = Object.freeze({ run: 12, dash: 18, dashMs: 1500, everyMs: 5000 });
   const dashOn = (at, now, C = CAP) => now - at < C.dashMs; const dashReady = (at, now, C = CAP) => now - at >= C.everyMs;
+  /* 스파이더맨 (437): a swing of T s and D m, its way held -- across the ground D(u - k sin 2πu / 2π): 16 m/s on average, 22 at the
+     bottom, 10 at the ends; up from where it starts to the ground + 15 at its end, down through the ground + 2.5 between (the line's
+     anchor `rope` over that low point) */
+  const SWING = Object.freeze({ T: 3, D: 48, k: 0.375, top: 15, low: 2.5, rope: 18, fall: 9.8 });
+  function swingStart(x, z, y, yaw, ground, S = SWING) {
+    const hx = Math.sin(yaw); const hz = Math.cos(yaw); const x1 = x + hx * S.D; const z1 = z + hz * S.D; const y1 = ground(x1, z1) + S.top;
+    const low = ground(x + (hx * S.D) / 2, z + (hz * S.D) / 2) + S.low; const dip = Math.max(0, (y + y1) / 2 - low);
+    return { x, z, y0: y, y1, yaw, dip, anchor: { x: x + (hx * S.D) / 2, z: z + (hz * S.D) / 2, y: (y + y1) / 2 - dip + S.rope } };
+  }
+  function swingAt(sw, u, S = SWING) {
+    const d = S.D * (u - (S.k * Math.sin(2 * Math.PI * u)) / (2 * Math.PI));
+    return { x: sw.x + Math.sin(sw.yaw) * d, z: sw.z + Math.cos(sw.yaw) * d, y: sw.y0 + (sw.y1 - sw.y0) * u - sw.dip * Math.sin(Math.PI * u) };
+  }
   const SEA_FLOOR = 1; /* (over the sea a flyer stays this far up -- landing there is a fall) */
   /* 439 A 비행 고도 (아이언맨 · 슈퍼맨): a height kept from the sea (absolute y), not the ground's -- rising ground pushes it up to 1 m over
      it (eased, ~0.2 s), SPACE climbs to 12 m over the ground below, over lower ground it holds then glides down 1 m/s to that */
@@ -55,5 +68,5 @@
     return null;
   }
 
-  return { IRON, CAPE, CAR, CAP, dashOn, dashReady, SEA_FLOOR, ALT, altStep, inertiaStep, engineStep, nearestShore };
+  return { IRON, CAPE, CAR, CAP, dashOn, dashReady, SWING, swingStart, swingAt, SEA_FLOOR, ALT, altStep, inertiaStep, engineStep, nearestShore };
 }));
