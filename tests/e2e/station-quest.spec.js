@@ -212,7 +212,7 @@ test('변신 이동 능력(434) 슈퍼맨: 0.8초에 13 m/s, 제자리 가까이
     await expect.poll(async () => (await fly()).trial?.kind || null, { timeout: 30000 }).toBe('soar'); await expect.poll(async () => (await hero()).heroMove, { timeout: 30000 }).toBe(true);
     await warp(Q.BEACH.x, Q.BEACH.z, 1200); await expect.poll(async () => (await page.evaluate(() => window.PlazaDebug().carInfo().doors)).includes('fly:toggle'), { timeout: 30000 }).toBe(true);
     await page.locator('#plazaStage').focus(); await page.keyboard.press('KeyF'); await expect.poll(async () => (await fly()).on, { timeout: 5000 }).toBe(true);
-    await page.keyboard.down('Space'); await page.waitForTimeout(3500); await page.keyboard.up('Space'); expect((await fly()).y).toBeGreaterThan(8);
+    await page.keyboard.down('Space'); await expect.poll(async () => (await fly()).y, { timeout: 30000, message: '위로' }).toBeGreaterThan(8); await page.keyboard.up('Space'); /* (game height, not 3.5 s of a slow CI clock) */
     expect((await hero()).cape, '슈퍼맨 가벼운 날기').toBe(true);
     // light: 13 m/s fast, a sharp turn with no swing out; held within the trial's 20 m of the beach
     await page.evaluate(() => window.PlazaDebug().setCamYaw(-Math.PI / 2)); await page.keyboard.down('KeyW');
@@ -220,7 +220,7 @@ test('변신 이동 능력(434) 슈퍼맨: 0.8초에 13 m/s, 제자리 가까이
     await expect.poll(async () => (await hero()).speed, { timeout: 20000, message: '손 떼면 금방 멈춤' }).toBe(0);
     await page.evaluate(() => window.PlazaDebug().setCamYaw(Math.PI / 2)); await page.keyboard.down('KeyW');
     await expect.poll(async () => Math.abs(Math.abs((await hero()).yaw) - Math.PI / 2), { timeout: 20000, message: '바로 돎' }).toBeLessThan(0.2); await page.keyboard.up('KeyW');
-    await page.evaluate(([a, b]) => window.PlazaDebug().teleport(a, b), [Q.BEACH.x, Q.BEACH.z]); await page.waitForTimeout(300); expect((await fly()).on).toBe(true); expect((await hero()).engine, '엔진 없음 (아이언맨 것 안 줄어듦)').toBeGreaterThan(0.99);
+    await page.evaluate(([a, b]) => window.PlazaDebug().teleport(a, b), [Q.BEACH.x, Q.BEACH.z]); await expect.poll(async () => (await fly()).on, { timeout: 5000 }).toBe(true); expect((await hero()).engine, '엔진 없음 (아이언맨 것 안 줄어듦)').toBeGreaterThan(0.99);
     await expect(page.locator('#heroEngine')).toBeHidden();
     await expect(page.locator('#toast')).toContainText('버텨요', { timeout: 10000 });
     await expect.poll(async () => (await track('super_fly'))?.ready, { timeout: 40000, intervals: [2000] }).toBe(true);
