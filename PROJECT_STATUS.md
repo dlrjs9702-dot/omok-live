@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.570 — 202 3무리 6명 새 모델 · 얼굴 · 동작 (우성 · 단비 묶음, 테드 · 다래 · 한솔 · 새롬은 같은 동작 공유)
+
+- 우성 · 테드 · 단비 · 다래 · 한솔 · 새롬이 새 몸과 얼굴, 자기 동작으로 바뀌었어요. 크리스마스 장식도 새 몸에 맞췄어요.
+
 ## v1.10.569 — v1.10.569: 낚시 손맛(379 B) — fishFeel 스위치(꺼짐), 그림자 · 끌림 · 놓아 주기 · 첫 잡이 말풍선
 
 - 낚시에 물고기 그림자 · 찌 끌림 · 놓아 주기가 들어왔어요. 관리자 확인 뒤에 켜져요.
