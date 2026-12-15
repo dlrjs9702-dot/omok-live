@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.571 — 사용자 12-15 썰매 문제 기록: 큰 언덕 최고 10 m/s · 6.2초, 눈 덮개 · 썰매 길 · 출발/도착 · 짚단 · 깃발; 관공서 첫 입장 roomParts 뼈 메시 빼기 (폰 [slow] 28초)
+
+- 행사 언덕 큰 썰매가 더 빨라졌어요(내려오는 데 약 4초). 언덕 전체가 눈으로 덮이고, 썰매 길 · 출발 간판 · 도착 문 · 짚단 · 깃발로 눈썰매장답게 꾸몄어요. 관공서에 처음 들어갈 때 덜 기다려요.
+
 ## v1.10.570 — 202 3무리 6명 새 모델 · 얼굴 · 동작 (우성 · 단비 묶음, 테드 · 다래 · 한솔 · 새롬은 같은 동작 공유)
 
 - 우성 · 테드 · 단비 · 다래 · 한솔 · 새롬이 새 몸과 얼굴, 자기 동작으로 바뀌었어요. 크리스마스 장식도 새 몸에 맞췄어요.

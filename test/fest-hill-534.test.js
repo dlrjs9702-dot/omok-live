@@ -13,7 +13,7 @@ const X = require('../public/plaza/xmas-play.js');
 
 test('행사 언덕 썰매 길: 땅 높이 따라 내려가고, 숲 · 걷는 길 · 택시 길과 안 겹침', () => {
   const B = X.BIG(); const end = B.end;
-  assert.ok(end > B.len && end <= B.len + B.run + 0.01, `끝 ${end}`); assert.ok(B.ms > 6000 && B.ms < 20000, `${B.ms} ms`);
+  assert.ok(end > B.len && end <= B.len + B.run + 0.01, `끝 ${end}`); assert.ok(B.ms > 5000 && B.ms < 7000, `${B.ms} ms`); /* (사용자 12-15 「너무 느려」: 8.1 s -> 6.2 s) */
   for (let i = 1; i < B.table.length; i += 1) assert.ok(B.table[i][1] >= B.table[i - 1][1], '뒤로 안 감');
   assert.ok(B.y(0) - B.y(B.len) > 6.5, '409 A: 7 m 가까이 내려감');
   for (let s = -2; s <= end + 1; s += 1) { const p = B.at(s); assert.ok(T.walkDist(p.x, p.z) > 6, `걷는 길과 떨어짐 s=${s}`); assert.ok(T.walkable(p.x, p.z), `걸을 수 있는 땅 s=${s}`); }
