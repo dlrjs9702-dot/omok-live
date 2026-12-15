@@ -11,6 +11,8 @@
   const IRON = Object.freeze({ top: 16, accel: 8, coast: 4, turn: (70 * Math.PI) / 180, slide: 0.5, spin: 2, engineS: 60, fillS: 20, low: 0.2 });
   /* 슈퍼맨 (434): the freest in the air -- 13 m/s in 0.8 s, 200° a second, let go it stops in 0.6 s, no slide (the velocity on the heading); no engine */
   const CAPE = Object.freeze({ top: 13, accel: 13 / 0.8, coast: 13 / 0.6, turn: (200 * Math.PI) / 180, slide: 0, spin: 2 });
+  /* 배트맨 (435): the ground's fastest -- 20 m/s in 2.5 s, 90° a second, slides out on a curve; in the swamp it drives on, slower (436 A) */
+  const CAR = Object.freeze({ top: 20, accel: 20 / 2.5, coast: 6, turn: Math.PI / 2, slide: 0.5, spin: 2, swamp: 8 });
   const SEA_FLOOR = 1; /* (over the sea a flyer stays this far up -- landing there is a fall) */
   /* 439 A 비행 고도 (아이언맨 · 슈퍼맨): a height kept from the sea (absolute y), not the ground's -- rising ground pushes it up to 1 m over
      it (eased, ~0.2 s), SPACE climbs to 12 m over the ground below, over lower ground it holds then glides down 1 m/s to that */
@@ -50,5 +52,5 @@
     return null;
   }
 
-  return { IRON, CAPE, SEA_FLOOR, ALT, altStep, inertiaStep, engineStep, nearestShore };
+  return { IRON, CAPE, CAR, SEA_FLOOR, ALT, altStep, inertiaStep, engineStep, nearestShore };
 }));

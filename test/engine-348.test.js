@@ -12,7 +12,7 @@ test('엔진 ①: 따라가기 속도는 탈것마다(배트모빌 18), 12로 �
   assert.ok(run(12) > 0.05, 'held to 12, a car at 18 slides behind');
   assert.ok(run(18) < 0.02, 'at 18 it keeps up');
   const s = read('public/plaza/plaza-scene.js');
-  assert.match(s, /f\.maxSpeed = o\.bike === 'bat' \? 18 : o\.fly \? 16 : 12;/); /* (432: 아이언맨 16) */
+  assert.match(s, /f\.maxSpeed = o\.bike === 'bat' \? 20 : o\.fly \? 16 : 12;/); /* (432: 아이언맨 16) */
   assert.match(s, /const trainNow = \(\) => viewNow\(\) \+ trainShift;/, 'the train on the eased clock');
   assert.match(s, /if \(flight\.on && id !== 'fly:toggle'\) return;/, 'flying: only landing');
   assert.match(s, /if \(gather \|\| flight\.on\) return false;/);

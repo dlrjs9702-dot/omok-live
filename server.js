@@ -3370,7 +3370,7 @@ function flyOk(account, look, x, z) {
 /* 배트모빌 (결정 305): the switch on; worn with the ability, or in the lap's step; never inside 별마루섬's fence nor in its swamp */
 function carOk(account, look, x, z) {
   if (!abilityOpen('car', account)) return false; const st = questCache.get(account); if (!st) return false;
-  if ((IslandTerrain.onIsle2(x, z) && IslandTerrain.dalmaru.newIsleCoast(x, z) > 4) || Isle2Props.inSwamp(x, z)) return false;
+  if ((IslandTerrain.onIsle2(x, z) && IslandTerrain.dalmaru.newIsleCoast(x, z) > 4) || (Isle2Props.inSwamp(x, z) && !heroMoveFor(account, opsCache || OPS_DEFAULTS))) return false; /* (436 A: under heroMove the car drives the swamp; the cache filled by every pose reply) */
   return Boolean(IslandQuests.stepOf(st.doc, 'bat_car', 'trial_lap', nowMs())) || (IslandQuests.abilitiesOf(st.doc).includes('car') && look?.transform === 'batman');
 }
 const floatSeen = new Map(); /* token -> { n, at }: the last float's start as the server saw it */
@@ -6946,7 +6946,7 @@ async function requestHandler(req, res) {
     if (!held) plazaDirty = true;
     { const lap = lapRuns.get(session.token); /* (변신 1차 배트맨 시험: the lap, one pose at a time by the server's own place and clock) */
       if (lap && !held) { const here = plazaPresence.get(session.token); const step = IslandQuests.stepOf(questCache.get(account)?.doc || {}, lap.story, 'trial_lap', nowMs());
-        const r = !step || here?.bike !== 'bat' ? { error: 'LAP_OFF' } : IslandQuests.lapCheck(lap.run, step, here, nowMs());
+        const r = !step || here?.bike !== 'bat' ? { error: 'LAP_OFF' } : IslandQuests.lapCheck(lap.run, step, here, nowMs(), heroMoveFor(account, await opsSwitches()) ? 20 : IslandQuests.CAR_SPEED); /* (435: 배트모빌 20 under heroMove) */
         if (r.error || r.done) { lapRuns.delete(session.token); const kept = r.done ? (await islandProgress('trial_lap', account, 1)) !== false : true; console.log(`[lap] ${r.done ? (kept ? 'done' : 'done, not saved') : r.error}`); } else lap.run = r; } } /* (Codex 521~530 A4: waited for -- a failed save logged, the trial run again) */
     { const fr = flightRuns.get(session.token); /* (변신 1차 PR3: a flight trial by the server's place, height and clock) */
       if (fr && !held) { const here = plazaPresence.get(session.token); const doc = questCache.get(account)?.doc || {}; const step = IslandQuests.stepOf(doc, fr.story, 'trial_reach', nowMs()) || IslandQuests.stepOf(doc, fr.story, 'trial_soar', nowMs());

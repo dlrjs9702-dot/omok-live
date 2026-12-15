@@ -62,3 +62,16 @@ test('434 슈퍼맨: 0.8초에 13 m/s, 초당 200°, 손 떼면 금방 멈춤, �
   const half = runC(runC(still, 0, 2), Math.PI / 2, 0.25); assert.ok(Math.abs(half.yaw - (50 * Math.PI) / 180) < 0.02, `0.25 s: ${(half.yaw * 180) / Math.PI}°`);
   assert.ok(Math.abs(Math.atan2(half.vx, half.vz) - half.yaw) < 0.05, 'the velocity keeps up with the heading');
 });
+
+test('435 배트맨: 2.5초에 20 m/s, 초당 90°, 커브에서 밀려 나감, 늪 8 m/s', () => {
+  const C = H.CAR; let s = { yaw: 0, speed: 0, vx: 0, vz: 0 };
+  for (let t = 0; t < 2.5 - 1e-9; t += 1 / 60) s = H.inertiaStep(s, 0, 1 / 60, C);
+  assert.ok(Math.abs(s.speed - 20) < 0.3, `2.5 s: ${s.speed}`);
+  let q = s; for (let t = 0; t < 0.5 - 1e-9; t += 1 / 60) q = H.inertiaStep(q, Math.PI / 2, 1 / 60, C);
+  assert.ok(Math.abs(q.yaw - Math.PI / 4) < 0.02, `0.5 s: ${(q.yaw * 180) / Math.PI}°`);
+  assert.ok(Math.atan2(q.vx, q.vz) < q.yaw - 0.05, 'slides out: the velocity behind the nose');
+  assert.ok(C.swamp < C.top && C.swamp > 4.3, 'the swamp: slower, still past a bike');
+  const Q = require('../lib/island-quests.js'); const step = { ms: 60000, points: [{ x: 0, z: 0 }, { x: 999, z: 0 }], r: 5 }; const run = { at: 0, next: 1, last: { x: 0, z: 0, t: 0 } };
+  assert.equal(Q.lapCheck(run, step, { x: 130, z: 0 }, 5000).error, 'LAP_FAST', '18 m/s cap (×1.25) without heroMove');
+  assert.equal(Q.lapCheck(run, step, { x: 130, z: 0 }, 5000, 20).error, undefined, '20 under heroMove');
+});
