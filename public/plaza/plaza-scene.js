@@ -8113,6 +8113,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       const look = c.assetRoot ? ((c.lookBone?.root === c.assetRoot && c.lookBone) || (c.lookBone = { root: c.assetRoot, b: c.assetRoot.getObjectByName('Head'), q: new THREE.Quaternion(), inv: new THREE.Quaternion(), on: false })) : null; /* (v1.10.287 3절) */
       if (look?.on) { look.b.quaternion.multiply(look.inv); look.on = false; }
       c.anim.update(c === me && poseHeld > performance.now() ? 0 : dt, speed, { reduceIdle: Boolean(lessMotion?.matches) }); // gait and explicit actions keep playing (tests' photos: my pose held)
+      if (c.npcPerson) heldStep(c);
       if (lean) for (const l of lean) { l.b.quaternion.multiply(l.on); l.applied = true; }
       if (look?.b) { /* (to the one picked in 0.3 s, back to the front slower; the bone's own Y the turn aside (+ to its left), X up and down (+ up) -- measured by the eyes) */
         const w = c.lookWant; const k = 1 - Math.exp(-dt / (w ? EM.LOOK.ease / 3 : EM.LOOK.ease)); const v = (c.headTurn ||= { yaw: 0, pitch: 0 }); /* (not c.look: a player's looks) */
@@ -8461,6 +8462,10 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // bow -- the same way, its act as before); the others' from their act, the face and the mark only within 40 m of the
   // camera (farther, the move only). The thing in the hand is put away meanwhile.
   const EM = globalThis.IslandEmotes; const emoting = new Map(); const marks = []; let lastFeel = { id: null, at: 0 }; let lastReact = null;
+  /* (404 A: a thing in hand put away while these play -- the arm lifts it through the body or sideways; 3무리 their work outfits only) */
+  const HAND5 = new Set(['Cheer', 'Give', 'Interact', 'Receive', 'Clap']);
+  const HELD_HIDE = { noeul_granny: HAND5, bandi_work: new Set(['Clap']), useong_work: HAND5, danbi_work: HAND5, darae_work: HAND5, hansol_work: HAND5 };
+  const heldStep = (c) => { const off = Boolean(HELD_HIDE[c.walkerLook]?.has(c.anim?.clip)); if (off === Boolean(c.heldOff)) return; c.heldOff = off; if (!emoting.has(c)) assets.props(c, !off); };
   const handProps = (c, on) => { for (const k of Object.keys(c.holding || {})) { const o = c.holding[k]?.object; if (o) o.visible = on; } if (c.npcPerson) assets.props(c, on); /* (v1.10.264: an islander's net, jar, can...) */ };
   const markY = (c) => { let y = (c.headTop || 1.85) + EM.MARK_UP; if (c.tag?.visible) y = Math.max(y, c.tag.position.y + c.tag.scale.y + 0.05); if (c.bubble?.visible) y = Math.max(y, c.bubble.position.y + c.bubble.scale.y / 2 + 0.05); return y; }; /* (over the name tag and a chat bubble) */
   // (1.10.353 재사용 ④: a mark's holder -- its model copied in by assets.attach -- given back to a pool by its id at its end, up to

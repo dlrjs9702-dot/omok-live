@@ -17,7 +17,7 @@ const P = globalThis.AssetPipeline;
 
 // 370 A 팔 내리기: each person's extra arm drop in degrees (asset-pipeline createAnimator armDrop) -- the new models' 45° rest; the rest 0, as they were.
 // (392 A: 마루's own 14 motions were baked and checked at 0 -- none for him; 25 put his arms into his body)
-const ARM_DROP = Object.freeze({ barami: 25 });
+const ARM_DROP = Object.freeze({}); /* (413 A: 바람이's own 19 baked at 0, as 마루's -- 25 would put his arms into his body) */
 
 export function createIslandAssets({ registry, off = [], assetUrl = (path) => path, walkSpeed = 1, tier = 2, day = null, fogColor = 0xd7efff, fade = true, onError = () => {}, onSwapped = null }) {
   // v1.10.27: a thing's season is its zone's today (island-terrain.js); the neutral plaza shows NEUTRAL_LOOK. Without
@@ -826,6 +826,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       // v1.10.264 주민 표정 (assets 102): an islander -- its person (the look without _work/_off), its pack fetched early, the
       // two whose tail or coat fills the back do 부끄러움 with their hands in front (emotes.json residentMotion)
       const who = /^character\.walker\.([a-z_]+?)(?:_(?:work|off))?$/.exec(hit.id)?.[1];
+      c.walkerLook = hit.id.startsWith('character.walker.') ? hit.id.slice(17) : null; /* (404 A: whose hand-held to put away, by look) */
       if (who && registry[`npc_face.${who}`]?.url) { c.npcPerson = who; c.wearRec ||= { isHigh: true, high: [], low: [] }; cache.get(registry[`npc_face.${who}`].url).catch(() => {}); }
       if (/^character\.walker\.(hangyeol_(work|off)|isol)$/.test(hit.id)) c.shyFront = true;
       c.walkerLook = /^character\.walker\.(.+)$/.exec(hit.id)?.[1] || null; /* (1.10.336: its look, for the Christmas pieces) */
