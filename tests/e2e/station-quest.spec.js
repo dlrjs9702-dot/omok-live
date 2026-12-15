@@ -229,6 +229,31 @@ test('변신 이동 능력(434) 슈퍼맨: 0.8초에 13 m/s, 제자리 가까이
   } finally { await sw(false); await who.context.close(); }
 });
 
+test('변신 이동 능력(435) 배트맨: F로 타고 내리기, 관성 붙어 20 m/s, 손 떼면 미끄러져 멈춤', async ({ browser, request }) => {
+  test.setTimeout(240000); test.skip(!T.dalmaru, '달마루섬');
+  const admin = await adminToken(request); const sw = (on) => Promise.all([post(request, '/api/admin/switches', admin, { heroMove: on }), request.post('/api/admin/island/ability', { headers: { 'X-Session-Token': admin }, data: { id: 'car', on } })]);
+  const who = await shopper(browser, request, '박쥐관성', 50000000, 'male'); const { page } = who;
+  const hero = () => page.evaluate(() => window.PlazaDebug().heroInfo()); const car = () => page.evaluate(() => window.PlazaDebug().carInfo().cycling);
+  const ability = async () => { await page.locator('#plazaStage').focus(); await page.keyboard.press('KeyF'); };
+  try {
+    expect((await post(request, '/api/skins/buy', who.token, { skinId: 'avatar_tf_batman' })).status).toBe(200);
+    await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); });
+    await sw(true); await post(request, '/api/test/quest/take', who.token, { stories: ['bat_car'], step: 4 }); /* (the lap's car: out without the earlier steps) */
+    await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
+    await expect.poll(async () => (await hero()).heroMove, { timeout: 30000 }).toBe(true);
+    const A = { x: 0, z: -84 }; const B = { x: 58, z: -110 };
+    await expect.poll(async () => { await page.evaluate(([a, b]) => window.PlazaWarp(a, b), [A.x, A.z]); await page.waitForTimeout(800); return page.evaluate(() => window.PlazaDebug().carInfo().doors); }, { timeout: 30000, intervals: [1500] }).toContain('car:toggle');
+    await ability(); await expect.poll(car, { timeout: 10000, message: 'F로 탐' }).toBe('bat'); expect((await hero()).car).toBe(true);
+    {
+      await page.evaluate(([a, b]) => { const D = window.PlazaDebug(); D.setCamYaw(Math.atan2(b.x - a.x, b.z - a.z) - Math.PI); }, [A, B]); await page.keyboard.down('KeyW');
+      let top = 0; await expect.poll(async () => { top = Math.max(top, (await hero()).speed); return top; }, { timeout: 40000, message: '관성 붙어 18 넘게 (게임 시간)' }).toBeGreaterThan(18); await page.keyboard.up('KeyW');
+      expect(top).toBeLessThanOrEqual(20.01); await expect.poll(async () => (await hero()).speed, { timeout: 30000, message: '손 떼면 미끄러져 멈춤' }).toBeLessThan(0.5);
+    }
+    await ability(); await expect.poll(car, { timeout: 10000, message: 'F로 내림' }).toBe(null);
+    await expectNoScriptError(page);
+  } finally { await sw(false); await who.context.close(); }
+});
+
 test('배트맨 배트모빌: 스위치, 마루에게 받기, 깃털 들고 다리 문 밖, 배트모빌 한 바퀴', async ({ browser, request }) => {
   test.setTimeout(600000 /* (the lap up to three times) */); test.skip(!T.dalmaru, '달마루섬');
   const Q = require('../../lib/island-quests.js');
