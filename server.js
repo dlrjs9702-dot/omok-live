@@ -3370,7 +3370,7 @@ function flyOk(account, look, x, z) {
 /* 배트모빌 (결정 305): the switch on; worn with the ability, or in the lap's step; never inside 별마루섬's fence nor in its swamp */
 function carOk(account, look, x, z) {
   if (!abilityOpen('car', account)) return false; const st = questCache.get(account); if (!st) return false;
-  if ((IslandTerrain.onIsle2(x, z) && IslandTerrain.dalmaru.newIsleCoast(x, z) > 4) || Isle2Props.inSwamp(x, z)) return false;
+  if ((IslandTerrain.onIsle2(x, z) && IslandTerrain.dalmaru.newIsleCoast(x, z) > 4) || (Isle2Props.inSwamp(x, z) && !heroMoveFor(account, opsCache || OPS_DEFAULTS))) return false; /* (436 A: under heroMove the car drives the swamp; the cache filled by every pose reply) */
   return Boolean(IslandQuests.stepOf(st.doc, 'bat_car', 'trial_lap', nowMs())) || (IslandQuests.abilitiesOf(st.doc).includes('car') && look?.transform === 'batman');
 }
 const floatSeen = new Map(); /* token -> { n, at }: the last float's start as the server saw it */
@@ -5671,7 +5671,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.574' });
+    return sendJson(res, 200, { ok: true, version: '1.10.575' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -6946,7 +6946,7 @@ async function requestHandler(req, res) {
     if (!held) plazaDirty = true;
     { const lap = lapRuns.get(session.token); /* (변신 1차 배트맨 시험: the lap, one pose at a time by the server's own place and clock) */
       if (lap && !held) { const here = plazaPresence.get(session.token); const step = IslandQuests.stepOf(questCache.get(account)?.doc || {}, lap.story, 'trial_lap', nowMs());
-        const r = !step || here?.bike !== 'bat' ? { error: 'LAP_OFF' } : IslandQuests.lapCheck(lap.run, step, here, nowMs());
+        const r = !step || here?.bike !== 'bat' ? { error: 'LAP_OFF' } : IslandQuests.lapCheck(lap.run, step, here, nowMs(), heroMoveFor(account, await opsSwitches()) ? 20 : IslandQuests.CAR_SPEED); /* (435: 배트모빌 20 under heroMove) */
         if (r.error || r.done) { lapRuns.delete(session.token); const kept = r.done ? (await islandProgress('trial_lap', account, 1)) !== false : true; console.log(`[lap] ${r.done ? (kept ? 'done' : 'done, not saved') : r.error}`); } else lap.run = r; } } /* (Codex 521~530 A4: waited for -- a failed save logged, the trial run again) */
     { const fr = flightRuns.get(session.token); /* (변신 1차 PR3: a flight trial by the server's place, height and clock) */
       if (fr && !held) { const here = plazaPresence.get(session.token); const doc = questCache.get(account)?.doc || {}; const step = IslandQuests.stepOf(doc, fr.story, 'trial_reach', nowMs()) || IslandQuests.stepOf(doc, fr.story, 'trial_soar', nowMs());
@@ -12366,7 +12366,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.574 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.575 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
