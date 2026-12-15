@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.573 — 1.10.573 산타 모자 교체(206) + 썰매장 소품(205)
+
+- 주민들의 산타 모자를 새로 바꿨어요. 행사 언덕 눈썰매장에 출발 간판 · 도착 아치 · 짚단이 생겼어요.
+
 ## v1.10.572 — 432~439 A 변신 이동 능력 1 아이언맨: 관성 · 엔진 · 바다 · 고도(바다 기준) · F키, heroMove 스위치 꺼짐(관리자 켜짐)
 
 - 아이언맨이 무겁게 날아요: 최고 16 m/s, 크게 돌면 바깥으로 밀려요. 엔진은 60초, 땅에서 20초에 가득. 바다 위도 날 수 있고, 엔진이 다 떨어지면 바다에 빠져 가장 가까운 바닷가로 가요. 절벽도 날아서 넘어가요. 능력은 F키(폰: 능력 버튼).

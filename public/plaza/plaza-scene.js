@@ -4698,12 +4698,18 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         mesh(new THREE.ConeGeometry(0.2, 0.14, 4), mat(0x3a3a3a), top.x, top.y + 0.34, top.z, bigDeco); }
       /* (사용자 12-15 「이벤트 공간답게」: a start sign at the top, a finish banner where the slope ends (both faces), straw bales across the
          run-out's end, red flags down both sides between the lanterns) */
-      const board = (text, s, u, h, w, y, yaw, back = true) => { const p = spot(s, u); const g = new THREE.Group(); g.position.set(p.x, heightAt(p.x, p.z), p.z); g.rotation.y = yaw; bigDeco.add(g);
-        mesh(new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.08), mat(0x8a5a32), 0, y, 0, g); const lit = (f) => { f.material.emissive = new THREE.Color(0xffffff); f.material.emissiveMap = f.material.map; f.material.emissiveIntensity = 0.55; return f; }; /* (read in the shade too: the boards face away from the sun much of the day) */
-        g.add(lit(boardText(text, w, h, y, -0.045, ['#fffaf0', '#c0291f']))); if (back) { const b2 = lit(boardText(text, w, h, y, 0.045, ['#fffaf0', '#c0291f'])); b2.rotation.y = 0; g.add(b2); } return g; };
-      pole(-2.8, B.half + 1.2, 2.1, 0x7a5232); pole(-2.8, B.half + 3.4, 2.1, 0x7a5232); board('눈썰매장 · 출발', -2.8, B.half + 2.3, 0.62, 2.0, 1.65, B.yaw + Math.PI);
-      pole(B.len + 1, B.half + 0.6, 3.1, 0xb8322a); pole(B.len + 1, -(B.half + 0.6), 3.1, 0xb8322a); board('도착', B.len + 1, 0, 0.55, 2 * B.half + 1.0, 2.75, B.yaw);
-      for (const u of [-1.25, 0, 1.25]) { const p = spot(B.len + B.run + 0.7, u); mesh(new THREE.BoxGeometry(1.15, 0.55, 0.62), mat(0xd8b65a), p.x, heightAt(p.x, p.z) + 0.3, p.z, bigDeco).rotation.y = B.yaw + Math.PI / 2; bigDeco.userData.solids.push({ x: p.x, z: p.z, r: 0.5, off: () => !festHill }); }
+      /* (431 A, assets 205: the sign, the arch and the bales as models -- the boxes their stand-ins; the plates' `sled_plate` written on) */
+      const board = (text, s, u, h, w, y, yaw, back, id, post) => { const p = spot(s, u); const g = new THREE.Group(); g.position.set(p.x, heightAt(p.x, p.z), p.z); g.rotation.y = yaw; bigDeco.add(g); const fb = new THREE.Group(); g.add(fb);
+        mesh(new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.08), mat(0x8a5a32), 0, y, 0, fb); const lit = (f) => { f.material.emissive = new THREE.Color(0xffffff); f.material.emissiveMap = f.material.map; f.material.emissiveIntensity = 0.55; return f; }; /* (read in the shade too: the boards face away from the sun much of the day) */
+        fb.add(lit(boardText(text, w, h, y, -0.045, ['#fffaf0', '#c0291f']))); if (back) { const b2 = lit(boardText(text, w, h, y, 0.045, ['#fffaf0', '#c0291f'])); b2.rotation.y = 0; fb.add(b2); }
+        for (const x of [-post.x, post.x]) { mesh(new THREE.CylinderGeometry(0.05, 0.06, post.h, 8), mat(post.col), x, post.h / 2, 0, fb); const q = spot(s, u + x); bigDeco.userData.solids.push({ x: q.x, z: q.z, r: 0.15, off: () => !festHill }); }
+        const face = boardText(text, w, h, 0, 0, ['#fffaf0', '#c0291f']); const t = face.material.map.clone(); t.flipY = false; t.needsUpdate = true; textures.push(t); /* (205: glTF v 0 = top; the back's u mirrored in the model, one picture reads on both) */
+        const plate = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.55, roughness: 0.9, ...SIGN_PUSH });
+        assets.attach(id, g, fb, (entry) => { if (entry) g.traverse((o) => { if (o.isMesh && [].concat(o.material).some((m) => m?.name === 'sled_plate')) o.material = plate; }); }); return g; };
+      board('눈썰매장 · 출발', -2.8, B.half + 2.3, 0.62, 2.0, 1.65, B.yaw + Math.PI, true, 'xmas.sled_start_sign', { x: 1.1, h: 2.1, col: 0x7a5232 });
+      board('도착', B.len + 1, 0, 0.55, 2 * B.half + 1.0, 2.75, B.yaw, true, 'xmas.sled_arrival_gate', { x: B.half + 0.6, h: 3.1, col: 0xb8322a });
+      for (const u of [-1.25, 0, 1.25]) { const p = spot(B.len + B.run + 0.7, u); const g = new THREE.Group(); g.position.set(p.x, heightAt(p.x, p.z), p.z); g.rotation.y = B.yaw + Math.PI / 2; bigDeco.add(g); const fb = new THREE.Group(); g.add(fb);
+        mesh(new THREE.BoxGeometry(1.15, 0.55, 0.62), mat(0xd8b65a), 0, 0.3, 0, fb); assets.attach('xmas.sled_hay_bale', g, fb); bigDeco.userData.solids.push({ x: p.x, z: p.z, r: 0.5, off: () => !festHill }); }
       for (const s of [2, 10, 18]) for (const side of [1, -1]) { const t = pole(s, side * (B.half + 0.8), 1.3, 0xd94a3d); const flag = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.4, 0), new THREE.Vector3(0.6, -0.2, 0)]), new THREE.MeshLambertMaterial({ color: 0xd94a3d, side: THREE.DoubleSide })); flag.geometry.computeVertexNormals(); flag.position.set(t.x, t.y, t.z); flag.rotation.y = B.yaw + Math.PI / 2; bigDeco.add(flag); }
     }
     if (festHill && !bigSnow) { bigSnow = makeBigSnow(); scene.add(bigSnow); }
