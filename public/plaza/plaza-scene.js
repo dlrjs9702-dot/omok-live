@@ -2551,6 +2551,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   /* 변신 1차 PR2 배트모빌 (결정 305): 18 m/s, the fastest; ground only, one seat; off where every ability is off and in the swamp; stops
      short of a person ahead. Ridden as a bike of its own (`cycling` 'bat', the pose's `bike`), assets 193 A's bat car */
   const CAR_SPEED = 18; const carState = { lap: null, run: null };
+  let findState = null; const findMeshes = []; /* (422 A: stepFind) */
   const carBlocked = () => { const m = me.root.position; const yaw = me.root.rotation.y; for (const o of others.values()) { const q = o.c.root.position; const dx = q.x - m.x; const dz = q.z - m.z; if (Math.hypot(dx, dz) < 2.4 && dx * Math.sin(yaw) + dz * Math.cos(yaw) > 0) return true; } return false; };
   let bikes = []; let cycling = null; let onBike = null; // (the colours in my bag; the one I ride; the app's ear)
   function bikeWhy() { // why not here, or null
@@ -4351,7 +4352,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return [mat(0xb22c32), new THREE.MeshLambertMaterial({ map: t }), mat(0x9aa0a6)]; })();
   function setShield({ abilities, track } = {}) {
     if (Array.isArray(abilities)) shield.abilities = abilities;
-    if (Array.isArray(track)) { const t = track.find((q) => q.trial); shield.trial = t ? t.trial : null; const h = track.find((q) => q.hover); hover.trial = h ? { ...h.hover, story: h.story } : null; const f = track.find((q) => q.fetch); carState.fetch = f ? { ...f.fetch, story: f.story } : null; const g = track.find((q) => q.flight); flight.trial = g ? { ...g.flight, story: g.story } : null; const l = track.find((q) => q.lap); carState.lap = l ? { ...l.lap, story: l.story } : null; } /* (변신 1차 배트맨: the feather, the lap) */ /* (변신 1차: the stage's float trial) */
+    if (Array.isArray(track)) { const t = track.find((q) => q.trial); shield.trial = t ? t.trial : null; const h = track.find((q) => q.hover); hover.trial = h ? { ...h.hover, story: h.story } : null; findState = track.flatMap((q) => (q.find ? q.find.spots.map((o) => ({ x: o.x, z: o.z, glow: q.find.glow, star: q.find.thing === '별 조각' })) : [])); /* (every story's: 아이언맨 and 슈퍼맨 at once both shown) */ /* (422 A) */ const f = track.find((q) => q.fetch); carState.fetch = f ? { ...f.fetch, story: f.story } : null; const g = track.find((q) => q.flight); flight.trial = g ? { ...g.flight, story: g.story } : null; const l = track.find((q) => q.lap); carState.lap = l ? { ...l.lap, story: l.story } : null; } /* (변신 1차 배트맨: the feather, the lap) */ /* (변신 1차: the stage's float trial) */
     const key = shield.trial ? JSON.stringify(shield.trial.hit) : ''; if (key === shield.key) return; shield.key = key; /* (481 review.mjs: only when the targets or hits change -- not every place reply) */
     if (shield.marks) { scene.remove(shield.marks); disposeOwn(shield.marks); shield.marks = null; }
     if (!shield.trial) return;
@@ -4409,7 +4410,20 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   const floatWorn = () => shield.abilities.includes('float') && me.look?.transform === 'cinnamoroll';
   const carWorn = () => shield.abilities.includes('car') && me.look?.transform === 'batman';
   const featherMesh = (() => { const g = new THREE.Group(); const m = mesh(new THREE.ConeGeometry(0.18, 1.1, 6), mat(0x101014), 0, 0.9, 0, g); m.rotation.z = 0.5; g.visible = false; scene.add(g); return g; })(); /* (변신 1차 3단계: the black feather) */
+  /* 422 A: a story's things on 별마루섬 to walk onto (불씨 돌, 별 조각) -- glowing within `glow` m, the server takes them by place */
+  function stepFind() {
+    const S = findState || []; const m = me.root.position;
+    for (let k = 0; k < Math.max(findMeshes.length, S.length); k += 1) {
+      const o = S[k]; let h = findMeshes[k]; const star = Boolean(o?.star);
+      const on = Boolean(o && mySpace === 'island' && Math.hypot(m.x - o.x, m.z - o.z) <= o.glow);
+      if (!h) { if (!on) continue; h = findMeshes[k] = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), new THREE.MeshBasicMaterial({ color: 0xffffff })); h.renderOrder = 3; scene.add(h); }
+      h.visible = on; if (!on) continue;
+      h.material.color.setHex(star ? 0xffe27a : 0xff6a2a); const t = performance.now() / 1000;
+      h.position.set(o.x, heightAt(o.x, o.z) + 0.55 + Math.sin(t * 2.2 + k) * 0.08, o.z); h.rotation.y = t * 1.4; h.scale.setScalar(1 + 0.18 * Math.sin(t * 4 + k));
+    }
+  }
   function stepCar() {
+    stepFind();
     const m = me.root.position; const F = carState.fetch;
     featherMesh.visible = Boolean(F && !F.carry && mySpace === 'island'); if (featherMesh.visible) { featherMesh.position.set(F.spot.x, heightAt(F.spot.x, F.spot.z), F.spot.z); featherMesh.rotation.y += 0.02; }
     if (featherMesh.visible && Math.hypot(m.x - F.spot.x, m.z - F.spot.z) <= F.r) eventDoors['fetch:pick'] = { x: F.spot.x, z: F.spot.z, name: F.thing && F.thing !== '검은 깃털' ? `${F.thing === '은실 타래' ? '🧶' : '⚙️'} ${F.thing} 줍기` : '🪶 깃털 줍기' } /* (PR4: the silk) */; else delete eventDoors['fetch:pick'];
@@ -4434,12 +4448,12 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
      SPACE (폰 상호작용) held lifts, Shift (폰 뛰기) held lowers, to 12 m off the ground at 14 m/s; down on the ground it lands. Not where
      abilities are off. The trial begins itself up in the air where it starts (the server judges it by my poses) */
   const FLY = { speed: 14, max: 12, rise: 3, fall: 4, lift: 3 }; const flight = { on: false, y: 0, up: false, down: false, trial: null, asked: false, run: null };
-  /* 변신 1차 PR4 스파이더맨 거미줄: the same flight, held up by a line to the lamp ahead -- on 툇마루's lit street at night only (the server's webAt),
+  /* 변신 1차 PR4 스파이더맨 거미줄: the same flight, held up by a line to the lamp ahead -- on 툇마루's lamp street (the server's webAt; 422 A any hour),
      no SPACE or Shift: the height swings 1.5~4 m with the way gone (a swing a 14 m), off the street or by day it lets go */
   const WEB = { z: 239.3, x0: -124.7, x1: 123.7 }; let webLine = null; let webLamps = null; const webAt = new THREE.Vector3();
   const webWorn = () => shield.abilities.includes('web') && me.look?.transform === 'spiderman';
   const webMode = () => (flight.trial ? flight.trial.story === 'spider_web' /* (676 검토: another story's flight trial flies as that one) */ : webWorn() && !(shield.abilities.includes('fly_jet') && me.look?.transform === 'ironman') && !(shield.abilities.includes('fly_cape') && me.look?.transform === 'superman'));
-  const webHere = () => { const h = Math.floor(((Date.now() + serverOffset) / 3600000 + 9) % 24); const p = me.root.position; return (h >= 20 || h < 5) && Math.abs(p.z - WEB.z) < 14 && p.x > WEB.x0 && p.x < WEB.x1; };
+  const webHere = () => { const p = me.root.position; return Math.abs(p.z - WEB.z) < 14 && p.x > WEB.x0 && p.x < WEB.x1; }; /* (422 A: any hour) */
   const flyWorn = () => (shield.abilities.includes('fly_jet') && me.look?.transform === 'ironman') || (shield.abilities.includes('fly_cape') && me.look?.transform === 'superman') || webWorn();
   const flyFree = () => mySpace === 'island' && !sitting && !cycling && !gather && !fishing && !riding && !taxiRide && !sledRun && !floatRun && !liftRide && (flyWorn() || Boolean(flight.trial)) && !abilityOffAt(me.root.position.x, me.root.position.z) && (!webMode() || webHere());
   function webShow(on) {
