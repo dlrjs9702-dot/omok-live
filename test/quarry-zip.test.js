@@ -34,7 +34,8 @@ test('짚라인 올라가는 줄(schedule 6): 옆 줄 따라 아래에서 위로
   for (let t = 0; t <= Z.up.MS; t += 100) { const r = Q.zipUpAt(t); assert.ok(r.s <= lastS + 1e-9, '아래로 안 감'); assert.ok(r.y >= lastY - 1e-9, '내려가지 않음'); lastS = r.s; lastY = r.y;
     if (r.s > 1.5 && r.s < Z.end - 0.5) assert.ok(r.y - T.heightAt(r.x, r.z) > 0.8, `땅 · 난간 위로 s=${r.s.toFixed(1)}`); }
   assert.ok(Math.abs(Q.zipUpAt(Z.up.MS - 1).y - (Z.ground + Z.deck)) < 0.05, '위에서는 판 높이');
-  const end = Q.zipUpAt(Z.up.MS + Z.up.OFF_MS); assert.equal(end.done, true); const lad = Q.zipPoint(Z.ladder); assert.ok(Math.hypot(end.x - lad.x, end.z - lad.z) < 0.01 && Math.abs(end.y - Z.ground) < 0.01, '사다리 아래 땅');
+  const end = Q.zipUpAt(Z.up.MS + Z.up.OFF_MS); assert.equal(end.done, true); const door = Q.zipPoint(Z.door); assert.ok(Math.hypot(end.x - door.x, end.z - door.z) < 0.01 && Math.abs(end.y - Z.ground) < 0.01, '문 앞 땅');
+  { const foot = Q.zipSolids()[0]; assert.ok(Math.hypot(end.x - foot.x, end.z - foot.z) > foot.on + 0.3, '551 검토 2: 탑 발 고체 밖에서 끝남'); assert.ok(Math.abs(T.heightAt(end.x, end.z) - Z.ground) < 0.3, `문 앞 땅 높이 ${T.heightAt(end.x, end.z)}`); }
   const N = T.nature(); const trees = [...N.trees, ...(N.forest?.big || []), ...N.palms].filter((o) => { const l = Q.zipLocal(o.x, o.z); return l.s > 27 && l.s < Z.len + 1 && Math.abs(l.u - Z.up.u) < 1.6 * (o.s || 1) + 0.8; });
   assert.deepEqual(trees, [], '올라가는 줄 낮은 끝 아래 나무 없음');
   const rocks = Q.solidsOf().filter((o) => { const l = Q.zipLocal(o.x, o.z); return l.s > 0 && l.s < Z.len + 1 && Math.abs(l.u - Z.up.u) < o.r + 0.8; });
