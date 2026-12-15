@@ -42,3 +42,14 @@ test('바다에 빠지면 가장 가까운 바닷가, 2 m 안쪽', () => {
   assert.ok(p && p.x >= 42 && Math.abs(p.z) < 1, JSON.stringify(p));
   assert.equal(H.nearestShore(0, 0, () => false, 20), null);
 });
+
+test('439 A 비행 고도: 바다 기준 높이 유지, 높은 땅은 땅+1 m로 밀어 올림, 상한 땅+12 m, 낮은 땅 위에선 초당 1 m 활공', () => {
+  const step = (abs, g, secs, climb = false, down = false) => { for (let t = 0; t < secs - 1e-9; t += 1 / 60) abs = H.altStep(abs, g, 1 / 60, climb, down); return abs; };
+  assert.equal(step(20, 10, 2), 20, 'held: the same y over lower ground within 12 m');
+  assert.ok(Math.abs(step(20, 19.5, 1) - 20.5) < 0.01, 'a hill: pushed up to ground + 1 m');
+  assert.ok(step(20, 19.5, 0.2) > 20.3, 'within ~0.2 s');
+  assert.ok(Math.abs(step(0, 0, 10, true) - 12) < 1e-9, 'SPACE: to ground + 12 m, no more');
+  const glide = step(30, 0, 3); assert.ok(Math.abs(glide - 27) < 0.05, `off a cliff: 1 m/s down (${glide})`);
+  assert.ok(Math.abs(step(30, 0, 30) - 12) < 1e-9, 'down to the cap, then held');
+  assert.equal(step(5, 0, 3, false, true), 0, 'Shift: down to the ground (landing)');
+});

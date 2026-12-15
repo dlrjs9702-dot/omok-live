@@ -8,17 +8,28 @@
 }(typeof self !== 'undefined' ? self : this, () => {
   /* 아이언맨 (432): 16 m/s in 2 s, 70° a second at most, let go it coasts down 4 m/s² (4 s from the top); the part of the velocity off
      the heading halves each second -- a turn swings out. The engine: 60 s in the air, filled only standing on the ground (20 s) */
-  const IRON = Object.freeze({ top: 16, accel: 8, coast: 4, turn: (70 * Math.PI) / 180, slide: 0.5, engineS: 60, fillS: 20, low: 0.2 });
+  const IRON = Object.freeze({ top: 16, accel: 8, coast: 4, turn: (70 * Math.PI) / 180, slide: 0.5, spin: 2, engineS: 60, fillS: 20, low: 0.2 });
   const SEA_FLOOR = 1; /* (over the sea a flyer stays this far up -- landing there is a fall) */
+  /* 439 A 비행 고도 (아이언맨 · 슈퍼맨): a height kept from the sea (absolute y), not the ground's -- rising ground pushes it up to 1 m over
+     it (eased, ~0.2 s), SPACE climbs to 12 m over the ground below, over lower ground it holds then glides down 1 m/s to that */
+  const ALT = Object.freeze({ top: 12, rise: 3, fall: 4, floor: 1, ease: 0.2, glide: 1 });
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
   /* one frame of a heavy flyer. s = { yaw, speed, vx, vz } (yaw as atan2(x, z)); wish = the way the keys point, or null for none */
   function inertiaStep(s, wish, dt, P = IRON) {
     let { yaw, speed } = s;
-    if (wish != null) { const d = wrap(wish - yaw); yaw = wrap(yaw + Math.sign(d) * Math.min(Math.abs(d), P.turn * dt)); speed = Math.min(P.top, speed + P.accel * dt); }
+    if (wish != null) { const d = wrap(wish - yaw); yaw = speed < P.spin ? wish /* (hovering: turns on the spot) */ : wrap(yaw + Math.sign(d) * Math.min(Math.abs(d), P.turn * dt)); speed = Math.min(P.top, speed + P.accel * dt); }
     else speed = Math.max(0, speed - P.coast * dt);
-    const tx = Math.sin(yaw) * speed; const tz = Math.cos(yaw) * speed; const k = Math.pow(P.slide, dt);
-    return { yaw, speed, vx: tx + (s.vx - tx) * k, vz: tz + (s.vz - tz) * k };
+    const hx = Math.sin(yaw); const hz = Math.cos(yaw); const side = (s.vx * hz - s.vz * hx) * Math.pow(P.slide, dt); /* (along the heading: the speed; across it: what was left, fading) */
+    return { yaw, speed, vx: hx * speed + hz * side, vz: hz * speed - hx * side };
+  }
+
+  /* one frame of the height: abs = y now, g = the ground (the sea's top over water); climb / down = SPACE / Shift (or the engine out) */
+  function altStep(abs, g, dt, climb, down, A = ALT) {
+    let a = abs + ((climb ? A.rise : 0) - (down ? A.fall : 0)) * dt;
+    const top = g + A.top; if (a > top) a = Math.min(a, Math.max(top, abs - A.glide * dt));
+    const floor = g + A.floor; if (!down && a < floor) a += (floor - a) * (1 - Math.exp(-dt / A.ease));
+    return Math.max(g, a);
   }
 
   /* the engine, 0..1: down while flying, up only while standing on the ground, as is otherwise */
@@ -37,5 +48,5 @@
     return null;
   }
 
-  return { IRON, SEA_FLOOR, inertiaStep, engineStep, nearestShore };
+  return { IRON, SEA_FLOOR, ALT, altStep, inertiaStep, engineStep, nearestShore };
 }));
