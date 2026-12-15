@@ -262,7 +262,7 @@ const { createIslandEvents } = require('./lib/island-events'); // v1.10.11 서�
 const { competitionRanking, climbWeekOf, previousWeek } = require('./lib/climb');
 const nextWeekOf = (week) => new Date(Date.parse(`${week}T00:00:00Z`) + 7 * 86400000).toISOString().slice(0, 10); // v1.10.89
 const { evaluate: evaluateAchievements, achievementView, achievementToasts } = require('./lib/achievements');
-const { EVENTS: POINT_EVENTS, validateEvent, eventStatus, publicEvent, heroesOnAtNext, heroesNotice } = require('./lib/point-events');
+const { EVENTS: POINT_EVENTS, validateEvent, eventStatus, publicEvent, heroesOnAtNext, heroesNotice, hillNotice } = require('./lib/point-events');
 const { donationRanking, createPointStore, validUserId, kstDate, DONATION_MAX, NICKNAME_FEE, ENTRY_FEE, ENTRY_BURN_PERCENT, SETTLEMENT_BURN_PERCENT, ADMIN_GRANT_UNIT, ADMIN_GRANT_MAX, ADMIN_GRANT_CATEGORIES } = require('./lib/point-store');
 const PointStore = require('./lib/point-store'); // v1.10.86 주민세 constants
 const { attendanceStreak, attendanceAmount } = PointStore;
@@ -395,8 +395,11 @@ async function boardLoad() { const raw = await pointStore.worldValue('boardNotic
 function boardNoticeOf(raw, id) { return validateEvent({ id, notice: true, rewardPoints: 0, title: raw.title, headline: raw.headline, message: raw.message, note: raw.title, buttonLabel: '확인', successMessage: '확인했어요', startAt: raw.startAt, endAt: raw.endAt, active: raw.active !== false }); }
 /* (변신 5종 켜기, 12-12 총괄 A: the moment all five ability switches were first on, kept once -- its notice 3 days from then; none in tests, like the code's own) */
 let heroesOnAt = null; let heroNotice = null;
+let hillOnAt = null; let hillNoticeEv = null; let hillLoaded = false; /* (415 B: the hill's first open moment, kept once -- see festHillCheck) */
+async function hillMark(now = nowMs()) { if (!hillLoaded) await hillLoad(); if (hillOnAt) return; await pointStore.setWorldValue('festHillOnAt', now); hillOnAt = now; hillNoticeEv = hillNotice(now); }
+async function hillLoad() { const v = Number(await pointStore.worldValue('festHillOnAt')) || null; hillOnAt = v; hillNoticeEv = hillNotice(v); hillLoaded = true; } /* (#728 review P3: only a read that worked lets it be marked -- a failed one leaves it to the next try) */
 async function heroesMark(now = nowMs()) { const at = heroesOnAtNext(heroesOnAt, abilitySwitch, now); if (!at || at === heroesOnAt) return; await pointStore.setWorldValue('heroesOnAt', at); heroesOnAt = at; heroNotice = heroesNotice(at); /* (682 검토 P3: kept first -- a failed write tries again on the next switch) */ console.log(`[ability] 다섯 모두 켜짐: 알림 ${new Date(now).toISOString()}부터 3일`); }
-function eventsForAccount(userId) { return [...eventRegistry, ...boardNotices, ...(heroNotice && process.env.NODE_ENV !== 'test' ? [heroNotice] : [])].filter(event => !eventAudience.has(event.id) || eventAudience.get(event.id).has(userId)); }
+function eventsForAccount(userId) { return [...eventRegistry, ...boardNotices, ...(heroNotice && process.env.NODE_ENV !== 'test' ? [heroNotice] : []), ...(hillNoticeEv && process.env.NODE_ENV !== 'test' ? [hillNoticeEv] : [])].filter(event => !eventAudience.has(event.id) || eventAudience.get(event.id).has(userId)); }
 let indexTemplate = '';
 let herosurvTemplate = '';
 let messengerTemplate = ''; // 메신저 단독 창 (public/messenger.html)
@@ -1427,7 +1430,7 @@ async function storyView(account) {
 // (R3 ③ 주민의 하루: the islanders walk that time of day's round -- the time held by the administrator, kept here as it changes)
 let walkerTimeMode = 'auto';
 IslandNpcs.setPhaseOf((ms) => islandPhase(walkerTimeMode, ms));
-const OPS_DEFAULTS = { signups: true, messenger: true, festHill: false /* (1.10.534 행사 언덕: off till the administrator's device check -- 310) */, festGoal: false /* (N4 섬 전체 목표: off till the device check -- 310; the administrator's own account has it) */ }; let opsCache = null;
+const OPS_DEFAULTS = { signups: true, messenger: true, festHill: process.env.NODE_ENV !== 'test' /* (1.10.534 행사 언덕; 415 B: on before 12-20 -- a stored false still wins, the admin screen's tick; the test server keeps it off, its specs turn it on and off) */, festGoal: false /* (N4 섬 전체 목표: off till the device check -- 310; the administrator's own account has it) */ }; let opsCache = null;
 // world values read-modify-written one at a time (one server process; two admin saves must not undo each other)
 let worldQueue = Promise.resolve();
 let issueTidyDay = null; // (문제 기록 저장 정리: the Seoul day the list was last tidied)
@@ -3386,7 +3389,7 @@ async function putSnowman(account, label, festId, day, snowman, now) {
   await worldEdit(async () => { const list = (await pointStore.worldValue(dayKey)) || []; if (snowman.id != null && list.some((x) => x.account === account && x.id === snowman.id)) return; const made = list.length ? list[list.length - 1].made + 1 : 0; await pointStore.setWorldValue(dayKey, [...list, { ...snowman, account, name: String(label || '게스트'), made, slot: made % 12, at: now }].slice(-12)); });
   return dayKey;
 }
-async function festHillOn() { const f = IslandCalendar.festivalAt(festivalNow(), await calendarOverride()); return Boolean((await opsSwitches()).festHill && f && /^(christmas|winter)-/.test(f.id)); }
+async function festHillOn() { const f = IslandCalendar.festivalAt(festivalNow(), await calendarOverride()); const on = Boolean((await opsSwitches()).festHill && f && /^(christmas|winter)-/.test(f.id)); if (on && !hillOnAt) hillMark().catch((error) => console.error('[festival] 언덕 연 시각 저장 실패:', error.message)); return on; } /* (415 B: every reader -- the festival GET, the snow, the tiger tick -- marks the first open moment) */
 let festHillAt = 0; const festHillCheck = () => { if (Date.now() - festHillAt < 5000) return; festHillAt = Date.now(); festHillOn().then((on) => tigerSim.setFestSafe(on ? XmasPlay.BIG().safe : null)).catch(() => {}); };
 async function calendarOverride() { if (!calendarCache) calendarCache = (await pointStore.worldValue('calendar')) || {}; return calendarCache; }
 const festivalNow = () => (process.env.NODE_ENV === 'test' && festivalClock ? festivalClock.at + (festivalClock.tick ? nowMs() - festivalClock.set : 0) : nowMs());
@@ -5663,7 +5666,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.564' });
+    return sendJson(res, 200, { ok: true, version: '1.10.565' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -12213,6 +12216,7 @@ async function main() {
     s.deleteWorldValue = (key) => around([key], () => drop(key));
   }
   abilitySwitch = { ...ABILITY_DEFAULT, ...(((await pointStore.worldValue('abilitySwitch').catch(() => null)) || {})) }; /* (변신 1차 310 A) */
+  await hillLoad().catch((error) => console.error('[festival] 언덕 연 시각 읽기 실패:', error.message));
   heroesOnAt = Number(await pointStore.worldValue('heroesOnAt').catch(() => null)) || null; heroNotice = heroesNotice(heroesOnAt); await heroesMark().catch((error) => console.error('[ability] 켠 시각 저장 실패:', error.message));
   await boardLoad().catch((error) => console.error('[board] read failed -- writes wait for a good read', error.message)); /* (330; Codex 516 A1) */
   bootMark('points');
@@ -12354,7 +12358,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.564 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.565 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
