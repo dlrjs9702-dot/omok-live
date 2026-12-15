@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.568 — v1.10.568: 바람이 + 2무리(노을 · 가람 · 반디 · 바위 · 해송) 새 몸 · 얼굴 · 움직임(413 A)
+
+- 바람이 · 노을 · 가람 · 반디 · 바위 · 해송이 새 모습과 자기만의 움직임으로 돌아다녀요.
+
 ## v1.10.567 — v1.10.567: 551~560 검토 고침(짚라인 문 · 잠자리채 벽 · 칭호 3일 · 행사 목표 · 알림 문구)
 
 - 짚라인 위로 올라가기가 문 앞에서 끝나요. 잠자리채가 벌레 바로 옆 벽 너머로는 안 닿아요. 행사 칭호 저장이 실패했어도 끝난 뒤 3일 안에 다시 들어오면 받아요.

@@ -54,7 +54,7 @@ test('아일랜드 GLB 예산: 모든 모델이 파이프라인 출력(양자화
         const hash=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(outDir,f))).digest('hex');
         assert.equal(hash,exception.sourceSha256,`${f}: exception applies only to the verified model bytes`);
       }
-      assert.ok(info.meshes <= (unquantized ? info.materials : budgets.character.meshes) && info.materials <= budgets.max.materials && info.triangles <= triangleLimit, `${f}: ${JSON.stringify(info)}`);
+      assert.ok(info.meshes <= (unquantized ? Math.max(info.materials, exception?.meshes ?? 0) : budgets.character.meshes) /* (413 A: 반디 쉬는 옷 · 가람 -- empty-handed, no held, its eyes and mouth bases two meshes on one face material, 102) */ && info.materials <= budgets.max.materials && info.triangles <= triangleLimit, `${f}: ${JSON.stringify(info)}`);
       continue;
     }
     for (const [key, max] of Object.entries(budgets.max)) {
