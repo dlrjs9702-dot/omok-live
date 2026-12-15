@@ -4609,7 +4609,27 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   const sledYaw = () => XP.HILL.at.yaw + Math.PI; // (down the run: the model's -Z)
   // 1.10.534 행사 언덕 (747f37c0, 355 A · 356 A): out when the server says (view.hill -- the 「행사 언덕」 switch in 크리스마스 · 겨울방학): a sled
   // parked at its top, 「큰 언덕 썰매 타기」 there, the ride down the ground itself (XP.bigAt); the tigers' warning quiet in its round
-  let festHill = false; let bigSled = null; let bigField = null; let bigDeco = null;
+  let festHill = false; let bigSled = null; let bigField = null; let bigDeco = null; let bigSnow = null;
+  /* (사용자 12-15 문제 기록 「눈 썰매인데 구별이 안돼 · 이벤트 공간답게」: the hill itself under snow -- its top, slope, banks and run-out one
+     cover on the ground (rounded at its edge as the field's), the lane a pressed groove between two low banks of snow, two runner tracks down it) */
+  function makeBigSnow() {
+    const B = XP.BIG(); const S0 = -B.top - 2.5; const S1 = B.len + B.run + 1.5; const U = B.clear + 3.8; const sm = (S0 + S1) / 2; const sw = (S1 - S0) / 2;
+    const geo = new THREE.PlaneGeometry(2, 2, 72, 30); const pos = geo.attributes.position; const col = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i += 1) {
+      const a0 = pos.getX(i); const b0 = pos.getY(i); const ang = Math.atan2(b0, a0); const q = Math.max(Math.abs(a0), Math.abs(b0)); const ca = Math.cos(ang); const sa = Math.sin(ang);
+      const r = 1 / (Math.abs(ca) ** 4 + Math.abs(sa) ** 4) ** 0.25; const j = 0.95 + 0.04 * Math.sin(ang * 11) + 0.02 * Math.sin(ang * 29);
+      const s = sm + ca * r * j * q * sw; const u = sa * r * j * q * U; const x = B.x + B.ux * s + B.uz * u; const z = B.z + B.uz * s - B.ux * u;
+      const n = Math.sin(x * 1.3 + z * 0.7) * Math.sin(z * 1.1 - x * 0.5) + 0.5 * Math.sin(x * 3.1 - z * 2.3); const edge = 1 - q ** 4; const inRun = s > -1.5 && s < B.len + B.run;
+      const bank = inRun ? 0.16 * Math.exp(-(((Math.abs(u) - (B.half + 0.45)) / 0.32) ** 2)) : 0; const lane = inRun && Math.abs(u) < B.half + 0.2;
+      pos.setXYZ(i, x, heightAt(x, z) + 0.02 + edge * (0.08 + (lane ? 0 : 0.03 * n)) + bank, z); /* (the lane smooth: the runners' lines just over it) */ const v = lane ? 0.9 + 0.02 * n : 0.95 + 0.04 * n; col.set(lane ? [v * 0.93, v * 0.96, v] : [v * 0.98, v * 0.99, v], i * 3);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals(); const cover = new THREE.Mesh(geo, snowMat(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }))); cover.receiveShadow = true;
+    const g = new THREE.Group(); g.add(cover); const trackMat = new THREE.MeshLambertMaterial({ color: 0xc9d6ea });
+    for (const u0 of [-0.22, 0.22]) { /* (the runners' two lines, from the start to where a run stops) */
+      const pts = []; const idx = []; let k = 0; for (let s = -0.8; s <= B.end + 0.6; s += 0.5, k += 1) { for (const du of [-0.05, 0.05]) { const u = u0 + du; const x = B.x + B.ux * s + B.uz * u; const z = B.z + B.uz * s - B.ux * u; pts.push(x, heightAt(x, z) + 0.125, z); } if (k) { const a = (k - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+      const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); tg.setIndex(idx); tg.computeVertexNormals(); const t = new THREE.Mesh(tg, trackMat); t.material.side = THREE.DoubleSide; g.add(t); }
+    return g;
+  }
   function setFestHill(on) {
     festHill = Boolean(on); snowHill = festHill; if (xmas) { xmas.field.visible = Boolean(xmas.on) && festHill; xmas.mine.visible = Boolean(xmas.on) && festHill; } tigerView.setFestSafe?.(festHill ? XP.BIG().safe : null);
     if (festHill && !bigSled) { const B = XP.BIG(); const at = B.at(-2.4); bigSled = new THREE.Group(); bigSled.position.set(at.x, heightAt(at.x, at.z), at.z); bigSled.rotation.y = B.yaw + Math.PI / 2; scene.add(bigSled); const fb = new THREE.Group(); mesh(new THREE.BoxGeometry(0.46, 0.2, 1.22), mat(0xc0392b), 0, 0.28, 0, fb); bigSled.add(fb); assets.attach('xmas.ride_sled', bigSled, fb); }
@@ -4636,8 +4656,18 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       for (const s of [6, 14, 22, 30, 38]) for (const side of [1, -1]) { const top = pole(s, side * (B.half + 0.8), 1.5, 0x3a3a3a);
         const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.24), new THREE.MeshLambertMaterial({ color: 0xffd98a, emissive: 0xffb84d, emissiveIntensity: 0.7 })); lamp.position.set(top.x, top.y + 0.12, top.z); bigDeco.add(lamp);
         mesh(new THREE.ConeGeometry(0.2, 0.14, 4), mat(0x3a3a3a), top.x, top.y + 0.34, top.z, bigDeco); }
+      /* (사용자 12-15 「이벤트 공간답게」: a start sign at the top, a finish banner where the slope ends (both faces), straw bales across the
+         run-out's end, red flags down both sides between the lanterns) */
+      const board = (text, s, u, h, w, y, yaw, back = true) => { const p = spot(s, u); const g = new THREE.Group(); g.position.set(p.x, heightAt(p.x, p.z), p.z); g.rotation.y = yaw; bigDeco.add(g);
+        mesh(new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.08), mat(0x8a5a32), 0, y, 0, g); const lit = (f) => { f.material.emissive = new THREE.Color(0xffffff); f.material.emissiveMap = f.material.map; f.material.emissiveIntensity = 0.55; return f; }; /* (read in the shade too: the boards face away from the sun much of the day) */
+        g.add(lit(boardText(text, w, h, y, -0.045, ['#fffaf0', '#c0291f']))); if (back) { const b2 = lit(boardText(text, w, h, y, 0.045, ['#fffaf0', '#c0291f'])); b2.rotation.y = 0; g.add(b2); } return g; };
+      pole(-2.8, B.half + 1.2, 2.1, 0x7a5232); pole(-2.8, B.half + 3.4, 2.1, 0x7a5232); board('눈썰매장 · 출발', -2.8, B.half + 2.3, 0.62, 2.0, 1.65, B.yaw + Math.PI);
+      pole(B.len + 1, B.half + 0.6, 3.1, 0xb8322a); pole(B.len + 1, -(B.half + 0.6), 3.1, 0xb8322a); board('도착', B.len + 1, 0, 0.55, 2 * B.half + 1.0, 2.75, B.yaw);
+      for (const u of [-1.25, 0, 1.25]) { const p = spot(B.len + B.run + 0.7, u); mesh(new THREE.BoxGeometry(1.15, 0.55, 0.62), mat(0xd8b65a), p.x, heightAt(p.x, p.z) + 0.3, p.z, bigDeco).rotation.y = B.yaw + Math.PI / 2; bigDeco.userData.solids.push({ x: p.x, z: p.z, r: 0.5, off: () => !festHill }); }
+      for (const s of [2, 10, 18]) for (const side of [1, -1]) { const t = pole(s, side * (B.half + 0.8), 1.3, 0xd94a3d); const flag = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.4, 0), new THREE.Vector3(0.6, -0.2, 0)]), new THREE.MeshLambertMaterial({ color: 0xd94a3d, side: THREE.DoubleSide })); flag.geometry.computeVertexNormals(); flag.position.set(t.x, t.y, t.z); flag.rotation.y = B.yaw + Math.PI / 2; bigDeco.add(flag); }
     }
-    if (bigSled) showOutside(bigSled, festHill); if (bigField) showOutside(bigField, festHill); if (bigDeco) { showOutside(bigDeco, festHill); /* (387 P2: kept hidden in a room) */ if (bigDeco.userData.gridOn !== festHill) { bigDeco.userData.gridOn = festHill; physicsWakeAsk = true; setGridSolids('fest:hill', festHill ? bigDeco.userData.solids : []); } /* (387 P3 ④: only when it changes -- setFestival runs on every view) */ } /* (#702 review: made after the grid -- tagged, so the circles' grid and Rapier both have the poles, and lose them when the hill is put away) */
+    if (festHill && !bigSnow) { bigSnow = makeBigSnow(); scene.add(bigSnow); }
+    if (bigSled) showOutside(bigSled, festHill); if (bigField) showOutside(bigField, festHill); if (bigSnow) showOutside(bigSnow, festHill); if (bigDeco) { showOutside(bigDeco, festHill); /* (387 P2: kept hidden in a room) */ if (bigDeco.userData.gridOn !== festHill) { bigDeco.userData.gridOn = festHill; physicsWakeAsk = true; setGridSolids('fest:hill', festHill ? bigDeco.userData.solids : []); } /* (387 P3 ④: only when it changes -- setFestival runs on every view) */ } /* (#702 review: made after the grid -- tagged, so the circles' grid and Rapier both have the poles, and lose them when the hill is put away) */
     festMarks = festMarks.filter((m) => !m.hill); if (festHill) { const d = XP.BIG().door; festMarks.push({ x: d.x, z: d.z, hill: true }); } /* (the minimap: the hill's top) */
     const head = doors['taxi:head']; if (head) { head.name = festHill ? `${TX.stopOf('head').sign} · ⛷️ 행사 언덕 걸어서 가까이` : TX.stopOf('head').sign; } /* (택시 길 안내: the stop nearest the hill, 120 m) */
   }
@@ -7101,10 +7131,13 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   let shapeFor = null; const shapeTimes = {};
   /* (482 총괄 ①, CI: a room's hold waited for a whole scene's pass -- 24~35 s on a slow runner: the scene's top groups over my room
      first (their boxes kept), the hold over when they are done; the whole pass after, as before) */
-  const topBoxes = new WeakMap(); let physicsPart = null;
+  const topBoxes = new WeakMap(); let physicsPart = null; const roomBoxOne = new THREE.Box3();
+  /* (P4 12-15 폰 [slow] 관공서 28 s: setFromObject posed every skinned vertex through its bones -- every resident and walker on the
+     island, on the first room entry; the physics never shapes a skinned mesh (physicsScan), so its box is left out here) */
+  const roomBox = (c) => { const b = new THREE.Box3(); c.updateWorldMatrix(false, true); c.traverse((o) => { if (o.isSkinnedMesh || !o.geometry || !(o.isMesh || o.isLine || o.isPoints)) return; const src = o.boundingBox !== undefined ? (o.boundingBox || (o.computeBoundingBox(), o.boundingBox)) : (o.geometry.boundingBox || (o.geometry.computeBoundingBox(), o.geometry.boundingBox)); if (src) b.union(roomBoxOne.copy(src).applyMatrix4(o.matrixWorld)); }); return b; };
   function roomParts() {
     const m = me.root.position; const R = PHYS_ROOMS().find((o) => Math.abs(m.x - o.x) < o.hx && Math.abs(m.z - o.z) < o.hz); if (!R) return null;
-    const out = []; for (const c of scene.children) { const k = `${c.position.x},${c.position.y},${c.position.z},${c.children.length}`; let t = topBoxes.get(c); if (!t || t.k !== k) { t = { k, b: new THREE.Box3().setFromObject(c) }; topBoxes.set(c, t); } const b = t.b; /* (482~490 검토 C3: kept with where the group stood -- a home's group moves lot to lot) */ if (!b.isEmpty() && b.max.x > R.x - R.hx && b.min.x < R.x + R.hx && b.max.z > R.z - R.hz && b.min.z < R.z + R.hz && b.max.y > R.floor - 1 && b.min.y < R.floor + 6) out.push(c); }
+    const out = []; for (const c of scene.children) { const k = `${c.position.x},${c.position.y},${c.position.z},${c.children.length}`; let t = topBoxes.get(c); if (!t || t.k !== k) { t = { k, b: roomBox(c) }; topBoxes.set(c, t); } const b = t.b; /* (482~490 검토 C3: kept with where the group stood -- a home's group moves lot to lot) */ if (!b.isEmpty() && b.max.x > R.x - R.hx && b.min.x < R.x + R.hx && b.max.z > R.z - R.hz && b.min.z < R.z + R.hz && b.max.y > R.floor - 1 && b.min.y < R.floor + 6) out.push(c); }
     return out.length ? out : null;
   }
   const physicsNow = (hold = false) => { if (!physics) return; physicsWalk = null; const held = mySpace !== 'island' && (hold || Boolean(shapeFor?.hold)); /* (482~490 검토 C4: a room's unfinished hold not carried out onto the island) */ physicsPart = null; shapeFor = { p0: physicsInfo.passes || 0, t0: performance.now(), spent: 0, last: performance.now(), hold: held, part: held ? 'ask' : false, space: mySpace }; }; /* (the part found on the next frame: setSpace asks before it puts me there) */ /* (482 CI: on the island no hold -- a whole island's pass is 24~35 s on a slow runner; its shapes eager, the walk free; the rooms, small, held) */

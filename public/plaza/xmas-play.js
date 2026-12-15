@@ -21,6 +21,9 @@
   const FIGHT = Object.freeze({ x: -20, z: -107.5, w: 18, d: 8 }); // (both forts and the lane between)
   const THROW = Object.freeze({ gap: 800, round: 5, hand: 1.55, angle: 0.38, g: 9.8, far: 11, near: 2, chest: 1.1, hitR: 0.5, top: 1.75, life: 3000 });
   const RIDE = Object.freeze({ wait: 700, v0: 2.4, pull: 0.7, drag: 0.25, vmax: 6, stop: 3.2 }); // (m/s; m/s² along the slope, its share of g, and the snow's drag)
+  /* (사용자 12-15 문제 기록 「썰매가 너무 느려」: the big hill's own -- 6 m/s at most was reached a third of the way down and held; now up to
+     10 m/s, the slope 5.7 s -> 3.9 s and the whole run 8.1 s -> 6.2 s, braked harder on the run-out to stop inside its 10 m) */
+  const BIG_RIDE = Object.freeze({ wait: 500, v0: 3.5, pull: 0.85, drag: 0.15, vmax: 10, stop: 5.5 });
 
   const turn = (p, x, z) => ({ x: p.x + Math.cos(p.yaw) * x + Math.sin(p.yaw) * z, z: p.z - Math.sin(p.yaw) * x + Math.cos(p.yaw) * z });
   // the track's height over the hill's foot at the model's z (0 before the foot)
@@ -53,10 +56,10 @@
     if (big) return big;
     const T = typeof require === 'function' ? require('./island-terrain.js') : self.IslandTerrain; const S = T.dalmaru.SLED_HILL; /* (399 A: on the grass by the coastal road now -- was 별마루섬's NEW_ISLE.sledHill) */
     const ux = Math.sin(S.yaw); const uz = Math.cos(S.yaw); const at = (s) => ({ x: S.x + ux * s, z: S.z + uz * s }); const y = (s) => { const p = at(s); return T.heightAt(p.x, p.z); };
-    const table = [[0, 0]]; let t = RIDE.wait; let s = 0; let v = RIDE.v0; const dt = 1 / 60; table.push([t, 0]);
+    const R = BIG_RIDE; const table = [[0, 0]]; let t = R.wait; let s = 0; let v = R.v0; const dt = 1 / 60; table.push([t, 0]);
     while (s < S.len + S.run && v > 0.05 && t < 30000) {
       const slope = (y(s) - y(s + 0.1)) / 0.1; const sin = slope / Math.hypot(1, slope);
-      v = Math.min(RIDE.vmax, Math.max(0, v + (9.8 * RIDE.pull * sin - (s < S.len ? RIDE.drag : RIDE.stop)) * dt)); s += (v * dt) / Math.hypot(1, slope); t += dt * 1000; table.push([Math.round(t), +s.toFixed(3)]);
+      v = Math.min(R.vmax, Math.max(0, v + (9.8 * R.pull * sin - (s < S.len ? R.drag : R.stop)) * dt)); s += (v * dt) / Math.hypot(1, slope); t += dt * 1000; table.push([Math.round(t), +s.toFixed(3)]);
     }
     const mid = at(S.len / 2);
     big = Object.freeze({ ...S, ux, uz, at, y, table, end: table[table.length - 1][1], ms: table[table.length - 1][0], door: at(-1.2), safe: Object.freeze({ x: mid.x, z: mid.z, r: S.safe }) }); return big;
