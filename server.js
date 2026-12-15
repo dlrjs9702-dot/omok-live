@@ -10293,8 +10293,9 @@ async function requestHandler(req, res) {
     }
     const snowmen = fest?.tasks.snowman ? snowmenFor(account, await pointStore.worldValue(`snowmen:${fest.id}:${IslandCalendar.dayOf(now)}`)) : null; // (X2: the day's snowmen on the field)
     const goal = await festGoalLook(account, fest); /* (N4: before the view -- a step's bonus in its stamps) */
-    const owedFest = fest || IslandCalendar.festivalAt(now - 3 * IslandCalendar.DAY, override); /* (551 검토 6: the last night's title whose save failed -- still put right in the 3 days after; ponytail: a look later than that misses it) */
-    if (owedFest) { /* (Codex 541 B4 · #722 read B2 ②: a title its stamp doc says is mine -- the midnight round stamped, a stall title bought -- whose own save failed: given on the next look) */
+    const today = IslandCalendar.dayOf(now); const since = IslandCalendar.dayOf(now - 3 * IslandCalendar.DAY);
+    const owedFests = IslandCalendar.FESTIVALS.filter((f) => { const d = IslandCalendar.festivalDays(f, override); return !d.off && d.start <= today && d.end >= since; }); /* (551 검토 6 · #731 검토: every festival on now or ended in the last 3 days, short ones and one just over while another is on too; ponytail: a look later than that misses it) */
+    for (const owedFest of owedFests) { /* (Codex 541 B4 · #722 read B2 ②: a title its stamp doc says is mine -- the midnight round stamped, a stall title bought -- whose own save failed: given on the next look) */
       const fd = (await pointStore.questDoc(account, `fest:${owedFest.id}`)).doc || {}; const owed = [];
       if (owedFest.tasks.midnight?.title && Object.values(fd.days || {}).some((d) => d?.midnight > 0)) owed.push(owedFest.tasks.midnight.title);
       for (const g of owedFest.shop || []) if (g.kind !== 'furniture' && g.title && (fd.owned || []).includes(g.id)) owed.push(g.title);
