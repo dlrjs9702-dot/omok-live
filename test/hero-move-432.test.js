@@ -88,6 +88,6 @@ test('437 스파이더맨: 그네 3초 48 m, 가장 낮을 때 22 m/s · 평균 
   const v = (u) => { const a = H.swingAt(sw, u); const b = H.swingAt(sw, u + 1e-4); return Math.hypot(b.x - a.x, b.z - a.z) / (1e-4 * S.T); };
   assert.ok(Math.abs(v(0.5) - 22) < 0.1, `bottom ${v(0.5)}`); assert.ok(Math.abs(v(0) - 10) < 0.1, `ends ${v(0)}`);
   const end = H.swingAt(sw, 1); assert.ok(Math.abs(end.x - 48) < 1e-6 && Math.abs(end.z) < 1e-6, 'the way held (east)'); assert.ok(Math.abs(end.y - 15) < 1e-6, 'its end at ground + 15');
-  assert.ok(Math.abs(H.swingAt(sw, 0.5).y - 2.5) < 1e-6, 'low over the ground + 2.5'); assert.ok(sw.anchor.y > 15 && Math.abs(sw.anchor.x - 24) < 1e-6, 'the anchor over the low point');
+  assert.ok(Math.abs(H.swingAt(sw, 0.5).y - 2.5) < 1e-6, 'low over the ground + 2.5'); assert.ok(sw.anchor.y > 15 && Math.abs(sw.anchor.x - 24) < 1e-6, 'the anchor over the low point'); { const hi = H.swingStart(0, 0, 35, Math.PI / 2, () => 0); assert.ok(hi.anchor.y >= 38, 'a swing from 35 m: its pivot over that start'); }
   const hill = (x) => (x > 30 ? 10 : 0); const up = H.swingStart(0, 0, 3, Math.PI / 2, hill); assert.ok(Math.abs(H.swingAt(up, 1).y - 25) < 1e-6, 'the end over a rise');
 });

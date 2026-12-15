@@ -23,7 +23,7 @@
   function swingStart(x, z, y, yaw, ground, S = SWING) {
     const hx = Math.sin(yaw); const hz = Math.cos(yaw); const x1 = x + hx * S.D; const z1 = z + hz * S.D; const y1 = ground(x1, z1) + S.top;
     const low = ground(x + (hx * S.D) / 2, z + (hz * S.D) / 2) + S.low; const dip = Math.max(0, (y + y1) / 2 - low);
-    return { x, z, y0: y, y1, yaw, dip, anchor: { x: x + (hx * S.D) / 2, z: z + (hz * S.D) / 2, y: (y + y1) / 2 - dip + S.rope } };
+    return { x, z, y0: y, y1, yaw, dip, anchor: { x: x + (hx * S.D) / 2, z: z + (hz * S.D) / 2, y: Math.max((y + y1) / 2 - dip + S.rope, Math.max(y, y1) + 3) } }; /* (the pivot over both ends too -- a chained swing from high up, or one ending on high ground, never hangs from below) */
   }
   function swingAt(sw, u, S = SWING) {
     const d = S.D * (u - (S.k * Math.sin(2 * Math.PI * u)) / (2 * Math.PI));
