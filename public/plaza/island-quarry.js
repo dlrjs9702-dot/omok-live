@@ -219,7 +219,7 @@
     if (t < U.MS) { const w = Math.max(0, t) / U.MS; const e = w * w * (3 - 2 * w); const s = ZIP.end + (ZIP.start - ZIP.end) * e; return { ...zipUpPoint(s), y: Math.min(deckY, zipCable(s) - ZIP.hang), s, u: U.u, done: false, off: false }; }
     const t2 = t - U.MS; const walk = U.OFF_MS * 0.35;
     if (t2 < walk) { const v = t2 / walk; const s = ZIP.start + (ZIP.ladder - ZIP.start) * v; const u = U.u * (1 - v); return { ...zipUpPoint(s, u), y: deckY, s, u, done: false, off: true }; }
-    const v = Math.min(1, (t2 - walk) / (U.OFF_MS - walk)); return { ...zipPoint(ZIP.ladder), y: deckY - ZIP.deck * v, s: ZIP.ladder, u: 0, done: v >= 1, off: true };
+    const v = Math.min(1, (t2 - walk) / (U.OFF_MS - walk)); const out = Math.max(0, (v - 0.8) / 0.2); const s = ZIP.ladder + (ZIP.door - ZIP.ladder) * out; /* (551 검토 2: the ladder's foot is inside the tower's solid, r 1.45 -- its last fifth a step out to the door, s -2.1) */ return { ...zipPoint(s), y: deckY - ZIP.deck * Math.min(1, v / 0.8), s, u: 0, done: v >= 1, off: true };
   }
   // the up line's low end kept clear of trees (one stood under it -- the down line was turned off them instead, 5°)
   const zipUpClear = (x, z, r) => { const l = zipLocal(x, z); return l.s > 27 && l.s < ZIP.len + 1 && Math.abs(l.u - ZIP.up.u) < r + 1.2; };
