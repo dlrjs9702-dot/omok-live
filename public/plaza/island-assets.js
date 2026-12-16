@@ -372,7 +372,9 @@
   // each in two looks, at work (`_work`) and on a day off (`_off`), on the common rig like the ten (`baked`, their own
   // gameScale; 콩이 0.45). headTop: the top of the model (its bounds) at that scale, for the name tag and the bubble.
   const RESIDENT_LOOKS = Object.freeze([['bandi_off', 0.73, 1.75], ['bandi_work', 0.73, 1.75], ['bawi_off', 1.28, 2.67], ['bawi_work', 1.28, 2.84], ['bitna_off', 1.18, 2.49], ['bitna_work', 1.18, 2.76], ['cheori_off', 0.9, 1.67], ['cheori_work', 0.9, 1.79], ['garak_off', 1.22, 2.74], ['garak_work', 1.22, 2.74], ['goeun_off', 1, 1.94], ['goeun_work', 1, 2.09], ['handeul_off', 1.3, 2.30], ['handeul_work', 1.3, 2.52], ['hangyeol_off', 0.89, 1.99], ['hangyeol_work', 0.89, 1.66], ['kkotnim_off', 0.62, 1.35], ['kkotnim_work', 0.62, 1.35], ['kongi_off', 0.39, 0.95], ['kongi_work', 0.39, 0.95], ['maru_off', 1.02, 2.36], ['maru_work', 1.02, 2.36], ['mulgyeol_off', 1.06, 2.10], ['mulgyeol_work', 1.06, 2.10], ['neuti_off', 0.85, 2.03], ['neuti_work', 0.85, 2.03], ['useong_off', 1.15, 2.39], ['useong_work', 1.15, 2.43], ['danbi_off', 0.82, 1.57], ['danbi_work', 0.82, 1.57], ['hansol_off', 0.95, 1.98], ['hansol_work', 0.95, 1.98], ['saerom_off', 1.12, 2.73], ['saerom_work', 1.12, 2.73],
-    ['darae_off', 0.86, 1.79, 6], ['darae_work', 0.86, 1.79, 6]] /* (v1.10.288 다래, assets 110: 0.86, the upper body 6° forward) */
+    ['darae_off', 0.86, 1.79, 6], ['darae_work', 0.86, 1.79, 6],
+    /* (204, 454 A: the six walkers in two looks like the islanders -- at their own size, the day's one fetched) */
+    ['bomi_off', 1, 2.35], ['bomi_work', 1, 2.35], ['haram_off', 1, 2.09], ['haram_work', 1, 2.09], ['duri_off', 1, 1.98], ['duri_work', 1, 2.01], ['detective_oh_off', 1, 1.94], ['detective_oh_work', 1, 1.94], ['daon_off', 1, 1.73], ['daon_work', 1, 2.06], ['isol_off', 1, 1.70], ['isol_work', 1, 1.70]] /* (v1.10.288 다래, assets 110: 0.86, the upper body 6° forward) */
     .map(([id, scale, headTop, lean = 0]) => Object.freeze({ id, resident: id.replace(/_(work|off)$/, ''), scale, headTop, lean, model: `character.walker.${id}` })));
   for (const r of RESIDENT_LOOKS) REGISTRY[r.model] = { url: `${CH}/npc_walker_${r.id}.glb`, low: { url: `${CH}/npc_walker_${r.id}_low.glb` }, rotationY: Math.PI, motions: true, baked: true, ...(r.scale !== 1 ? { scale: r.scale } : {}) };
   // who stands where today (until the roster, v1.10.215): the quest islanders by their story, the 관공서's desks, the gate, the jail
@@ -381,8 +383,8 @@
   const residentLook = (post, kind = 'work') => RESIDENT_AT[post] ? RESIDENT_LOOKS.find((r) => r.id === `${RESIDENT_AT[post]}_${kind}`) || null : null;
   // v1.10.215 주민 근무표: islander n (island-cast RESIDENTS) at a post -- one of the ten in their own model, the others at work
   const RESIDENT_IDS = Object.freeze(['kkotnim', 'mulgyeol', 'bitna', 'handeul', 'kongi', 'goeun', 'cheori', 'garak', 'bandi', 'bawi', 'hangyeol', 'neuti', 'useong', 'maru', 'danbi', 'hansol', 'saerom', 'darae']); // (10..27)
-  const lookOf = (n, kind = 'work') => (n < WALKER_LOOKS.length ? { ...WALKER_LOOKS[n], resident: WALKER_LOOKS[n].id } : RESIDENT_LOOKS.find((r) => r.id === `${RESIDENT_IDS[n - WALKER_LOOKS.length]}_${kind}`) || null); /* (C2: walking -- 'off') */
-  for (const w of WALKER_LOOKS) REGISTRY[w.model] = { url: `${CH}/npc_walker_${w.id}.glb`, low: { url: `${CH}/npc_walker_${w.id}_low.glb` }, rotationY: Math.PI, motions: true, baked: true, ...(w.id === 'garam' ? { scale: 0.75 } : {}) };
+  const lookOf = (n, kind = 'work') => (n < WALKER_LOOKS.length ? RESIDENT_LOOKS.find((r) => r.id === `${WALKER_LOOKS[n].id}_${kind}`) || { ...WALKER_LOOKS[n], resident: WALKER_LOOKS[n].id } : RESIDENT_LOOKS.find((r) => r.id === `${RESIDENT_IDS[n - WALKER_LOOKS.length]}_${kind}`) || null); /* (C2: walking -- 'off') */
+  for (const w of WALKER_LOOKS) if (!REGISTRY[`character.walker.${w.id}_work`]) REGISTRY[w.model] = { url: `${CH}/npc_walker_${w.id}.glb`, low: { url: `${CH}/npc_walker_${w.id}_low.glb` }, rotationY: Math.PI, motions: true, baked: true, ...(w.id === 'garam' ? { scale: 0.75 } : {}) };
   // v1.10.264 주민 표정 (assets 102): each islander's 12 expression pieces (101's names), made in its Head bone's space -- the
   // islander files carry their own eyes and mouth apart (face_eyes_base, face_mouth_base) to give way to them
   for (const p of new Set([...WALKER_LOOKS.map((w) => w.id), ...RESIDENT_LOOKS.map((r) => r.resident)])) REGISTRY[`npc_face.${p}`] = { url: `${CH}/npc_face_${p}.glb`, near: 30, shadows: false };
@@ -429,19 +431,23 @@
     Bitna: [...[...COMMON14, 'Bow'].map((n) => `Danbi/${n}`), 'Idle_Dreamy', 'SlowWalk_Dreamy', 'Walk_Dreamy'],
     /* (203 남은 6, assets 200 after 448 A: each on their own bakes and kind) */
     Goeun: [...COMMON14, 'Bow', 'Idle_Dreamy', 'SlowWalk_Dreamy', 'Walk_Dreamy'], Cheori: [...COMMON14, 'Bow', 'Idle_Brisk', 'SlowWalk_Brisk', 'Walk_Brisk', 'Handeul/Run_Brisk'] /* (his kind's run: 한들's bake) */, Garak: [...COMMON14, 'Bow', 'Idle_Dreamy', 'SlowWalk_Dreamy', 'Walk_Dreamy'],
-    Hangyeol: [...COMMON14, 'Bow', 'Idle_Formal', 'SlowWalk_Formal', 'Walk_Formal'], Neuti: [...COMMON14, 'Bow', 'Idle_Elder', 'SlowWalk_Elder', 'Walk_Elder'], Kongi: [...COMMON14, 'Bow', 'Idle_Kid', 'SlowWalk_Kid', 'Walk_Kid', 'Run_Kid'] };
+    Hangyeol: [...COMMON14, 'Bow', 'Idle_Formal', 'SlowWalk_Formal', 'Walk_Formal'], Neuti: [...COMMON14, 'Bow', 'Idle_Elder', 'SlowWalk_Elder', 'Walk_Elder'], Kongi: [...COMMON14, 'Bow', 'Idle_Kid', 'SlowWalk_Kid', 'Walk_Kid', 'Run_Kid'],
+    /* (204 걷는 이 7명, assets 200 28~34) */
+    Bomi: [...COMMON14, 'Bow'], Duri: [...COMMON14, 'Bow'], Morak: [...COMMON14, 'Bow'], Haram: [...COMMON14, 'Bow', 'Idle_Dreamy', 'SlowWalk_Dreamy', 'Walk_Dreamy'], Isol: [...COMMON14, 'Bow', 'Idle_Dreamy', 'SlowWalk_Dreamy', 'Walk_Dreamy'],
+    Nuri: [...COMMON14, 'Bow', 'Idle_Sleuth', 'SlowWalk_Sleuth', 'Walk_Sleuth'], Daon: [...COMMON14, 'Bow', 'Idle_Brisk', 'SlowWalk_Brisk', 'Walk_Brisk', 'Run_Brisk'] };
+  /* (1.10.414 S2 assets 177: 모락, the camp's keeper -- standing at the office, on the common rig at 0.9, his own faces; 204: his own motions) */
+  REGISTRY['character.walker.morak_work'] = { url: `${CH}/npc_walker_morak_work.glb`, low: { url: `${CH}/npc_walker_morak_work_low.glb` }, rotationY: Math.PI, motions: true, baked: true, scale: 0.9 };
   for (const [id, who] of Object.entries({ barami: 'Barami', noeul_granny: 'Noeul', garam: 'Garam', bandi_work: 'Bandi', bandi_off: 'Bandi', bawi_work: 'Bawi', bawi_off: 'Bawi', sea_grandpa: 'Haesong',
     useong_work: 'Useong', useong_off: 'Useong', ted_work: 'Useong', danbi_work: 'Danbi', danbi_off: 'Danbi', darae_work: 'Danbi', darae_off: 'Danbi', hansol_work: 'Danbi', hansol_off: 'Danbi', saerom_work: 'Danbi', saerom_off: 'Danbi',
     kkotnim_work: 'Kkotnim', kkotnim_off: 'Kkotnim', mulgyeol_work: 'Mulgyeol', mulgyeol_off: 'Mulgyeol', handeul_work: 'Handeul', handeul_off: 'Handeul', bitna_work: 'Bitna', bitna_off: 'Bitna',
-    goeun_work: 'Goeun', goeun_off: 'Goeun', cheori_work: 'Cheori', cheori_off: 'Cheori', garak_work: 'Garak', garak_off: 'Garak', hangyeol_work: 'Hangyeol', hangyeol_off: 'Hangyeol', neuti_work: 'Neuti', neuti_off: 'Neuti', kongi_work: 'Kongi', kongi_off: 'Kongi' })) {
+    goeun_work: 'Goeun', goeun_off: 'Goeun', cheori_work: 'Cheori', cheori_off: 'Cheori', garak_work: 'Garak', garak_off: 'Garak', hangyeol_work: 'Hangyeol', hangyeol_off: 'Hangyeol', neuti_work: 'Neuti', neuti_off: 'Neuti', kongi_work: 'Kongi', kongi_off: 'Kongi',
+    bomi_work: 'Bomi', bomi_off: 'Bomi', haram_work: 'Haram', haram_off: 'Haram', duri_work: 'Duri', duri_off: 'Duri', detective_oh_work: 'Nuri', detective_oh_off: 'Nuri', daon_work: 'Daon', daon_off: 'Daon', isol_work: 'Isol', isol_off: 'Isol', morak_work: 'Morak' })) {
     const e = REGISTRY[`character.walker.${id}`]; if (!e) continue; const clips = Object.fromEntries(OWN_CLIPS[who].map((n) => { const [w, c] = n.includes('/') ? n.split('/') : [who, n]; return [c, `${CH}/motions/${w}_${c}.glb`]; }));
     e.preset = Object.freeze(e.preset ? { ...e.preset, clips: Object.freeze(clips) } : { kind: who, animations: {}, clips: Object.freeze(clips) });
   }
   /* (447 D2 문제 기록 16615fe1, assets 184: 빛나's camera taken up from her chest to shoot -- 2.6 s, its click at 1.45; played by plaza-scene) */
   for (const id of ['bitna_off', 'bitna_work']) { const e = REGISTRY[`character.walker.${id}`]; e.preset = Object.freeze({ ...e.preset, animations: { ...e.preset.animations, shoot: 'Photo_Shoot' }, clips: { ...e.preset.clips, Photo_Shoot: `${CH}/motions/Photo_Shoot.glb` } }); }
   REGISTRY['npc_face.ted'] = { url: `${CH}/npc_face_ted.glb`, near: 30, shadows: false };
-  /* (1.10.414 S2 assets 177: 모락, the camp's keeper -- standing at the office, on the common rig at 0.9, his own faces) */
-  REGISTRY['character.walker.morak_work'] = { url: `${CH}/npc_walker_morak_work.glb`, low: { url: `${CH}/npc_walker_morak_work_low.glb` }, rotationY: Math.PI, motions: true, baked: true, scale: 0.9 };
   REGISTRY['npc_face.morak'] = { url: `${CH}/npc_face_morak.glb`, near: 30, shadows: false };
   REGISTRY['character.walker.bamgyeol_work'] = { url: `${CH}/npc_walker_bamgyeol_work.glb`, low: { url: `${CH}/npc_walker_bamgyeol_work_low.glb` }, rotationY: Math.PI, motions: true, baked: true, scale: 1.03 }; // (D3 assets 189: 밤결, the den's bartender)
   REGISTRY['npc_face.bamgyeol'] = { url: `${CH}/npc_face_bamgyeol.glb`, near: 30, shadows: false };
