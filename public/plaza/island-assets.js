@@ -401,10 +401,10 @@
     ElderBrisk: ['Walk_ElderBrisk', 6.2 / 4.2, { noeul_granny: 1 }],
     Kid: ['Run_Kid', 1, { garam: 0.75, kongi_work: 0.45, kongi_off: 0.45 }],
     Formal: ['Run', 1, { useong_off: 1.15, useong_work: 1.15, danbi_off: 0.82, danbi_work: 0.82, hansol_off: 0.95, hansol_work: 0.95, saerom_off: 1.12, saerom_work: 1.12, darae_off: 0.86, darae_work: 0.86, hangyeol_off: 0.78, hangyeol_work: 0.78, ted_work: 1.04 }],
-    Sleuth: ['Run', 1, { detective_oh: 1 }],
+    Sleuth: ['Run', 1, { detective_oh_work: 1, detective_oh_off: 1 }],
     /* (447 D2 결정 110 A: 빛나 back on the Dreamy swing -- assets 184 put her camera on her chest, her hands free; 151's *_Photo out of use) */
-    Dreamy: ['Run', 1, { haram: 1, isol: 1, goeun_off: 0.88, goeun_work: 0.88, garak_off: 1.22, garak_work: 1.22, bitna_off: 1.18, bitna_work: 1.18 }],
-    Brisk: ['Run_Brisk', 1, { barami: 1, daon: 1, cheori_off: 0.82, cheori_work: 0.82, bawi_off: 1.28, bawi_work: 1.28, handeul_off: 1.3, handeul_work: 1.3 }],
+    Dreamy: ['Run', 1, { haram_work: 1, haram_off: 1, isol_work: 1, isol_off: 1, goeun_off: 0.88, goeun_work: 0.88, garak_off: 1.22, garak_work: 1.22, bitna_off: 1.18, bitna_work: 1.18 }],
+    Brisk: ['Run_Brisk', 1, { barami: 1, daon_work: 1, daon_off: 1, cheori_off: 0.82, cheori_work: 0.82, bawi_off: 1.28, bawi_work: 1.28, handeul_off: 1.3, handeul_work: 1.3 }],
   });
   for (const [kind, [run, runRate, residents]] of Object.entries(MOTION_PRESETS)) {
     const animations = { idle: `Idle_${kind}`, slow: `SlowWalk_${kind}`, walk: `Walk_${kind}`, run };

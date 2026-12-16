@@ -14,9 +14,9 @@ const EXPECT = { // (presets.json: kind -> run clip, run rate, islanders and siz
   ElderBrisk: ['Walk_ElderBrisk', 6.2 / 4.2, { noeul_granny: 1 }],
   Kid: ['Run_Kid', 1, { garam: 0.75, kongi_work: 0.45, kongi_off: 0.45 }],
   Formal: ['Run', 1, { useong_off: 1.15, danbi_work: 0.82, hansol_off: 0.95, saerom_work: 1.12, darae_off: 0.86, hangyeol_work: 0.78, ted_work: 1.04 }],
-  Sleuth: ['Run', 1, { detective_oh: 1 }],
-  Dreamy: ['Run', 1, { haram: 1, isol: 1, goeun_off: 0.88, garak_work: 1.22, bitna_off: 1.18, bitna_work: 1.18 }], /* (447 결정 110 A: 빛나 back from 151's Photo -- the camera on her chest, assets 184) */
-  Brisk: ['Run_Brisk', 1, { barami: 1, daon: 1, cheori_off: 0.82, bawi_work: 1.28, handeul_off: 1.3 }],
+  Sleuth: ['Run', 1, { detective_oh_work: 1, detective_oh_off: 1 }],
+  Dreamy: ['Run', 1, { haram_work: 1, haram_off: 1, isol_work: 1, isol_off: 1, goeun_off: 0.88, garak_work: 1.22, bitna_off: 1.18, bitna_work: 1.18 }], /* (447 결정 110 A: 빛나 back from 151's Photo -- the camera on her chest, assets 184) */
+  Brisk: ['Run_Brisk', 1, { barami: 1, daon_work: 1, daon_off: 1, cheori_off: 0.82, bawi_work: 1.28, handeul_off: 1.3 }],
 };
 
 test('주민 성격별 동작: 묶음마다 자기 Idle·느린 걸음·걸음(·달리기), 속도는 주민 크기만큼, 기울기는 그대로', () => {
@@ -30,7 +30,7 @@ test('주민 성격별 동작: 묶음마다 자기 Idle·느린 걸음·걸음(�
       for (const clip of Object.values(p.animations)) assert.ok(p.clips[clip] || REGISTRY['character.base'].clips[clip], `${id} ${clip} loaded`);
     }
   }
-  for (const id of ['bomi', 'duri']) /* (203: 물결 on his own bakes now -- the common names, his files) */ assert.equal(REGISTRY[`character.walker.${id}`].preset, undefined, `${id}: the common motions`);
+  for (const id of ['bomi_work', 'bomi_off', 'duri_work', 'duri_off']) /* (204: their own bakes on the common names) */ assert.deepEqual(REGISTRY[`character.walker.${id}`].preset.animations, {}, `${id}: the common names`);
   /* (392 A assets 200: 마루 his own 14 on the common names -- each file in the game folder and its sha as the bundle's) */
   const want = Object.fromEntries(require('../tools/assets/island-models.json').files.filter((f) => f.src.startsWith('maru200:07. Maru-in/05. Motions-M/')).map((f) => [path.basename(f.out, '.glb').replace(/^Maru_/, ''), f.sha256]));
   assert.equal(Object.keys(want).length, 14);
@@ -47,10 +47,7 @@ test('주민 성격별 동작: 묶음마다 자기 Idle·느린 걸음·걸음(�
   const ted = REGISTRY['character.walker.ted_work']; assert.equal(ted.scale, 1.04);
 });
 
-test('주민 성격별 동작 파일: 10개가 (413 A: 노을의 ElderBrisk 셋은 그의 것으로; 203: Elder · Formal · Kid 열은 저마다 제 것으로) 게임 폴더에 있고 묶음 SHA256SUMS와 같은 바이트', () => {
-  const dir = path.join(__dirname, '../public/assets/island/characters/motions');
-  const want = Object.fromEntries(require('../tools/assets/island-models.json').files.filter((f) => f.src.startsWith('motions123:')).map((f) => [path.basename(f.out), f.sha256]));
-  assert.equal(Object.keys(want).length, 10);
-  for (const [name, sha] of Object.entries(want)) assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(dir, name))).digest('hex'), sha, name);
-  const used = new Set(Object.values(REGISTRY).flatMap((e) => Object.keys(e.preset?.clips || {}))); for (const name of Object.keys(want)) assert.ok(used.has(name.replace(/\.glb$/, '')), `${name} used`);
+test('주민 성격별 동작 파일: 공용 묶음(123)은 다 빠짐 (203 · 204: 저마다 제 것으로), 걸린 동작 파일은 모두 게임 폴더에 있음', () => {
+  assert.equal(require('../tools/assets/island-models.json').files.filter((f) => f.src.startsWith('motions123:')).length, 0);
+  for (const [id, e] of Object.entries(REGISTRY)) for (const url of Object.values(e.preset?.clips || {})) assert.ok(fs.existsSync(path.join(__dirname, '../public', url)), `${id} ${url}`);
 });
