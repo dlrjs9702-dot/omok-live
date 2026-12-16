@@ -202,3 +202,9 @@ test('lobby has top notice tab and all guidance and game rules are closed by def
   assert.match(app, /announcementPinned\.checked = item\?\.pinned === true/);
   assert.match(app, /pin\.textContent = '고정'/);
 });
+
+test('공지사항 저장소: DB 연결 실패면 JSON으로 바꾸지 않고 멈춤 (보안 #12)', async () => {
+  const { createAnnouncementStore } = require('../lib/announcement-store');
+  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ann-db-')); rmAtExit(dataDir);
+  await assert.rejects(createAnnouncementStore({ dataDir, databaseUrl: 'postgres://x:y@127.0.0.1:1/none' }), /JSON으로 바꾸지 않고 멈춤/);
+});

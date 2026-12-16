@@ -6315,6 +6315,7 @@ async function requestHandler(req, res) {
   // (the 우체통's list): I pay, it is theirs, and a note says so in their 우체통 (it does not count against my letters)
   if (pathname === '/api/skins/gift/check' && req.method === 'POST') { // (the form, as a recipient is picked: 「이미 가지고 있어요」)
     const session = requireSession(req, res); if (!session) return;
+    if (!checkRateLimit(`gift-check:${pointAccountForSession(session)}`, 60, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.'); /* (보안 #33 · 463 A: no key ids tried one after another) */
     const body = await parseJson(req); const skin = skinById(body.skinId); const key = await accessStore.get(String(body.to || ''));
     if (!skin || !key || key.revokedAt || key.pendingAt) return sendError(res, 404, 'RECIPIENT_NOT_FOUND', '받는 사람을 찾을 수 없어요.');
     return sendJson(res, 200, { ok: true, owned: (await pointStore.skinState(`guest:${key.id}`)).owned.includes(skin.id), giftable: !(SkinCatalog.IP_SKIN_IDS.includes(skin.id) || skin.ip) });
