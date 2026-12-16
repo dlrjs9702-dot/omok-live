@@ -40,17 +40,17 @@ test('주민 성격별 동작: 묶음마다 자기 Idle·느린 걸음·걸음(�
   const files = require('../tools/assets/island-models.json').files; const own = { barami: ['Barami', 19], noeul_granny: ['Noeul', 17], garam: ['Garam', 19], bandi_work: ['Bandi', 14], bandi_off: ['Bandi', 14], bawi_work: ['Bawi', 19], bawi_off: ['Bawi', 19], sea_grandpa: ['Haesong', 18],
     /* (202 3무리: 우성's 18 also 테드's, 단비's 18 also 다래 · 한솔 · 새롬's) */ useong_work: ['Useong', 18], useong_off: ['Useong', 18], ted_work: ['Useong', 18], danbi_work: ['Danbi', 18], danbi_off: ['Danbi', 18], darae_work: ['Danbi', 18], darae_off: ['Danbi', 18], hansol_work: ['Danbi', 18], hansol_off: ['Danbi', 18], saerom_work: ['Danbi', 18], saerom_off: ['Danbi', 18],
     /* (203 4무리: 빛나's common ones 단비's files, her camera the game's Photo_Shoot) */ kkotnim_work: ['Kkotnim', 18], kkotnim_off: ['Kkotnim', 18], mulgyeol_work: ['Mulgyeol', 15], mulgyeol_off: ['Mulgyeol', 15], handeul_work: ['Handeul', 19], handeul_off: ['Handeul', 19], bitna_work: ['Bitna', 19], bitna_off: ['Bitna', 19],
-    /* (203 남은 6) */ goeun_work: ['Goeun', 18], goeun_off: ['Goeun', 18], cheori_work: ['Cheori', 18], cheori_off: ['Cheori', 18], garak_work: ['Garak', 18], garak_off: ['Garak', 18], hangyeol_work: ['Hangyeol', 18], hangyeol_off: ['Hangyeol', 18], neuti_work: ['Neuti', 18], neuti_off: ['Neuti', 18], kongi_work: ['Kongi', 19], kongi_off: ['Kongi', 19] };
+    /* (203 남은 6) */ goeun_work: ['Goeun', 18], goeun_off: ['Goeun', 18], cheori_work: ['Cheori', 19], cheori_off: ['Cheori', 19], garak_work: ['Garak', 18], garak_off: ['Garak', 18], hangyeol_work: ['Hangyeol', 18], hangyeol_off: ['Hangyeol', 18], neuti_work: ['Neuti', 18], neuti_off: ['Neuti', 18], kongi_work: ['Kongi', 19], kongi_off: ['Kongi', 19] };
   for (const [id, [who, n]] of Object.entries(own)) { const p = REGISTRY[`character.walker.${id}`].preset; assert.equal(Object.keys(p.clips).length, n, id);
     if (who === 'Bandi') assert.deepEqual(p.animations, {}, id); else for (const clip of Object.values(p.animations)) assert.ok(p.clips[clip], `${id} ${clip} its own`);
-    for (const [c, url] of Object.entries(p.clips)) { const f = files.find((x) => `/assets/island/${x.out}` === url); assert.ok(f, `${id} ${c} in island-models`); assert.equal(path.basename(url), who === 'Bitna' && c === 'Photo_Shoot' ? 'Photo_Shoot.glb' : who === 'Bitna' && !c.endsWith('_Dreamy') ? `Danbi_${c}.glb` : `${who}_${c}.glb`); assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, '../public', url))).digest('hex'), f.sha256, `${id} ${c}`); } }
+    for (const [c, url] of Object.entries(p.clips)) { const f = files.find((x) => `/assets/island/${x.out}` === url); assert.ok(f, `${id} ${c} in island-models`); assert.equal(path.basename(url), who === 'Cheori' && c === 'Run_Brisk' ? 'Handeul_Run_Brisk.glb' : who === 'Bitna' && c === 'Photo_Shoot' ? 'Photo_Shoot.glb' : who === 'Bitna' && !c.endsWith('_Dreamy') ? `Danbi_${c}.glb` : `${who}_${c}.glb`); assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, '../public', url))).digest('hex'), f.sha256, `${id} ${c}`); } }
   const ted = REGISTRY['character.walker.ted_work']; assert.equal(ted.scale, 1.04);
 });
 
-test('주민 성격별 동작 파일: 20개가 (413 A: 노을의 ElderBrisk 셋은 그의 것으로) 게임 폴더에 있고 묶음 SHA256SUMS와 같은 바이트', () => {
+test('주민 성격별 동작 파일: 10개가 (413 A: 노을의 ElderBrisk 셋은 그의 것으로; 203: Elder · Formal · Kid 열은 저마다 제 것으로) 게임 폴더에 있고 묶음 SHA256SUMS와 같은 바이트', () => {
   const dir = path.join(__dirname, '../public/assets/island/characters/motions');
   const want = Object.fromEntries(require('../tools/assets/island-models.json').files.filter((f) => f.src.startsWith('motions123:')).map((f) => [path.basename(f.out), f.sha256]));
-  assert.equal(Object.keys(want).length, 20);
+  assert.equal(Object.keys(want).length, 10);
   for (const [name, sha] of Object.entries(want)) assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(dir, name))).digest('hex'), sha, name);
   const used = new Set(Object.values(REGISTRY).flatMap((e) => Object.keys(e.preset?.clips || {}))); for (const name of Object.keys(want)) assert.ok(used.has(name.replace(/\.glb$/, '')), `${name} used`);
 });

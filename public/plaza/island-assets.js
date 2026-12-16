@@ -428,7 +428,7 @@
     Kkotnim: [...COMMON14, 'Bow', 'Idle_Elder', 'SlowWalk_Elder', 'Walk_Elder'], Mulgyeol: [...COMMON14, 'Bow'], Handeul: [...COMMON14, 'Bow', 'Idle_Brisk', 'SlowWalk_Brisk', 'Walk_Brisk', 'Run_Brisk'],
     Bitna: [...[...COMMON14, 'Bow'].map((n) => `Danbi/${n}`), 'Idle_Dreamy', 'SlowWalk_Dreamy', 'Walk_Dreamy'],
     /* (203 남은 6, assets 200 after 448 A: each on their own bakes and kind) */
-    Goeun: [...COMMON14, 'Bow', 'Idle_Dreamy', 'SlowWalk_Dreamy', 'Walk_Dreamy'], Cheori: [...COMMON14, 'Bow', 'Idle_Brisk', 'SlowWalk_Brisk', 'Walk_Brisk'], Garak: [...COMMON14, 'Bow', 'Idle_Dreamy', 'SlowWalk_Dreamy', 'Walk_Dreamy'],
+    Goeun: [...COMMON14, 'Bow', 'Idle_Dreamy', 'SlowWalk_Dreamy', 'Walk_Dreamy'], Cheori: [...COMMON14, 'Bow', 'Idle_Brisk', 'SlowWalk_Brisk', 'Walk_Brisk', 'Handeul/Run_Brisk'] /* (his kind's run: 한들's bake) */, Garak: [...COMMON14, 'Bow', 'Idle_Dreamy', 'SlowWalk_Dreamy', 'Walk_Dreamy'],
     Hangyeol: [...COMMON14, 'Bow', 'Idle_Formal', 'SlowWalk_Formal', 'Walk_Formal'], Neuti: [...COMMON14, 'Bow', 'Idle_Elder', 'SlowWalk_Elder', 'Walk_Elder'], Kongi: [...COMMON14, 'Bow', 'Idle_Kid', 'SlowWalk_Kid', 'Walk_Kid', 'Run_Kid'] };
   for (const [id, who] of Object.entries({ barami: 'Barami', noeul_granny: 'Noeul', garam: 'Garam', bandi_work: 'Bandi', bandi_off: 'Bandi', bawi_work: 'Bawi', bawi_off: 'Bawi', sea_grandpa: 'Haesong',
     useong_work: 'Useong', useong_off: 'Useong', ted_work: 'Useong', danbi_work: 'Danbi', danbi_off: 'Danbi', darae_work: 'Danbi', darae_off: 'Danbi', hansol_work: 'Danbi', hansol_off: 'Danbi', saerom_work: 'Danbi', saerom_off: 'Danbi',
