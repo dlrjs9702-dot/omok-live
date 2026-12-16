@@ -1430,7 +1430,7 @@ async function storyView(account) {
 // (R3 ③ 주민의 하루: the islanders walk that time of day's round -- the time held by the administrator, kept here as it changes)
 let walkerTimeMode = 'auto';
 IslandNpcs.setPhaseOf((ms) => islandPhase(walkerTimeMode, ms));
-const OPS_DEFAULTS = { signups: true, messenger: true, heroMove: false /* (432~438 변신 이동 능력: speed, inertia, the engine, the sea, key F -- off till the device check; the administrator has it) */, fishFeel: false /* (378 A · 379 B 낚시 손맛: the screen's shadow, drag, letting go -- off till the device check; the administrator has it) */, festHill: process.env.NODE_ENV !== 'test' /* (1.10.534 행사 언덕; 415 B: on before 12-20 -- a stored false still wins, the admin screen's tick; the test server keeps it off, its specs turn it on and off) */, festGoal: false /* (N4 섬 전체 목표: off till the device check -- 310; the administrator's own account has it) */ }; let opsCache = null;
+const OPS_DEFAULTS = { signups: true, messenger: true, heroMove: process.env.NODE_ENV !== 'test' /* (432~438 변신 이동 능력: speed, inertia, the engine, the sea, key F -- 455 사용자 결정 12-16: on for everyone, the test server's specs turn it on themselves; a switch saved false still wins, the admin panel turns it on) */, fishFeel: process.env.NODE_ENV !== 'test' /* (378 A · 379 B 낚시 손맛: the screen's shadow, drag, letting go -- 456 B 12-16: on for everyone, off on the test server; a stored false still wins) */, festHill: process.env.NODE_ENV !== 'test' /* (1.10.534 행사 언덕; 415 B: on before 12-20 -- a stored false still wins, the admin screen's tick; the test server keeps it off, its specs turn it on and off) */, festGoal: process.env.NODE_ENV !== 'test' /* (N4 섬 전체 목표: 456 B 12-16 on for everyone, off on the test server; a stored false still wins) */ }; let opsCache = null;
 // world values read-modify-written one at a time (one server process; two admin saves must not undo each other)
 let worldQueue = Promise.resolve();
 let issueTidyDay = null; // (문제 기록 저장 정리: the Seoul day the list was last tidied)
@@ -5671,7 +5671,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.577' });
+    return sendJson(res, 200, { ok: true, version: '1.10.578' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -12371,7 +12371,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.577 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.578 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
