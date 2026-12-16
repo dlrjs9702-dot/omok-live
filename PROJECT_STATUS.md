@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.578 — 1.10.578 변신 이동 능력 켬(455)
+
+- 캡틴 · 아이언맨 · 슈퍼맨 · 배트맨 · 스파이더맨이 저마다의 몸놀림으로 달리고 날아요.
+
 ## v1.10.577 — 1.10.577 스파이더맨 이동 능력(437, 스위치 꺼짐)
 
 - 스파이더맨이 F로 줄을 쏘아 그네를 타고, 이어 쏘며 날아가요. 관리자 확인 뒤에 켜져요.
