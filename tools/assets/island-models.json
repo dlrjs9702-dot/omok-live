@@ -4961,16 +4961,16 @@
     },
     {
       "out": "characters/npc_walker_morak_work.glb",
-      "src": "morak177:01. High/npc_walker_morak_work.glb",
-      "sha256": "72707ee2fc0b3a03ac0819dabb65e65306c77e74c476f0c3435e4b185cc240cb",
-      "lowSrc": "morak177:02. Low/npc_walker_morak_work_low.glb",
-      "lowSha256": "b01c361c54e8756f11d364a0a83a21637d7faff9dbae057804683a4837395110",
+      "src": "barami200:34. Morak-in/01. High/npc_walker_morak_work.glb",
+      "sha256": "d52d7dc15df2bc1ec7edda8254670130f8218dd9f780b70bcccd78ba28faa005",
+      "lowSrc": "barami200:34. Morak-in/02. Low/npc_walker_morak_work_low.glb",
+      "lowSha256": "84fe9e349548c331ab43a327b2658e055093f2f14e4ed0d262fa2100a9f1edb3",
       "precompressed": true
     },
     {
       "out": "characters/npc_face_morak.glb",
-      "src": "morak177:01. High/npc_face_morak.glb",
-      "sha256": "5bd9ba606ab414a442ab3e51ea6b116ed5118498e38f44b193de8bd8afa1c7b6",
+      "src": "barami200:34. Morak-in/01. High/npc_face_morak.glb",
+      "sha256": "b51d7dd47141581d22271984dbdb22743c382551a28f61a05c27cca7c596b7a7",
       "precompressed": true
     },
     {
@@ -9727,14 +9727,14 @@
     },
     {
       "out": "characters/npc_face_duri.glb",
-      "src": "faces102:01. High/npc_face_duri.glb",
-      "sha256": "d097fb94d9ec3425135e7487cd99d4bd4004b887193ffec5c8256f8ba9f39c58",
+      "src": "barami200:30. Duri-in/01. High/npc_face_duri.glb",
+      "sha256": "1c13345462b0e8c4ec8f95ffa45ea1d7a58f9eb79b6cef1aae8a749804862cd9",
       "precompressed": true
     },
     {
       "out": "characters/npc_face_detective_oh.glb",
-      "src": "faces102:01. High/npc_face_detective_oh.glb",
-      "sha256": "a57a76654fa2f959ef73de11d7bce3f0bc64dc5aa8477d70758a0829fa9f8326",
+      "src": "barami200:31. Nuri-in/01. High/npc_face_detective_oh.glb",
+      "sha256": "88b7b2e8adeda04aad1a531f60128d390f2464abda651c68ef345d23833b8310",
       "precompressed": true
     },
     {
@@ -9787,8 +9787,8 @@
     },
     {
       "out": "characters/npc_face_daon.glb",
-      "src": "faces102:01. High/npc_face_daon.glb",
-      "sha256": "cfda7e688f11a2bbf3088dd2125b8eb1700715f7fe78ccdfe70c6809afaac365",
+      "src": "barami200:32. Daon-in/01. High/npc_face_daon.glb",
+      "sha256": "5393649a6b255f6f277c38f2ab564d5f2edd5aeef5def7344da72a524e7fecdb",
       "precompressed": true
     },
     {
@@ -9799,8 +9799,8 @@
     },
     {
       "out": "characters/npc_face_isol.glb",
-      "src": "faces102:01. High/npc_face_isol.glb",
-      "sha256": "2b7356d0bd14e20d41beca872a2ad85303a0345a920ad67f89260333f53208de",
+      "src": "barami200:33. Isol-in/01. High/npc_face_isol.glb",
+      "sha256": "2dfbecd901b3939bc3786fa82e4f085b57f8c5ed14707ef9491f891f2febe8f0",
       "precompressed": true
     },
     {
@@ -9835,8 +9835,8 @@
     },
     {
       "out": "characters/npc_face_bomi.glb",
-      "src": "faces102:01. High/npc_face_bomi.glb",
-      "sha256": "cdcc3018d8056dc3ec789c5ed5ee48d32196505955d1ef560d7863e48ed23617",
+      "src": "barami200:28. Bomi-in/01. High/npc_face_bomi.glb",
+      "sha256": "116fe17bef6cb0acb90645f0973781da0e220859d1d6ffd2eaaf11db800969ed",
       "precompressed": true
     },
     {
@@ -9871,8 +9871,8 @@
     },
     {
       "out": "characters/npc_face_haram.glb",
-      "src": "faces102:01. High/npc_face_haram.glb",
-      "sha256": "2f15499b39bc40f06947d9fbe52e57027acb81b0a7b78e8d19f02073c20cb406",
+      "src": "barami200:29. Haram-in/01. High/npc_face_haram.glb",
+      "sha256": "4a5cff411079929917da517aaa96ee8b6f23a2cd73d4b27dcd3dbe9040db921c",
       "precompressed": true
     },
     {
@@ -18441,6 +18441,714 @@
       "out": "characters/motions/Kongi_Wave.glb",
       "src": "barami200:27. Kongi-in/05. Motions-K/Wave.glb",
       "sha256": "fd91e63c3b425ee45434d56d62be10b8f220df0b2a8accd0542ac4d6bb3021d9",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Bomi_Bow.glb",
+      "src": "barami200:28. Bomi-in/05. Motions-Bm/Bow.glb",
+      "sha256": "8a4098d0503db65718f6cd35d3af8f01f03a36229a06d3e709cf807a70df6a11",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Bomi_Cheer.glb",
+      "src": "barami200:28. Bomi-in/05. Motions-Bm/Cheer.glb",
+      "sha256": "22ac9545400654ffda6eb5ee9bc8755d252e5061db3f1d8680f43eab0bca2fba",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Bomi_Clap.glb",
+      "src": "barami200:28. Bomi-in/05. Motions-Bm/Clap.glb",
+      "sha256": "22d0cdf6d469075b0d80924cfa3dbe26a1f1a6d46d9deac4d90b603bac52ec05",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Bomi_Give.glb",
+      "src": "barami200:28. Bomi-in/05. Motions-Bm/Give.glb",
+      "sha256": "a21b40c3ac1b0d8eebdad599effc82c3648595aa752914f0556096c5c4d577cf",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Bomi_GreetingSmall.glb",
+      "src": "barami200:28. Bomi-in/05. Motions-Bm/GreetingSmall.glb",
+      "sha256": "a0ab21caac5d16fa51e96d1dc34a233856e556ad561b6a2cb5d7d664bab51d33",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Bomi_Idle.glb",
+      "src": "barami200:28. Bomi-in/05. Motions-Bm/Idle.glb",
+      "sha256": "47a15b937ae1c22b2c076104d608f5c06413e9c5f0201bc48696d248645e2b68",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Bomi_Interact.glb",
+      "src": "barami200:28. Bomi-in/05. Motions-Bm/Interact.glb",
+      "sha256": "900e949dd12cfc5041f9c6fa7186d49fc9bf0f5aee2828eec0bb01c89fb6c278",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Bomi_Pickup.glb",
+      "src": "barami200:28. Bomi-in/05. Motions-Bm/Pickup.glb",
+      "sha256": "7f5473b6b5c7808ed65ce107cd0d4e143f503defe5e3612a7791c218ec5d2310",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Bomi_Receive.glb",
+      "src": "barami200:28. Bomi-in/05. Motions-Bm/Receive.glb",
+      "sha256": "bfef68ae902e4239d116d57aebd842c74e2f247b751f5625be91ee38f8380896",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Bomi_Run.glb",
+      "src": "barami200:28. Bomi-in/05. Motions-Bm/Run.glb",
+      "sha256": "77c988e6028e6333585f4a5b4319827fea03b7ae5116c18e7dd6fb6af58d3752",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Bomi_SitIdle.glb",
+      "src": "barami200:28. Bomi-in/05. Motions-Bm/SitIdle.glb",
+      "sha256": "0b36879b620f914c43677c3b17d161d92301c1c0ebb10ca01da0df7600a0a3e9",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Bomi_SlowWalk.glb",
+      "src": "barami200:28. Bomi-in/05. Motions-Bm/SlowWalk.glb",
+      "sha256": "6c16376c250092e6a9e2b72333682bb6d437b3b7b67ace09b5434f7c3cbd3d30",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Bomi_Usher.glb",
+      "src": "barami200:28. Bomi-in/05. Motions-Bm/Usher.glb",
+      "sha256": "8e6636b73ccfa60cb6a6ae3d0b7232efa767649f3616d12cd0c68edf16fb4754",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Bomi_Walk.glb",
+      "src": "barami200:28. Bomi-in/05. Motions-Bm/Walk.glb",
+      "sha256": "66f9d9d28ac84613b28124b0e3e861ae3606ed10bef393ca8ca4cc012b551b08",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Bomi_Wave.glb",
+      "src": "barami200:28. Bomi-in/05. Motions-Bm/Wave.glb",
+      "sha256": "84e98e3c3be55c651d823321086bc729c81ae2ac4dc523a502e2ee18e335a8b6",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_Bow.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/Bow.glb",
+      "sha256": "4066cdb4182fc8fc8ef7c46fa1b06847016076a80166481a90c08f76488b6cd5",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_Cheer.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/Cheer.glb",
+      "sha256": "d71f9c4b5f6b5ccf28fb826a91ae750493bb2a356c1105bbbf82f097fc3745ee",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_Clap.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/Clap.glb",
+      "sha256": "292fadc740c353fb8f8f6e95857bf237173b9c2a3d3d44fa01b935e57afc7e28",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_Give.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/Give.glb",
+      "sha256": "6ca0ff03faf450222ecc760294d73d041a8fe37b92604f98297049876516c8f8",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_GreetingSmall.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/GreetingSmall.glb",
+      "sha256": "7498e17abdcb9f26b4ccaa9dc3b35d5d165e18b3eef4626196b21151436f9caf",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_Idle.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/Idle.glb",
+      "sha256": "58b37db9477b96c6960af0af13dc607a1375c9f84a21b64757a1e3f2e69fa6fd",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_Idle_Dreamy.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/Idle_Dreamy.glb",
+      "sha256": "c910d6090425288bbd311e239fc44e1c9de2afce9d474e5bb049695233a25632",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_Interact.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/Interact.glb",
+      "sha256": "dd9e57102106d8c6fcada6acaa1ce5b71768cd4c866bdc044985a5ee79f0b369",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_Pickup.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/Pickup.glb",
+      "sha256": "0dbfd7bf22a83c3fdb2f65b58f15efba11ac4e124cb8057d97611e3128be7948",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_Receive.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/Receive.glb",
+      "sha256": "816f26eec89a90018c2856f5741926f47dd53142facfe79b2b20c2220e1474ad",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_Run.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/Run.glb",
+      "sha256": "e8b263781327362932ba63b00bfe88a6344c3b17b52d8ddf3ae80201f163680d",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_SitIdle.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/SitIdle.glb",
+      "sha256": "db57e5e75d8b7f1321b51a41b0e78d960009a643f53ab8de149dc2b001bbd429",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_SlowWalk.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/SlowWalk.glb",
+      "sha256": "7f8ef01022328c147f68e786ec02933e103e6a77689389b1232072dda44f0895",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_SlowWalk_Dreamy.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/SlowWalk_Dreamy.glb",
+      "sha256": "79e188aa12ce5dc873ffda0afacfceb6eb03f30dcb6c06443deb7b5e558b7437",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_Usher.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/Usher.glb",
+      "sha256": "89eaffaaf9103388f114509651f30699b5e785ab874aa6870e3c8f54f8ff698e",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_Walk.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/Walk.glb",
+      "sha256": "9a0d39061e196dc5f10617dc021088caf61ec7094ff5ce51052a39b9527aa3ec",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_Walk_Dreamy.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/Walk_Dreamy.glb",
+      "sha256": "a4d158e4c0bfadac56dd63de7e902958e7edd3b8625a9d59af5065137c2d5ff2",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Haram_Wave.glb",
+      "src": "barami200:29. Haram-in/05. Motions-Hr/Wave.glb",
+      "sha256": "1f382d54bf1c2dca05a1a5c5d1d2beba2f9bfd0a986b0604cb60a7c8d84dde65",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Duri_Bow.glb",
+      "src": "barami200:30. Duri-in/05. Motions-Dr/Bow.glb",
+      "sha256": "a8947899a7c25ace15c482e3d1e7c2018da332d6f0b80484abbf04a7f36d7d9b",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Duri_Cheer.glb",
+      "src": "barami200:30. Duri-in/05. Motions-Dr/Cheer.glb",
+      "sha256": "3d283a65068346d159741e36be95264d5bcf8e92317a30a93264782eb32f547c",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Duri_Clap.glb",
+      "src": "barami200:30. Duri-in/05. Motions-Dr/Clap.glb",
+      "sha256": "7a71f9f63cc50295adb9c17e46972ed3af05a4b3ac1aae7133a0432922f103be",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Duri_Give.glb",
+      "src": "barami200:30. Duri-in/05. Motions-Dr/Give.glb",
+      "sha256": "8be8d3134684d546480d6b00e381d17e5b833e56c5ef796e6c29cea14f15971f",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Duri_GreetingSmall.glb",
+      "src": "barami200:30. Duri-in/05. Motions-Dr/GreetingSmall.glb",
+      "sha256": "04763d03e2b11a5aa58485ed1f264f6e587ddffc0b84d744c9ca4f4206f85f24",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Duri_Idle.glb",
+      "src": "barami200:30. Duri-in/05. Motions-Dr/Idle.glb",
+      "sha256": "f4c08a5b61dbcd4b0ce01226266229fc7b03e9f743979b304022b01a2a5ee5f8",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Duri_Interact.glb",
+      "src": "barami200:30. Duri-in/05. Motions-Dr/Interact.glb",
+      "sha256": "704bc8c97ee26e95fa6913cf2bff1bddf1dc5f11c72fc26dbf5d95998dd9389b",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Duri_Pickup.glb",
+      "src": "barami200:30. Duri-in/05. Motions-Dr/Pickup.glb",
+      "sha256": "36ffd2f9d5a5d5f0fcd7a2a3c9c82348a24e9a72ffb7b77192ffea5e821759d1",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Duri_Receive.glb",
+      "src": "barami200:30. Duri-in/05. Motions-Dr/Receive.glb",
+      "sha256": "b8ea4c7ed91a2c71e01ebec32a56bf877063f17d3da34d147a9e88ecf05a6705",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Duri_Run.glb",
+      "src": "barami200:30. Duri-in/05. Motions-Dr/Run.glb",
+      "sha256": "5023ed3276b9bc25ebccfd1060607ba6b93848104aaae87319a38208a3d2ec13",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Duri_SitIdle.glb",
+      "src": "barami200:30. Duri-in/05. Motions-Dr/SitIdle.glb",
+      "sha256": "ae24a34b4850085687ed43a46c667b6eff258a8bd74d2636510ba41d1461944b",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Duri_SlowWalk.glb",
+      "src": "barami200:30. Duri-in/05. Motions-Dr/SlowWalk.glb",
+      "sha256": "b76f3808801c5927142619822432b4d43233548fe874e115d5d712915e7773b0",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Duri_Usher.glb",
+      "src": "barami200:30. Duri-in/05. Motions-Dr/Usher.glb",
+      "sha256": "d2b7053ebe480d3cb75c0fa91fbd2439a3d4752940feadd4999c668423f42fee",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Duri_Walk.glb",
+      "src": "barami200:30. Duri-in/05. Motions-Dr/Walk.glb",
+      "sha256": "893945a8904170ba143f78c4411a0804464275bc700d97a7ab791cbcec83dc7e",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Duri_Wave.glb",
+      "src": "barami200:30. Duri-in/05. Motions-Dr/Wave.glb",
+      "sha256": "1aba3baaedcd4fe406a7f0a126d543eed1beeb2c922de14f0caeacc9ff5005a9",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_Bow.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/Bow.glb",
+      "sha256": "9a372e7fc82e493bd57837f8b6e7935fad32d3b045af1454c82ca6dd7273e4ad",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_Cheer.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/Cheer.glb",
+      "sha256": "107cfdb93c7638cc6dd6a0223c74b3526dba77112e52599de80ed5d7c64cc35c",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_Clap.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/Clap.glb",
+      "sha256": "6a22a633826554a9ac1bb68714992544627fd16fd56fecdbbfe9ca643bd40278",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_Give.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/Give.glb",
+      "sha256": "0203ca7e984e14dc816782f73b089ed0f2b5e618ef8dbedc8a2bf90162dda063",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_GreetingSmall.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/GreetingSmall.glb",
+      "sha256": "ce6b31716862a0b5d3f04ce630e330c083489513cbc7421e7c450b31848ea69a",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_Idle.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/Idle.glb",
+      "sha256": "f85a118daf1064db4525784c29555b78117fbe6920e6c04a311a63dbf81817a3",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_Idle_Sleuth.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/Idle_Sleuth.glb",
+      "sha256": "17a8e27cf3c4e19de6a90ad726548e4fb7817b2ec56b3f33f47afd99b11d161f",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_Interact.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/Interact.glb",
+      "sha256": "71c9c8b2129d37ed5967df760b45c8aeb53f55e03281c54d54e43f4c8c0e42ba",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_Pickup.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/Pickup.glb",
+      "sha256": "52fe30c37c91ea8f3359d50fbc725e4099cfe497e4d151ee54b679cbced8b1ab",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_Receive.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/Receive.glb",
+      "sha256": "d8426f2224715cb6b5c38538e936b90654a59ad89dc2c2b5a4b79ce07f3be3d8",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_Run.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/Run.glb",
+      "sha256": "fdbcbf8968487e11ea33c9a66b2713d7f024dfcf22d0840304d0828c0f52981d",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_SitIdle.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/SitIdle.glb",
+      "sha256": "20467ade7e82f149a35928f957d95ad94dc2668fc71d1c60c80fb790e5a34e3b",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_SlowWalk.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/SlowWalk.glb",
+      "sha256": "22b42bdf188245d7b7b059cdc937ea940254ae018936f200b8d86907acabbeae",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_SlowWalk_Sleuth.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/SlowWalk_Sleuth.glb",
+      "sha256": "374c4b7aa4cb7649694cc510d055d8b9fa65877a2162ba627c98626846a7ab4d",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_Usher.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/Usher.glb",
+      "sha256": "d5352d536805fa415faffe2082f1d229f1eef7bd01181d4178d886bae5acd253",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_Walk.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/Walk.glb",
+      "sha256": "e0c9b3db47c6f8ca9a3638a10065fd5e5d33cc01dc6a79afc7ac7b3404403192",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_Walk_Sleuth.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/Walk_Sleuth.glb",
+      "sha256": "4b4b249abb2ce0dff7fa9d7505ce2a1d3d6378b6218ddd07df8dc15ce4f9be29",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Nuri_Wave.glb",
+      "src": "barami200:31. Nuri-in/05. Motions-Nr/Wave.glb",
+      "sha256": "233c34dc932ff20762db08b6313c4d42a58616e24533eafcfa1e9d182389df0a",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_Bow.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/Bow.glb",
+      "sha256": "eda09a3f4cba53f6f9dc630d8848a364ece2ef402c102a014c20050272f5d463",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_Cheer.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/Cheer.glb",
+      "sha256": "bc1abac0ad225d37c43de3979b7965c304274ae7eeefd8ec359944b0ebc3ac22",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_Clap.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/Clap.glb",
+      "sha256": "93e2b5febfde0b3cff51c1a6194ff3eb780d5b5d680c9b1f6f525f098cfff42e",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_Give.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/Give.glb",
+      "sha256": "0e1857c0dfeb6f45f257a735a562f55bdad86ae1cb10edfb073dc1e42195ec08",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_GreetingSmall.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/GreetingSmall.glb",
+      "sha256": "627e425f4e770e04833600213afce5802e85d6f018b7dba18e5dd83b587dda15",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_Idle.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/Idle.glb",
+      "sha256": "d6af8d56cb7a119ae85c6300de642c5ae48418ca35551cb6195d4e657b52047a",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_Idle_Brisk.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/Idle_Brisk.glb",
+      "sha256": "a92c3ed5730eb95c821c5ea7298e42a56315486c144dc2098173f9238009b004",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_Interact.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/Interact.glb",
+      "sha256": "9758389c35306a2c3f74dee360c65d9660e4a68c20bc82ca0b15d66bea80aa20",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_Pickup.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/Pickup.glb",
+      "sha256": "ef31ff748bb3fdafa65d6c103728f188e03813318ec1cede31a7db0990bafdf7",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_Receive.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/Receive.glb",
+      "sha256": "69bcf5fb253d122d060ffe9dfc2db8f55b4b65cc8aeb0cd2d3abb9d5cf6aca8e",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_Run.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/Run.glb",
+      "sha256": "e71386bfe46dd09ede6cbeb62619e3b30434b857e172b2276631343fca2fe68d",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_Run_Brisk.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/Run_Brisk.glb",
+      "sha256": "125de7b522fd045498eeba5e39fc69190ab4b5f817161c04c96c976ca798b7e0",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_SitIdle.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/SitIdle.glb",
+      "sha256": "ed69b5d44dcf11dd08e93c12fc332ffe0da0ac74d462357c9d073dd14f1fb542",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_SlowWalk.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/SlowWalk.glb",
+      "sha256": "b55e11518359ec556299e0c70104445f78192674a1cf26e61385948c1003d3af",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_SlowWalk_Brisk.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/SlowWalk_Brisk.glb",
+      "sha256": "3464ffeeeffc2f2a21d2004529b50e1ed1201046f9c31add8754ebacd032c002",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_Usher.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/Usher.glb",
+      "sha256": "baed54e295edd2dc4248ed5842316d983718f7d88cdd32877f5741d346570438",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_Walk.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/Walk.glb",
+      "sha256": "89f958ce879b0c69c5579e79e7e813788b7c03086b45cd6da69b587c8cab2ad2",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_Walk_Brisk.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/Walk_Brisk.glb",
+      "sha256": "a44c1857622ad2e916ed9386eed16dd61577f7eb892429c075b3ab67cf34c32e",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Daon_Wave.glb",
+      "src": "barami200:32. Daon-in/05. Motions-Do/Wave.glb",
+      "sha256": "5ead909e55de915256952acb5607326e7a3942947a2eac6db8965f38ff98a2f6",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_Bow.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/Bow.glb",
+      "sha256": "89a018c57d3ed198b43181c8284bc38dd8a8b73cac320ffa8675de9e037ec697",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_Cheer.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/Cheer.glb",
+      "sha256": "74f934d3163541cf0248151c41de338c0f860b7e068a47c767ff4a31bb8a50f5",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_Clap.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/Clap.glb",
+      "sha256": "d8c327d572457dbfd313856af176dd7f8b979176bdee62b50a22358359c65884",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_Give.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/Give.glb",
+      "sha256": "f337a7d09036f7131c5e6511a145f2d58201c2f1617067c1e0c70d86b541ed42",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_GreetingSmall.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/GreetingSmall.glb",
+      "sha256": "68bb6fbedbf0922ba3da055f5f7c693d6fd92f3d9308dccf3dc03916d64e2a1a",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_Idle.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/Idle.glb",
+      "sha256": "558a26a997844d8f85be23c7cf30a4e3b0acc3f7a574b69ee0879202ab9a82c6",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_Idle_Dreamy.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/Idle_Dreamy.glb",
+      "sha256": "5bfd0ab5cbb06e5378ab09ea85be4cafd73a8d4fc3dd71709512fe83ab57e127",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_Interact.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/Interact.glb",
+      "sha256": "4165c0eae396fc4736631665887db8f9b7a06efb48a023e25f241c6d37a3cf83",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_Pickup.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/Pickup.glb",
+      "sha256": "3c167ab05592ac7950dd1f0f494b6ebc28c5fa503bf7b5164aa731db6d3d305d",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_Receive.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/Receive.glb",
+      "sha256": "2e8f2f796dcc4f6bd52b30dc0fe3b6f5a145264d262aa89a6925f851350b125f",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_Run.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/Run.glb",
+      "sha256": "b2b6948473a5bb48647c0b4345b4126c8c5238abbe7f97ce63a0f06012992d3d",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_SitIdle.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/SitIdle.glb",
+      "sha256": "70b50717ed64fdc523026accd7261d960f167d903fbb0ff384bcb94cb4f37153",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_SlowWalk.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/SlowWalk.glb",
+      "sha256": "1341aa6f7001276191d3fd2cf68ae5fed0d27124ba84746ce2fce59605bf22c4",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_SlowWalk_Dreamy.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/SlowWalk_Dreamy.glb",
+      "sha256": "ddad577be192f9fccacdbe120560a9df53f0a65609c8e0711945a82cb8453200",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_Usher.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/Usher.glb",
+      "sha256": "52c2119b812949b0f4b0cdcd7d8dc503739f0068c5c6a80944d84261b483b59f",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_Walk.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/Walk.glb",
+      "sha256": "0788e14301e340f62b48c09f175224d1114d3b272404e2351e6b0ad1fe0c6a38",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_Walk_Dreamy.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/Walk_Dreamy.glb",
+      "sha256": "d0f3288f68def3d3fd70d2da550279ee2dabf95009135f272013ff36a1de785f",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Isol_Wave.glb",
+      "src": "barami200:33. Isol-in/05. Motions-Is/Wave.glb",
+      "sha256": "ee983dd5ad472a0bbee9b67e066113e67fc2ac942440ab2213737746e7ccb91b",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Morak_Bow.glb",
+      "src": "barami200:34. Morak-in/05. Motions-Mk/Bow.glb",
+      "sha256": "3a26ef84f1bb0bf90e67cbb8a79b8df2c9eda37b8f12785e892873b5718b0301",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Morak_Cheer.glb",
+      "src": "barami200:34. Morak-in/05. Motions-Mk/Cheer.glb",
+      "sha256": "c325c862936ffefffca0d6f55723f07a26f02c0b5e95398e740bd855b5579a0d",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Morak_Clap.glb",
+      "src": "barami200:34. Morak-in/05. Motions-Mk/Clap.glb",
+      "sha256": "c6e1b749dc922db25ae1ef48ecda401009d2936509395807a99213ad55203309",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Morak_Give.glb",
+      "src": "barami200:34. Morak-in/05. Motions-Mk/Give.glb",
+      "sha256": "087e1ee4120f2e7836d65519fe8bd7b47aaf86c3b38e3f2c639d98891a62a811",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Morak_GreetingSmall.glb",
+      "src": "barami200:34. Morak-in/05. Motions-Mk/GreetingSmall.glb",
+      "sha256": "3b92357dbfb9deafda8c0cd245aa0722dd31ebe4fd0234f8d29ee7f123009e72",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Morak_Idle.glb",
+      "src": "barami200:34. Morak-in/05. Motions-Mk/Idle.glb",
+      "sha256": "3ddf2eb346310e8fdfd94f2209e653c687ea43a23b1115a867d5ae0d97d52441",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Morak_Interact.glb",
+      "src": "barami200:34. Morak-in/05. Motions-Mk/Interact.glb",
+      "sha256": "a5350c97418dcc88ac237dbf64bfc72522574269b0c02a68f420003afb090a81",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Morak_Pickup.glb",
+      "src": "barami200:34. Morak-in/05. Motions-Mk/Pickup.glb",
+      "sha256": "096bf77618829e11162c37969335e48070137477b5db402d1d353dafbc775bcd",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Morak_Receive.glb",
+      "src": "barami200:34. Morak-in/05. Motions-Mk/Receive.glb",
+      "sha256": "bacc52eca9d4e60b4addb1d4af0425c6fdb1e12236afcb0160e3d74c08347c4e",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Morak_Run.glb",
+      "src": "barami200:34. Morak-in/05. Motions-Mk/Run.glb",
+      "sha256": "6ba17260e83f69550112f95738abf176478fbc578bcbb3265e9ecdccb0e63b93",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Morak_SitIdle.glb",
+      "src": "barami200:34. Morak-in/05. Motions-Mk/SitIdle.glb",
+      "sha256": "1c91daa1439af4d2d87e5f4edd56a626e5c197009e8c8eca416dfd8211532a7a",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Morak_SlowWalk.glb",
+      "src": "barami200:34. Morak-in/05. Motions-Mk/SlowWalk.glb",
+      "sha256": "73420d104b24532785f6b7a329649a31544a35339e3eb73715448d2b315e97f9",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Morak_Usher.glb",
+      "src": "barami200:34. Morak-in/05. Motions-Mk/Usher.glb",
+      "sha256": "3e85e11086e52d4da716c0d690983d8ac3fd2529664c05eb7e77b04244220d46",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Morak_Walk.glb",
+      "src": "barami200:34. Morak-in/05. Motions-Mk/Walk.glb",
+      "sha256": "07b8b9514ba8a7d04be1bb344d4b77e26ef2b14f9e76437a6fbd657564bfa653",
+      "precompressed": true
+    },
+    {
+      "out": "characters/motions/Morak_Wave.glb",
+      "src": "barami200:34. Morak-in/05. Motions-Mk/Wave.glb",
+      "sha256": "fca73272dbfa0bc09d38e7479f22499300082030795233882aa266ec3eb93f4f",
       "precompressed": true
     }
   ],

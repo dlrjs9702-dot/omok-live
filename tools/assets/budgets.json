@@ -140,13 +140,15 @@
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (as the other residents: High <= 32,000 / Low <= 10,000); assets 119 테드 창, the 증권거래소 clerk"
     },
     "characters/npc_walker_morak_work.glb": {
-      "triangles": 31131,
-      "sourceSha256": "72707ee2fc0b3a03ac0819dabb65e65306c77e74c476f0c3435e4b185cc240cb",
+      "triangles": 15403,
+      "unquantized": true,
+      "sourceSha256": "d52d7dc15df2bc1ec7edda8254670130f8218dd9f780b70bcccd78ba28faa005",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (as the other residents: High <= 32,000 / Low <= 10,000); assets 177 모락, the camp keeper"
     },
     "characters/npc_walker_morak_work_low.glb": {
-      "triangles": 9672,
-      "sourceSha256": "b01c361c54e8756f11d364a0a83a21637d7faff9dbae057804683a4837395110",
+      "triangles": 6275,
+      "unquantized": true,
+      "sourceSha256": "84fe9e349548c331ab43a327b2658e055093f2f14e4ed0d262fa2100a9f1edb3",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (as the other residents: High <= 32,000 / Low <= 10,000); assets 177 모락, the camp keeper"
     },
     "characters/npc_face_morak.glb": {
