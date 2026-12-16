@@ -254,6 +254,30 @@ test('변신 이동 능력(435) 배트맨: F로 타고 내리기, 관성 붙어 
   } finally { await sw(false); await who.context.close(); }
 });
 
+test('변신 이동 능력(436) 캡틴: 달리기 12, 달리다 F로 돌진 18 (5초에 한 번), 호랑이 섬 안쪽에서도', async ({ browser, request }) => {
+  test.setTimeout(240000); test.skip(!T.dalmaru, '달마루섬');
+  const admin = await adminToken(request); const sw = (on) => post(request, '/api/admin/switches', admin, { heroMove: on });
+  const who = await shopper(browser, request, '방패달리기', 50000000, 'male'); const { page } = who;
+  const hero = () => page.evaluate(() => window.PlazaDebug().heroInfo());
+  try {
+    expect((await post(request, '/api/skins/buy', who.token, { skinId: 'avatar_tf_captainamerica' })).status).toBe(200);
+    expect((await post(request, '/api/skins/equip', who.token, { skinId: 'avatar_tf_captainamerica' })).status).toBe(200);
+    await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); });
+    await sw(true); await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
+    await expect.poll(async () => (await hero()).cap, { timeout: 30000 }).toBe(true);
+    const run = async (x, z) => { await page.evaluate(([a, b]) => window.PlazaWarp(a, b), [x, z]); await page.waitForTimeout(1500); await page.locator('#plazaStage').focus(); await page.keyboard.down('Shift'); await page.keyboard.down('KeyW'); };
+    const stop = async () => { await page.keyboard.up('KeyW'); await page.keyboard.up('Shift'); };
+    await run(0, -60); await expect.poll(async () => (await hero()).pace, { timeout: 10000, message: '달리기 12' }).toBe(12);
+    await page.keyboard.press('KeyF'); const d = await hero(); expect(d.dash, '달리다 F = 돌진').toBe(true); expect(d.pace).toBe(18);
+    await expect.poll(async () => (await hero()).dash, { timeout: 10000, message: '1.5초 뒤 끝' }).toBe(false);
+    await page.keyboard.press('KeyF'); expect((await hero()).dash, '5초 안엔 다시 안 됨').toBe(false); await stop();
+    // inside the tigers' fence, where the other transforms are off: still 12
+    const g = await page.evaluate(() => { const P = globalThis.Isle2Props; const [x, z] = P.SWAMPS[0]; return { x: x + 9, z }; });
+    await run(g.x, g.z); await expect.poll(async () => (await hero()).pace, { timeout: 10000, message: '호랑이 섬 안쪽도 12' }).toBe(12); await stop();
+    await expectNoScriptError(page);
+  } finally { await sw(false); await who.context.close(); }
+});
+
 test('배트맨 배트모빌: 스위치, 마루에게 받기, 깃털 들고 다리 문 밖, 배트모빌 한 바퀴', async ({ browser, request }) => {
   test.setTimeout(600000 /* (the lap up to three times) */); test.skip(!T.dalmaru, '달마루섬');
   const Q = require('../../lib/island-quests.js');
