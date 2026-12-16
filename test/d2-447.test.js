@@ -11,10 +11,9 @@ const glbJson = (file) => { const b = fs.readFileSync(file); return JSON.parse(b
 
 test('447 D2 파일: 에셋 184의 빛나 4벌 · Photo_Shoot가 가져오기 목록 SHA와 같고, 카메라 뼈 · 찍기 동작 이름 · 길이', () => {
   const files = require('../tools/assets/island-models.json').files.filter((f) => /^neckcam184:/.test(f.src));
-  assert.deepEqual(files.map((f) => f.out).sort(), ['characters/motions/Photo_Shoot.glb', 'characters/npc_walker_bitna_off.glb', 'characters/npc_walker_bitna_work.glb']);
+  assert.deepEqual(files.map((f) => f.out).sort(), ['characters/motions/Photo_Shoot.glb']); /* (203: 빛나's bodies from assets 200 18. Bitna-in -- the camera a piece of the outfit on the chest, no bone; Photo_Shoot kept) */
   const sha = (p) => crypto.createHash('sha256').update(fs.readFileSync(A(p))).digest('hex');
   for (const f of files) { assert.equal(sha(f.out), f.sha256, f.out); if (f.lowSha256) assert.equal(sha(f.out.replace(/\.glb$/, '_low.glb')), f.lowSha256, `${f.out} low`); }
-  for (const look of ['off', 'work']) for (const low of ['', '_low']) assert.ok(glbJson(A(`characters/npc_walker_bitna_${look}${low}.glb`)).nodes.some((n) => n.name === 'Camera'), `${look}${low} Camera bone`);
   const shoot = glbJson(A('characters/motions/Photo_Shoot.glb')); assert.equal(shoot.animations.length, 1); assert.equal(shoot.animations[0].name, 'Photo_Shoot');
 });
 
