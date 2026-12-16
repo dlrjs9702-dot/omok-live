@@ -278,6 +278,35 @@ test('변신 이동 능력(436) 캡틴: 달리기 12, 달리다 F로 돌진 18 (
   } finally { await sw(false); await who.context.close(); }
 });
 
+test('변신 이동 능력(437) 스파이더맨: F로 줄 쏴 그네(가장 낮을 때 22 m/s, 방향 고정), 이어 쏘기, 줄 없으면 떨어져 착지, 벽 넘기', async ({ browser, request }) => {
+  test.setTimeout(240000); test.skip(!T.dalmaru, '달마루섬');
+  const admin = await adminToken(request); const sw = (on) => Promise.all([post(request, '/api/admin/switches', admin, { heroMove: on }), request.post('/api/admin/island/ability', { headers: { 'X-Session-Token': admin }, data: { id: 'web', on } })]);
+  const who = await shopper(browser, request, '줄타기', 50000000, 'female'); const { page } = who;
+  const hero = () => page.evaluate(() => window.PlazaDebug().heroInfo()); const fly = () => page.evaluate(() => window.PlazaDebug().flyInfo());
+  const F = async () => { await page.locator('#plazaStage').focus(); await page.keyboard.press('KeyF'); };
+  try {
+    expect((await post(request, '/api/skins/buy', who.token, { skinId: 'avatar_tf_spiderman' })).status).toBe(200);
+    expect((await post(request, '/api/skins/equip', who.token, { skinId: 'avatar_tf_spiderman' })).status).toBe(200);
+    await sw(true); expect((await post(request, '/api/test/quest/grant', who.token, {})).status).toBe(200);
+    await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); });
+    await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
+    // the 백화점's wall west of 67.9,-101.3 (#735's known one) -- a swing goes over it
+    await page.evaluate(() => window.PlazaWarp(50, -96)); await page.waitForTimeout(1500);
+    await expect.poll(async () => (await page.evaluate(() => window.PlazaDebug().carInfo().doors)).includes('fly:toggle'), { timeout: 30000, message: '섬 어디서나 (툇마루 거리 밖)' }).toBe(true);
+    await page.evaluate(() => window.PlazaDebug().setCamYaw(-Math.PI / 2)); /* (the way: +x, east) */
+    await F(); await expect.poll(async () => (await hero()).spin, { timeout: 10000, message: 'F = 줄' }).toBe(true);
+    const x0 = await page.evaluate(() => window.PlazaDebug().x); let maxY = 0;
+    await page.evaluate(() => window.PlazaDebug().setCamYaw(Math.PI)); /* (turned mid-swing: the way held till the next line) */
+    await expect.poll(async () => { const h = await hero(); const f = await fly(); maxY = Math.max(maxY, f.y); return h.swing; }, { timeout: 40000, intervals: [100] }).toBeGreaterThan(0.4);
+    const mid = await page.evaluate(() => ({ x: window.PlazaDebug().x, z: window.PlazaDebug().z }));
+    await F(); const h2 = await hero(); expect(h2.next || (h2.spin && h2.swing < 0.4), '이어 쏘기 = 다음 줄 (or begun already)').toBe(true); expect(mid.x - x0, '동쪽으로 계속 (방향 고정)').toBeGreaterThan(15); expect(Math.abs(mid.z + 96), '돌려도 안 꺾임').toBeLessThan(3);
+    await expect.poll(async () => { const f = await fly(); maxY = Math.max(maxY, f.y); return (await hero()).next; }, { timeout: 40000, intervals: [100] }).toBe(false); /* (the next swing begun: the camera's way then) */
+    const trace = []; await expect.poll(async () => { const f = await fly(); const h = await hero(); maxY = Math.max(maxY, f.y); trace.push(`${h.swing}:${f.y}:${f.at}`); return f.on; }, { timeout: 60000, intervals: [100], message: '줄 없으면 떨어져 착지' }).toBe(false);
+    expect(maxY, `그네 끝 땅+15 가까이 ${trace.join(' ')}`).toBeGreaterThan(10);
+    await expectNoScriptError(page);
+  } finally { await sw(false); await who.context.close(); }
+});
+
 test('배트맨 배트모빌: 스위치, 마루에게 받기, 깃털 들고 다리 문 밖, 배트모빌 한 바퀴', async ({ browser, request }) => {
   test.setTimeout(600000 /* (the lap up to three times) */); test.skip(!T.dalmaru, '달마루섬');
   const Q = require('../../lib/island-quests.js');
