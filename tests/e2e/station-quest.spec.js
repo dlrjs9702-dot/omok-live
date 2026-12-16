@@ -193,6 +193,18 @@ test('변신 이동 능력(432~437) 아이언맨: F로 날기, 관성으로 백�
     const out = await hero(); expect(out.over, '땅 위').toBe(false); expect((await fly()).on).toBe(false);
     const p = await page.evaluate(() => ({ x: window.PlazaDebug().x, z: window.PlazaDebug().z })); expect(Math.hypot(p.x - Q.BEACH.x, p.z - Q.BEACH.z), '빠진 곳 가까운 바닷가').toBeLessThan(60);
     await page.evaluate(() => window.PlazaDebug().setEngine(0)); await ability(); await expect(page.locator('#toast')).toContainText('엔진이 비었어요', { timeout: 5000 }); /* (on the ground it fills -- emptied again) */
+    // 461 A: 3 m up, a small solid (a lamp, under 1.5 m across) flown over; a building (the museum) still stops me
+    const at = () => page.evaluate(() => ({ x: window.PlazaDebug().x, z: window.PlazaDebug().z }));
+    const flyAt = async (o, back) => { await ready(); await page.evaluate(() => window.PlazaDebug().setCamYaw(0)); await warp(o.x - back * 30, o.z, 1500); await takeOff(); await up(800);
+      const p0 = await at(); await page.keyboard.down('KeyW'); await expect.poll(async () => { const p = await at(); return Math.hypot(p.x - p0.x, p.z - p0.z); }, { timeout: 20000 }).toBeGreaterThan(2); await page.keyboard.up('KeyW');
+      const p1 = await at(); const d = Math.hypot(p1.x - p0.x, p1.z - p0.z); const u = { x: (p1.x - p0.x) / d, z: (p1.z - p0.z) / d };
+      await page.evaluate(() => window.PlazaDebug().setEngine(1)); await warp(o.x - u.x * back, o.z - u.z * back, 1500); if (!(await fly()).on) { await takeOff(); } await up(800);
+      expect((await fly()).y, '땅에서 3 m 넘게').toBeGreaterThan(3); await page.evaluate(() => window.PlazaDebug().setEngine(1)); await page.keyboard.down('KeyW');
+      return async () => { const p = await at(); return (p.x - o.x) * u.x + (p.z - o.z) * u.z; }; };
+    const s = await page.evaluate(() => window.PlazaDebug().smallSolid(window.PlazaDebug().x, window.PlazaDebug().z, 300)); expect(s, '작은 물체 하나').not.toBeNull();
+    let ahead = await flyAt(s, 8); await expect.poll(ahead, { timeout: 30000, message: '가로등 위를 지나감' }).toBeGreaterThan(2); await page.keyboard.up('KeyW');
+    const M = await page.evaluate(() => globalThis.IslandTerrain.MUSEUM);
+    ahead = await flyAt(M, 16); await page.waitForTimeout(5000); await page.keyboard.up('KeyW'); expect(await ahead(), '건물은 막힘').toBeLessThan(-2);
     await expectNoScriptError(page);
   } finally { await sw(false); await who.context.close(); }
 });
