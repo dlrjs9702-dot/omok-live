@@ -19,3 +19,14 @@ test('풀 칸: keep을 넘겨 일찍 답해도 풀잎 목록은 그대로', () =
   assert.ok(blades > 10000, `풀잎이 충분히 나옴: ${blades}`);
   assert.ok(costlyHinted < costly * 0.8, `비싼 확인이 줄어듦: ${costlyHinted} / ${costly}`);
 });
+
+test('풀 칸: 여러 프레임에 나눠 만든 것(다른 칸과 번갈아)도 한 번에 만든 것과 같음', () => {
+  const thick = (x, z, need = -1) => { const k = Math.max(0, Math.sin(x * 0.3) * Math.cos(z * 0.2)); return k <= need ? k : (Math.floor(x + z) % 7 === 0 ? 0 : k); };
+  for (const [a, b] of [[[0, 0], [3, -2]], [[-5, 4], [-5, 5]], [[7, 7], [-8, -8]]]) {
+    const ga = P.cellBladesSteps(a[0], a[1], 2048, thick); const gb = P.cellBladesSteps(b[0], b[1], 2048, thick);
+    let ra; let rb; let pauses = 0; /* (one step of each in turn -- two cells being made over the same frames) */
+    while (!ra || !rb) { if (!ra) { const s = ga.next(); if (s.done) ra = s.value; else pauses += 1; } if (!rb) { const s = gb.next(); if (s.done) rb = s.value; } }
+    assert.ok(pauses >= 30, `나눠서 멈춤: ${pauses}`);
+    assert.deepEqual(ra, P.cellBlades(a[0], a[1], 2048, thick)); assert.deepEqual(rb, P.cellBlades(b[0], b[1], 2048, thick));
+  }
+});

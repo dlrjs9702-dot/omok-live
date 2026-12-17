@@ -34,14 +34,17 @@
   }
   // a cell's blades: up to `max` tried points in a random order of its own (any first part of the list is spread over the
   // whole cell -- fewer shown is evenly thinner), each kept with the chance `thick(x, z)` (0..1) gives: { x, z, yaw, h }
-  function cellBlades(i, j, max, thick, size = CELL) {
+  /* (P5 12-17: the same made in steps -- a pause every 64 tried points -- for a frame's time limit; cellBlades runs it through) */
+  function* cellBladesSteps(i, j, max, thick, size = CELL) {
     const r = rng(((i * 73856093) ^ (j * 19349663) ^ 0x51ed) | 0); const out = [];
     for (let k = 0; k < max; k += 1) {
+      if ((k & 63) === 63) yield;
       const x = (i + r()) * size; const z = (j + r()) * size; const yaw = r() * Math.PI * 2; const h = 0.12 + r() * 0.14; const keep = r();
       if (keep < thick(x, z, keep)) out.push({ x, z, yaw, h }); /* (P5 12-17: `keep` passed on -- a thick() whose most is already at or under it may answer that most at once, not its costly checks: the same blades) */
     }
     return out;
   }
+  function cellBlades(i, j, max, thick, size = CELL) { const g = cellBladesSteps(i, j, max, thick, size); let s; do s = g.next(); while (!s.done); return s.value; }
   // v1.10.290 6 (사용자 「풀이 멋대로 사라졌다 생겨」): a cell's shown count eases. A big change (a tier, the cell in or out of
   // reach) grows or lays down the blades between the old count and the new over GROW_MS -- their height 0 -> 1 or 1 -> 0;
   // a small one (walking: the far share, under a tenth of the cell's blades) is taken at once. `g` { from, to, t } is the
@@ -58,5 +61,5 @@
   // v1.10.310 잡초 편입: which of the three a weed is drawn as, from its place (the same on every screen) -- broad leaves the
   // most (104 triangles), tufts fewer (220), ferns seldom (300): 60 : 30 : 10
   function weedKind(x, z) { const v = Math.sin(x * 91.7 + z * 47.3) * 24634.6345; const h = v - Math.floor(v); return h < 0.6 ? 'broad' : h < 0.9 ? 'tuft' : 'fern'; }
-  return Object.freeze({ CUT_R, IDS, CELL, grassFrom, cellsNear, cellBlades, GROW_MS, growStep, weedKind });
+  return Object.freeze({ CUT_R, IDS, CELL, grassFrom, cellsNear, cellBlades, cellBladesSteps, GROW_MS, growStep, weedKind });
 }));
