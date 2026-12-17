@@ -31,6 +31,7 @@ test('스킨 선물: 받는 사람 소유·우체통 쪽지, 같은 요청 한 �
   assert.equal((await req('/api/points/history', giver)).data.items.find((i) => i.reason === 'skin_gift').memo, `선물 ${hair.name} → 받는이`);
   assert.equal((await send(hair.id)).data.error, 'ALREADY_OWNED');
   assert.equal((await req('/api/skins/gift/check', giver, { skinId: hair.id, to: friendKey.id })).data.owned, true);
+  { let s = 0; for (let i = 0; i < 60 && s !== 429; i += 1) s = (await req('/api/skins/gift/check', giver, { skinId: hair.id, to: `nobody-${i}` })).status; assert.equal(s, 429, '받는 사람 확인은 1분 60번까지 (보안 #33)'); }
   assert.equal((await send(hair.id, giverKey.id)).data.error, 'RECIPIENT_NOT_FOUND', '자기 자신에게는 안 됨');
   const ip = Skins.IP_SKIN_IDS.find((id) => Skins.skinById(id)); if (ip) assert.equal((await send(ip)).data.error, 'NOT_GIFTABLE', 'IP 스킨은 선물 안 됨');
   // the day's limit (economy gift:skinPerDay, 5 to start): four more go, the sixth does not

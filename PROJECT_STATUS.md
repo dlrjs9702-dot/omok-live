@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.581 — 1.10.581 보안 작은 고침(463 A: #12 · #33)
+
+- 공지 저장소 연결이 끊겨도 옛 파일로 바뀌지 않고, 선물 받는 사람 확인에 횟수 제한이 생겼어요.
+
 ## v1.10.580 — 1.10.580 204 걷는 이 7명 새 모습(454 A 두 벌)
 
 - 봄이 · 하람 · 두리 · 누리 · 다온 · 이솔이 일옷과 쉬는 옷을 갈아입고, 모락도 새 모습으로 섬에 있어요.
