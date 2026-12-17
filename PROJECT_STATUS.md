@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.585 — 엔진② ① 461: Rapier 기둥 실제 높이(스위치 끔)
+
+- 날 때 아래 낮은 물건에 걸리지 않게 하는 준비를 넣었어요. 아직 꺼져 있어요.
+
 ## v1.10.584 — 엔진② A: 먼 충돌 등록은 그 근처 질의 때만 step
 
 - 걷거나 날 때 멀리 새로 생긴 물체 때문에 생기던 계산을 줄여 더 부드러워졌어요.

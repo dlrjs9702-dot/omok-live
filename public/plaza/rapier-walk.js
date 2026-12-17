@@ -10,6 +10,9 @@ export const RAPIER_ON = true;
 export const wantRapier = (search) => { let q = null; try { q = new URLSearchParams(search || '').get('physics'); } catch { /* none */ } return q === 'circles' ? false : q === 'rapier' ? true : RAPIER_ON; };
 
 const TALL = 500; /* (half-height: a column through any ground -- all on y = 0) */
+/* (엔진 ② ① 461, 12-18: a column only as tall as its thing -- `o.top`, the top of the model drawn over it, from the scan (setTop); a flyer
+   over a low thing is not stopped by it. Off until the device check (310): every column TALL as before) */
+export const REAL_TOPS = false; const FLOOR = -40; /* (a column's foot: under any ground and the sea's bottom) */
 /* 1.10.471 Rapier 1단계 a (결정 182 A): a circle's model, once drawn, stands for it -- its triangles in the body's band (BAND above the
    ground under them) as a convex hull (small things: a tree's trunk, a rock, a bench) or a triangle mesh (a house, a fence row: thin and
    hollow -- a door's gap walked through), and the circle's column taken away. The body a capsule from 0.3 to 1.7 m over my feet. */
@@ -21,14 +24,15 @@ const TILE = 32; const BODY0 = 0.25; const SLOPE = (60 * Math.PI) / 180; const S
 const HULL_MAX = 2.5; /* (m across: up to this a hull; bigger, the triangles themselves) */
 const yawQ = (yaw) => ({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) });
 
-export async function createRapierWalk({ load, radius, doorRadius = radius, solids = [], shapes = [], blocks = () => true, now = () => performance.now(), ground = null }) {
+export async function createRapierWalk({ load, radius, doorRadius = radius, solids = [], shapes = [], blocks = () => true, now = () => performance.now(), ground = null, tops = REAL_TOPS }) {
   try {
     const t0 = now(); const mod = await load(); const RAPIER = mod?.default?.World ? mod.default : mod; if (!RAPIER?.World) return null; await RAPIER.init?.();
     const t1 = now(); const world = new RAPIER.World({ x: 0, y: 0, z: 0 }); const owner = new Map(); const tagged = new Map();
     const add = (desc, o) => { const c = world.createCollider(desc); owner.set(c.handle, o); return c; };
     /* (486 문제 기록 7cc5ed3a: a ring shown only now and then -- r 0 until then, its size in `on` -- made at that size: made at 0 it never grew, the sled hill and the snow forts walked through; off, `blocks` lets it be) */
-    const cyl = (o) => add(RAPIER.ColliderDesc.cylinder(TALL, Math.max(o.r, o.on || 0)).setTranslation(o.x, 0, o.z), o);
-    const box = (o) => add(RAPIER.ColliderDesc.cuboid(o.hx, TALL, o.hz).setTranslation(o.x, 0, o.z).setRotation(yawQ(o.yaw || 0)), o);
+    const half = (o) => (tops && o.top > FLOOR + 0.1 ? (o.top - FLOOR) / 2 : TALL); const mid = (o) => (tops && o.top > FLOOR + 0.1 ? (o.top + FLOOR) / 2 : 0);
+    const cyl = (o) => add(RAPIER.ColliderDesc.cylinder(half(o), Math.max(o.r, o.on || 0)).setTranslation(o.x, mid(o), o.z), o);
+    const box = (o) => add(RAPIER.ColliderDesc.cuboid(o.hx, half(o), o.hz).setTranslation(o.x, mid(o), o.z).setRotation(yawQ(o.yaw || 0)), o);
     const columns = new Map(); /* (471: circle -> its column, taken away once its model stands for it) */
     const cylOwned = (o) => { const c = cyl(o); columns.set(o, c); return c; };
     /* (474: a circle in a hollow model -- the hall's rooms inside its walls, with no LOD inside to fill them: no piece of its own over its middle -> its column stays, as before Rapier) */
@@ -71,7 +75,7 @@ export async function createRapierWalk({ load, radius, doorRadius = radius, soli
     let dirty = true; const pred = (c) => { const o = owner.get(c.handle); return !o || blocks(o); }; /* (#627 검토: the ground's tiles never stop the wall check -- rapier's shape overlap does not report a heightfield, tried: a 55° slope climbed, unit test) */ const at = { x: 0, y: 0, z: 0 }; const step = { x: 0, y: 0, z: 0 };
     const ready = Math.round((now() - t1) * 10) / 10; const loadMs = Math.round((t1 - t0) * 10) / 10;
     return {
-      loadMs, readyMs: ready, stats: () => ({ tileMs, steps, pending: pend.length + fresh.size }),
+      loadMs, readyMs: ready, stats: () => ({ tileMs, steps, pending: pend.length + fresh.size, columns: columns.size, topped: [...columns.keys()].filter((o) => o.top > FLOOR).length /* (461) */ }),
       /* (473: flat -- a room's floor, y itself: no ground tiles there) */
       move(px, pz, nx, nz, y = 0, flat = false, slim = false) {
         const body = slim ? meSlim : meWide; if (body !== me) { me.setTranslation(PARK); me = body; probe = slim ? probeSlim : probeWide; dirty = true; }
@@ -99,7 +103,13 @@ export async function createRapierWalk({ load, radius, doorRadius = radius, soli
         const desc = hull ? RAPIER.ColliderDesc.convexHull(points) : RAPIER.ColliderDesc.trimesh(points, Uint32Array.from({ length: n }, (_, k) => k));
         if (!desc) return null; let made; try { made = add(desc, owners[0]); } catch { return null; } if (owners.length > 1) ownersOf.set(made.handle, owners); /* (a shape Rapier refuses -- flat, degenerate: the circle keeps its column) */
         for (const o of owners) { const c = columns.get(o); if (c) { columns.delete(o); owner.delete(c.handle); world.removeCollider(c, false); } modelled.set(o, (modelled.get(o) || 0) + 1); fresh.add(o); }
-        const mb = [x0 - 0.1, z0 - 0.1, x1 + 0.1, z1 + 0.1]; pend.push(mb); for (const o of owners) pend.push(ownBox(o)); if (pend.length > 2000) { pend.length = 0; dirty = true; } /* (a long ride with no query near: the list not grown without end -- the next query steps once) */ return { kind: hull ? 'hull' : 'mesh', collider: made, owners, box: mb };
+        const mb = [x0 - 0.1, z0 - 0.1, x1 + 0.1, z1 + 0.1]; pend.push(mb); for (const o of owners) pend.push(ownBox(o)); if (pend.length > 2000 || fresh.size > 2000) { pend.length = 0; dirty = true; } /* (12-18: the settling list too -- 13k waited after a warp, each query looking through them all) */ /* (a long ride with no query near: the list not grown without end -- the next query steps once) */ return { kind: hull ? 'hull' : 'mesh', collider: made, owners, box: mb };
+      },
+      /* (461: the top of what is drawn over a circle -- only ever higher (a lower model later keeps the higher top: in the way rather than through);
+         a column standing for it now made again at that height) */
+      setTop(o, top) {
+        if (!(top > (o.top ?? -Infinity) + 0.05)) return; o.top = top; if (!tops) return;
+        const c = columns.get(o); if (!c) return; columns.delete(o); owner.delete(c.handle); world.removeCollider(c, false); cylOwned(o); pend.push(ownBox(o));
       },
       /* (a model gone -- hidden, moved, swapped: its collider away; a circle with no model left gets its column back) */
       removeModel(m) {
