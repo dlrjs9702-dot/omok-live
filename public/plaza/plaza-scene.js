@@ -5241,6 +5241,17 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   const HOME = globalThis.IslandHome; const homesShown = new Map(); let homePreview = null; let homeGain = null; let homeMean = null; /* (450 photos: the painted zones' brightness tried -- PlazaDebug homeGain) */ let homesLast = []; let decorZoom = null; let homeRoomV = null; let homeHere = null; let homeGhostV = null;
   const homeRoom = { ROOM: HOME.ROOM, clamp: (x, z) => (homeHere?.lot ? HOME.clamp(homeHere.lot, x, z, homeHere.home.pieces, homeHere.home.stage) : { x, z }) };
   const homesGroup = new THREE.Group(); scene.add(homesGroup);
+  /* (P5 12-17: every lot's gate posts and corner stakes -- 6 small meshes a lot, each its own draw -- one instanced mesh a kind for the
+     whole village, each lot's list put back when the lot is built again (owner, size, stage)) */
+  const yardBits = new Map(); const yardInst = {}; const YARD_BIT = { post: [new THREE.BoxGeometry(0.2, 1.2, 0.2), mat(0x8a6a48)], stake: [new THREE.CylinderGeometry(0.06, 0.06, 0.6, 6), mat(0xc9a77a)] };
+  const yardBit = (id, root, kind, x, y, z) => { root.updateMatrix(); const list = yardBits.get(id) || []; list.push([kind, root.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z))]); yardBits.set(id, list); };
+  function yardBitsDraw() {
+    for (const [kind, [geo, material]] of Object.entries(YARD_BIT)) {
+      const all = [...yardBits.values()].flat().filter((b) => b[0] === kind); let im = yardInst[kind];
+      if (!im || im.instanceMatrix.count < all.length) { if (im) { im.removeFromParent(); im.dispose(); } im = yardInst[kind] = new THREE.InstancedMesh(geo, material, all.length + 8); im.castShadow = true; im.receiveShadow = true; im.name = `yard_${kind}s`; homesGroup.add(im); }
+      all.forEach((b, i) => im.setMatrixAt(i, b[1])); im.count = all.length; im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.userData.fillRev = (im.userData.fillRev || 0) + 1; /* (physics shapes them again) */
+    }
+  }
   // 1.10.331 M2 집 장식 (assets 125, notes christmas-boost M2 「125 넣을 때 할 일」): with the winter decor each house its dressing --
   // the door wreath, the eave lights, the window candles -- over the house at its own transform, fetched only once the decor is
   // up. Its `glow` (bulbs, flames and the windows' light panes) lit at night in each vertex's own colour (red, green, gold),
@@ -5333,7 +5344,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       const wallMat = pv?.mat ?? HOME.EXT.matOf({ ext: { mat: l.ext?.mat } }, sn);
       const ext = JSON.stringify([homeGain, homeMean, look, shape, add, wallMat, work ? [work.size, work.next] : null, l.box?.fill ?? null]);
       const key = `${l.owner}:${look.roof}:${l.mine}:${l.visit}:${l.stage}:${l.building}`; const lv = l.yardLevel || 1; const was = homesShown.get(l.id); if (was?.key === key && was.lv === lv && was.decay === decay && was.ext === ext) continue; // (v1.10.230: its fence's level too; 1.10.348: its overlay -- kept apart from the key the specs read)
-      if (was) { physicsWakeAsk = true; dropBuilds(was.root); was.root.removeFromParent(); occlusion.remove(was.root); const k = buildingRoots.indexOf(was.root); if (k >= 0) buildingRoots.splice(k, 1);
+      yardBits.delete(l.id); if (was) { physicsWakeAsk = true; dropBuilds(was.root); was.root.removeFromParent(); occlusion.remove(was.root); const k = buildingRoots.indexOf(was.root); if (k >= 0) buildingRoots.splice(k, 1);
         /* (461 Codex P2-9 · #605: each colour swatch built a new house -- the old one and its children let go of in the loader (records, LODs), then its own stand-ins freed) */
         const holders = []; was.root.traverse((o) => holders.push(o)); for (const o of holders) assets.detach(o); disposeOwn(was.root); }
       const root = new THREE.Group(); root.position.set(lot.x, heightAt(lot.x, lot.z), lot.z); root.rotation.y = lot.yaw; homesGroup.add(root); // (the model's front, -Z, toward the walk)
@@ -5386,9 +5397,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       // (v1.10.230 울타리 마을: by the gate, the owner's name on a post -- the gate 10 m before the house; the widest fence's corners
       // staked while the yard is smaller, 「넓히면 여기까지」; the gate's two posts a little stouter)
       { const [, , gz] = YARD.fenceOf(1); const name = [...who].length > 8 ? `${[...who].slice(0, 7).join('')}…` : who; signboard('plaque', l.owner !== null ? (l.mine ? '내 집' : [...name].length > 3 ? `${name}의\n집` : `${name}의 집`) : '빈 집터', root, YARD.GATE / 2 + 0.9, 0, gz - 0.4, 0, { scale: 1.5, colors: ['#fffaf0', '#3b2410'], glow: 0.45 }); // (v1.10.231 총괄: a light board, dark-brown bold words, read from about 5 m -- half again as big, a long name on two lines)
-        for (const sx of [-1, 1]) mesh(new THREE.BoxGeometry(0.2, 1.2, 0.2), mat(0x8a6a48), sx * (YARD.GATE / 2 + 0.1), 0.6, gz, root);
-        const lv = l.owner !== null ? l.yardLevel || 1 : 1; if (lv < YARD.LEVELS) { const [x0, x1, , z1] = YARD.fenceOf(YARD.LEVELS); for (const [sx, sz] of [[x0, gz], [x1, gz], [x0, z1], [x1, z1]]) mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 6), mat(0xc9a77a), sx, 0.3, sz, root); } }
-      homesShown.set(l.id, { key, ext, lv, decay, root, owned: l.owner !== null, stage: l.owner !== null ? HOME.stageOf(l.stage).n : null }); if (l.owner !== null) buildingRoots.push(root); // (faded when it stands between the camera and me, like the other buildings)
+        for (const sx of [-1, 1]) yardBit(l.id, root, 'post', sx * (YARD.GATE / 2 + 0.1), 0.6, gz);
+        const lv = l.owner !== null ? l.yardLevel || 1 : 1; if (lv < YARD.LEVELS) { const [x0, x1, , z1] = YARD.fenceOf(YARD.LEVELS); for (const [sx, sz] of [[x0, gz], [x1, gz], [x0, z1], [x1, z1]]) yardBit(l.id, root, 'stake', sx, 0.3, sz); } }
+      yardBitsDraw(); homesShown.set(l.id, { key, ext, lv, decay, root, owned: l.owner !== null, stage: l.owner !== null ? HOME.stageOf(l.stage).n : null }); if (l.owner !== null) buildingRoots.push(root); // (faded when it stands between the camera and me, like the other buildings)
     }
     if (yardsMoved) { drawYards(); physicsWakeAsk = true; } /* (Codex 541 C3: a yard alone changed -- the walk's sweep now, the old pieces' bodies gone at once, not after the slow round) */
     drawFarm(lots); /* (318: the beds' crops, the box, the yard weeds, 허름함) */
@@ -8398,6 +8409,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     whatAt: (nx, ny) => { /* (v1.10.239: what the house's room shows at a screen point -- its layer, the mesh, where in the room) */ const R = homeRoomV; if (!R) return []; raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera); return raycaster.intersectObject(R.group, true).filter((h) => h.object.visible).slice(0, 4).map((h) => { const layer = Object.entries(R.layers).find(([, l]) => { let o = h.object; while (o) { if (o === l.root) return true; o = o.parent; } return false; })?.[0] || (R.lid && (() => { let o = h.object; while (o) { if (o === R.lid) return true; o = o.parent; } return false; })() ? 'lid' : 'other'); const p = R.group.worldToLocal(h.point.clone()); const names = []; for (let o = h.object; o && o !== R.group && names.length < 3; o = o.parent) if (o.name) names.push(o.name); return { layer, names, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), d: +h.distance.toFixed(2) }; }); },
     contestTent: () => (contestTent ? { shown: contestTent.root.visible, keeper: contestTent.keeper.root.visible, resident: contestTent.keeper.resident || null, name: contestTent.name, sign: contestTent.sign?.userData.boardText || null, plate: Boolean(contestTent.plate()), flags: contestTent.flags().length, door: eventDoors['contest:tent'] || null, buskerShown: Boolean(eventObjs.get('ev:quest_npc:busker')?.npc?.root.visible) } : null), /* (v1.10.238) */
     frozenMoved: () => island.frozenMoved?.() || null, /* (1.10.352 무게 ①: the island's frozen objects none moved since) */
+    yardBits: (id) => { const mine = yardBits.get(id) || []; const n = (k) => mine.filter((b) => b[0] === k).length; let sum = 0; for (const v of yardBits.values()) sum += v.length; return { post: n('post'), stake: n('stake'), lots: yardBits.size, drawn: (yardInst.post?.count || 0) + (yardInst.stake?.count || 0), sum }; }, /* (P5 12-17) */
     houseLook: (id) => { const r = homesShown.get(id)?.root; const dg = r?.children.find((c) => c.userData.decay); return r ? { decay: dg?.userData.decay || null, decayModel: Boolean(dg?.userData.loaded), dress: r.children.some((c) => c.userData.dress) } : null; }, /* (1.10.348 4b) */
     bugs: () => [...bugSets.values()].map((s) => ({ key: s.key, n: s.bugs.length, dim: s.dim, shown: s.bugs.filter((b) => b.h.visible).length, legs: s.bugs.reduce((k, b) => k + b.nodes.filter((n) => n.leg).length, 0), decals: (s.decals || []).length })), /* (1.10.348 4b 바퀴벌레) */
     fpHeld: () => ({ hand: fpHand.visible, of: !fpTool?.visible ? null : fpToolOf === me.holding?.catch?.object ? 'catch' : fpToolOf === me.holding?.rod?.object ? 'rod' : 'other', caught: Boolean(me.holding?.catch?.object?.parent) }), /* (1104 G: what the first person's hand holds) */
