@@ -64,9 +64,9 @@ export async function createRapierWalk({ load, radius, doorRadius = radius, soli
        shape near me still blocks at once. `dirty` stays for the rest -- the ground's tiles, a tag's list, the body swapped: everything) */
     const pend = []; let steps = 0; const meets = (b, x0, z0, x1, z1) => b[0] <= x1 && b[2] >= x0 && b[1] <= z1 && b[3] >= z0;
     const ownBox = (o) => { const r = Math.max(o.r || 0, o.on || 0, o.hx || 0, o.hz || 0) + 0.1; return [o.x - r, o.z - r, o.x + r, o.z + r]; };
-    const need = (x0, z0, x1, z1) => {
-      if (!dirty) { let hit = false; for (const b of pend) if (meets(b, x0, z0, x1, z1)) { hit = true; break; } if (!hit) for (const o of fresh) if (meets(ownBox(o), x0, z0, x1, z1)) { hit = true; break; } if (!hit) return; }
-      world.step(); steps += 1; dirty = false; pend.length = 0; if (fresh.size) { settle(); if (dirty) { world.step(); steps += 1; dirty = false; } }
+    const need = (x0, z0, x1, z1, walk = false) => { /* (walk: my step also settles the circles waiting -- as before, only a step does: a ray or a spot asked after a warp, standing in a tree's circle, met its column put back -- #747 CI river-fishing) */
+      if (!dirty) { let hit = false; for (const b of pend) if (meets(b, x0, z0, x1, z1)) { hit = true; break; } if (!hit && walk) for (const o of fresh) if (meets(ownBox(o), x0, z0, x1, z1)) { hit = true; break; } if (!hit) return; }
+      world.step(); steps += 1; dirty = false; pend.length = 0; if (walk && fresh.size) { settle(); if (dirty) { world.step(); steps += 1; dirty = false; } }
     };
     let dirty = true; const pred = (c) => { const o = owner.get(c.handle); return !o || blocks(o); }; /* (#627 검토: the ground's tiles never stop the wall check -- rapier's shape overlap does not report a heightfield, tried: a 55° slope climbed, unit test) */ const at = { x: 0, y: 0, z: 0 }; const step = { x: 0, y: 0, z: 0 };
     const ready = Math.round((now() - t1) * 10) / 10; const loadMs = Math.round((t1 - t0) * 10) / 10;
@@ -76,7 +76,7 @@ export async function createRapierWalk({ load, radius, doorRadius = radius, soli
       move(px, pz, nx, nz, y = 0, flat = false, slim = false) {
         const body = slim ? meSlim : meWide; if (body !== me) { me.setTranslation(PARK); me = body; probe = slim ? probeSlim : probeWide; dirty = true; }
         flatNow = flat; if (ground && !flat) groundAt(px, pz);
-        { const R = Math.max(radius, doorRadius) + 0.6; need(Math.min(px, nx) - R, Math.min(pz, nz) - R, Math.max(px, nx) + R, Math.max(pz, nz) + R); } /* (the broad phase sees colliders added or moved since -- near this step) */
+        { const R = Math.max(radius, doorRadius) + 0.6; need(Math.min(px, nx) - R, Math.min(pz, nz) - R, Math.max(px, nx) + R, Math.max(pz, nz) + R, true); } /* (the broad phase sees colliders added or moved since -- near this step) */
         feet = y; at.x = px; at.y = y + MID; at.z = pz; me.setTranslation(at); step.x = nx - px; step.z = nz - pz;
         kcc.computeColliderMovement(me, step, undefined, undefined, pred); const m = kcc.computedMovement();
         /* (the controller, starting in contact, now and then lets a whole step through a wall -- 0.12 m in a row of steps: the end
