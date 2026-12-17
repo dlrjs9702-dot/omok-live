@@ -99,14 +99,14 @@ export async function createRapierWalk({ load, radius, doorRadius = radius, soli
         const desc = hull ? RAPIER.ColliderDesc.convexHull(points) : RAPIER.ColliderDesc.trimesh(points, Uint32Array.from({ length: n }, (_, k) => k));
         if (!desc) return null; let made; try { made = add(desc, owners[0]); } catch { return null; } if (owners.length > 1) ownersOf.set(made.handle, owners); /* (a shape Rapier refuses -- flat, degenerate: the circle keeps its column) */
         for (const o of owners) { const c = columns.get(o); if (c) { columns.delete(o); owner.delete(c.handle); world.removeCollider(c, false); } modelled.set(o, (modelled.get(o) || 0) + 1); fresh.add(o); }
-        const mb = [x0 - 0.1, z0 - 0.1, x1 + 0.1, z1 + 0.1]; pend.push(mb); for (const o of owners) pend.push(ownBox(o)); return { kind: hull ? 'hull' : 'mesh', collider: made, owners, box: mb };
+        const mb = [x0 - 0.1, z0 - 0.1, x1 + 0.1, z1 + 0.1]; pend.push(mb); for (const o of owners) pend.push(ownBox(o)); if (pend.length > 2000) { pend.length = 0; dirty = true; } /* (a long ride with no query near: the list not grown without end -- the next query steps once) */ return { kind: hull ? 'hull' : 'mesh', collider: made, owners, box: mb };
       },
       /* (a model gone -- hidden, moved, swapped: its collider away; a circle with no model left gets its column back) */
       removeModel(m) {
         if (m.gone) return; m.gone = true; /* (once: a second removal re-added the column twice) */
         owner.delete(m.collider.handle); ownersOf.delete(m.collider.handle); world.removeCollider(m.collider, false);
         for (const o of m.owners) { const n = (modelled.get(o) || 1) - 1; if (n > 0) modelled.set(o, n); else { modelled.delete(o); if (solidSet.has(o) && !columns.has(o)) cylOwned(o); } pend.push(ownBox(o)); }
-        if (m.box) pend.push(m.box); else dirty = true;
+        if (m.box && pend.length < 2000) pend.push(m.box); else { pend.length = 0; dirty = true; }
       },
       /* (471: a spot standable for a body of radius r -- mapCheck's walk with Rapier on) */
       clearAt(x, z, y = 0, r = 0.3, ignore = null) { need(x - r - 0.1, z - r - 0.1, x + r + 0.1, z + r + 0.1); let p = probes.get(r); if (!p) { p = new RAPIER.Capsule(Math.max(0.05, (BAND[1] - BAND[0]) / 2 - r), r); probes.set(r, p); } spot.x = x; spot.y = y + MID; spot.z = z; return !world.intersectionWithShape(spot, ROT, p, undefined, undefined, me, undefined, ignore ? (c) => pred(c) && !ignore(owner.get(c.handle) || {}) : pred); },
