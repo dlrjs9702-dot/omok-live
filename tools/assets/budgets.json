@@ -140,13 +140,15 @@
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (as the other residents: High <= 32,000 / Low <= 10,000); assets 119 테드 창, the 증권거래소 clerk"
     },
     "characters/npc_walker_morak_work.glb": {
-      "triangles": 31131,
-      "sourceSha256": "72707ee2fc0b3a03ac0819dabb65e65306c77e74c476f0c3435e4b185cc240cb",
+      "triangles": 15403,
+      "unquantized": true,
+      "sourceSha256": "d52d7dc15df2bc1ec7edda8254670130f8218dd9f780b70bcccd78ba28faa005",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (as the other residents: High <= 32,000 / Low <= 10,000); assets 177 모락, the camp keeper"
     },
     "characters/npc_walker_morak_work_low.glb": {
-      "triangles": 9672,
-      "sourceSha256": "b01c361c54e8756f11d364a0a83a21637d7faff9dbae057804683a4837395110",
+      "triangles": 6275,
+      "unquantized": true,
+      "sourceSha256": "84fe9e349548c331ab43a327b2658e055093f2f14e4ed0d262fa2100a9f1edb3",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (as the other residents: High <= 32,000 / Low <= 10,000); assets 177 모락, the camp keeper"
     },
     "characters/npc_face_morak.glb": {
@@ -882,14 +884,30 @@
       "triangles": 11000,
       "reason": "B 44 민원실 Low"
     },
-    "characters/npc_walker_bomi.glb": {
-      "triangles": 31973,
-      "sourceSha256": "83bee92fb51c6fa329c8d6dfd3e4b9153be8769ef89edbfd662b5c4869094595",
+    "characters/npc_walker_bomi_work.glb": {
+      "triangles": 12105,
+      "meshes": 3,
+      "unquantized": true,
+      "sourceSha256": "b18ac2bf8e60f12eef889faf86d54ec1708915c55020d3116fa2d6675a786cd2",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
-    "characters/npc_walker_bomi_low.glb": {
-      "triangles": 9920,
-      "sourceSha256": "a2795d2f52d350440fa16ad0d1291d9324bcb0aca664ee9215aa69a703d9e7d6",
+    "characters/npc_walker_bomi_off.glb": {
+      "triangles": 9913,
+      "unquantized": true,
+      "sourceSha256": "e0a0160e0e518c9beeed26858fc01ba29c4f3ca5319ef7a55f2734fa3a955d20",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+    },
+    "characters/npc_walker_bomi_work_low.glb": {
+      "triangles": 4889,
+      "meshes": 3,
+      "unquantized": true,
+      "sourceSha256": "0f2b95d643ba412e622032bc6f54f91930f4cecc42b237b980caea07a9541d04",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+    },
+    "characters/npc_walker_bomi_off_low.glb": {
+      "triangles": 4046,
+      "unquantized": true,
+      "sourceSha256": "794dbb2e514ca56c52c0c7f987527e50a745316f91d1815fdb441c385463e70b",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
     "characters/npc_walker_sea_grandpa.glb": {
@@ -904,24 +922,56 @@
       "sourceSha256": "b3cfd4bd23c9697db15efe1b34bfe7c9eb8a4770cd4d491a9090fd972d1def10",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
-    "characters/npc_walker_haram.glb": {
-      "triangles": 29835,
-      "sourceSha256": "3c61c861c05cb6f43e90d18dc9c76374c05b121868e1ba705b426044dadcc767",
+    "characters/npc_walker_haram_work.glb": {
+      "triangles": 14968,
+      "meshes": 3,
+      "unquantized": true,
+      "sourceSha256": "5328401b75f4b45782ee15298c24fdd1dcc3dc93b393175e2e23a7e46e4ee7f1",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); v1.10.217 assets 89·90: 고은 얼굴·팔, 하람 얼굴, 가람·꽃님·콩이 팔; global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
-    "characters/npc_walker_haram_low.glb": {
-      "triangles": 9497,
-      "sourceSha256": "987d6dab73af50618388c9cf9ee49c5c190b1fc40435d6cbf4ff3b5032b926ad",
+    "characters/npc_walker_haram_off.glb": {
+      "triangles": 14583,
+      "unquantized": true,
+      "sourceSha256": "b36b9d1cc9b48fe305280c4bc88c47253e60ddcf1ec648dd598c0b483fc01ead",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); v1.10.217 assets 89·90: 고은 얼굴·팔, 하람 얼굴, 가람·꽃님·콩이 팔; global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
-    "characters/npc_walker_duri.glb": {
-      "triangles": 31935,
-      "sourceSha256": "ef8f17b16052be3f4ca8cea22c0fb2f930f797f9da87cd7b067da6e9f3758017",
+    "characters/npc_walker_haram_work_low.glb": {
+      "triangles": 6347,
+      "meshes": 3,
+      "unquantized": true,
+      "sourceSha256": "446b20c0b64a16e4c570fec0c9e9c9c7dcc6cf5e533efcb202cf9b427b4b5e65",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); v1.10.217 assets 89·90: 고은 얼굴·팔, 하람 얼굴, 가람·꽃님·콩이 팔; global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+    },
+    "characters/npc_walker_haram_off_low.glb": {
+      "triangles": 6201,
+      "unquantized": true,
+      "sourceSha256": "8c75b9256b04996281367195adcc7935dd813af72debaa2ba006c75cf578e13e",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); v1.10.217 assets 89·90: 고은 얼굴·팔, 하람 얼굴, 가람·꽃님·콩이 팔; global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+    },
+    "characters/npc_walker_duri_work.glb": {
+      "triangles": 13257,
+      "meshes": 3,
+      "unquantized": true,
+      "sourceSha256": "b054e93399c84d0a963a5176be896b338eda7ce886aa4aa055f1c94995754733",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
-    "characters/npc_walker_duri_low.glb": {
-      "triangles": 9917,
-      "sourceSha256": "f213ec9840fcadddfaf0b1ec314cd7f9b6602659868e08e57680a479fda577d4",
+    "characters/npc_walker_duri_off.glb": {
+      "triangles": 11849,
+      "unquantized": true,
+      "sourceSha256": "b266f7a4eeb88c696ba8405df96b7fa539ed048be4f5f526f4197301a807902e",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+    },
+    "characters/npc_walker_duri_work_low.glb": {
+      "triangles": 5300,
+      "meshes": 3,
+      "unquantized": true,
+      "sourceSha256": "7ddf211857c7d91cd3364b772149863ab9559a62cce9ac814b50d8086149962f",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+    },
+    "characters/npc_walker_duri_off_low.glb": {
+      "triangles": 4688,
+      "unquantized": true,
+      "sourceSha256": "660f7230cc0451aa94f5d5e28b4fbf4a39fd6f7a643e789b3c951b06e0c10d9e",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
     "characters/npc_walker_noeul_granny.glb": {
@@ -936,24 +986,52 @@
       "sourceSha256": "e49af5f8cc0765cc7c68b2e1e40db2381243076505c8213e4264faa22b5c1213",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
-    "characters/npc_walker_detective_oh.glb": {
-      "triangles": 31844,
-      "sourceSha256": "4164d4c388f483b591bc11f3a4f33282f30eccfd95b9571b612061961370aa13",
+    "characters/npc_walker_detective_oh_work.glb": {
+      "triangles": 15732,
+      "unquantized": true,
+      "sourceSha256": "479223301bbfde732761d05d017213483ce75e1283c8780daf75819bb09838e6",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
-    "characters/npc_walker_detective_oh_low.glb": {
-      "triangles": 9957,
-      "sourceSha256": "bb378b0a130a0962c5f9f8b58c7a1205fb81b37ae0ce820ce0f3363bc45b5cbb",
+    "characters/npc_walker_detective_oh_off.glb": {
+      "triangles": 13692,
+      "unquantized": true,
+      "sourceSha256": "abc95d7dd265708ba3c8a7362a918507e22f429810e375a47fdd1717151d9303",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
-    "characters/npc_walker_daon.glb": {
-      "triangles": 31869,
-      "sourceSha256": "900238ac040893de2f26356051ed3cff6a736b61caf14db19d08a7925890bee5",
+    "characters/npc_walker_detective_oh_work_low.glb": {
+      "triangles": 6164,
+      "unquantized": true,
+      "sourceSha256": "372968540aeb32733fceee2b0a043b8ad13312d153c9c4ba135b57f1c33dc0fe",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
-    "characters/npc_walker_daon_low.glb": {
-      "triangles": 9923,
-      "sourceSha256": "582766bb6e7f74b7aabe8b811d6c8059dad74cd8fd45837d2656fdf7b1339128",
+    "characters/npc_walker_detective_oh_off_low.glb": {
+      "triangles": 5398,
+      "unquantized": true,
+      "sourceSha256": "cf19483521617da273b8ba80d9a7e614e480625d7ff9e8e54dca87747ab8bd4b",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+    },
+    "characters/npc_walker_daon_work.glb": {
+      "triangles": 13893,
+      "unquantized": true,
+      "sourceSha256": "a33235ba5189eb7669480631570f927019afabf05fde86915f33e1bdda90643a",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+    },
+    "characters/npc_walker_daon_off.glb": {
+      "triangles": 11023,
+      "unquantized": true,
+      "sourceSha256": "6744d27c7a14cb02a8295fa91289df81b5e819b3e949e4dd0ac5e53954ed87dd",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+    },
+    "characters/npc_walker_daon_work_low.glb": {
+      "triangles": 5628,
+      "unquantized": true,
+      "sourceSha256": "3747ab10a5c27622364343b3b2f6497ac4680c7781b75655ef7254ed91d7a7a1",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+    },
+    "characters/npc_walker_daon_off_low.glb": {
+      "triangles": 4137,
+      "unquantized": true,
+      "sourceSha256": "590b932da8f4d616dfe5f3d5293aaff5462c8b9bbeddf6ddcb6d61e90c16d8da",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
     "characters/npc_walker_barami.glb": {
@@ -968,14 +1046,30 @@
       "sourceSha256": "e33526f8ebc0d725bc7167c468a63a017f67c8493da7b7eba398ef377fab7e96",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; assets 199/200: 바람이 다시 만들기(357 A · 362 A 팔 45°)"
     },
-    "characters/npc_walker_isol.glb": {
-      "triangles": 31213,
-      "sourceSha256": "b6b4bab61a8b4e357f755e66066cf7cd0a81c55973829a9af6103fde7884dc89",
+    "characters/npc_walker_isol_work.glb": {
+      "triangles": 12797,
+      "meshes": 3,
+      "unquantized": true,
+      "sourceSha256": "bf42648f3052757bf821d86c8bf73fc5128a08bb112ac0d5ec9547ae67d78e1d",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
-    "characters/npc_walker_isol_low.glb": {
-      "triangles": 9896,
-      "sourceSha256": "8b00fe9bd85f7c9520850b9a152a6fa984cabc0a376a45e831dd35fa7af7034e",
+    "characters/npc_walker_isol_off.glb": {
+      "triangles": 11429,
+      "unquantized": true,
+      "sourceSha256": "0dee8702f277b19269485f27c39ec930a7eb8abcc712dfd59cab4bbbe9370925",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+    },
+    "characters/npc_walker_isol_work_low.glb": {
+      "triangles": 5338,
+      "meshes": 3,
+      "unquantized": true,
+      "sourceSha256": "da3b7ed4a2303978e3311d7e93f24a84fb574883b97be4ba24dca11be92992ed",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+    },
+    "characters/npc_walker_isol_off_low.glb": {
+      "triangles": 4429,
+      "unquantized": true,
+      "sourceSha256": "fc655505f3845dd08b8bd72194114d48c05c76021604eb71db30a2c9a1f643b5",
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
     "characters/npc_walker_garam.glb": {
