@@ -7142,8 +7142,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const owners = [];
     for (let gx = Math.floor(shapeBox.min.x / GRID); gx <= Math.floor(shapeBox.max.x / GRID); gx += 1) for (let gz = Math.floor(shapeBox.min.z / GRID); gz <= Math.floor(shapeBox.max.z / GRID); gz += 1) for (const o of grid.get(gk(gx, gz)) || []) {
       if (PHYS_SKIP(o) || owners.includes(o) || o.x < shapeBox.min.x - rr(o) || o.x > shapeBox.max.x + rr(o) || o.z < shapeBox.min.z - rr(o) || o.z > shapeBox.max.z + rr(o)) continue; /* (#626 검토: any mesh over the circle -- a shop's walls each their own mesh -- not only the one over its middle) */
-      physics.setTop?.(o, shapeBox.max.y); /* (461: the top of anything drawn over it -- its column, while it has one, that tall) */
-      const g = groundSpan(o); if (shapeBox.max.y > g[0] + BAND[0] && shapeBox.min.y < g[1] + BAND[1]) owners.push(o);
+      const g = groundSpan(o); if (shapeBox.max.y > g[0] + BAND[0] && shapeBox.min.y < g[1] + BAND[1]) { owners.push(o); if (o.x >= shapeBox.min.x && o.x <= shapeBox.max.x && o.z >= shapeBox.min.z && o.z <= shapeBox.max.z) physics.setTop?.(o, shapeBox.max.y); }
+      /* (461: the top of a mesh standing in the body's band over the circle's very middle -- its column, while it has one, that tall; review.mjs #749: a bench beside it, only reaching into its ring, no longer cuts an off-limits circle's column to its own height) */
     }
     for (const o of PHYS_ROOMS()) if (shapeBox.max.x > o.x - o.hx && shapeBox.min.x < o.x + o.hx && shapeBox.max.z > o.z - o.hz && shapeBox.min.z < o.z + o.hz && shapeBox.max.y > o.floor + BAND[0] && shapeBox.min.y < o.floor + BAND[1]) owners.push(o); /* (473) */
     if (!owners.length) return into;
