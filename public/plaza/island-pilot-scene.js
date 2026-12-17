@@ -101,20 +101,27 @@ vec3 pilotTone(vec3 c) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); float x
     for (let a = i - 2; a <= i + 2; a += 1) for (let b = j - 2; b <= j + 2; b += 1) for (const s of solidGrid.get(`${a},${b}`) || []) if (Math.hypot(x - s.x, z - s.z) < (s.r || 0.5) + 0.12) return true;
     return false;
   }
-  const thickAt = (x, z) => { const m = readMaps(); if (!m) return 0; const at = m(x, z); if (!at || at.road > 40) return 0; const k = P.grassFrom(at); return k > 0 && !(T.inPlaza && T.inPlaza(x, z)) && !T.inTownhall?.(x, z, 0.3) /* (313 A4 「관공서 바닥에도 돌을 뚫고 풀이」: its paved yard and walls) */ && !globalThis.IslandQuarry?.inArea?.(x, z, 1) /* (1.10.337 A3 「채석장에는 잡초가 안자라게」: its dug ground) */ && T.walkable(x, z) && !nearSolid(x, z) ? k : 0; };
+  const thickAt = (x, z, need = -1) => { const m = readMaps(); if (!m) return 0; const at = m(x, z); if (!at || at.road > 40) return 0; const k = P.grassFrom(at); if (k <= need) return k; /* (P5 12-17: a blade kept only under k -- its `keep` at or over k, not kept whatever the checks below say; ~30% of a taxi ride's long frames were these checks) */ return k > 0 && !(T.inPlaza && T.inPlaza(x, z)) && !T.inTownhall?.(x, z, 0.3) /* (313 A4 「관공서 바닥에도 돌을 뚫고 풀이」: its paved yard and walls) */ && !globalThis.IslandQuarry?.inArea?.(x, z, 1) /* (1.10.337 A3 「채석장에는 잡초가 안자라게」: its dug ground) */ && T.walkable(x, z) && !nearSolid(x, z) ? k : 0; };
   // the drawn ground's own height (its mesh's triangles, 2.5 m) -- the smooth heightAt left the sheet under it on a slope
   const groundY = (x, z) => (T.meshGroundHeight ? T.meshGroundHeight(x, z) : T.heightAt(x, z));
   const cellMap = new Map(); // 'i,j' -> { mesh, sheet, n (its blades), d }
-  function makeCell({ i, j, x, z }) {
+  /* (P5 12-17 총괄: a cell made in steps under a frame's time limit -- its blades, their heights, its sheet's points -- and put in
+     the scene only at the end, all of it at once; makeCell runs it through, the same cell) */
+  function* buildCell({ i, j, x, z }) {
     const season = T.seasonAt?.(x, z, Date.now()) || 'summer';
-    const list = P.cellBlades(i, j, Math.round(P.CELL * P.CELL * PER_M2), thickAt);
-    const mesh = new THREE.InstancedMesh(blade, bladeMat(season), Math.max(1, list.length)); mesh.receiveShadow = true; mesh.castShadow = false; mesh.name = 'pilot_grass';
-    list.forEach((b, k) => mesh.setMatrixAt(k, new THREE.Matrix4().compose(new THREE.Vector3(b.x, groundY(b.x, b.z), b.z), q.setFromAxisAngle(up, b.yaw).clone(), new THREE.Vector3(1, b.h, 1))));
-    mesh.count = list.length; mesh.computeBoundingSphere(); mesh.count = 0; mesh.visible = false; group.add(mesh); /* (290 6: grown in by stepCells; Codex 281~290 #1: the sphere over every blade first -- three measures only `count`, and an empty one culled the cell) */
+    const list = yield* P.cellBladesSteps(i, j, Math.round(P.CELL * P.CELL * PER_M2), thickAt);
+    const ms = new Array(list.length); for (let k = 0; k < list.length; k += 1) { const b = list[k]; ms[k] = new THREE.Matrix4().compose(new THREE.Vector3(b.x, groundY(b.x, b.z), b.z), q.setFromAxisAngle(up, b.yaw).clone(), new THREE.Vector3(1, b.h, 1)); if ((k & 63) === 63) yield; }
     // its ground sheet: 17 x 17 points on the ground, each as clear as the grass is thick there
     const geo = new THREE.PlaneGeometry(P.CELL, P.CELL, 16, 16); geo.rotateX(-Math.PI / 2); const p = geo.attributes.position; const rgba = new Float32Array(p.count * 4);
     /* (each point its own season's ground colour -- a cell on a zone's edge took its middle's, a straight 16 m seam) */
-    for (let k = 0; k < p.count; k += 1) { const wx = x + p.getX(k); const wz = z + p.getZ(k); p.setY(k, groundY(wx, wz) + 0.05); /* (5 cm: between its points it crosses the mesh's creases a few cm low) */ const sv = T.seasonAt?.(wx, wz, Date.now()) || 'summer'; const c = groundColorOf(sv); rgba.set([c.r, c.g, c.b, sv === 'winter' ? 0 : Math.min(1, thickAt(wx, wz) * 1.4)], k * 4); } /* (땅·길 ① 7: none on the snow -- the ground shader lays its own snow; the sheet's colour showed as a dark square) */
+    for (let k = 0; k < p.count; k += 1) { const wx = x + p.getX(k); const wz = z + p.getZ(k); p.setY(k, groundY(wx, wz) + 0.05); /* (5 cm: between its points it crosses the mesh's creases a few cm low) */ const sv = T.seasonAt?.(wx, wz, Date.now()) || 'summer'; const c = groundColorOf(sv); rgba.set([c.r, c.g, c.b, sv === 'winter' ? 0 : Math.min(1, thickAt(wx, wz) * 1.4)], k * 4); if ((k & 15) === 15) yield; } /* (땅·길 ① 7: none on the snow -- the ground shader lays its own snow; the sheet's colour showed as a dark square) */
+    return finishCell(x, z, season, list, ms, geo, rgba);
+  }
+  function makeCell(c) { const g = buildCell(c); let s; do s = g.next(); while (!s.done); return s.value; }
+  function finishCell(x, z, season, list, ms, geo, rgba) {
+    const mesh = new THREE.InstancedMesh(blade, bladeMat(season), Math.max(1, list.length)); mesh.receiveShadow = true; mesh.castShadow = false; mesh.name = 'pilot_grass';
+    ms.forEach((m, k) => mesh.setMatrixAt(k, m));
+    mesh.count = list.length; mesh.computeBoundingSphere(); mesh.count = 0; mesh.visible = false; group.add(mesh); /* (290 6: grown in by stepCells; Codex 281~290 #1: the sphere over every blade first -- three measures only `count`, and an empty one culled the cell) */
     geo.setAttribute('color', new THREE.BufferAttribute(rgba, 4)); geo.computeVertexNormals(); geo.computeBoundingSphere();
     const sheet = new THREE.Mesh(geo, groundMat.clone()); sheet.material.opacity = 0; sheet.visible = false; /* (290 6: its own, faded in and out with its blades) */ sheet.position.set(x, 0, z); sheet.receiveShadow = true; sheet.renderOrder = -1; sheet.name = 'pilot_ground'; group.add(sheet);
     madeN += 1; return { mesh, sheet, n: list.length, d: 0, g: { from: 0, to: 0, t: 1 }, a: 0 };
@@ -129,21 +136,36 @@ vec3 pilotTone(vec3 c) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); float x
   const reachNow = () => (quality === 1 ? REACH * 0.66 : REACH);
   const shownOf = (c) => { const far = Math.max(0, Math.min(1, (c.d / reachNow() - 0.5) / 0.5)); return Math.round(c.n * (TIER[quality] ?? 1) * (1 - far * 0.75)); };
   let cellsAt = { x: Infinity, z: Infinity };
-  function stepCells(me, ms) { // (where I stand: the cells' distances each frame, one made a frame -- none while the maps are not in)
-    if (!readMaps()) return;
+  /* (P5 12-17 총괄: the cell being made, a step at a time -- dropped when it leaves reach or the tier, the season day or the outside
+     changes; the nearest missing first, those ahead of where I go before those behind; `limit` ms of a frame (none under a cover);
+     `nearLeft`: missing cells within 8 m -- the first entry's cover waits for them) */
+  let building = null; let nearLeft = 0; let headX = 0; let headZ = 0; let lastAt = null;
+  function stepCells(me, ms, limit = Infinity) { // (where I stand: the cells' distances each frame -- none while the maps are not in)
+    if (!readMaps()) { nearLeft = 0; return; }
     const want = quality > 0 ? P.cellsNear(me.x, me.z, reachNow()) : []; const keep = new Set(want.map((c) => `${c.i},${c.j}`));
     for (const key of [...cellMap.keys()]) { const [i, j] = key.split(',').map(Number); const dx = Math.max(i * P.CELL - me.x, 0, me.x - (i + 1) * P.CELL); const dz = Math.max(j * P.CELL - me.z, 0, me.z - (j + 1) * P.CELL); if (!keep.has(key) && Math.hypot(dx, dz) > REACH + P.CELL) dropCell(key); }
-    let made1 = false; const madeFrom = performance.now();
-    for (const c of want) {
-      const key = `${c.i},${c.j}`; let cell = cellMap.get(key);
-      if (!cell) {
-        if (made1 && performance.now() - madeFrom > 2) continue; /* (294 6b: as many as 2 ms of a frame lets -- a riding car's road comes fast) */
+    if (lastAt) { const mx = me.x - lastAt.x; const mz = me.z - lastAt.z; const m = Math.hypot(mx, mz); if (m > 0.01 && m < 30) { headX = headX * 0.8 + (mx / m) * 0.2; headZ = headZ * 0.8 + (mz / m) * 0.2; } } lastAt = { x: me.x, z: me.z };
+    if (building && (!keep.has(building.key) || building.q !== quality)) building = null;
+    const score = (c) => { const ux = c.x - me.x; const uz = c.z - me.z; const u = Math.hypot(ux, uz) || 1; return c.d - 6 * ((ux / u) * headX + (uz / u) * headZ); };
+    const missing = want.filter((c) => !cellMap.has(`${c.i},${c.j}`)).sort((a, b2) => score(a) - score(b2));
+    const under = missing.find((c) => c.d === 0); /* (a fast flight's: the cell I am over made at once, first -- no bare ground under me; the rest by the limit) */
+    if (under && building?.key !== `${under.i},${under.j}`) building = null;
+    const from = performance.now();
+    while (performance.now() - from < limit) {
+      if (!building) {
+        const c = under && !cellMap.has(`${under.i},${under.j}`) ? under : missing.find((m) => !cellMap.has(`${m.i},${m.j}`)); if (!c) break; const key = `${c.i},${c.j}`;
         if (cellMap.size >= MAX_CELLS) { /* (full: the farthest one I left goes first -- a warp left the old place's behind) */
           let far = null; let fd = -1; for (const k of cellMap.keys()) { if (keep.has(k)) continue; const [i, j] = k.split(',').map(Number); const d = Math.hypot((i + 0.5) * P.CELL - me.x, (j + 0.5) * P.CELL - me.z); if (d > fd) { fd = d; far = k; } }
-          if (!far) continue; dropCell(far);
+          if (!far) break; dropCell(far);
         }
-        cell = makeCell(c); cellMap.set(key, cell); made1 = true;
-      } cell.d = c.d; easeCell(cell, shownOf(cell), quality >= 2 ? 1 : 0, ms); }
+        building = { key, q: quality, gen: buildCell(c) };
+      }
+      const now1 = under && building.key === `${under.i},${under.j}`; let st; do st = building.gen.next(); while (!st.done && (now1 || performance.now() - from < limit));
+      if (!st.done) break;
+      cellMap.set(building.key, st.value); building = null;
+    }
+    nearLeft = want.filter((c) => c.d < 8 && !cellMap.has(`${c.i},${c.j}`)).length;
+    for (const c of want) { const cell = cellMap.get(`${c.i},${c.j}`); if (cell) { cell.d = c.d; easeCell(cell, shownOf(cell), quality >= 2 ? 1 : 0, ms); } }
     for (const [key, cell] of [...cellMap]) if (!keep.has(key) && easeCell(cell, 0, 0, ms) && quality === 0) dropCell(key); /* (out of reach: laid down; on 「낮음」 then dropped) */
     cellsAt = { x: me.x, z: me.z };
   }
@@ -154,15 +176,15 @@ vec3 pilotTone(vec3 c) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); float x
   function toneAll() {
     scene.traverse((o) => { if (!o.isMesh || o.isSprite) return; for (const m of [].concat(o.material)) { if (!m || toned.has(m) || m.isShaderMaterial || m.userData.pilot) continue; toned.add(m); patch(m, { wind: false, cut: false }); } });
   }
-  function setOutdoors(on) { U.uPilotOut.value = on ? 1 : 0; }
+  function setOutdoors(on) { U.uPilotOut.value = on ? 1 : 0; if (!on) { building = null; lastAt = null; } } /* (P5 12-17: indoors, a half-made cell let go -- made again on the way out) */
   let stepAt = null; let madeN = 0; /* (294: cells made so far -- a ride's trace) */ let seasonAt = 0; let seasonDay = null;
-  function step(dt, now, things = [], me = null) {
+  function step(dt, now, things = [], me = null, limit = Infinity) {
     if (now - toneAt > 2000) { toneAt = now; toneAll(); }
     U.uPilotTime.value = (U.uPilotTime.value + dt) % 1000;
     const ms = Math.min(500, Math.max(0, now - (stepAt ?? now))); stepAt = now; /* (290 6: the grass eases in real time -- a slow screen too) */
     /* (Codex 281~290 #5: a new Seoul day turns the season zones -- the cells made again in their new colours, grown in) */
-    if (now - seasonAt > 10000) { seasonAt = now; const day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); if (seasonDay && day !== seasonDay) for (const key of [...cellMap.keys()]) dropCell(key); seasonDay = day; }
-    if (me) stepCells(me, ms);
+    if (now - seasonAt > 10000) { seasonAt = now; const day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); if (seasonDay && day !== seasonDay) { building = null; for (const key of [...cellMap.keys()]) dropCell(key); } seasonDay = day; }
+    if (me) stepCells(me, ms, limit);
     let n = 0; for (const t of things) { if (n >= CUTS) break; U.uPilotCuts.value[n].set(t.x, t.z, t.r || P.CUT_R, 0); n += 1; } /* (G1: the nearest few round me -- plaza-scene sorts them) */
     U.uPilotCutN.value = n;
   }
@@ -199,5 +221,7 @@ vec3 pilotTone(vec3 c) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); float x
     post.composer.render(dt); return true;
   }
   function dispose() { for (const key of [...cellMap.keys()]) dropCell(key); group.removeFromParent(); for (const m of made) m.dispose?.(); if (post) { for (const p of post.composer.passes) p.dispose?.(); post.composer.dispose(); } } /* (v1.10.283 Codex #11: each pass's own render targets too) */
-  return { group, step, setQuality, setOutdoors, draw, setPost, postShown: () => postMix, dispose, uniforms: U, counts: () => ({ cells: cellMap.size, cellKeys: [...cellMap.keys()], blades: [...cellMap.values()].reduce((s, c) => s + c.n, 0), shown: [...cellMap.values()].reduce((s, c) => s + (c.mesh.visible ? c.mesh.count : 0), 0), spheres: [...cellMap.values()].filter((c) => c.n > 0).map((c) => +(c.mesh.boundingSphere?.radius ?? -1).toFixed(1)), /* (Codex 281~290 #1) */ grow: [...cellMap.values()].filter((c) => c.g.t < 1).map((c) => +(c.g.to > c.g.from ? c.g.t : 1 - c.g.t).toFixed(2)).slice(0, 8), made: madeN, mapsIn: Boolean(mapsRead), reach: REACH, at: cellsAt }), grassAt: (x, z) => thickAt(x, z) };
+  /* (P5 12-17 tests: each made cell's blades as a whole new making gives -- made in steps, let go and made again -- and the one half made) */
+  const sameCheck = () => ({ cells: cellMap.size, building: building?.key || null, same: [...cellMap].every(([k, c]) => { const [i, j] = k.split(',').map(Number); return c.n === P.cellBlades(i, j, Math.round(P.CELL * P.CELL * PER_M2), thickAt).length; }) });
+  return { group, step, setQuality, setOutdoors, nearLeft: () => nearLeft, sameCheck, draw, setPost, postShown: () => postMix, dispose, uniforms: U, counts: () => ({ cells: cellMap.size, cellKeys: [...cellMap.keys()], blades: [...cellMap.values()].reduce((s, c) => s + c.n, 0), shown: [...cellMap.values()].reduce((s, c) => s + (c.mesh.visible ? c.mesh.count : 0), 0), spheres: [...cellMap.values()].filter((c) => c.n > 0).map((c) => +(c.mesh.boundingSphere?.radius ?? -1).toFixed(1)), /* (Codex 281~290 #1) */ grow: [...cellMap.values()].filter((c) => c.g.t < 1).map((c) => +(c.g.to > c.g.from ? c.g.t : 1 - c.g.t).toFixed(2)).slice(0, 8), made: madeN, mapsIn: Boolean(mapsRead), reach: REACH, at: cellsAt }), grassAt: (x, z) => thickAt(x, z) };
 }

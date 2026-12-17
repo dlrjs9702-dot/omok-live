@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.583 — P5: 풀 칸 나눠 만들기(2.5 ms, 날기 · 그네는 한 번에)
+
+- 택시 · 걷기 중 풀 칸을 여러 프레임에 나눠 만들어 끊김이 줄었어요.
+
 ## v1.10.582 — 1.10.582 느림 P4 — plaza/state [slow] 줄에 구간별 ms
 
 - 섬 위치 보내기가 느릴 때 어느 단계에서 기다렸는지 기록에 남겨요.

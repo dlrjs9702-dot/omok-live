@@ -229,9 +229,11 @@ test('그래픽 G1: 섬 전체 풀 칸이 나를 따라 바뀌고, 길·나무·
   const pilot = () => page.evaluate(() => window.PlazaDebug().pilot());
   await page.evaluate(() => window.PlazaWarp(-15, -40)); await expect.poll(async () => (await pilot()).cells, { timeout: 60000 }).toBeGreaterThan(8);
   const here = (await pilot()).cellKeys; expect(here).toContain('-1,-3');
+  expect(await page.evaluate(() => window.PlazaDebug().pilotSame())).toMatchObject({ same: true }); /* (P5 12-17: cells made a few ms a frame -- the same blades as made at once) */
   expect(Math.min(...(await pilot()).spheres)).toBeGreaterThan(1); /* (Codex 281~290 #1: each cell's sphere over its blades -- an empty one, measured at count 0, culled the cell) */ /* (the cell I stand in: x -16..0, z -48..-32) */
   await page.evaluate(() => window.PlazaWarp(60, -110)); await expect.poll(async () => (await pilot()).cellKeys.includes('3,-7'), { timeout: 60000 }).toBe(true);
   await expect.poll(async () => (await pilot()).cellKeys.includes('-1,-3'), { timeout: 30000 }).toBe(false); /* (well behind me -- past the reach and a cell: gone) */
+  { await page.evaluate(() => window.PlazaWarp(-15, -40)); await page.waitForTimeout(30); await page.evaluate(() => window.PlazaWarp(60, -110)); /* (P5 12-17: a cell half made, then out of reach -- let go; the cells here made again) */ await expect.poll(async () => (await page.evaluate(() => window.PlazaDebug().pilotSame())).building, { timeout: 30000 }).toBe(null); expect(await page.evaluate(() => window.PlazaDebug().pilotSame())).toMatchObject({ same: true }); }
   const at = await page.evaluate(() => { const T = window.IslandTerrain; const D = window.PlazaDebug(); const tree = T.natureSolids()[0]; let walk = null;
     for (let x = -40; x < 40 && !walk; x += 0.5) for (let z = -60; z < 0 && !walk; z += 0.5) if (T.walkDist(x, z) < -0.5 && !T.inPlaza(x, z)) walk = [x, z];
     return { walk: D.pilotGrassAt(walk[0], walk[1]), tree: D.pilotGrassAt(tree.x, tree.z), plaza: D.pilotGrassAt(T.PLAZA_C.x, T.PLAZA_C.z), lawn: D.pilotGrassAt(-15, -40) }; });
