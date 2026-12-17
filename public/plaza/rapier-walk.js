@@ -75,7 +75,7 @@ export async function createRapierWalk({ load, radius, doorRadius = radius, soli
     let dirty = true; const pred = (c) => { const o = owner.get(c.handle); return !o || blocks(o); }; /* (#627 검토: the ground's tiles never stop the wall check -- rapier's shape overlap does not report a heightfield, tried: a 55° slope climbed, unit test) */ const at = { x: 0, y: 0, z: 0 }; const step = { x: 0, y: 0, z: 0 };
     const ready = Math.round((now() - t1) * 10) / 10; const loadMs = Math.round((t1 - t0) * 10) / 10;
     return {
-      loadMs, readyMs: ready, stats: () => ({ tileMs, steps, pending: pend.length + fresh.size }),
+      loadMs, readyMs: ready, stats: () => ({ tileMs, steps, pending: pend.length + fresh.size, columns: columns.size, topped: [...columns.keys()].filter((o) => o.top > FLOOR).length /* (461) */ }),
       /* (473: flat -- a room's floor, y itself: no ground tiles there) */
       move(px, pz, nx, nz, y = 0, flat = false, slim = false) {
         const body = slim ? meSlim : meWide; if (body !== me) { me.setTranslation(PARK); me = body; probe = slim ? probeSlim : probeWide; dirty = true; }
@@ -103,7 +103,7 @@ export async function createRapierWalk({ load, radius, doorRadius = radius, soli
         const desc = hull ? RAPIER.ColliderDesc.convexHull(points) : RAPIER.ColliderDesc.trimesh(points, Uint32Array.from({ length: n }, (_, k) => k));
         if (!desc) return null; let made; try { made = add(desc, owners[0]); } catch { return null; } if (owners.length > 1) ownersOf.set(made.handle, owners); /* (a shape Rapier refuses -- flat, degenerate: the circle keeps its column) */
         for (const o of owners) { const c = columns.get(o); if (c) { columns.delete(o); owner.delete(c.handle); world.removeCollider(c, false); } modelled.set(o, (modelled.get(o) || 0) + 1); fresh.add(o); }
-        const mb = [x0 - 0.1, z0 - 0.1, x1 + 0.1, z1 + 0.1]; pend.push(mb); for (const o of owners) pend.push(ownBox(o)); if (pend.length > 2000) { pend.length = 0; dirty = true; } /* (a long ride with no query near: the list not grown without end -- the next query steps once) */ return { kind: hull ? 'hull' : 'mesh', collider: made, owners, box: mb };
+        const mb = [x0 - 0.1, z0 - 0.1, x1 + 0.1, z1 + 0.1]; pend.push(mb); for (const o of owners) pend.push(ownBox(o)); if (pend.length > 2000 || fresh.size > 2000) { pend.length = 0; dirty = true; } /* (12-18: the settling list too -- 13k waited after a warp, each query looking through them all) */ /* (a long ride with no query near: the list not grown without end -- the next query steps once) */ return { kind: hull ? 'hull' : 'mesh', collider: made, owners, box: mb };
       },
       /* (461: the top of what is drawn over a circle -- only ever higher (a lower model later keeps the higher top: in the way rather than through);
          a column standing for it now made again at that height) */
