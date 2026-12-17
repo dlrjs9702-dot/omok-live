@@ -59,15 +59,24 @@ export async function createRapierWalk({ load, radius, doorRadius = radius, soli
     const balls = new Map(); /* (332) */ const probes = new Map(); let feet = 0; let flatNow = false; const clear = (x, z) => { spot.x = x; spot.y = (ground && !flatNow ? ground(x, z) : feet) + MID; spot.z = z; /* (472: at that spot's own ground -- up a slope) */ return !world.intersectionWithShape(spot, ROT, probe, undefined, undefined, me, undefined, pred); };
     let lastX = NaN; let lastZ = NaN; const placedIn = new Set(); const keep = (x, z) => { lastX = x; lastZ = z; return [x, z]; };
     const inside = (x, z, into) => { spot.x = x; spot.y = (ground && !flatNow ? ground(x, z) : feet) + MID; spot.z = z; world.intersectionsWithShape(spot, ROT, probe, (c) => { into.add(c.handle); return true; }, undefined, undefined, me, undefined, pred); };
+    /* (12-18 총괄 A, 엔진 ②: a model added or taken away far off no longer steps the world before my next query -- its box waits in `pend`
+       (with its circles' and the circles waiting to settle); a query steps (and settles) only when its own box meets one of them, so a new
+       shape near me still blocks at once. `dirty` stays for the rest -- the ground's tiles, a tag's list, the body swapped: everything) */
+    const pend = []; let steps = 0; const meets = (b, x0, z0, x1, z1) => b[0] <= x1 && b[2] >= x0 && b[1] <= z1 && b[3] >= z0;
+    const ownBox = (o) => { const r = Math.max(o.r || 0, o.on || 0, o.hx || 0, o.hz || 0) + 0.1; return [o.x - r, o.z - r, o.x + r, o.z + r]; };
+    const need = (x0, z0, x1, z1, walk = false) => { /* (walk: my step also settles the circles waiting -- as before, only a step does: a ray or a spot asked after a warp, standing in a tree's circle, met its column put back -- #747 CI river-fishing) */
+      if (!dirty) { let hit = false; for (const b of pend) if (meets(b, x0, z0, x1, z1)) { hit = true; break; } if (!hit && walk) for (const o of fresh) if (meets(ownBox(o), x0, z0, x1, z1)) { hit = true; break; } if (!hit) return; }
+      world.step(); steps += 1; dirty = false; pend.length = 0; if (walk && fresh.size) { settle(); if (dirty) { world.step(); steps += 1; dirty = false; } }
+    };
     let dirty = true; const pred = (c) => { const o = owner.get(c.handle); return !o || blocks(o); }; /* (#627 검토: the ground's tiles never stop the wall check -- rapier's shape overlap does not report a heightfield, tried: a 55° slope climbed, unit test) */ const at = { x: 0, y: 0, z: 0 }; const step = { x: 0, y: 0, z: 0 };
     const ready = Math.round((now() - t1) * 10) / 10; const loadMs = Math.round((t1 - t0) * 10) / 10;
     return {
-      loadMs, readyMs: ready, stats: () => ({ tileMs }),
+      loadMs, readyMs: ready, stats: () => ({ tileMs, steps, pending: pend.length + fresh.size }),
       /* (473: flat -- a room's floor, y itself: no ground tiles there) */
       move(px, pz, nx, nz, y = 0, flat = false, slim = false) {
         const body = slim ? meSlim : meWide; if (body !== me) { me.setTranslation(PARK); me = body; probe = slim ? probeSlim : probeWide; dirty = true; }
         flatNow = flat; if (ground && !flat) groundAt(px, pz);
-        if (dirty) { world.step(); dirty = false; } /* (the broad phase sees colliders added or moved since) */ if (fresh.size) { settle(); if (dirty) { world.step(); dirty = false; } }
+        { const R = Math.max(radius, doorRadius) + 0.6; need(Math.min(px, nx) - R, Math.min(pz, nz) - R, Math.max(px, nx) + R, Math.max(pz, nz) + R, true); } /* (the broad phase sees colliders added or moved since -- near this step) */
         feet = y; at.x = px; at.y = y + MID; at.z = pz; me.setTranslation(at); step.x = nx - px; step.z = nz - pz;
         kcc.computeColliderMovement(me, step, undefined, undefined, pred); const m = kcc.computedMovement();
         /* (the controller, starting in contact, now and then lets a whole step through a wall -- 0.12 m in a row of steps: the end
@@ -90,25 +99,25 @@ export async function createRapierWalk({ load, radius, doorRadius = radius, soli
         const desc = hull ? RAPIER.ColliderDesc.convexHull(points) : RAPIER.ColliderDesc.trimesh(points, Uint32Array.from({ length: n }, (_, k) => k));
         if (!desc) return null; let made; try { made = add(desc, owners[0]); } catch { return null; } if (owners.length > 1) ownersOf.set(made.handle, owners); /* (a shape Rapier refuses -- flat, degenerate: the circle keeps its column) */
         for (const o of owners) { const c = columns.get(o); if (c) { columns.delete(o); owner.delete(c.handle); world.removeCollider(c, false); } modelled.set(o, (modelled.get(o) || 0) + 1); fresh.add(o); }
-        dirty = true; return { kind: hull ? 'hull' : 'mesh', collider: made, owners };
+        const mb = [x0 - 0.1, z0 - 0.1, x1 + 0.1, z1 + 0.1]; pend.push(mb); for (const o of owners) pend.push(ownBox(o)); if (pend.length > 2000) { pend.length = 0; dirty = true; } /* (a long ride with no query near: the list not grown without end -- the next query steps once) */ return { kind: hull ? 'hull' : 'mesh', collider: made, owners, box: mb };
       },
       /* (a model gone -- hidden, moved, swapped: its collider away; a circle with no model left gets its column back) */
       removeModel(m) {
         if (m.gone) return; m.gone = true; /* (once: a second removal re-added the column twice) */
         owner.delete(m.collider.handle); ownersOf.delete(m.collider.handle); world.removeCollider(m.collider, false);
-        for (const o of m.owners) { const n = (modelled.get(o) || 1) - 1; if (n > 0) modelled.set(o, n); else { modelled.delete(o); if (solidSet.has(o) && !columns.has(o)) cylOwned(o); } }
-        dirty = true;
+        for (const o of m.owners) { const n = (modelled.get(o) || 1) - 1; if (n > 0) modelled.set(o, n); else { modelled.delete(o); if (solidSet.has(o) && !columns.has(o)) cylOwned(o); } pend.push(ownBox(o)); }
+        if (m.box && pend.length < 2000) pend.push(m.box); else { pend.length = 0; dirty = true; }
       },
       /* (471: a spot standable for a body of radius r -- mapCheck's walk with Rapier on) */
-      clearAt(x, z, y = 0, r = 0.3, ignore = null) { if (dirty) { world.step(); dirty = false; } let p = probes.get(r); if (!p) { p = new RAPIER.Capsule(Math.max(0.05, (BAND[1] - BAND[0]) / 2 - r), r); probes.set(r, p); } spot.x = x; spot.y = y + MID; spot.z = z; return !world.intersectionWithShape(spot, ROT, p, undefined, undefined, me, undefined, ignore ? (c) => pred(c) && !ignore(owner.get(c.handle) || {}) : pred); },
+      clearAt(x, z, y = 0, r = 0.3, ignore = null) { need(x - r - 0.1, z - r - 0.1, x + r + 0.1, z + r + 0.1); let p = probes.get(r); if (!p) { p = new RAPIER.Capsule(Math.max(0.05, (BAND[1] - BAND[0]) / 2 - r), r); probes.set(r, p); } spot.x = x; spot.y = y + MID; spot.z = z; return !world.intersectionWithShape(spot, ROT, p, undefined, undefined, me, undefined, ignore ? (c) => pred(c) && !ignore(owner.get(c.handle) || {}) : pred); },
       whoAt(x, z, y = 0, r = 0.3) { if (!this.clearAt(x, z, y, r)) { let hit = null; world.intersectionsWithShape(spot, ROT, probes.get(r), (c) => { hit = { ...(owner.get(c.handle) || {}), shape: c.shape.type }; return false; }, undefined, undefined, me, undefined, pred); return hit; } return null; },
       /* (481 던지고 맞히기: a level ray at height y from (x, z) toward (dx, dz) -- the nearest wall, its side's way; a ground tile = stop) */
-      castWall(x, y, z, dx, dz, max) { if (dirty) { world.step(); dirty = false; } const h = world.castRayAndGetNormal(new RAPIER.Ray({ x, y, z }, { x: dx, y: 0, z: dz }), max, true, undefined, undefined, me, undefined, pred); if (!h) return null; const o = owner.get(h.collider.handle); return { d: h.timeOfImpact, nx: h.normal.x, nz: h.normal.z, stop: !o || Math.abs(h.normal.y) > 0.7, o: o || null }; },
+      castWall(x, y, z, dx, dz, max) { need(Math.min(x, x + dx * max) - 0.1, Math.min(z, z + dz * max) - 0.1, Math.max(x, x + dx * max) + 0.1, Math.max(z, z + dz * max) + 0.1); const h = world.castRayAndGetNormal(new RAPIER.Ray({ x, y, z }, { x: dx, y: 0, z: dz }), max, true, undefined, undefined, me, undefined, pred); if (!h) return null; const o = owner.get(h.collider.handle); return { d: h.timeOfImpact, nx: h.normal.x, nz: h.normal.z, stop: !o || Math.abs(h.normal.y) > 0.7, o: o || null }; },
       /* (맞히기 나머지, 229 A: a ray along any way (dx, dy, dz a unit vector) -- the first solid or ground tile: { d, o, column } (column: a circle's
          whole-height stand-in, not its model -- the caller judges its height), or null; a thrown snowball's step) */
-      castSeg(x, y, z, dx, dy, dz, max) { if (dirty) { world.step(); dirty = false; } const h = world.castRay(new RAPIER.Ray({ x, y, z }, { x: dx, y: dy, z: dz }), max, true, undefined, undefined, me, undefined, pred); if (!h) return null; const o = owner.get(h.collider.handle) || null; return { d: h.timeOfImpact, o, column: Boolean(o && columns.get(o)?.handle === h.collider.handle) }; },
+      castSeg(x, y, z, dx, dy, dz, max) { need(Math.min(x, x + dx * max) - 0.1, Math.min(z, z + dz * max) - 0.1, Math.max(x, x + dx * max) + 0.1, Math.max(z, z + dz * max) + 0.1); const h = world.castRay(new RAPIER.Ray({ x, y, z }, { x: dx, y: dy, z: dz }), max, true, undefined, undefined, me, undefined, pred); if (!h) return null; const o = owner.get(h.collider.handle) || null; return { d: h.timeOfImpact, o, column: Boolean(o && columns.get(o)?.handle === h.collider.handle) }; },
       /* (332 캡틴 방패: the shield's own size -- a ball of radius r cast level from (x, y, z); a ground tile or no owner = stop) */
-      castBall(x, y, z, dx, dz, max, r = 0.3) { if (dirty) { world.step(); dirty = false; } let b = balls.get(r); if (!b) { b = new RAPIER.Ball(r); balls.set(r, b); } const h = world.castShape({ x, y, z }, ROT, { x: dx, y: 0, z: dz }, b, 0, max, false, undefined, undefined, me, undefined, pred); if (!h) return null; const o = owner.get(h.collider.handle); const n = h.normal1; return { d: h.time_of_impact, nx: n.x, nz: n.z, stop: !o || Math.abs(n.y) > 0.7, o: o || null }; },
+      castBall(x, y, z, dx, dz, max, r = 0.3) { need(Math.min(x, x + dx * max) - r - 0.1, Math.min(z, z + dz * max) - r - 0.1, Math.max(x, x + dx * max) + r + 0.1, Math.max(z, z + dz * max) + r + 0.1); let b = balls.get(r); if (!b) { b = new RAPIER.Ball(r); balls.set(r, b); } const h = world.castShape({ x, y, z }, ROT, { x: dx, y: 0, z: dz }, b, 0, max, false, undefined, undefined, me, undefined, pred); if (!h) return null; const o = owner.get(h.collider.handle); const n = h.normal1; return { d: h.time_of_impact, nx: n.x, nz: n.z, stop: !o || Math.abs(n.y) > 0.7, o: o || null }; },
       tiles: () => tiles.size,
       count: () => owner.size,
       columns: () => columns.size,
