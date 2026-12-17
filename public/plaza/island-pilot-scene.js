@@ -148,17 +148,19 @@ vec3 pilotTone(vec3 c) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); float x
     if (building && (!keep.has(building.key) || building.q !== quality)) building = null;
     const score = (c) => { const ux = c.x - me.x; const uz = c.z - me.z; const u = Math.hypot(ux, uz) || 1; return c.d - 6 * ((ux / u) * headX + (uz / u) * headZ); };
     const missing = want.filter((c) => !cellMap.has(`${c.i},${c.j}`)).sort((a, b2) => score(a) - score(b2));
+    const under = missing.find((c) => c.d === 0); /* (a fast flight's: the cell I am over made at once, first -- no bare ground under me; the rest by the limit) */
+    if (under && building?.key !== `${under.i},${under.j}`) building = null;
     const from = performance.now();
     while (performance.now() - from < limit) {
       if (!building) {
-        const c = missing.find((m) => !cellMap.has(`${m.i},${m.j}`)); if (!c) break; const key = `${c.i},${c.j}`;
+        const c = under && !cellMap.has(`${under.i},${under.j}`) ? under : missing.find((m) => !cellMap.has(`${m.i},${m.j}`)); if (!c) break; const key = `${c.i},${c.j}`;
         if (cellMap.size >= MAX_CELLS) { /* (full: the farthest one I left goes first -- a warp left the old place's behind) */
           let far = null; let fd = -1; for (const k of cellMap.keys()) { if (keep.has(k)) continue; const [i, j] = k.split(',').map(Number); const d = Math.hypot((i + 0.5) * P.CELL - me.x, (j + 0.5) * P.CELL - me.z); if (d > fd) { fd = d; far = k; } }
           if (!far) break; dropCell(far);
         }
         building = { key, q: quality, gen: buildCell(c) };
       }
-      let st; do st = building.gen.next(); while (!st.done && performance.now() - from < limit);
+      const now1 = under && building.key === `${under.i},${under.j}`; let st; do st = building.gen.next(); while (!st.done && (now1 || performance.now() - from < limit));
       if (!st.done) break;
       cellMap.set(building.key, st.value); building = null;
     }
