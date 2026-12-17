@@ -38,7 +38,7 @@
     const r = rng(((i * 73856093) ^ (j * 19349663) ^ 0x51ed) | 0); const out = [];
     for (let k = 0; k < max; k += 1) {
       const x = (i + r()) * size; const z = (j + r()) * size; const yaw = r() * Math.PI * 2; const h = 0.12 + r() * 0.14; const keep = r();
-      if (keep < thick(x, z)) out.push({ x, z, yaw, h });
+      if (keep < thick(x, z, keep)) out.push({ x, z, yaw, h }); /* (P5 12-17: `keep` passed on -- a thick() whose most is already at or under it may answer that most at once, not its costly checks: the same blades) */
     }
     return out;
   }
