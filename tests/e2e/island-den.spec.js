@@ -6,8 +6,8 @@ const { test, expect } = require('@playwright/test');
 const { shopper, post, spaceOn, quietContest, revealTalk } = require('./skin-support');
 quietContest(test); // (466: no contest toast over the ones waited for)
 
-test('지하 도박장: 쪽지 → 테드에게 암호 → 지하 바에서 칩 → 주사위 → 단속(걷는 넷·팻말) → 구치소', async ({ browser, request, isMobile }) => {
-  test.setTimeout(300000);
+/* (1.10.583: one player on the island with the day's word and the ways in -- shared by the two tests below) */
+const comeIn = async (browser, request, isMobile) => {
   const a = await shopper(browser, request, isMobile ? '지하손님m' : '지하손님', 100000, 'female'); const { page } = a;
   await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.view.in', 'third'); }); await page.reload();
   await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
@@ -18,6 +18,12 @@ test('지하 도박장: 쪽지 → 테드에게 암호 → 지하 바에서 칩 
   const press = async (id) => { await at(id); await spaceOn(page, id, isMobile); };
   const sitAt = async (sid) => { const id = `seat:den-${sid}`; await expect.poll(async () => { await page.evaluate((k) => { const d = window.PlazaDebug(); d.standUpNow?.(); const w = window.IslandDen.SEATS_W.find((x) => x.id === k); d.teleport(w.x, w.z); }, `den-${sid}`); await page.waitForTimeout(500); return page.evaluate(() => window.PlazaDebug().near); }, { timeout: 30000 }).toBe(id); await spaceOn(page, id, isMobile); }; /* (D1 결정 160: a game by its chair) */
   const through = async (door, want) => { for (let k = 0; k < 6 && await space() !== want; k += 1) { await press(door); await expect.poll(space, { timeout: 8000 }).toBe(want).catch(() => {}); } expect(await space()).toBe(want); };
+  return { a, page, errs, day, space, at, press, sitAt, through };
+};
+
+test('지하 도박장: 쪽지 → 테드에게 암호 → 지하 바에서 칩 → 주사위 (+ 함께 내려온 사람)', async ({ browser, request, isMobile }) => {
+  test.setTimeout(300000);
+  const { a, page, errs, day, space, at, press, sitAt, through } = await comeIn(browser, request, isMobile);
   // the note: its paper and the word
   await expect.poll(() => page.evaluate(() => Boolean(window.PlazaDebug().den().note)), { timeout: 20000 }).toBe(true);
   await press('den:note'); await expect(page.locator('#plazaDialog .denPaperWord')).toHaveText(day.word, { timeout: 15000 });
@@ -78,6 +84,16 @@ test('지하 도박장: 쪽지 → 테드에게 암호 → 지하 바에서 칩 
     await cThrough('den:door', 'den');
     await expect.poll(async () => { const o = (await page.evaluate(() => window.PlazaDebug().othersActs())).find((x) => x.space === 'den' && x.shown); return o ? Math.abs(o.y - o.myY) : null; }, { timeout: 20000 }).toBeLessThan(0.05);
     await c.context.close(); }
+  await a.context.close();
+});
+
+test('지하 도박장 단속: 바 아래 → 섬의 걷는 넷·팻말 → 이송(수갑) → 구치소', async ({ browser, request, isMobile }) => {
+  test.setTimeout(300000); test.skip(isMobile, '(the phone: the paper fits -- in the test above)');
+  const { a, page, day, space, press, through } = await comeIn(browser, request, isMobile);
+  await through('stocks', 'exchange'); await press('exchange:clerk'); await expect(page.locator('#plazaDialog .tedCard')).toBeVisible({ timeout: 15000 });
+  await page.locator('#plazaDialog .tedWord').fill(day.word); await page.locator('#plazaDialog button', { hasText: '작게 말하기' }).click();
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().den().open), { timeout: 10000 }).toBe(true); await page.evaluate(() => document.getElementById('plazaDialog').close());
+  await through('den:door', 'den'); await expect.poll(() => page.evaluate(() => window.PlazaDebug().den().built)).toBe(true);
   // a raid: another screen on the island sees the four walk and the sign; then they come down -- the cell
   const b = await shopper(browser, request, '단속구경꾼', 0, 'male'); await b.page.evaluate(() => { localStorage.removeItem('gc.testClassic'); }); await b.page.reload();
   await expect.poll(() => b.page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);

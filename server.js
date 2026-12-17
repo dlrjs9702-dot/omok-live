@@ -5671,7 +5671,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.581' });
+    return sendJson(res, 200, { ok: true, version: '1.10.582' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -6781,7 +6781,8 @@ async function requestHandler(req, res) {
     if (getCurrentRoom(session)) return sendError(res, 409, 'IN_ROOM', '지금 게임 방에 참여 중이에요.');
     if (!checkRateLimit(`plaza:${session.token}`, 900, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const generation = session.plazaGeneration || 0;
-    const body = await parseJson(req);
+    const mark = (k) => { if (req.slowMarks) { const w = pointStore.pool?.waitingCount || 0; req.slowMarks.push(`${k}:${Date.now() - req.slowT0}${w ? `w${w}` : ''}`); } }; /* (P4 12-17: where a slow pose waited -- each step's ms from the start, the pool's queue then; the [slow] line prints them) */
+    const body = await parseJson(req); mark('body');
     if (sessions.get(session.token) !== session) return sendError(res, 401, 'AUTH_REQUIRED', '입장 권한이 없어요.');
     if (getCurrentRoom(session) || generation !== (session.plazaGeneration || 0)) return sendError(res, 409, 'PLAZA_LEFT', '광장을 떠났어요.');
     if (deviceChecks.size && checkOn(session.token)) { const here = plazaPresence.get(session.token); if (here) here.at = nowMs(); return sendError(res, 409, 'CHECKING', '기기 점검 중이에요.'); } /* (결정 327: where I am stays the spot I pressed in) */
@@ -6810,7 +6811,7 @@ async function requestHandler(req, res) {
     // (Codex 검토 2차 #3: whatever the answer -- one not owing either left while it was asked, and the rooms below are not to be
     // put back for them)
     if (!plazaPresence.has(session.token) && !ride && !jailInside.has(session.token)) {
-      const owes = await jailable(session, account);
+      const owes = await jailable(session, account); mark('jail');
       if (left()) return sendError(res, 409, 'PLAZA_LEFT', '광장을 떠났어요.');
       if (owes) { jailPut(session.token); const acct = pointAccountForSession(sessions.get(session.token) || {}); if (acct) taxJailPenalty(acct).catch(() => {}); }
     }
@@ -6863,7 +6864,7 @@ async function requestHandler(req, res) {
       const q = IslandTrain.seatAt(ride.id, ride.seat, trainNow()); spot = { x: Math.round(q.x * 100) / 100, z: Math.round(q.z * 100) / 100 };
       const from = IslandTrain.stationOf(ride.from).spot; plazaLastPos.set(session.token, { x: from.x, z: from.z }); notePlazaSpot(account, from.x, from.z); // a visit cut off mid-ride comes back at that stop
     } else if (homeInside.has(session.token)) { // 묶음 4 내 집: in the house's room, round its furniture
-      const owner = homeInside.get(session.token); const raw = await homeOf(owner); const lot = homeLotOn(raw, floorOf(session.token)); const h = homeAs(session.token, raw); // (R8: the floor I am on)
+      const owner = homeInside.get(session.token); const raw = await homeOf(owner); mark('home'); const lot = homeLotOn(raw, floorOf(session.token)); const h = homeAs(session.token, raw); // (R8: the floor I am on)
       const here = plazaPresence.get(session.token);
       if (lot) { spot = IslandHome.inRoom(lot, Number(body.x), Number(body.z), 2, h.stage) || !here ? homeWalls(lot, body.x, body.z, h.stage) : { x: here.x, z: here.z }; Object.assign(wanted, homeWalls(lot, body.x, body.z, h.stage)); plazaLastPos.set(session.token, IslandHome.doorOf(IslandHome.lotById(raw.lot))); }
       else spot = { x: here?.x ?? 0, z: here?.z ?? 0 };
@@ -6915,7 +6916,7 @@ async function requestHandler(req, res) {
     }
     const receivedAt = nowMs();
     const poseAt = poseTime(body.t, plazaPresence.get(session.token)?.poseAt, receivedAt);
-    const pet = await petFor(account, session.token);
+    const pet = await petFor(account, session.token); mark('pet');
     const bike = body.bike === 'bat' ? (!storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !homeInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && carOk(account, look, spot.x, spot.z) ? 'bat' : null) /* (변신 1차 배트모빌) */ : BIKE_COLORS.includes(body.bike) && !storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && (await bikeColors(account)).includes(body.bike) ? body.bike : null; // (자전거: theirs, out on the island)
     const fly = Number(body.fly) > 0 && !bike && !storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !homeInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && flyOk(account, look, spot.x, spot.z) ? Math.round(Math.min(IslandQuests.FLY_MAX, Number(body.fly), flyCap(plazaPresence.get(session.token))) * 100) / 100 : 0; /* (변신 1차 PR3: up off the ground, seen by everyone; 검토 P3: no higher than the climb since the last pose allows) */
     if (bike && !plazaPresence.get(session.token)?.bike) usage.hit('ride.bike', account); /* (1.10.469: getting on) */
@@ -6957,9 +6958,10 @@ async function requestHandler(req, res) {
     const quests = questEntries(account); // v1.10.37 연계 퀘스트
     if (quests.track.some((t) => !t.ready && ((t.to && Math.hypot(t.to.x - spot.x, t.to.z - spot.z) <= 4.5) || t.find?.spots.some((o) => Math.hypot(o.x - spot.x, o.z - spot.z) <= 4.5)))) /* (422 A: any of one's things to pick up) */ (plazaPresence.get(session.token)?.fly > 1 ? null : islandProgress('at', account, 1, { x: spot.x, z: spot.z })) /* (결정 208: a place flown to does not count) */;
     if ((plazaPresence.get(session.token)?.space || 'island') === 'island') storyArrive(account, spot); // (S1: a story's place)
+    mark('trial');
     const sebae = body.act === 'bow' && Number.isSafeInteger(body.actN) && sebaeActs.get(session.token) !== body.actN ? await sebaeOf(session, body.actN).catch(() => null) : null; /* (344 A 설날 세배) */
     const taxNote = await taxNoteOf(account); // (주민세 고지서: a bill whose last day is tomorrow -- said once that day)
-    const stockNews = await stockNewsFor(session.token, account).catch(() => null); /* (102A: my companies' news, its hour posted) */
+    const stockNews = await stockNewsFor(session.token, account).catch(() => null); /* (102A: my companies' news, its hour posted) */ mark('work');
     return sendJson(res, 200, poseTrim(body.have, { ok: true, space: plazaPresence.get(session.token)?.space || 'island' /* (c61c2197: where the server has me -- a page still in a room it left follows) */, taxNote, ...(sebae ? { sebae } : {}), ...((fe) => (fe && nowMs() - fe.at < 10000 ? { flight: fe } : {}))(flightEnds.get(session.token)), ...(stockNews ? { stockNews } : {}), ...(denEscort.has(session.token) ? { escort: true } : {}) /* (D4) */, id: session.plazaId, x: spot.x, z: spot.z, corrected, taxiStops: taxiStopsView(), jail: jailInside.has(session.token) ? { inmate: jailMode(session.token) } : null, townhallPass: passesGate(session), ride: ride ? { id: ride.id, seat: ride.seat } : null, boat: boatSeat ? { id: boatSeat.boat.id, seat: boatSeat.seat, n: boatSeat.boat.n ?? 0 } : null, boatOut, boats: boatsView() /* (390: a page whose scene came after the stream's first `boats`) */, taxi: taxi || null /* (317: the ride itself -- its road clock, warp, and its wait, blockedAt, as the server moves them) */, ...(taxiDone ? { taxiDone } : {}), platform, trainShift, trainService: trainService(), events: [...islandEvents.nearby(spot.x, spot.z, account), ...quests.entries], residents: islandEvents.residents(), quests: quests.track, abilities: quests.abilities || [], heroMove: heroMoveFor(account, await opsSwitches()), now: nowMs() })); // v1.10.11: the events near me; v1.10.12: the server clock (islanders)
   }
   // v1.9.4 상시 등반 도전 ------------------------------------------------------------------------------------
@@ -12320,7 +12322,7 @@ async function main() {
   const server = http.createServer((req, res) => {
     /* (780e9cae: a request over 0.3 s -- its route, time, status and the requests waiting for a DB connection, one line; no query, any part
        not a plain word (an id, a name) as :x; the three held-open streams left out -- their headers go by writeHead, not getHeader: 네온 #710) */
-    const t0 = Date.now(); res.on('finish', () => { const ms = Date.now() - t0; if (ms > 300 && !/^\/api\/(lobby\/events|room\/events|messenger\/stream)/.test(String(req.url || ''))) console.log(`[slow] ${req.method} ${String(req.url || '').split('?')[0].split('/').map((p) => (/^[a-z][a-z-]*$/.test(p) || !p ? p : ':x')).join('/')} ${ms}ms ${res.statusCode} dbwait=${pointStore.pool?.waitingCount ?? '-'}`); });
+    const t0 = Date.now(); if (req.url?.startsWith('/api/plaza/state')) { req.slowT0 = t0; req.slowMarks = []; } res.on('finish', () => { const ms = Date.now() - t0; if (ms > 300 && !/^\/api\/(lobby\/events|room\/events|messenger\/stream)/.test(String(req.url || ''))) console.log(`[slow] ${req.method} ${String(req.url || '').split('?')[0].split('/').map((p) => (/^[a-z][a-z-]*$/.test(p) || !p ? p : ':x')).join('/')} ${ms}ms ${res.statusCode} dbwait=${pointStore.pool?.waitingCount ?? '-'}${req.slowMarks?.length ? ` at=${req.slowMarks.join(',')} send:${ms - parseInt(req.slowMarks.at(-1).split(':')[1], 10)}` : ''}`); });
     requestHandler(req, res).catch((err) => {
       console.error(err);
       if (!res.headersSent) sendError(res, err.status || 500, 'SERVER_ERROR', err.status === 400 ? '요청 형식이 올바르지 않습니다.' : '서버 오류가 발생했습니다.');
@@ -12372,7 +12374,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.581 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.582 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
