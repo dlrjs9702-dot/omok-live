@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.580 — 1.10.580 204 걷는 이 7명 새 모습(454 A 두 벌)
+
+- 봄이 · 하람 · 두리 · 누리 · 다온 · 이솔이 일옷과 쉬는 옷을 갈아입고, 모락도 새 모습으로 섬에 있어요.
+
 ## v1.10.579 — 1.10.579 203 주민 10명 새 모습 · 461 A 날 때 작은 물체
 
 - 빛나 · 꽃님 · 물결 · 한들 · 고은 · 철이 · 가락 · 한결 · 느티 · 콩이가 새 옷과 몸짓으로 섬을 걸어요. 높이 날면 가로등 같은 작은 물체 위를 지나가요.
