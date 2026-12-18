@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.587 — 484 A 점프(낙하 스위치와 함께 끔) + 5-2 다리 시험 실패 기록
+
+- PC는 Alt 키, 폰은 점프 버튼으로 뛰는 준비를 넣었어요. 아직 꺼져 있어요.
+
 ## v1.10.586 — 엔진② ② 348 A: Rapier 바닥 + 중력(스위치 끔)
 
 - 물건 위에 올라서고 턱에서 떨어지는 바탕을 넣었어요. 아직 꺼져 있어요.
