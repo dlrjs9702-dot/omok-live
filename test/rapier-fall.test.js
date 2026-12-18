@@ -27,3 +27,12 @@ test('348 A ②: the floor -- ground, a low top stepped onto, a tall one only fr
   near(w.floorAt(35, 0, 2), 0.5, 'the ground function itself');
   w.free();
 });
+
+test('484 A: rising under a table its top is no floor from below; standing on it, it is', async () => {
+  const { createRapierWalk } = await load();
+  const w = await createRapierWalk({ load: () => import('@dimforge/rapier3d-compat'), radius: 0.45, ground: () => 0 });
+  w.addModel(block(0, 0, 1, 1, 1.1, 1.2), [{ x: 0, z: 0, r: 1 }]); /* (a table's top, 1.1 to 1.2 m) */
+  near(w.floorAt(0, 0, 0.8 - 0.4 + 0.1), 0, 'feet at 0.8 under it (the page asks from feet - 0.3): no floor over my head');
+  near(w.floorAt(0, 0, 1.2 - 0.4 + 0.1), 1.2, 'feet on it: its top');
+  w.free();
+});

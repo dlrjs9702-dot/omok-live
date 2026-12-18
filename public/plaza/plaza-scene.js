@@ -7343,7 +7343,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   const JUMP_V = 6; const jumpBtn = document.getElementById('islandJumpBtn');
   const jump = () => { if (!fallOn() || !fallGrounded || stunned() || actLocked() || ironMove() || capeMove() || carMove() || grab) return false; fallVy = JUMP_V; fallGrounded = false; return true; };
   jumpBtn?.addEventListener('pointerdown', (e) => { e.preventDefault(); jump(); });
-  const fallTick = (dt) => { const p = me.root.position; const f = physics.floorAt(p.x, p.z, p.y); fallVy -= GRAVITY * dt; let y = p.y + fallVy * dt; if (y <= f) { y = f; fallVy = 0; } p.y = y; fallGrounded = y <= f + 0.001; };
+  const fallTick = (dt) => { const p = me.root.position; const f = physics.floorAt(p.x, p.z, p.y - FALL_STICK + 0.1); /* (only a floor at or under my feet (the ball's foot 0.1 m over mine: a bench I stand on is met, not started in) -- review.mjs #751: rising in a jump, a table's top just over my head was taken as the floor and I went up through it; a step up is the walk's, tryMove) */ fallVy -= GRAVITY * dt; let y = p.y + fallVy * dt; if (y <= f) { y = f; fallVy = 0; } p.y = y; fallGrounded = y <= f + 0.001; };
   const angleTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
   let overview = false; let overviewAt = [20, 550, -45]; let riding = null; // initialize before the first camera placement
