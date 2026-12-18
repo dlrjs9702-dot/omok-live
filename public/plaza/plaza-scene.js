@@ -7330,12 +7330,12 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       if (clearWay(p.x, p.z, nx, p.z)) nz = p.z; else if (clearWay(p.x, p.z, p.x, nz)) nx = p.x; else return;
     }
     p.x = nx; p.z = nz;
-    if (fallOn() && !air) { const f = physics.floorAt(nx, nz, p.y); if (f >= p.y - 0.01) { p.y = f; fallVy = 0; } } /* (348 A ②: up a step at once; down -- off a bench, a ledge -- by falling, fallTick) */
+    if (fallOn() && !air) { const f = physics.floorAt(nx, nz, p.y); if (f >= p.y - 0.01 || (fallGrounded && p.y - f <= FALL_STICK)) { p.y = f; fallVy = 0; fallGrounded = true; } } /* (348 A ②: up a step at once, and down a slope or a step on the ground kept on it (review.mjs #750: down a slope it bobbed, each frame a fall from rest); off a bench's edge, a ledge -- more than a step -- by falling, fallTick) */
     else p.y = heightAt(nx, nz);
   };
   /* (348 A ②, 12-18: gravity onto Rapier's floor -- the ground, or a shape's top; off until the device check (REAL_FALL), ?fall=1 tries it;
      walking on the island only -- not riding, aboard, on a platform or flying) */
-  let fallAsk = /[?&]fall=1(&|$)/.test(location.search); let fallVy = 0; let fallGrounded = true;
+  let fallAsk = /[?&]fall=1(&|$)/.test(location.search); let fallVy = 0; let fallGrounded = true; const FALL_STICK = 0.4; /* (rapier-walk STEP) */
   const fallOn = () => Boolean(physics?.floorAt) && (REAL_FALL || fallAsk) && mySpace === 'island' && !riding && !taxiRide && !myBoat && !platform;
   const fallTick = (dt) => { const p = me.root.position; const f = physics.floorAt(p.x, p.z, p.y); fallVy -= GRAVITY * dt; let y = p.y + fallVy * dt; if (y <= f) { y = f; fallVy = 0; } p.y = y; fallGrounded = y <= f + 0.001; };
   const angleTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
