@@ -2260,6 +2260,8 @@ body.touchIsland .islandCtl.islandSeatBtn.hidden { display: none; }
 /* 432~438 변신 이동 능력: 능력 by 뛰기; the engine bar over 걷기 (a PC the same place) */
 .islandAbilityBtn { right: 176px; bottom: 66px; width: 58px; height: 58px; font-size: .82rem; border: 2px solid var(--isle-tag); }
 body.touchIsland .islandCtl.islandAbilityBtn.hidden { display: none; }
+.islandJumpBtn { right: 176px; bottom: 140px; width: 58px; height: 58px; } /* (484 A: left of 😊, over 능력) */
+body.touchIsland .islandCtl.islandJumpBtn.hidden { display: none; }
 .heroEngine { position: absolute; z-index: 3; right: 18px; bottom: 232px; width: 120px; height: 10px; border-radius: 5px; background: rgba(40, 30, 20, .45); border: 1px solid rgba(255, 246, 227, .8); overflow: hidden; pointer-events: none; }
 .heroEngine.hidden { display: none; }
 .heroEngine span { display: block; height: 100%; width: 100%; background: #f2a93b; transform-origin: left; }

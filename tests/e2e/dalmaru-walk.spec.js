@@ -94,7 +94,7 @@ test('달마루섬 2단계: 보이는 것 = 막는 것, 뜨거나 묻힌 것 없
   await page.evaluate(() => window.PlazaDebug().teleport(0, 236)); await expect.poll(async () => (await isle()).state).toBe('none');
   await page.evaluate(() => { const d = window.PlazaDebug(); d.teleport(163, 226); d.setCamYaw(-Math.PI / 2); }); await page.waitForTimeout(600);
   /* (run, Shift: CI's ~3 frames a second walked 40 m of the 70 in 40 s) */
-  await page.locator('#plazaStage').focus(); await page.keyboard.down('Shift'); await page.keyboard.down('KeyW'); await expect.poll(() => page.evaluate(() => window.PlazaDebug().x), { timeout: 90000 }).toBeGreaterThan(230); await page.keyboard.up('KeyW'); await page.keyboard.up('Shift');
+  await page.locator('#plazaStage').focus(); await page.keyboard.down('Shift'); await page.keyboard.down('KeyW'); try { await expect.poll(() => page.evaluate(() => window.PlazaDebug().x), { timeout: 90000 }).toBeGreaterThan(230); } catch (error) { /* (5-2 총괄 A: a stop on the bridge -- where, and what is in front, in the output; the test as it was) */ error.message += `\nstuck: ${await page.evaluate(() => { const d = window.PlazaDebug(); return JSON.stringify({ x: d.x, z: d.z, ahead: d.blockerAhead(1, 0), phys: d.physics?.() ?? null }); }).catch((e) => e.message)}`; throw error; } await page.keyboard.up('KeyW'); await page.keyboard.up('Shift');
   expect(await page.evaluate(() => Math.abs(window.PlazaDebug().z - 226))).toBeLessThan(2); /* (straight over -- nothing turned it aside) */
   await expect.poll(async () => (await isle()).state).toBe('full'); expect((await isle()).shown).toBeGreaterThan(5);
   await page.evaluate(() => window.PlazaDebug().teleport(480, 230)); await page.waitForTimeout(2500);
