@@ -115,7 +115,7 @@ export async function createRapierWalk({ load, radius, doorRadius = radius, soli
         need(x - r - 0.1, z - r - 0.1, x + r + 0.1, z + r + 0.1); let b = balls.get(r); if (!b) { b = new RAPIER.Ball(r); balls.set(r, b); }
         const onlyShapes = (c) => { const o = owner.get(c.handle); if (!o || !pred(c)) return false; const col = columns.get(o); return !(col && col.handle === c.handle && !(tops && o.top > FLOOR)); };
         const h = world.castShape({ x, y: from, z }, ROT, { x: 0, y: -1, z: 0 }, b, 0, from - r - g + 0.01, true, undefined, undefined, me, undefined, onlyShapes);
-        return h ? Math.max(g, from - h.time_of_impact - r) : g;
+        return h && h.time_of_impact > 1e-4 ? Math.max(g, from - h.time_of_impact - r) : g; /* (the ball already in a shape at the start: it rises over a step -- a wall, not a floor) */
       },
       /* (461: the top of what is drawn over a circle -- only ever higher (a lower model later keeps the higher top: in the way rather than through);
          a column standing for it now made again at that height) */
