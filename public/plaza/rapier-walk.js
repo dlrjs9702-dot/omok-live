@@ -13,6 +13,9 @@ const TALL = 500; /* (half-height: a column through any ground -- all on y = 0) 
 /* (엔진 ② ① 461, 12-18: a column only as tall as its thing -- `o.top`, the top of the model drawn over it, from the scan (setTop); a flyer
    over a low thing is not stopped by it. Off until the device check (310): every column TALL as before) */
 export const REAL_TOPS = false; const FLOOR = -40; /* (a column's foot: under any ground and the sea's bottom) */
+/* (엔진 ② ② 348 A, 12-18: gravity and 「on the ground」 -- floorAt gives what is under my feet (the ground, or the top of a shape: a bench, a
+   rock), the page falls onto it. Off until the device check (310); ?fall=1 tries it. No jump, nothing sent to others yet) */
+export const REAL_FALL = false; export const GRAVITY = 20;
 /* 1.10.471 Rapier 1단계 a (결정 182 A): a circle's model, once drawn, stands for it -- its triangles in the body's band (BAND above the
    ground under them) as a convex hull (small things: a tree's trunk, a rock, a bench) or a triangle mesh (a house, a fence row: thin and
    hollow -- a door's gap walked through), and the circle's column taken away. The body a capsule from 0.3 to 1.7 m over my feet. */
@@ -104,6 +107,15 @@ export async function createRapierWalk({ load, radius, doorRadius = radius, soli
         if (!desc) return null; let made; try { made = add(desc, owners[0]); } catch { return null; } if (owners.length > 1) ownersOf.set(made.handle, owners); /* (a shape Rapier refuses -- flat, degenerate: the circle keeps its column) */
         for (const o of owners) { const c = columns.get(o); if (c) { columns.delete(o); owner.delete(c.handle); world.removeCollider(c, false); } modelled.set(o, (modelled.get(o) || 0) + 1); fresh.add(o); }
         const mb = [x0 - 0.1, z0 - 0.1, x1 + 0.1, z1 + 0.1]; pend.push(mb); for (const o of owners) pend.push(ownBox(o)); if (pend.length > 2000 || fresh.size > 2000) { pend.length = 0; dirty = true; } /* (12-18: the settling list too -- 13k waited after a warp, each query looking through them all) */ /* (a long ride with no query near: the list not grown without end -- the next query steps once) */ return { kind: hull ? 'hull' : 'mesh', collider: made, owners, box: mb };
+      },
+      /* (348 A ②: the floor under (x, z) for feet at y -- the ground, or the highest shape top at most STEP over my feet (stepped up onto) and
+         under them; a column with no real top is no floor (a wall, not a roof). A ball dropped from STEP over my feet) */
+      floorAt(x, z, y) {
+        const g = ground ? ground(x, z) : 0; const r = 0.25; const from = y + STEP + r; if (from - r <= g) return g;
+        need(x - r - 0.1, z - r - 0.1, x + r + 0.1, z + r + 0.1); let b = balls.get(r); if (!b) { b = new RAPIER.Ball(r); balls.set(r, b); }
+        const onlyShapes = (c) => { const o = owner.get(c.handle); if (!o || !pred(c)) return false; const col = columns.get(o); return !(col && col.handle === c.handle && !(tops && o.top > FLOOR)); };
+        const h = world.castShape({ x, y: from, z }, ROT, { x: 0, y: -1, z: 0 }, b, 0, from - r - g + 0.01, true, undefined, undefined, me, undefined, onlyShapes);
+        return h && h.time_of_impact > 1e-4 ? Math.max(g, from - h.time_of_impact - r) : g; /* (the ball already in a shape at the start: it rises over a step -- a wall, not a floor) */
       },
       /* (461: the top of what is drawn over a circle -- only ever higher (a lower model later keeps the higher top: in the way rather than through);
          a column standing for it now made again at that height) */
