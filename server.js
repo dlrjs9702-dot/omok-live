@@ -396,6 +396,16 @@ function boardNoticeOf(raw, id) { return validateEvent({ id, notice: true, rewar
 /* (변신 5종 켜기, 12-12 총괄 A: the moment all five ability switches were first on, kept once -- its notice 3 days from then; none in tests, like the code's own) */
 let heroesOnAt = null; let heroNotice = null;
 let heroDone = []; /* (497 A: [{ name, hero, at }] -- the transformation stories finished in the last 3 days, worldValue 'heroDone') */
+/* (#762 2nd read) a transformation story done with no title -- finished before 497, or its title's save failed: the title alone, quietly (no
+   board line), on the next quest look; each account once a run, again after a failure */
+const heroTitleOk = new Set();
+function heroTitlesOwed(account, doc) {
+  if (heroTitleOk.has(account)) return; heroTitleOk.add(account);
+  const owed = Object.entries(IslandQuests.STORIES).filter(([id, s]) => s.transform && IslandQuests.storyState(doc, id).done).map(([, s]) => `title_hero_${s.transform}`);
+  if (!owed.length) return;
+  pointStore.questDoc(account, 'eventTitles').then(async ({ doc: t }) => { const has = t?.titles || []; for (const id of owed) if (!has.includes(id)) await eventTitleGive(account, id); })
+    .catch((error) => { heroTitleOk.delete(account); console.error('[hero] 칭호 채우기 실패:', error.message); });
+}
 async function heroDoneAdd(account, hero) { /* the title kept for good, the board's line for 3 days; no points */
   await eventTitleGive(account, `title_hero_${hero}`);
   const name = await accountName(account).catch(() => '섬 주민'); const now = nowMs();
@@ -2786,7 +2796,7 @@ function questTalkPos(id, pos) {
 }
 function questEntries(account) {
   const st = questCache.get(account); if (!st || st.week !== questWeek()) { questState(account).catch(() => {}); return { entries: [], track: [] }; }
-  questBagFresh(st, account);
+  questBagFresh(st, account); heroTitlesOwed(account, st.doc); /* (497 A) */
   const entries = []; const track = []; const eq = equippedSkinCache.get(account); if (!eq) loadEquippedSkins(account); const worn = eq ? avatarLookOf(eq).look?.transform || null : null; /* (396: the hero worn now -- its stories' star only then; not loaded yet = not worn, filled for the next list) */
   for (const id of IslandQuests.visibleStories(st.doc,nowMs())) {
     const story=IslandQuests.STORIES[id]; if (story.ability && !abilityOpen(story.ability, account)) continue; /* (310 A: switched off -- not offered) */
@@ -9931,7 +9941,7 @@ async function requestHandler(req, res) {
       const solvedToday = await puzzleDone(); // (a step just taken)
       const keeperN = IslandCast.keeperN(story); let keeperLevel = 1; // v1.10.91 호감도: a talk a day, a story step
       if (keeperN != null) { keeperLevel = IslandCast.levelOf((await pointStore.affinityOf(account))[keeperN] || 0); await pointStore.affinityAdd(account, kstDate(nowMs()), [{ n: keeperN, delta: IslandCast.GAIN.talk, daily: true }, ...(r.paid ? [{ n: keeperN, delta: IslandCast.GAIN.story }] : [])]); }
-      if (r.paid && r.done && IslandQuests.STORIES[story]?.transform) await heroDoneAdd(account, IslandQuests.STORIES[story].transform).catch((error) => console.error('[hero] 완주 기록 실패:', error.message)); /* (497 A) */
+      if (r.paid && r.done && IslandQuests.STORIES[story]?.transform) await heroDoneAdd(account, IslandQuests.STORIES[story].transform).catch((error) => { heroTitleOk.delete(account); console.error('[hero] 완주 기록 실패:', error.message); }); /* (497 A) */
       if (story === 'farmer' && r.paid) { islandFarmAt = 0; helpersClear(); } // the field may grow at once
       if (['painter', 'busker', 'electrician', 'builder', 'librarian'].includes(story) && r.paid) { villageAt = 0; helpersClear(); } // (v1.10.93: the mural, the stage, the lamps, the stones, the cart)
       const quests = questEntries(account);

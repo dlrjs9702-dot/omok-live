@@ -32,4 +32,14 @@ test('변신 완주: 마지막 단계를 내면 칭호와 알림판 한 줄, 포
   const ev = (await req('/api/events', sa)).data.events.find((e) => e.id.startsWith('hero_done_'));
   assert.ok(ev, '알림판 한 줄'); assert.match(ev.headline, /방패완주님이 캡틴 아메리카/);
   assert.equal((await req('/api/points', sa)).data.balance, before, '포인트 없음');
+  /* (#762 2nd read) finished with its title's save failed: given quietly on a later quest look */
+  const sb = await server.enter(await server.issue('방패늦게')); const standB = () => req('/api/plaza/state', sb, { x: at.x + 1, z: at.z, yaw: 0 });
+  await standB(); await new Promise((r) => setTimeout(r, 300)); await standB();
+  await req('/api/test/quest/take', sb, { stories: ['cap_shield'], step: Q.STORIES.cap_shield.steps.length - 1, count: 3 });
+  await req('/api/test/festival/titlefail', server.admin, { n: 1 });
+  await req('/api/island/event', sb, { id: 'questcap_shield' });
+  const mine = async () => (await req('/api/skins', sb)).data.dexTitles.map((x) => x.id).includes('title_hero_captainamerica');
+  assert.match(server.logs(), /완주 기록 실패/, 'the title save failed');
+  let got = false; for (let i = 0; i < 30 && !got; i += 1) { await standB(); await new Promise((r) => setTimeout(r, 100)); got = await mine(); }
+  assert.ok(got, '다음에 퀘스트를 볼 때 칭호만 채움');
 });
