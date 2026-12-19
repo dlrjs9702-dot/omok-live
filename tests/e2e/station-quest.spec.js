@@ -94,7 +94,7 @@ test('아이언맨 · 슈퍼맨 날기: 엔진 부품 울타리 문 밖, 우레 
   const admin = await adminToken(request); const sw = (on) => Promise.all(['fly_jet', 'fly_cape'].map((id) => request.post('/api/admin/island/ability', { headers: { 'X-Session-Token': admin }, data: { id, on } })));
   const tigers = (data) => request.post('/api/test/tigers', { data }); const wasOn = (await (await tigers({})).json()).on;
   const who = await shopper(browser, request, '날기', 50000000, 'male'); const { page } = who;
-  const track = async (id) => ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).find((t) => t.story === id);
+  const track = async (id) => ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).find((t) => t.story === id && !t.course); /* (497 A 2부: the story's own line, not its record course) */
   const at = (id, step) => post(request, '/api/test/quest/take', who.token, { stories: [id], step });
   const warp = async (x, z, ms = 900) => { await page.evaluate(([a, b]) => window.PlazaWarp(a, b), [x, z]); await page.waitForTimeout(ms); };
   const move = async (x, z, ms = 1000) => { await page.evaluate(([a, b]) => window.PlazaDebug().teleport(a, b), [x, z]); await page.waitForTimeout(ms); };
@@ -144,7 +144,7 @@ test('변신 이동 능력(432~437) 아이언맨: F로 날기, 관성으로 백�
   const Q = require('../../lib/island-quests.js');
   const admin = await adminToken(request); const sw = (on) => Promise.all([post(request, '/api/admin/switches', admin, { heroMove: on }), request.post('/api/admin/island/ability', { headers: { 'X-Session-Token': admin }, data: { id: 'fly_jet', on } })]);
   const who = await shopper(browser, request, '관성', 50000000, 'male'); const { page } = who;
-  const track = async (id) => ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).find((t) => t.story === id);
+  const track = async (id) => ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).find((t) => t.story === id && !t.course); /* (497 A 2부: the story's own line, not its record course) */
   const warp = async (x, z, ms = 900) => { await page.evaluate(([a, b]) => window.PlazaWarp(a, b), [x, z]); await page.waitForTimeout(ms); };
   const ready = async () => { await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true); };
   const hero = () => page.evaluate(() => window.PlazaDebug().heroInfo());
@@ -215,7 +215,7 @@ test('변신 이동 능력(434) 슈퍼맨: 0.8초에 13 m/s, 제자리 가까이
   const Q = require('../../lib/island-quests.js');
   const admin = await adminToken(request); const sw = (on) => Promise.all([post(request, '/api/admin/switches', admin, { heroMove: on }), request.post('/api/admin/island/ability', { headers: { 'X-Session-Token': admin }, data: { id: 'fly_cape', on } })]);
   const who = await shopper(browser, request, '망토', 50000000, 'male'); const { page } = who;
-  const track = async (id) => ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).find((t) => t.story === id);
+  const track = async (id) => ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).find((t) => t.story === id && !t.course); /* (497 A 2부: the story's own line, not its record course) */
   const warp = async (x, z, ms = 900) => { await page.evaluate(([a, b]) => window.PlazaWarp(a, b), [x, z]); await page.waitForTimeout(ms); };
   const hero = () => page.evaluate(() => window.PlazaDebug().heroInfo());
   const fly = () => page.evaluate(() => window.PlazaDebug().flyInfo());
@@ -325,7 +325,7 @@ test('배트맨 배트모빌: 스위치, 마루에게 받기, 깃털 들고 다�
   const admin = await adminToken(request); const sw = (on) => request.post('/api/admin/island/ability', { headers: { 'X-Session-Token': admin }, data: { id: 'car', on } });
   expect((await request.post('/api/test/roster', { data: { on: true } })).ok()).toBe(true);
   const who = await shopper(browser, request, '박쥐차', 50000000, 'male'); const { page } = who;
-  const track = async () => ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).find((t) => t.story === 'bat_car');
+  const track = async () => ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).find((t) => t.story === 'bat_car' && !t.course); /* (497 A 2부: the story's own line, not its record course) */
   const warp = async (x, z, ms = 900) => { await page.evaluate(([a, b]) => window.PlazaWarp(a, b), [x, z]); await page.waitForTimeout(ms); };
   const move = async (x, z, ms = 1000) => { await page.evaluate(([a, b]) => window.PlazaDebug().teleport(a, b), [x, z]); await page.waitForTimeout(ms); }; /* (on the island without leaving it -- PlazaWarp leaves and comes back, which drops the feather and the lap) */
   const ready = async () => { await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true); };
@@ -390,7 +390,7 @@ test('스파이더맨 거미줄: 은실 타래 들고 다리 문 밖, 하나 더
   const Q = require('../../lib/island-quests.js');
   const admin = await adminToken(request); const sw = (on) => request.post('/api/admin/island/ability', { headers: { 'X-Session-Token': admin }, data: { id: 'web', on } });
   const who = await shopper(browser, request, '거미줄', 50000000, 'male'); const { page } = who;
-  const track = async () => ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).find((t) => t.story === 'spider_web');
+  const track = async () => ((await post(request, '/api/test/quest/take', who.token, { stories: [] })).data.track || []).find((t) => t.story === 'spider_web' && !t.course); /* (497 A 2부: the story's own line, not its record course) */
   const warp = async (x, z, ms = 900) => { await page.evaluate(([a, b]) => window.PlazaWarp(a, b), [x, z]); await page.waitForTimeout(ms); };
   const move = async (x, z, ms = 1000) => { await page.evaluate(([a, b]) => window.PlazaDebug().teleport(a, b), [x, z]); await page.waitForTimeout(ms); };
   const ready = async () => { await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true); };
