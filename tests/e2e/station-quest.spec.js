@@ -192,7 +192,7 @@ test('변신 이동 능력(432~437) 아이언맨: F로 날기, 관성으로 백�
     await expect(page.locator('#toast')).toContainText('가장 가까운 바닷가', { timeout: 20000 });
     const out = await hero(); expect(out.over, '땅 위').toBe(false); expect((await fly()).on).toBe(false);
     const p = await page.evaluate(() => ({ x: window.PlazaDebug().x, z: window.PlazaDebug().z })); expect(Math.hypot(p.x - Q.BEACH.x, p.z - Q.BEACH.z), '빠진 곳 가까운 바닷가').toBeLessThan(60);
-    await page.evaluate(() => window.PlazaDebug().setEngine(0)); await ability(); await expect(page.locator('#toast')).toContainText('엔진이 비었어요', { timeout: 5000 }); /* (on the ground it fills -- emptied again) */
+    await expect.poll(async () => { if ((await fly()).on) await ability(); await page.evaluate(() => window.PlazaDebug().setEngine(0)); await ability(); return page.locator('#toast').textContent(); }, { timeout: 30000, intervals: [1500] }).toContain('엔진이 비었어요'); /* (improve 10: on the ground it fills 0.05 a second -- a slow CI box's key came after it was past the takeoff's 0.05: emptied and pressed again; a takeoff landed first) */
     // 461 A: 3 m up, a small solid (a lamp, under 1.5 m across) flown over; a building (the museum) still stops me
     const at = () => page.evaluate(() => ({ x: window.PlazaDebug().x, z: window.PlazaDebug().z }));
     const flyAt = async (o, back) => { await ready(); await page.evaluate(() => window.PlazaDebug().setCamYaw(0)); await warp(o.x - back * 30, o.z, 1500); await takeOff(); await up(800);
@@ -468,8 +468,8 @@ test('캡틴 방패 강화(332): 던진 방패가 다른 사람에 맞으면 1�
     // a fruit tree hit: its fruit into the thrower's bag (the picking's own claim) -- the tree then growing, a second shield finds nothing
     const trees = (await get(request, '/api/test/island/events', cap.token)).data.events.filter((e) => e.tree && e.state === 'open');
     test.skip(!trees.length, '열매 나무가 지금 없음'); const tr = trees[0]; const d = Math.hypot(tr.tree.x - tr.x, tr.tree.z - tr.z) || 1; const ux = (tr.tree.x - tr.x) / d; const uz = (tr.tree.z - tr.z) / d;
-    await page.waitForTimeout(1000); await post(request, '/api/plaza/state', cap.token, { x: tr.x, z: tr.z, yaw: 0, moving: false });
-    expect((await throwAt([{ x: tr.x, z: tr.z }, { x: tr.x + ux * (d + 0.2), z: tr.z + uz * (d + 0.2) }, { x: tr.x, z: tr.z }], 1)).status).toBe(200);
+    await page.waitForTimeout(1000); /* (CI: the captain's own page sent its place between ours and the throw -- 400, not from here: placed and thrown again) */
+    await expect.poll(async () => { await post(request, '/api/plaza/state', cap.token, { x: tr.x, z: tr.z, yaw: 0, moving: false }); return (await throwAt([{ x: tr.x, z: tr.z }, { x: tr.x + ux * (d + 0.2), z: tr.z + uz * (d + 0.2) }, { x: tr.x, z: tr.z }], 1)).status; }, { timeout: 15000, intervals: [1000] }).toBe(200);
     await expect.poll(async () => (await get(request, '/api/test/island/events', cap.token)).data.events.find((e) => e.id === tr.id)?.state || 'gone', { timeout: 6000 }).not.toBe('open');
     await expectNoScriptError(page);
   } finally { await me.context.close(); await cap.context.close(); await far?.context.close(); }
