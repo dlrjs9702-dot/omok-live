@@ -27,10 +27,10 @@ test('이동 3단계(Shift 탭·홀드)와 운동복 전용 몸', async ({ brows
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().gait), { timeout: 10000 }).toBe(want); /* (흔들림 2차: the clip waited for, the keys held) */
     await page.evaluate(([x, z]) => window.PlazaDebug().teleport(x, z), start); /* (back to the start: the wait walked me into the 앉기 board's bed) */
     const r = await page.evaluate((ms) => new Promise((done) => {
-      const s = []; const t0 = performance.now();
-      const tick = () => { const d = window.PlazaDebug(); const t = performance.now(); if (t - t0 >= 300) s.push([t, d.x, d.z, d.gait]);
-        if (t - t0 < ms || s.length < 2) { requestAnimationFrame(tick); return; }
-        const a = s[0]; const b = s[s.length - 1]; done({ v: Math.hypot(b[1] - a[1], b[2] - a[2]) / ((b[0] - a[0]) / 1000), frames: s.length }); };
+      const s = []; const t0 = performance.now(); let game = 0; /* (the game's own time: each frame steps at most 0.05 s -- plaza-scene frame(); a runner at 3 frames a second moved 0.15 s in a real second) */
+      const tick = () => { const d = window.PlazaDebug(); const t = performance.now(); if (t - t0 >= 300) { if (s.length) game += Math.min(0.05, (t - s[s.length - 1][0]) / 1000); s.push([t, d.x, d.z, d.gait]); }
+        if (t - t0 < ms || s.length < 4) { requestAnimationFrame(tick); return; }
+        const a = s[0]; const b = s[s.length - 1]; done({ v: Math.hypot(b[1] - a[1], b[2] - a[2]) / game, frames: s.length }); };
       requestAnimationFrame(tick); }), ms);
     await page.keyboard.up('KeyW'); if (shift) await page.keyboard.up('Shift');
     await page.keyboard.press('KeyS'); // turn back so the next walk has room
