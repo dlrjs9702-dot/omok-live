@@ -147,6 +147,7 @@
     title_event_seollal: { name: '복 많이' }, // (설날)
     title_event_newyear: { name: '해피 뉴 이어' }, // (X2 카운트다운: round the board at midnight)
     title_story_lighthouse: { name: '등대의 이웃' }, // (S2 섬 이야기: the last chapter's)
+    title_hero_captainamerica: { name: '방패의 주인' }, title_hero_batman: { name: '배트모빌 기사' }, title_hero_ironman: { name: '강철 비행사' }, title_hero_superman: { name: '하늘의 망토' }, title_hero_spiderman: { name: '거미줄 곡예사' }, // (497 A: a transformation's story finished)
     title_star_1: { name: '별 줍는 사람' }, title_star_2: { name: '별을 모으는 사람' }, title_star_3: { name: '별빛 수집가' }, // (1.10.457 게임관 별 10 · 25 · 40)
     ...Object.fromEntries(['fish', 'bug'].flatMap((k) => [1, 2, 3].map((r) => [`title_contest_${k}_${r}`, { name: `${k === 'fish' ? '낚시' : '곤충'} 대회 ${['금', '은', '동'][r - 1]}상` }]))),
   });

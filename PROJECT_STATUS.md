@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.597 — 497 A 1부
+
+- 변신 이야기를 끝까지 하면 그 영웅의 칭호(방패의 주인 · 배트모빌 기사 · 강철 비행사 · 하늘의 망토 · 거미줄 곡예사)를 받고, 알림판에 3일 동안 「○○님이 ○○ 이야기를 끝냈어요!」가 떠요. 이미 끝낸 사람도 칭호를 받아요. 포인트는 없어요.
+
 ## v1.10.596 — 개선 12
 
 - 지뢰찾기 · 반응 속도 · 퍼즐 · 카드처럼 혼자 하는 게임을 끝내도 오늘 · 이번 주 미션의 「게임 하기」에 들어가요(너무 빨리 끝낸 판은 빼고). 이기기 미션은 그대로 방 게임만이에요.

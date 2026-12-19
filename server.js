@@ -262,7 +262,7 @@ const { createIslandEvents } = require('./lib/island-events'); // v1.10.11 서�
 const { competitionRanking, climbWeekOf, previousWeek } = require('./lib/climb');
 const nextWeekOf = (week) => new Date(Date.parse(`${week}T00:00:00Z`) + 7 * 86400000).toISOString().slice(0, 10); // v1.10.89
 const { evaluate: evaluateAchievements, achievementView, achievementToasts } = require('./lib/achievements');
-const { EVENTS: POINT_EVENTS, validateEvent, eventStatus, publicEvent, heroesOnAtNext, heroesNotice, hillNotice } = require('./lib/point-events');
+const { EVENTS: POINT_EVENTS, validateEvent, eventStatus, publicEvent, heroesOnAtNext, heroesNotice, hillNotice, heroDoneNotice } = require('./lib/point-events');
 const { donationRanking, createPointStore, validUserId, kstDate, DONATION_MAX, NICKNAME_FEE, ENTRY_FEE, ENTRY_BURN_PERCENT, SETTLEMENT_BURN_PERCENT, ADMIN_GRANT_UNIT, ADMIN_GRANT_MAX, ADMIN_GRANT_CATEGORIES } = require('./lib/point-store');
 const PointStore = require('./lib/point-store'); // v1.10.86 주민세 constants
 const { attendanceStreak, attendanceAmount } = PointStore;
@@ -395,11 +395,27 @@ async function boardLoad() { const raw = await pointStore.worldValue('boardNotic
 function boardNoticeOf(raw, id) { return validateEvent({ id, notice: true, rewardPoints: 0, title: raw.title, headline: raw.headline, message: raw.message, note: raw.title, buttonLabel: '확인', successMessage: '확인했어요', startAt: raw.startAt, endAt: raw.endAt, active: raw.active !== false }); }
 /* (변신 5종 켜기, 12-12 총괄 A: the moment all five ability switches were first on, kept once -- its notice 3 days from then; none in tests, like the code's own) */
 let heroesOnAt = null; let heroNotice = null;
+let heroDone = []; /* (497 A: [{ name, hero, at }] -- the transformation stories finished in the last 3 days, worldValue 'heroDone') */
+/* (#762 2nd read) a transformation story done with no title -- finished before 497, or its title's save failed: the title alone, quietly (no
+   board line), on the next quest look; each account once a run, again after a failure */
+const heroTitleOk = new Set();
+function heroTitlesOwed(account, doc) {
+  if (heroTitleOk.has(account)) return; heroTitleOk.add(account);
+  const owed = Object.entries(IslandQuests.STORIES).filter(([id, s]) => s.transform && IslandQuests.storyState(doc, id).done).map(([, s]) => `title_hero_${s.transform}`);
+  if (!owed.length) return;
+  pointStore.questDoc(account, 'eventTitles').then(async ({ doc: t }) => { const has = t?.titles || []; for (const id of owed) if (!has.includes(id)) await eventTitleGive(account, id); })
+    .catch((error) => { heroTitleOk.delete(account); console.error('[hero] 칭호 채우기 실패:', error.message); });
+}
+async function heroDoneAdd(account, hero) { /* the title kept for good, the board's line for 3 days; no points */
+  await eventTitleGive(account, `title_hero_${hero}`);
+  const name = await accountName(account).catch(() => '섬 주민'); const now = nowMs();
+  await worldEdit(async () => { const kept = ((await pointStore.worldValue('heroDone')) || []).filter((e) => now - e.at < 3 * 86400000); const next = [...kept, { name, hero, at: now }].slice(-20); await pointStore.setWorldValue('heroDone', next); heroDone = next; /* (#762 review P3: the board's copy only once saved) */ });
+}
 let hillOnAt = null; let hillNoticeEv = null; let hillLoaded = false; /* (415 B: the hill's first open moment, kept once -- see festHillCheck) */
 async function hillMark(now = nowMs()) { if (!hillLoaded) await hillLoad(); if (hillOnAt) return; await pointStore.setWorldValue('festHillOnAt', now); hillOnAt = now; hillNoticeEv = hillNotice(now); }
 async function hillLoad() { const v = Number(await pointStore.worldValue('festHillOnAt')) || null; hillOnAt = v; hillNoticeEv = hillNotice(v); hillLoaded = true; } /* (#728 review P3: only a read that worked lets it be marked -- a failed one leaves it to the next try) */
 async function heroesMark(now = nowMs()) { if (!abilityRead) return; /* (improve 5: not on switches not read) */ const at = heroesOnAtNext(heroesOnAt, abilitySwitch, now); if (!at || at === heroesOnAt) return; await pointStore.setWorldValue('heroesOnAt', at); heroesOnAt = at; heroNotice = heroesNotice(at); /* (682 검토 P3: kept first -- a failed write tries again on the next switch) */ console.log(`[ability] 다섯 모두 켜짐: 알림 ${new Date(now).toISOString()}부터 3일`); }
-function eventsForAccount(userId) { return [...eventRegistry, ...boardNotices, ...(heroNotice && process.env.NODE_ENV !== 'test' ? [heroNotice] : []), ...(hillNoticeEv && process.env.NODE_ENV !== 'test' ? [hillNoticeEv] : [])].filter(event => !eventAudience.has(event.id) || eventAudience.get(event.id).has(userId)); }
+function eventsForAccount(userId) { const done = process.env.NODE_ENV !== 'test' || process.env.HERO_DONE_NOTICE === '1' ? heroDoneNotice(heroDone, nowMs()) : null; /* (#762 CI: on the shared e2e server one spec's finish would pop over the others -- off there like the other notices) */ return [...eventRegistry, ...boardNotices, ...(done ? [done] : []), ...(heroNotice && process.env.NODE_ENV !== 'test' ? [heroNotice] : []), ...(hillNoticeEv && process.env.NODE_ENV !== 'test' ? [hillNoticeEv] : [])].filter(event => !eventAudience.has(event.id) || eventAudience.get(event.id).has(userId)); }
 let indexTemplate = '';
 let herosurvTemplate = '';
 let messengerTemplate = ''; // 메신저 단독 창 (public/messenger.html)
@@ -2780,7 +2796,7 @@ function questTalkPos(id, pos) {
 }
 function questEntries(account) {
   const st = questCache.get(account); if (!st || st.week !== questWeek()) { questState(account).catch(() => {}); return { entries: [], track: [] }; }
-  questBagFresh(st, account);
+  questBagFresh(st, account); heroTitlesOwed(account, st.doc); /* (497 A) */
   const entries = []; const track = []; const eq = equippedSkinCache.get(account); if (!eq) loadEquippedSkins(account); const worn = eq ? avatarLookOf(eq).look?.transform || null : null; /* (396: the hero worn now -- its stories' star only then; not loaded yet = not worn, filled for the next list) */
   for (const id of IslandQuests.visibleStories(st.doc,nowMs())) {
     const story=IslandQuests.STORIES[id]; if (story.ability && !abilityOpen(story.ability, account)) continue; /* (310 A: switched off -- not offered) */
@@ -5688,7 +5704,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.596' });
+    return sendJson(res, 200, { ok: true, version: '1.10.597' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -9371,7 +9387,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const body = await parseJson(req);
     if (typeof body.open === 'boolean') for (const id of Array.isArray(body.stories) ? body.stories : []) if (IslandQuests.STORIES[id]) IslandQuests.openForTest(id, body.open); // (v1.10.233: a story of another week -- 철이's -- open for a test, closed after)
     if (body.open === false) return sendJson(res, 200, { ok: true });
-    for (const id of Array.isArray(body.stories) ? body.stories : []) if (IslandQuests.STORIES[id]) { const steps = IslandQuests.STORIES[id].steps; const k = Number.isInteger(body.step) ? body.step : body.visit ? Math.max(0, steps.findIndex((x) => x.task)) : 0; /* (481: at a given step) */ const pick = body.visit ? IslandQuests.drawPick(steps[k]) : null; /* (206: at its visit, the pick drawn) */ await questApply(account, (doc) => ({ doc: { ...doc, [id]: { step: body.done === true ? steps.length - 1 : k, taken: true, count: 0, ...(body.done === true ? { done: true } : {}), v: 2, ...(pick ? { pick } : {}) } }, reward: 0 }), IslandQuests.scopeOf(id)); } /* (improve 3: done -- its ability one's own) */
+    for (const id of Array.isArray(body.stories) ? body.stories : []) if (IslandQuests.STORIES[id]) { const steps = IslandQuests.STORIES[id].steps; const k = Number.isInteger(body.step) ? body.step : body.visit ? Math.max(0, steps.findIndex((x) => x.task)) : 0; /* (481: at a given step) */ const pick = body.visit ? IslandQuests.drawPick(steps[k]) : null; /* (206: at its visit, the pick drawn) */ await questApply(account, (doc) => ({ doc: { ...doc, [id]: { step: body.done === true ? steps.length - 1 : k, taken: true, count: Number.isInteger(body.count) ? body.count : 0, ...(body.done === true ? { done: true } : {}), v: 2, ...(pick ? { pick } : {}) } }, reward: 0 }), IslandQuests.scopeOf(id)); } /* (497 A test: a step's count given) */ /* (improve 3: done -- its ability one's own) */
     return sendJson(res, 200, { ok: true, track: questEntries(account).track });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/quest/grant' && req.method === 'POST') { /* (437 tests: the five abilities as the admin's own 받기 gives them -- for a worn transform's moves) */
@@ -9925,6 +9941,7 @@ async function requestHandler(req, res) {
       const solvedToday = await puzzleDone(); // (a step just taken)
       const keeperN = IslandCast.keeperN(story); let keeperLevel = 1; // v1.10.91 호감도: a talk a day, a story step
       if (keeperN != null) { keeperLevel = IslandCast.levelOf((await pointStore.affinityOf(account))[keeperN] || 0); await pointStore.affinityAdd(account, kstDate(nowMs()), [{ n: keeperN, delta: IslandCast.GAIN.talk, daily: true }, ...(r.paid ? [{ n: keeperN, delta: IslandCast.GAIN.story }] : [])]); }
+      if (r.paid && r.done && IslandQuests.STORIES[story]?.transform) await heroDoneAdd(account, IslandQuests.STORIES[story].transform).catch((error) => { heroTitleOk.delete(account); console.error('[hero] 완주 기록 실패:', error.message); }); /* (497 A) */
       if (story === 'farmer' && r.paid) { islandFarmAt = 0; helpersClear(); } // the field may grow at once
       if (['painter', 'busker', 'electrician', 'builder', 'librarian'].includes(story) && r.paid) { villageAt = 0; helpersClear(); } // (v1.10.93: the mural, the stage, the lamps, the stones, the cart)
       const quests = questEntries(account);
@@ -12253,6 +12270,7 @@ async function main() {
   }
   if (!(await abilityLoad())) abilityRetry(); /* (변신 1차 310 A) */
   await hillLoad().catch((error) => console.error('[festival] 언덕 연 시각 읽기 실패:', error.message));
+  heroDone = (await pointStore.worldValue('heroDone').catch(() => null)) || []; /* (497 A) */
   heroesOnAt = Number(await pointStore.worldValue('heroesOnAt').catch(() => null)) || null; heroNotice = heroesNotice(heroesOnAt); await heroesMark().catch((error) => console.error('[ability] 켠 시각 저장 실패:', error.message));
   await boardLoad().catch((error) => console.error('[board] read failed -- writes wait for a good read', error.message)); /* (330; Codex 516 A1) */
   bootMark('points');
@@ -12394,7 +12412,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.596 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.597 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
