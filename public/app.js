@@ -3672,7 +3672,7 @@
     await sendMyPose(); for (let k = 0; k < 12 && !(lapTold > t0); k += 1) await new Promise((ok) => setTimeout(ok, 500)); if (!(lapTold > t0)) showToast('⏱️ 다시 대청마당에서 출발해요', 4000);
   }
   /* 변신 1차 PR3 날기: on and off; the flight trial begun by the server up in the air where it starts, the end on my screen (the server's own count by my poses) */
-  function flyToggle() { const r = plaza.controller?.flyToggle?.(); if (r === 'on') showToast(plaza.controller?.spinning?.() ? '🕸 F(폰: 능력) 줄 쏘기' : plaza.controller?.flyInfo?.()?.web ? '🕸 걸어서 그네 타기 · 스페이스(폰: 상호작용)로 놓고 내려와요' : '🦸 스페이스(폰: 상호작용) 위로 · 시프트(폰: 뛰기) 아래로', 3500); /* (Codex B10: the web its own hint) */ else if (r && r !== 'off') showToast(r, 2500); }
+  function flyToggle() { const r = plaza.controller?.flyToggle?.(); if (r === 'on') showToast(plaza.controller?.spinning?.() ? '🕸 F(폰: 능력)마다 앞으로 그네 · 안 누르면 떨어져요' /* (1-B B4: what it does) */ : plaza.controller?.flyInfo?.()?.web ? '🕸 걸어서 그네 타기 · 스페이스(폰: 상호작용)로 놓고 내려와요' : '🦸 스페이스(폰: 상호작용) 위로 · 시프트(폰: 뛰기) 아래로', 3500); /* (Codex B10: the web its own hint) */ else if (r && r !== 'off') showToast(r, 2500); }
   window.addEventListener('gc:flight-start', async (e) => {
     await sendMyPose(); const r = await api('/api/island/quest/flight', { method: 'POST', body: JSON.stringify({ story: e.detail.story }) }).catch((error) => { showToast(error.message || '다시 해 봐요.'); return null; });
     if (!r?.flight || plaza.controller?.flightBegun?.(e.detail.n) === false) return; showToast(r.flight.kind === 'reach' ? `🏁 출발! ${Math.round(r.flight.ms / 1000)}초 — 내려오지 말고 ${e.detail.story === 'spider_web' ? '가로등 거리 동쪽 끝' : '채석장'}까지` /* (Codex B10: the web's goal WEB_TO) */ : `🏁 ${r.flight.min} m 위에서 ${Math.round(r.flight.ms / 1000)}초 버텨요`, 3500);
