@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.599 — 497 A 2부 주간 기록 코스
+
+- 변신 이야기를 끝내면 그 변신을 입었을 때 마지막 시험(배트모빌 한 바퀴 · 아이언맨 날기 · 스파이더맨 줄타기)을 이번 주 기록 코스로 다시 달릴 수 있어요. 끝나면 시간 · 이번 주 내 최고 · 등수가 나오고, 코스마다 주간 1등은 칭호를 받아요.
+
 ## v1.10.598 — B4 + 개선 11
 
 - 스파이더맨이 그네 줄을 따라 몸을 기울여요(줄 처음엔 뒤로, 바닥을 지나면 앞으로). F 안내에 무엇을 하는지 적었어요. 변신 가게의 시나모롤은 「모습만」으로 표시돼요.
