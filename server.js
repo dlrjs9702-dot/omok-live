@@ -3646,7 +3646,7 @@ async function settleContest(c) {
     const out = await pointStore.claimEvent({ eventId: `${c.id}_prize`, userId: r.account, amount, title: `${c.name} ${i < 3 ? `${i + 1}위` : '참가'}` });
     if (out.applied) paid.push(r.account);
   }
-  let solo = 0; if (rows.length === 1) { const out = await pointStore.claimEvent({ eventId: `${c.id}_prize`, userId: rows[0].account, amount: IslandContest.REWARDS.join, title: `${c.name} 격려금` }); if (out.applied) paid.push(rows[0].account); if (out.applied || out.amount > 0) solo = IslandContest.REWARDS.join; } /* (review.mjs P3: said only when paid -- 네온 #634: paid before too, a settling again) */ /* (479 결정 228 B: alone -- a small 격려금, no places) */
+  let solo = 0; if (!rewarded) for (const r of rows) { const out = await pointStore.claimEvent({ eventId: `${c.id}_prize`, userId: r.account, amount: IslandContest.REWARDS.join, title: `${c.name} ${rows.length === 1 ? '격려금' : '참가'}` }); if (out.applied) paid.push(r.account); if (out.applied || out.amount > 0) solo = IslandContest.REWARDS.join; } /* (498 A: under three, each a participation prize, no places) */ /* (review.mjs P3: said only when paid -- 네온 #634: paid before too, a settling again) */ /* (479 결정 228 B: alone -- a small 격려금, no places) */
   if (paid.length) notifyPointsChanged(paid);
   const winner = rewarded && rows[0] ? (() => { const al = avatarLookOf(equippedSkinCache.get(rows[0].account) || {}); return { name: rows[0].name, look: al.look, title: al.title, score: rows[0].score }; })() : null;
   const result = { id: c.id, kind: c.kind, name: c.name, unit: c.unit, top: rows.slice(0, 3).map((r, i) => ({ rank: i + 1, name: r.name, score: r.score })), entrants: rows.length, rewarded, ...(solo ? { solo } : {}), winner };
@@ -11153,7 +11153,7 @@ async function requestHandler(req, res) {
       if (!n || body.contestId !== n.id) return sendError(res, 409, 'CONTEST_STARTED', '이미 시작했거나 끝난 대회예요. 화면을 다시 열어 주세요.');
       kinds[n.id.slice('contest_d'.length)] = body.kind;
     }
-    const cfg = IslandContest.config({ hour: Number(body.hour), minute: Number(body.minute), minutes: Number(body.minutes), enabled: body.enabled !== false, kinds });
+    const cfg = IslandContest.config({ hour: Number(body.hour), minute: Number(body.minute), minutes: Number(body.minutes), enabled: body.enabled !== false, kinds, allDay: typeof body.allDay === 'boolean' ? body.allDay : was.allDay }); /* (498 A: all day kept unless turned off) */
     if (cfg.hour !== Number(body.hour) || cfg.minute !== Number(body.minute) || cfg.minutes !== Number(body.minutes)) return sendError(res, 400, 'BAD_CONTEST', '시각·길이(10~120분)를 확인해 주세요.');
     await pointStore.setWorldValue('contest', { config: cfg, at: nowMs() }); contestPhase = null;
     return sendJson(res, 200, { ok: true, config: cfg });
