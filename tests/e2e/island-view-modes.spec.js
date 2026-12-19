@@ -201,6 +201,20 @@ test('시점: 밖 3인칭 기본 → 1인칭, 실내 1인칭 기본, 밖·안 �
 
 // 366 로딩 화면 (notes docs/install-button-20261118.md): the first island entry after 「게임 접속」 (its flag) -- the island picture,
 // 「섬으로 가는 중…」, the bar and a tip over the page, lifted once the island runs smooth (20 s at most). PC and phone.
+/* (1-B B1 캐릭터 투명: a mesh of mine whose vertex shader does not build -- its own log kept (not the link's line), the mesh drawn plain;
+   the real view -- the test view never draws my body, so its shader never builds) */
+test('B1: 안 만들어지는 셰이더의 내 몸 조각은 그냥 칠해 그림 (투명 아님)', async ({ browser, request }) => {
+  test.setTimeout(180000);
+  const who = await shopper(browser, request, '비원', 0, 'female'); const { page } = who;
+  try {
+    await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); }); await page.reload();
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
+    expect(await page.evaluate(() => window.PlazaDebug().breakMe())).toBeTruthy();
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().myPlain()), { timeout: 20000 }).toBeGreaterThan(0);
+    expect((await page.evaluate(() => window.PlazaDebug().glFail())).last.vs).toContain('b1-test');
+  } finally { await who.context.close(); }
+});
+
 test('로딩 화면: 게임 접속 뒤 처음 섬에 들어갈 때 그림·제목·막대·팁이 덮였다가 걷힌다', async ({ browser, request, isMobile }) => {
   test.setTimeout(240000); /* (CI #688: the swap and ground steps added -- the reload's check ran past 120 s on a slow runner) */
   const who = await shopper(browser, request, isMobile ? '로딩m' : '로딩', 0, 'female'); const { page } = who;
@@ -243,10 +257,6 @@ test('로딩 화면: 게임 접속 뒤 처음 섬에 들어갈 때 그림·제�
   await page.evaluate(() => window.PlazaDebug().breakGround());
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().glFail()), { timeout: 30000 }).toMatchObject({ ground: 1, heals: 1, runnable: true });
   await told; await page.waitForTimeout(1500); expect(await page.evaluate(() => window.PlazaDebug().glFail())).toMatchObject({ ground: 1, runnable: true });
-  /* (1-B B1 캐릭터 투명: a mesh of mine whose vertex shader does not build -- its own log kept (not the link's line), the mesh drawn plain) */
-  expect(await page.evaluate(() => window.PlazaDebug().breakMe())).toBeTruthy();
-  await expect.poll(() => page.evaluate(() => window.PlazaDebug().myPlain()), { timeout: 20000 }).toBeGreaterThan(0);
-  expect((await page.evaluate(() => window.PlazaDebug().glFail())).last.vs).toContain('b1-test');
   // a reload (not after 「게임 접속」): only the short cover -- no tip -- and only while not ready
   await page.reload(); await expect.poll(() => page.evaluate(() => { const r = window.PlazaReady?.(); return r ? { running: r.running, textures: r.textures, files: r.files, compiled: r.compiled, physics: r.physics, ready: r.ready } : { ready: false }; }), { timeout: 60000 }).toMatchObject({ ready: true }); /* (what holds it, if it does) */
   await expect(cover).toBeHidden({ timeout: 15000 }); expect(await page.locator('#loadingTip').isVisible()).toBe(false);
