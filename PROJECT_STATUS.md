@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.593 — B1 셰이더 실패 조각은 단색으로
+
+- 그래픽 카드가 어떤 몸 조각의 그림 방식을 못 만들면, 투명하게 사라지지 않고 단색으로 그려요.
+
 ## v1.10.592 — 곤충 크게 · 잡기 판정 · 잡힘 표시
 
 - 곤충이 2배로 커지고, 채를 휘두르면 겨눈 곤충 쪽으로 돌아요. 발밑 동그라미(초록 = 닿음)와 「잡았다!」 · 「놓쳤다…」로 바로 알 수 있어요.
