@@ -2779,6 +2779,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   const PITCH_MAX = (15 * Math.PI) / 180; const SKY_MAX = (45 * Math.PI) / 180; const DRAG_PITCH = 0.004; // radians per pixel up or down
   const YAW_SPEED = 1.9; const PITCH_SPEED = 0.55; const CAM_RAMP = 0.25; // radians per second at full speed
   let camPitch = 0; let yawGoal = 0; let pitchGoal = 0; let camHeld = 0; let camDt = 0;
+  /* improve 8 · Codex 2: a slow phone's frame (10 fps: 0.1 s) moved by its whole time, in steps of at most 0.05 s -- the frame's dt is capped
+     at 0.05, which moved one half as far, and a car's 75 s lap harder there (camDt: the frame's real time, at most 0.25 s) */
+  const subSteps = (fn) => { for (let left = Math.max(camDt, 0); left > 1e-4;) { const h = Math.min(0.05, left); fn(h); left -= h; } };
   const clampPitch = (v) => (fpNow() ? Math.max(-FP_UP, Math.min(FP_DOWN, v)) : Math.max(-SKY_MAX, Math.min(PITCH_MAX, v))); // - toward the sky, + from higher up (V1 the first: up and down as far as 60°)
   function turnCamera(dt) {
     if (camKeys.size && !isBlocked()) {
@@ -8026,14 +8029,14 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (fallOn() && !(ironMove() || capeMove() || carMove() || grab)) fallTick(Math.min(dt, 0.05)); /* (348 A ②) */
     if (jumpBtn && jumpBtn.classList.contains('hidden') === fallOn()) jumpBtn.classList.toggle('hidden', !fallOn()); /* (484 A) */
     if ((ironMove() || capeMove() || carMove() || spinMove()) && !grab) { let wish = null; /* (improve 2 · 네온 T2: spinMove in -- its branch was dead, a fall steered at a run's 14 m/s) */ if (moving) { const sin = Math.sin(camYaw); const cos = Math.cos(camYaw); wish = Math.atan2(ix * cos + iz * sin, -ix * sin + iz * cos); }
-      if (spinMove()) { /* (437: the swing moves in stepFly, its way held) */ } else if (carMove()) { const swamp = globalThis.Isle2Props?.inSwamp(me.root.position.x, me.root.position.z); if (carBlocked()) wish = null; const P = swamp ? { ...HM.CAR, top: HM.CAR.swamp } : HM.CAR; if (iron.s && iron.s.speed > P.top) iron.s = { ...iron.s, speed: P.top }; stepIron(dt, wish, P, false); } else
-      stepIron(dt, wish, capeMove() ? HM.CAPE : HM.IRON); /* (432 아이언맨: heavy -- the keys only steer; 434 슈퍼맨 the same step, light) */
+      if (spinMove()) { /* (437: the swing moves in stepFly, its way held) */ } else if (carMove()) { const swamp = globalThis.Isle2Props?.inSwamp(me.root.position.x, me.root.position.z); if (carBlocked()) wish = null; const P = swamp ? { ...HM.CAR, top: HM.CAR.swamp } : HM.CAR; if (iron.s && iron.s.speed > P.top) iron.s = { ...iron.s, speed: P.top }; subSteps((h) => stepIron(h, wish, P, false)); } else
+      subSteps((h) => stepIron(h, wish, capeMove() ? HM.CAPE : HM.IRON)); /* (432 아이언맨: heavy -- the keys only steer; 434 슈퍼맨 the same step, light) */
     } else if (moving) {
       const len = Math.hypot(ix, iz); ix /= len; iz /= len;
       const sin = Math.sin(camYaw); const cos = Math.cos(camYaw); // keys are relative to the view
       const wx = ix * cos + iz * sin; const wz = -ix * sin + iz * cos;
       if (grab) stepGrab(dt, wx, wz); else { const v = cycling && mySpace === 'island' && globalThis.Isle2Props?.inSwamp(me.root.position.x, me.root.position.z) ? SWAMP_BIKE /* (1.10.375 N2a 늪: a bike there slower than a run -- the tigers' catch) */ : paceSpeed() * (mySpace === 'island' && !capRun() /* (436: 캡틴 not slowed by the ground) */ ? globalThis.GroundSpeed?.factorAt(globalThis.IslandTerrain, me.root.position.x, me.root.position.z, undefined, island.speedCover?.()) ?? 1 : 1); // (5회차 6: faster on a walk, slower in the woods)
-        tryMove(me.root.position.x + wx * v * dt, me.root.position.z + wz * v * dt, seaPass());
+        subSteps((h) => tryMove(me.root.position.x + wx * v * h, me.root.position.z + wz * v * h, seaPass()));
         me.targetYaw = fpNow() ? camYaw + Math.PI : Math.atan2(wx, wz); }
     } else if (grab) { stepGrab(dt, 0, 0);
     } else if (talkView?.step) { talkWalk = false; // (사용자 2026-10-12) standing right against them, I step back to a talking distance so the
@@ -8069,7 +8072,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       npc.wasClose = close;
       animate(npc, dt, false);
     }
-    stepGuideArrow(); stepSnow(); stepXmasPlay(); stepShield(); stepFloat(); stepFly(); stepSeaFall(); stepEngine(dt); stepCar(); stepVisits(); for (const c of lineupChars) animate(c, dt, false, 0); stepDoorway(dt, moving); stepCountdown(dt); stepInsects(dt, moving); stepNetAim(moving); stepFx(dt); /* (v1.10.260) */ stepPets(); stepPetshop(); stepFashion(); stepRoster(dt); stepLock(); stepHand(); /* (455) */ stepHome(dt); stepJail(performance.now()); stepMuseum(performance.now()); stepExchange(performance.now()); stepDen(performance.now()); stepDenDoor(dt); stepRaid(dt); /* (1.10.341) */ // B 47, 묶음 2-2, 묶음 4, R4
+    stepGuideArrow(); stepSnow(); stepXmasPlay(); stepShield(); stepFloat(); stepFly(); stepSeaFall(); stepEngine(camDt); stepCar(); stepVisits(); for (const c of lineupChars) animate(c, dt, false, 0); stepDoorway(dt, moving); stepCountdown(dt); stepInsects(dt, moving); stepNetAim(moving); stepFx(dt); /* (v1.10.260) */ stepPets(); stepPetshop(); stepFashion(); stepRoster(dt); stepLock(); stepHand(); /* (455) */ stepHome(dt); stepJail(performance.now()); stepMuseum(performance.now()); stepExchange(performance.now()); stepDen(performance.now()); stepDenDoor(dt); stepRaid(dt); /* (1.10.341) */ // B 47, 묶음 2-2, 묶음 4, R4
     // Nearest facility within reach: hint + the head turns toward it.
     let best = null; let bestD = REACH;
     for (const id in doors) { const door = doors[id]; /* (1.10.352 ⑨) */
