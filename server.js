@@ -398,7 +398,7 @@ let heroesOnAt = null; let heroNotice = null;
 let hillOnAt = null; let hillNoticeEv = null; let hillLoaded = false; /* (415 B: the hill's first open moment, kept once -- see festHillCheck) */
 async function hillMark(now = nowMs()) { if (!hillLoaded) await hillLoad(); if (hillOnAt) return; await pointStore.setWorldValue('festHillOnAt', now); hillOnAt = now; hillNoticeEv = hillNotice(now); }
 async function hillLoad() { const v = Number(await pointStore.worldValue('festHillOnAt')) || null; hillOnAt = v; hillNoticeEv = hillNotice(v); hillLoaded = true; } /* (#728 review P3: only a read that worked lets it be marked -- a failed one leaves it to the next try) */
-async function heroesMark(now = nowMs()) { const at = heroesOnAtNext(heroesOnAt, abilitySwitch, now); if (!at || at === heroesOnAt) return; await pointStore.setWorldValue('heroesOnAt', at); heroesOnAt = at; heroNotice = heroesNotice(at); /* (682 검토 P3: kept first -- a failed write tries again on the next switch) */ console.log(`[ability] 다섯 모두 켜짐: 알림 ${new Date(now).toISOString()}부터 3일`); }
+async function heroesMark(now = nowMs()) { if (!abilityRead) return; /* (improve 5: not on switches not read) */ const at = heroesOnAtNext(heroesOnAt, abilitySwitch, now); if (!at || at === heroesOnAt) return; await pointStore.setWorldValue('heroesOnAt', at); heroesOnAt = at; heroNotice = heroesNotice(at); /* (682 검토 P3: kept first -- a failed write tries again on the next switch) */ console.log(`[ability] 다섯 모두 켜짐: 알림 ${new Date(now).toISOString()}부터 3일`); }
 function eventsForAccount(userId) { return [...eventRegistry, ...boardNotices, ...(heroNotice && process.env.NODE_ENV !== 'test' ? [heroNotice] : []), ...(hillNoticeEv && process.env.NODE_ENV !== 'test' ? [hillNoticeEv] : [])].filter(event => !eventAudience.has(event.id) || eventAudience.get(event.id).has(userId)); }
 let indexTemplate = '';
 let herosurvTemplate = '';
@@ -1866,10 +1866,10 @@ const museumWalls = (x, z) => roomWalls(IslandMuseum.ROOMS[IslandMuseum.roomOf(N
 const homeWalls = (lot, x, z, stage) => { const r = IslandHome.roomOf(lot); const st = IslandHome.stageOf(stage); return roomWalls({ x: r.x, z: r.z, w: 2 * st.hx, d: 2 * st.hz }, x, z); };
 const jailWalls = (x, z, inmate) => { if (inmate === true) return IslandJail.clamp(x, z, true); const q = roomWalls(IslandJail.ROOM, x, z); return inmate === false && IslandJail.inCell(q.x, q.z, 0.35) ? IslandJail.clamp(x, z, false) : q; }; /* (the cell: its inmate in it, a visitor never) */
 const townhallWalls = (x, z) => roomWalls(IslandTerrain.TOWNHALL_ROOM, x, z, IslandTerrain.deskLine());
-function plazaSeparate(token, x, z, prev) {
+function plazaSeparate(token, x, z, prev, flying = false) {
   /* (380: one away stays where they are, someone standing on them or not -- pushed out only once they walk off) */
   if (prev && plazaAway(plazaPresence.get(token)) && Math.hypot(x - prev.x, z - prev.z) < 0.01) return { x: Math.round(prev.x * 100) / 100, z: Math.round(prev.z * 100) / 100 };
-  const air = plazaPresence.get(token)?.fly > 1; /* (improve 7 · 네온 T4: up in the air, no one on the ground pushed or pushing) */
+  const air = flying && plazaPresence.get(token)?.fly > 1; /* (검토: up then and still now -- landing, pushed out as ever) */ /* (improve 7 · 네온 T4: up in the air, no one on the ground pushed or pushing) */
   // First the path since my last position: if it runs into someone I was not touching, I stop at the contact on my
   // side (two people walking at each other can never swap places between two updates).
   // (Entering the plaza again -- a reconnect, coming back from a room -- starts without a previous position.)
@@ -3333,7 +3333,9 @@ const contestRanksFor = (rows, account) => rows.map((r, i) => ({ rank: i + 1, na
 // E1 계절 행사: the administrator's override of the calendar (read once, then from memory), the festival's clock (tests may
 // hold it) and the titles an event gave (owned for good, worn like the others)
 /* 변신 1차 (310 A): an ability merged switched off -- on for everyone only after the phones' check; the admin's switch (world `abilitySwitch`) */
-async function abilityLoad() { for (let n = 0; n < 3; n += 1) { try { abilitySwitch = { ...ABILITY_DEFAULT, ...((await pointStore.worldValue('abilitySwitch')) || {}) }; abilityRead = true; return true; } catch (error) { console.error('[ability] 설정 읽기 실패:', error.message); } } return false; } /* (improve 5: a read that fails tried again, and told) */
+async function abilityLoad() { for (let n = 0; n < 3; n += 1) { try { abilitySwitch = { ...ABILITY_DEFAULT, ...((await pointStore.worldValue('abilitySwitch')) || {}) }; abilityRead = true; return true; } catch (error) { console.error('[ability] 설정 읽기 실패:', error.message); } }
+  abilitySwitch = Object.fromEntries(Object.keys(ABILITY_DEFAULT).map((k) => [k, false])); return false; } /* (improve 5: a read that fails tried again, and told; not read, all shut -- never the defaults over an administrator's off -- till a read every 30 s gets them) */
+function abilityRetry() { const t = setInterval(() => { abilityQueue = abilityQueue.then(async () => { if (abilityRead) return; if (await abilityLoad()) { clearInterval(t); console.log('[ability] 설정 다시 읽음'); await heroesMark().catch(() => {}); } }).catch(() => {}); }, 30000); t.unref?.(); }
 const ABILITY_DEFAULT = Object.freeze({ shield: true, car: true, fly_jet: true, fly_cape: true, web: true }); let abilitySwitch = { ...ABILITY_DEFAULT }; /* (improve 5 · 455 B: all on for everyone -- a store with none kept (a new DB, a restore) as live is) */ let abilityRead = false; /* (improve 5 · Codex 16: the saved switches read -- till then none saved over them) */ let abilityQueue = Promise.resolve(); /* (#701: the ability switches' changes, one at a time) */
 let abilityTestChain = Promise.resolve(); /* (#685) 점검용 능력 받기/거두기, one at a time */
 const abilityOpen = (a, account = null) => abilitySwitch[a] !== false || account === 'admin'; /* (12-12 총괄: the administrator's own account has them all with the switches off -- the device check before everyone) */ /* 변신 1차 배트맨: the feather carried (token -> { account, story, tigers }), the lap under way (token -> { account, story, run }) */
@@ -6904,7 +6906,7 @@ async function requestHandler(req, res) {
       const entry = IslandTrain.stationOf(platform.station).spot; plazaLastPos.set(session.token, entry); notePlazaSpot(account, entry.x, entry.z);
     } else {
       const late = ((IslandTerrain.inRoom(Number(body.x), Number(body.z), 2) || IslandJail.inJail(Number(body.x), Number(body.z), 2) || IslandMuseum.inMuseum(Number(body.x), Number(body.z), 2) || IslandExchange.inRoom(Number(body.x), Number(body.z), 2)) && plazaPresence.get(session.token)) || heldNewer(); // v1.10.84: a pose from the room after going out (CI 3차 검토: or from before the one I hold)
-      spot = late ? { x: late.x, z: late.z } : collecting ? collecting.pos : plazaSeparate(session.token, wanted.x, wanted.z, plazaPresence.get(session.token) || plazaLastPos.get(session.token));
+      spot = late ? { x: late.x, z: late.z } : collecting ? collecting.pos : plazaSeparate(session.token, wanted.x, wanted.z, plazaPresence.get(session.token) || plazaLastPos.get(session.token), Number(body.fly) > 1);
       if (inAnyRoom(spot.x, spot.z) || (!late && inAnyRoom(body.x, body.z))) { const back = plazaLastPos.get(session.token); /* (Codex 541 B1: the raw spot too -- 2번 집 at x 700 is past the 540 bound, the clamped one is open sea) */ spot = back && !inAnyRoom(back.x, back.z) ? { x: back.x, z: back.z } : { x: IslandTerrain.SPAWN.x, z: IslandTerrain.SPAWN.z }; } /* (네온 #710 P1: a room's coordinates never kept as an island place -- a pose from a room the server no longer has me in (a restart, a dropped visit, a house or a floor): my last island spot, or 대청마당's arrival) */
       if (IslandTerrain.inTownhallYard(spot.x, spot.z) && !passesGate(session)) spot = { ...TOWNHALL_GATE_OUT }; // v1.10.41: not let in yet
       { /* (383 Codex 371~380 #7: a bike in 별마루섬's swamp at the swamp's own pace on the server too -- the tigers chase where the server has one) */
@@ -10687,8 +10689,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/admin/island/ability' && (req.method === 'GET' || req.method === 'POST')) { /* 310 A: an ability on or off for everyone */
     if (!requireAdmin(req, res)) return;
     if (req.method === 'POST') { const body = await parseJson(req); if (!(String(body.id) in ABILITY_DEFAULT) || typeof body.on !== 'boolean') return sendError(res, 400, 'BAD_ABILITY', '능력과 켜기/끄기를 골라 주세요.');
-      if (!abilityRead && !(await abilityLoad())) return sendError(res, 503, 'ABILITY_NOT_READ', '저장된 능력 설정을 아직 못 읽었어요. 잠시 뒤 다시 해 주세요.'); /* (improve 5: never over switches not read) */
-      const step = abilityQueue.then(async () => { const next = { ...abilitySwitch, [body.id]: body.on }; await pointStore.setWorldValue('abilitySwitch', next); abilitySwitch = next; }); abilityQueue = step.catch(() => {}); await step; /* (Codex 521~530 A14: kept in memory only once saved; #701: one change after another -- two at once each built on the same old switches, the second's save undid the first's) */ console.log(`[ability] ${body.id} ${body.on ? 'on' : 'off'}`); await heroesMark().catch((error) => console.error('[ability] 켠 시각 저장 실패:', error.message)); } /* (682 검토 P3: the switch saved stays saved -- the moment tried again on the next one) */
+      const step = abilityQueue.then(async () => { if (!abilityRead && !(await abilityLoad())) return false; /* (improve 5: never over switches not read -- read in its turn) */ const next = { ...abilitySwitch, [body.id]: body.on }; await pointStore.setWorldValue('abilitySwitch', next); abilitySwitch = next; return true; }); abilityQueue = step.catch(() => {}); if (!(await step)) return sendError(res, 503, 'ABILITY_NOT_READ', '저장된 능력 설정을 아직 못 읽었어요. 잠시 뒤 다시 해 주세요.'); /* (Codex 521~530 A14: kept in memory only once saved; #701: one change after another -- two at once each built on the same old switches, the second's save undid the first's) */ console.log(`[ability] ${body.id} ${body.on ? 'on' : 'off'}`); await heroesMark().catch((error) => console.error('[ability] 켠 시각 저장 실패:', error.message)); } /* (682 검토 P3: the switch saved stays saved -- the moment tried again on the next one) */
     return sendJson(res, 200, { ok: true, abilities: { ...abilitySwitch } });
   }
   if (pathname === '/api/island/visit' && req.method === 'POST') {
@@ -12237,7 +12238,7 @@ async function main() {
     s.setWorldValues = (entries) => around(Object.keys(entries || {}), () => writeAll(entries));
     s.deleteWorldValue = (key) => around([key], () => drop(key));
   }
-  await abilityLoad(); /* (변신 1차 310 A) */
+  if (!(await abilityLoad())) abilityRetry(); /* (변신 1차 310 A) */
   await hillLoad().catch((error) => console.error('[festival] 언덕 연 시각 읽기 실패:', error.message));
   heroesOnAt = Number(await pointStore.worldValue('heroesOnAt').catch(() => null)) || null; heroNotice = heroesNotice(heroesOnAt); await heroesMark().catch((error) => console.error('[ability] 켠 시각 저장 실패:', error.message));
   await boardLoad().catch((error) => console.error('[board] read failed -- writes wait for a good read', error.message)); /* (330; Codex 516 A1) */
