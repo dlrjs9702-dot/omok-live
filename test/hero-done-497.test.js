@@ -43,3 +43,15 @@ test('변신 완주: 마지막 단계를 내면 칭호와 알림판 한 줄, 포
   let got = false; for (let i = 0; i < 30 && !got; i += 1) { await standB(); await new Promise((r) => setTimeout(r, 100)); got = await mine(); }
   assert.ok(got, '다음에 퀘스트를 볼 때 칭호만 채움');
 });
+
+// 497 A 2부 주간 기록 코스: only a done story's; the week's best kept, a slower one not, weeks before the last dropped
+test('기록 코스: 끝낸 이야기만, 이번 주 최고만 남김', () => {
+  assert.equal(Q.courseOf({}, 'iron_fly'), null, '안 끝낸 이야기');
+  assert.equal(Q.courseOf({ iron_fly: { taken: true, done: true } }, 'iron_fly')?.kind, 'trial_reach');
+  assert.equal(Q.courseOf({ super_fly: { taken: true, done: true } }, 'super_fly'), null, '버티기 시험은 코스 아님');
+  const d1 = Q.courseBest({ weeks: { W0: { bat_car: { ms: 1 } } } }, 'W2', 'W1', 'bat_car', 50000, 'a');
+  assert.deepEqual(d1.weeks, { W2: { bat_car: { ms: 50000, at: 'a' } } });
+  assert.equal(Q.courseBest(d1, 'W2', 'W1', 'bat_car', 60000, 'b'), null, '더 느리면 그대로');
+  assert.equal(Q.courseBest(d1, 'W2', 'W1', 'bat_car', 40000, 'c').weeks.W2.bat_car.ms, 40000);
+  assert.equal(Q.courseTrack('bat_car', null).lap.ms, 75000); assert.match(Q.courseTrack('iron_fly', 41234).label, /41\.2초/);
+});
