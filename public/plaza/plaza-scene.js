@@ -103,7 +103,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
      program get a plain Lambert copy of their colour and picture (skinning and all as three gives it), at most 40 a page) */
   /* (#758 review P2: three gives a failed program again from its cache with no second error -- a player come later, clothes changed, a new
      islander -- so the failed ones are kept, and once one has failed what took one up since is swapped every 2 s) */
-  const badPrograms = new Set(); let plainSweep = 0;
+  const badPrograms = new Set(); let plainSweep = 0; /* ponytail: by the material's last program (three keeps one a material) -- one material shared by meshes of different shaders (morphs on one, not the other) may be missed; per-mesh programs if that is seen */
   function plainFor(program) {
     if (program) badPrograms.add(program);
     if (!plainSweep) plainSweep = setInterval(() => { if (glFail.plain >= 40) { clearInterval(plainSweep); return; } plainFor(null); }, 2000); /* (#758 review: every 2 s, only what is drawn; stopped in dispose) */
