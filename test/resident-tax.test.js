@@ -56,6 +56,7 @@ async function storeBehaves(store) {
   const before = await store.bankView(V, at('2026-11-01'));
   assert.equal((await store.taxBillPay(V, 'v-pay-0001', at('2026-11-01'))).applied, false);
   assert.deepEqual(await store.bankView(V, at('2026-11-01')), before);
+  assert.equal((await store.economyStats(14, at('2026-11-01'))).depositTax['2026-11-01'], 20000, '(improve 6) 예금에서 낸 세금은 낸 날로 모임 -- 같은 요청 두 번에도 한 번');
   // 1.10.454 휴식 보호 (결정 117 A): in on 12-01; bills the next 3 days; from the 4th day away no bill, and the ones past due not turned 체납;
   // back on 12-10: that day's midnight as before (the old bills owed then, a new one)
   const W = 'guest:00000000-0000-4000-8000-0000000000c3'; await store.ensureAccount(W); await store.noteVisit(W, at('2026-12-01'));
