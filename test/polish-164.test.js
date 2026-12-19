@@ -71,7 +71,7 @@ test('164 둘째 밤 빛: 가로등마다 밤에만 부드러운 빛 웅덩이(�
 });
 
 test('164 ⑧ 손에 든 채집물: 곤충 등은 화면 쪽 · 날개 넓은 10종 0.26, 작은 물고기는 손가락 위', () => {
-  assert.match(scene, /const insectHold = \(sp\) => \(\{ key: 'catch', at: \[-0\.0343, 0\.0939, -0\.03\], rot: \[1\.5707, 0\.35, -3\.1415\], size: INSECT_WIDE\.has\(sp\) \? 0\.26 : SHOW_MIN\.insect \}\);/);
+  assert.match(scene, /const insectHold = \(sp\) => \(\{ key: 'catch', at: \[-0\.0343, 0\.0939, -0\.03\], rot: \[1\.5707, 0\.35, -3\.1415\], size: \(INSECT_WIDE\.has\(sp\) \? 0\.26 : SHOW_MIN\.insect\) \* 1\.5 \}\);/);
   assert.equal((scene.match(/insectHold\((s\.species|p\.fish)\)/g) || []).length, 2); assert.doesNotMatch(scene, /at: \[0, 0, -0\.065\], size: SHOW_MIN\.insect/);
   const wide = scene.match(/const INSECT_WIDE = new Set\((\[[^\]]+\])\)/); assert.equal(JSON.parse(wide[1].replace(/'/g, '"')).length, 10);
   assert.match(scene, /\.addScaledVector\(U, \(a\.tallH \* acrossS\.getComponent\(a\.tall\)\) \/ 2 \+ 0\.03\)/);

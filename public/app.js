@@ -3090,7 +3090,7 @@
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api('/api/island/insect/catch', { method: 'POST', body: JSON.stringify({ id }) });
-      plaza.controller?.insectSwing?.(id); catchShow(`insect_${r.species}`, r, `${r.grade === 'rare' ? '🎉 ' : ''}${r.name} +1${r.firstTime ? ' · 도감 등록' : ''}`); /* (257 잡기 카드) */ if (r.bag) drawIslandBag(r.bag); toolWorn(r.tool, r.bag);
+      plaza.controller?.insectSwing?.(id); plaza.controller?.catchSay?.(r.name); /* (12-19: 「… 잡았다!」 and a bell) */ catchShow(`insect_${r.species}`, r, `${r.grade === 'rare' ? '🎉 ' : ''}${r.name} +1${r.firstTime ? ' · 도감 등록' : ''}`); /* (257 잡기 카드) */ if (r.bag) drawIslandBag(r.bag); toolWorn(r.tool, r.bag);
     } catch (error) { showToast(error.message); plaza.controller?.netFail?.(id); /* (v1.10.260: out of the bag, away) */ if (error.status === 409) plaza.controller?.insectsGone?.([id]); }
   }
   // B 45 꽃·나무 심기: a seed or the sapling into the ground where I stand; fertilizer onto the plant nearest me
