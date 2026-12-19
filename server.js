@@ -262,7 +262,7 @@ const { createIslandEvents } = require('./lib/island-events'); // v1.10.11 서�
 const { competitionRanking, climbWeekOf, previousWeek } = require('./lib/climb');
 const nextWeekOf = (week) => new Date(Date.parse(`${week}T00:00:00Z`) + 7 * 86400000).toISOString().slice(0, 10); // v1.10.89
 const { evaluate: evaluateAchievements, achievementView, achievementToasts } = require('./lib/achievements');
-const { EVENTS: POINT_EVENTS, validateEvent, eventStatus, publicEvent, heroesOnAtNext, heroesNotice, hillNotice } = require('./lib/point-events');
+const { EVENTS: POINT_EVENTS, validateEvent, eventStatus, publicEvent, heroesOnAtNext, heroesNotice, hillNotice, heroDoneNotice } = require('./lib/point-events');
 const { donationRanking, createPointStore, validUserId, kstDate, DONATION_MAX, NICKNAME_FEE, ENTRY_FEE, ENTRY_BURN_PERCENT, SETTLEMENT_BURN_PERCENT, ADMIN_GRANT_UNIT, ADMIN_GRANT_MAX, ADMIN_GRANT_CATEGORIES } = require('./lib/point-store');
 const PointStore = require('./lib/point-store'); // v1.10.86 주민세 constants
 const { attendanceStreak, attendanceAmount } = PointStore;
@@ -395,11 +395,17 @@ async function boardLoad() { const raw = await pointStore.worldValue('boardNotic
 function boardNoticeOf(raw, id) { return validateEvent({ id, notice: true, rewardPoints: 0, title: raw.title, headline: raw.headline, message: raw.message, note: raw.title, buttonLabel: '확인', successMessage: '확인했어요', startAt: raw.startAt, endAt: raw.endAt, active: raw.active !== false }); }
 /* (변신 5종 켜기, 12-12 총괄 A: the moment all five ability switches were first on, kept once -- its notice 3 days from then; none in tests, like the code's own) */
 let heroesOnAt = null; let heroNotice = null;
+let heroDone = []; /* (497 A: [{ name, hero, at }] -- the transformation stories finished in the last 3 days, worldValue 'heroDone') */
+async function heroDoneAdd(account, hero) { /* the title kept for good, the board's line for 3 days; no points */
+  await eventTitleGive(account, `title_hero_${hero}`);
+  const name = await accountName(account).catch(() => '섬 주민'); const now = nowMs();
+  await worldEdit(async () => { const kept = ((await pointStore.worldValue('heroDone')) || []).filter((e) => now - e.at < 3 * 86400000); heroDone = [...kept, { name, hero, at: now }].slice(-20); await pointStore.setWorldValue('heroDone', heroDone); });
+}
 let hillOnAt = null; let hillNoticeEv = null; let hillLoaded = false; /* (415 B: the hill's first open moment, kept once -- see festHillCheck) */
 async function hillMark(now = nowMs()) { if (!hillLoaded) await hillLoad(); if (hillOnAt) return; await pointStore.setWorldValue('festHillOnAt', now); hillOnAt = now; hillNoticeEv = hillNotice(now); }
 async function hillLoad() { const v = Number(await pointStore.worldValue('festHillOnAt')) || null; hillOnAt = v; hillNoticeEv = hillNotice(v); hillLoaded = true; } /* (#728 review P3: only a read that worked lets it be marked -- a failed one leaves it to the next try) */
 async function heroesMark(now = nowMs()) { if (!abilityRead) return; /* (improve 5: not on switches not read) */ const at = heroesOnAtNext(heroesOnAt, abilitySwitch, now); if (!at || at === heroesOnAt) return; await pointStore.setWorldValue('heroesOnAt', at); heroesOnAt = at; heroNotice = heroesNotice(at); /* (682 검토 P3: kept first -- a failed write tries again on the next switch) */ console.log(`[ability] 다섯 모두 켜짐: 알림 ${new Date(now).toISOString()}부터 3일`); }
-function eventsForAccount(userId) { return [...eventRegistry, ...boardNotices, ...(heroNotice && process.env.NODE_ENV !== 'test' ? [heroNotice] : []), ...(hillNoticeEv && process.env.NODE_ENV !== 'test' ? [hillNoticeEv] : [])].filter(event => !eventAudience.has(event.id) || eventAudience.get(event.id).has(userId)); }
+function eventsForAccount(userId) { const done = heroDoneNotice(heroDone, nowMs()); return [...eventRegistry, ...boardNotices, ...(done ? [done] : []), ...(heroNotice && process.env.NODE_ENV !== 'test' ? [heroNotice] : []), ...(hillNoticeEv && process.env.NODE_ENV !== 'test' ? [hillNoticeEv] : [])].filter(event => !eventAudience.has(event.id) || eventAudience.get(event.id).has(userId)); }
 let indexTemplate = '';
 let herosurvTemplate = '';
 let messengerTemplate = ''; // 메신저 단독 창 (public/messenger.html)
@@ -9371,7 +9377,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const body = await parseJson(req);
     if (typeof body.open === 'boolean') for (const id of Array.isArray(body.stories) ? body.stories : []) if (IslandQuests.STORIES[id]) IslandQuests.openForTest(id, body.open); // (v1.10.233: a story of another week -- 철이's -- open for a test, closed after)
     if (body.open === false) return sendJson(res, 200, { ok: true });
-    for (const id of Array.isArray(body.stories) ? body.stories : []) if (IslandQuests.STORIES[id]) { const steps = IslandQuests.STORIES[id].steps; const k = Number.isInteger(body.step) ? body.step : body.visit ? Math.max(0, steps.findIndex((x) => x.task)) : 0; /* (481: at a given step) */ const pick = body.visit ? IslandQuests.drawPick(steps[k]) : null; /* (206: at its visit, the pick drawn) */ await questApply(account, (doc) => ({ doc: { ...doc, [id]: { step: body.done === true ? steps.length - 1 : k, taken: true, count: 0, ...(body.done === true ? { done: true } : {}), v: 2, ...(pick ? { pick } : {}) } }, reward: 0 }), IslandQuests.scopeOf(id)); } /* (improve 3: done -- its ability one's own) */
+    for (const id of Array.isArray(body.stories) ? body.stories : []) if (IslandQuests.STORIES[id]) { const steps = IslandQuests.STORIES[id].steps; const k = Number.isInteger(body.step) ? body.step : body.visit ? Math.max(0, steps.findIndex((x) => x.task)) : 0; /* (481: at a given step) */ const pick = body.visit ? IslandQuests.drawPick(steps[k]) : null; /* (206: at its visit, the pick drawn) */ await questApply(account, (doc) => ({ doc: { ...doc, [id]: { step: body.done === true ? steps.length - 1 : k, taken: true, count: Number.isInteger(body.count) ? body.count : 0, ...(body.done === true ? { done: true } : {}), v: 2, ...(pick ? { pick } : {}) } }, reward: 0 }), IslandQuests.scopeOf(id)); } /* (497 A test: a step's count given) */ /* (improve 3: done -- its ability one's own) */
     return sendJson(res, 200, { ok: true, track: questEntries(account).track });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/quest/grant' && req.method === 'POST') { /* (437 tests: the five abilities as the admin's own 받기 gives them -- for a worn transform's moves) */
@@ -9925,6 +9931,7 @@ async function requestHandler(req, res) {
       const solvedToday = await puzzleDone(); // (a step just taken)
       const keeperN = IslandCast.keeperN(story); let keeperLevel = 1; // v1.10.91 호감도: a talk a day, a story step
       if (keeperN != null) { keeperLevel = IslandCast.levelOf((await pointStore.affinityOf(account))[keeperN] || 0); await pointStore.affinityAdd(account, kstDate(nowMs()), [{ n: keeperN, delta: IslandCast.GAIN.talk, daily: true }, ...(r.paid ? [{ n: keeperN, delta: IslandCast.GAIN.story }] : [])]); }
+      if (r.paid && r.done && IslandQuests.STORIES[story]?.transform) await heroDoneAdd(account, IslandQuests.STORIES[story].transform).catch((error) => console.error('[hero] 완주 기록 실패:', error.message)); /* (497 A) */
       if (story === 'farmer' && r.paid) { islandFarmAt = 0; helpersClear(); } // the field may grow at once
       if (['painter', 'busker', 'electrician', 'builder', 'librarian'].includes(story) && r.paid) { villageAt = 0; helpersClear(); } // (v1.10.93: the mural, the stage, the lamps, the stones, the cart)
       const quests = questEntries(account);
@@ -12253,6 +12260,7 @@ async function main() {
   }
   if (!(await abilityLoad())) abilityRetry(); /* (변신 1차 310 A) */
   await hillLoad().catch((error) => console.error('[festival] 언덕 연 시각 읽기 실패:', error.message));
+  heroDone = (await pointStore.worldValue('heroDone').catch(() => null)) || []; /* (497 A) */
   heroesOnAt = Number(await pointStore.worldValue('heroesOnAt').catch(() => null)) || null; heroNotice = heroesNotice(heroesOnAt); await heroesMark().catch((error) => console.error('[ability] 켠 시각 저장 실패:', error.message));
   await boardLoad().catch((error) => console.error('[board] read failed -- writes wait for a good read', error.message)); /* (330; Codex 516 A1) */
   bootMark('points');
