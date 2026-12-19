@@ -2064,8 +2064,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       animate(o.c, dt, o.act !== 'sit' && f.speed > 0.4, o.act === 'sit' ? 0 : f.speed);
       bikeOf(o.c, o.bike, f.speed, dt); // (자전거: theirs too)
       { /* (Codex 511~520 B8: their flight as mine -- 아이언맨's jets and clips, 슈퍼맨's cape clips, hovering under HOVER_BELOW) */
-        const kind = o.fly && !o.web ? (o.look?.transform === 'ironman' ? 'jet' : o.look?.transform === 'superman' ? 'cape' : null) : null; const fast = f.speed > HOVER_BELOW;
-        if (kind) { o.c.anim?.loop?.(kind === 'cape' ? (fast ? 'flyCape' : 'flyCapeHover') : fast ? 'flyJet' : 'flyJetHover'); o.flyClip = true; } else if (o.flyClip) { o.flyClip = false; o.c.anim?.release?.(); }
+        const kind = o.fly ? (o.web || o.look?.transform === 'spiderman' ? 'web' : o.look?.transform === 'ironman' ? 'jet' : o.look?.transform === 'superman' ? 'cape' : null) : null; const fast = f.speed > HOVER_BELOW; /* (improve 2 · Codex 14: a swing hangs from its web on my screen too) */
+        if (kind) { o.c.anim?.loop?.(kind === 'web' ? 'webHang' : kind === 'cape' ? (fast ? 'flyCape' : 'flyCapeHover') : fast ? 'flyJet' : 'flyJetHover'); o.flyClip = true; } else if (o.flyClip) { o.flyClip = false; o.c.anim?.release?.(); }
         if (kind === 'jet' || o.jet) { o.jet ||= { c: { model: () => o.c.assetRoot || null, get root() { return o.c.root; } }, jetScale: 2.5 }; petJets(o.jet, kind === 'jet', fast ? Math.max(0, Math.min(1, (f.speed - HOVER_BELOW) / (FLY_FAST - HOVER_BELOW))) : 0); }
       }
     }
@@ -4596,7 +4596,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function flyLand() { spin.sw = null; spin.next = null; spin.falling = false; const r = flight.run; flight.base = null; flight.abs = null; flight.webAt = null; flight.swing = 0; webShow(false); flight.on = false; flight.y = 0; flight.up = false; flight.down = false; flight.run = null; flight.px = null; flight.sp = 0; flight.hover = true; petJets(meJet, false); if (FLY_CLIPS.test(me.anim?.held || '')) me.anim.release(); me.root.position.y = heightAt(me.root.position.x, me.root.position.z); if (r) window.dispatchEvent(new CustomEvent('gc:flight', { detail: { ok: false } })); iron.s = null; if (overSea() && !iron.fall) seaFall(); /* (433 B · 총괄: any end over the sea -- the transform off, the switch, the tigers' fence, a yard -- a fall, never standing on the water) */ }
   const flyInfo = () => ({ on: flight.on, y: +flight.y.toFixed(2), at: +me.root.position.y.toFixed(2) /* (9e648b0e: the height drawn) */, web: webMode(), can: flyFree(), trial: flight.trial, run: Boolean(flight.run), asked: flight.asked, clip: me.anim?.held || null, jets: Boolean(meJet.jets?.visible) /* (193 B) */});
   function stepFly() {
-    const m = me.root.position; if (!flight.on) { flight.asked = false; webShow(false); if (flyFree()) eventDoors['fly:toggle'] = { x: m.x, z: m.z, name: webMode() ? '🕸 거미줄' : '🦸 날기' }; else delete eventDoors['fly:toggle']; return; }
+    const m = me.root.position; if (!flight.on) { flight.asked = false; webShow(false); if (flyFree()) eventDoors['fly:toggle'] = { x: m.x, z: m.z, name: webMode() || (heroMove && me.look?.transform === 'spiderman') ? '🕸 거미줄' : '🦸 날기' }; /* (improve 2: the web's own word once it is his) */ else delete eventDoors['fly:toggle']; return; }
     delete eventDoors['fly:toggle']; if (!flyFree()) { webShow(false); flyLand(); return; }
     const now = performance.now(); const dt = Math.min(0.25, (now - (flight.at || now)) / 1000); flight.at = now; /* (by the clock -- a slow frame's capped dt would climb slower) */
     if (spinMove()) { stepSpin(dt); return; }
@@ -8020,7 +8020,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (moving && emoting.has(me)) emoteEnd(me, false); /* (v1.10.263: walking cuts a feeling after its 0.3 s) */
     if (fallOn() && !(ironMove() || capeMove() || carMove() || grab)) fallTick(Math.min(dt, 0.05)); /* (348 A ②) */
     if (jumpBtn && jumpBtn.classList.contains('hidden') === fallOn()) jumpBtn.classList.toggle('hidden', !fallOn()); /* (484 A) */
-    if ((ironMove() || capeMove() || carMove()) && !grab) { let wish = null; if (moving) { const sin = Math.sin(camYaw); const cos = Math.cos(camYaw); wish = Math.atan2(ix * cos + iz * sin, -ix * sin + iz * cos); }
+    if ((ironMove() || capeMove() || carMove() || spinMove()) && !grab) { let wish = null; /* (improve 2 · 네온 T2: spinMove in -- its branch was dead, a fall steered at a run's 14 m/s) */ if (moving) { const sin = Math.sin(camYaw); const cos = Math.cos(camYaw); wish = Math.atan2(ix * cos + iz * sin, -ix * sin + iz * cos); }
       if (spinMove()) { /* (437: the swing moves in stepFly, its way held) */ } else if (carMove()) { const swamp = globalThis.Isle2Props?.inSwamp(me.root.position.x, me.root.position.z); if (carBlocked()) wish = null; const P = swamp ? { ...HM.CAR, top: HM.CAR.swamp } : HM.CAR; if (iron.s && iron.s.speed > P.top) iron.s = { ...iron.s, speed: P.top }; stepIron(dt, wish, P, false); } else
       stepIron(dt, wish, capeMove() ? HM.CAPE : HM.IRON); /* (432 아이언맨: heavy -- the keys only steer; 434 슈퍼맨 the same step, light) */
     } else if (moving) {

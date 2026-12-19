@@ -3362,10 +3362,13 @@ function heroSeen(body, spot, fly, token = null) {
   return { thr, web: heroWeb(body, spot, fly) };
 }
 const heroWeb = (body, spot, fly) => (fly > 0 && nearSpot(body.web, spot, 35) ? { x: Math.round(body.web.x * 10) / 10, z: Math.round(body.web.z * 10) / 10, ...(Number.isFinite(body.web.y) ? { y: Math.round(Math.max(0, Math.min(60, body.web.y)) * 10) / 10 } : {}) } : null); /* (437: a swing's anchor in the air, its height) */
-const flyCap = (was) => (was?.fly || 0) + 3 * 1.25 * Math.min(5, Math.max(0, (nowMs() - (was?.poseAt || was?.at || 0)) / 1000)) + 0.5; /* (the client climbs 3 m a second) */
+const flyCap = (was, rate = 3) => (was?.fly || 0) + rate * 1.25 * Math.min(5, Math.max(0, (nowMs() - (was?.poseAt || was?.at || 0)) / 1000)) + 0.5; /* (the client climbs 3 m a second; a web swing 12.5 m in 1.5 s -- improve 1) */
+const WEB_TOP = 15; /* (hero-move SWING.top: a swing's top) */
 function flyOk(account, look, x, z) {
   const st = questCache.get(account); if (!st || (IslandTerrain.onIsle2(x, z) && IslandTerrain.dalmaru.newIsleCoast(x, z) > 4)) return false;
-  return Object.entries(FLIERS).some(([a, f]) => abilityOpen(a, account) && (!f.where || f.where(x, z, nowMs())) && (Boolean(IslandQuests.stepOf(st.doc, f.story, f.trial, nowMs())) || (IslandQuests.abilitiesOf(st.doc).includes(a) && look?.transform === f.transform)));
+  /* (improve 1 · Codex 3 · 네온 T1: `where` (the lamp street) is the trial's -- the web had swings anywhere once it is one's own; which one flies: its key) */
+  const hit = Object.entries(FLIERS).find(([a, f]) => abilityOpen(a, account) && ((Boolean(IslandQuests.stepOf(st.doc, f.story, f.trial, nowMs())) && (!f.where || f.where(x, z, nowMs()))) || (IslandQuests.abilitiesOf(st.doc).includes(a) && look?.transform === f.transform)));
+  return hit ? hit[0] : false;
 }
 /* 배트모빌 (결정 305): the switch on; worn with the ability, or in the lap's step; never inside 별마루섬's fence nor in its swamp */
 function carOk(account, look, x, z) {
@@ -6918,7 +6921,7 @@ async function requestHandler(req, res) {
     const poseAt = poseTime(body.t, plazaPresence.get(session.token)?.poseAt, receivedAt);
     const pet = await petFor(account, session.token); mark('pet');
     const bike = body.bike === 'bat' ? (!storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !homeInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && carOk(account, look, spot.x, spot.z) ? 'bat' : null) /* (변신 1차 배트모빌) */ : BIKE_COLORS.includes(body.bike) && !storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && (await bikeColors(account)).includes(body.bike) ? body.bike : null; // (자전거: theirs, out on the island)
-    const fly = Number(body.fly) > 0 && !bike && !storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !homeInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && flyOk(account, look, spot.x, spot.z) ? Math.round(Math.min(IslandQuests.FLY_MAX, Number(body.fly), flyCap(plazaPresence.get(session.token))) * 100) / 100 : 0; /* (변신 1차 PR3: up off the ground, seen by everyone; 검토 P3: no higher than the climb since the last pose allows) */
+    let flier = false; const fly = Number(body.fly) > 0 && !bike && !storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !homeInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && (flier = flyOk(account, look, spot.x, spot.z)) ? Math.round(Math.min(flier === 'web' ? WEB_TOP : IslandQuests.FLY_MAX, Number(body.fly), flyCap(plazaPresence.get(session.token), flier === 'web' ? 10 : 3)) * 100) / 100 : 0; /* (변신 1차 PR3: up off the ground, seen by everyone; 검토 P3: no higher than the climb since the last pose allows) */
     if (bike && !plazaPresence.get(session.token)?.bike) usage.hit('ride.bike', account); /* (1.10.469: getting on) */
     if (left()) return sendError(res, 409, 'PLAZA_LEFT', '광장을 떠났어요.'); // (Codex 검토 #4, after the last await)
     const held = heldNewer(); // (after the last await: where I am stays, answered as it is)
