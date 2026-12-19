@@ -3667,18 +3667,20 @@
   async function lapStart() {
     await sendMyPose(); const r = await api('/api/island/quest/lap', { method: 'POST', body: JSON.stringify({ story: 'bat_car' }) }).catch((error) => { showToast(error.message || '다시 해 봐요.'); return null; });
     if (!r?.lap) return; showToast(`🏁 출발! ${Math.round(r.lap.ms / 1000)}초 — 기차역으로`, 3000);
-    const end = await plaza.controller?.lapBegin?.(r.lap); showToast(end?.ok ? '🏁 한 바퀴 성공! 마루에게 알려 줘요' : '⏱️ 다시 대청마당에서 출발해요', 4000);
+    const t0 = Date.now(); const end = await plaza.controller?.lapBegin?.(r.lap); if (!end?.ok) { showToast('⏱️ 다시 대청마당에서 출발해요', 4000); return; }
+    /* (improve 9 · Codex 7: done on my screen -- the server's word says it; none in 6 s (a lap lost to a reconnect): start again) */
+    await sendMyPose(); for (let k = 0; k < 12 && !(lapTold > t0); k += 1) await new Promise((ok) => setTimeout(ok, 500)); if (!(lapTold > t0)) showToast('⏱️ 다시 대청마당에서 출발해요', 4000);
   }
   /* 변신 1차 PR3 날기: on and off; the flight trial begun by the server up in the air where it starts, the end on my screen (the server's own count by my poses) */
   function flyToggle() { const r = plaza.controller?.flyToggle?.(); if (r === 'on') showToast(plaza.controller?.spinning?.() ? '🕸 F(폰: 능력) 줄 쏘기' : plaza.controller?.flyInfo?.()?.web ? '🕸 걸어서 그네 타기 · 스페이스(폰: 상호작용)로 놓고 내려와요' : '🦸 스페이스(폰: 상호작용) 위로 · 시프트(폰: 뛰기) 아래로', 3500); /* (Codex B10: the web its own hint) */ else if (r && r !== 'off') showToast(r, 2500); }
   window.addEventListener('gc:flight-start', async (e) => {
     await sendMyPose(); const r = await api('/api/island/quest/flight', { method: 'POST', body: JSON.stringify({ story: e.detail.story }) }).catch((error) => { showToast(error.message || '다시 해 봐요.'); return null; });
-    if (!r?.flight) return; plaza.controller?.flightBegun?.(); showToast(r.flight.kind === 'reach' ? `🏁 출발! ${Math.round(r.flight.ms / 1000)}초 — 내려오지 말고 ${e.detail.story === 'spider_web' ? '가로등 거리 동쪽 끝' : '채석장'}까지` /* (Codex B10: the web's goal WEB_TO) */ : `🏁 ${r.flight.min} m 위에서 ${Math.round(r.flight.ms / 1000)}초 버텨요`, 3500);
+    if (!r?.flight || plaza.controller?.flightBegun?.(e.detail.n) === false) return; showToast(r.flight.kind === 'reach' ? `🏁 출발! ${Math.round(r.flight.ms / 1000)}초 — 내려오지 말고 ${e.detail.story === 'spider_web' ? '가로등 거리 동쪽 끝' : '채석장'}까지` /* (Codex B10: the web's goal WEB_TO) */ : `🏁 ${r.flight.min} m 위에서 ${Math.round(r.flight.ms / 1000)}초 버텨요`, 3500);
   });
   /* 432~438 변신 이동 능력: the phone's 능력 (= F); into the sea and out at the nearest shore */
   byId('islandAbilityBtn')?.addEventListener('click', (event) => { event.preventDefault(); plaza.controller?.abilityKey?.(); });
   window.addEventListener('gc:sea-fall', (e) => showToast(e.detail.phase === 'in' ? '🌊 풍덩!' : '🏖️ 바다에 빠졌어요 — 가장 가까운 바닷가로', 3500));
-  let flightToldAt = 0; let flightFailShownAt = 0; /* (#692 review: a trial's end told once though the server repeats it; my page's own fail first, the server's same word not again) */
+  let flightToldAt = 0; let lapTold = 0; let flightFailShownAt = 0; /* (#692 review: a trial's end told once though the server repeats it; my page's own fail first, the server's same word not again) */
   window.addEventListener('gc:flight', (e) => { if (e.detail.ok) sendMyPose(); else { flightFailShownAt = Date.now(); showToast('⏱️ 다시 시작하는 곳에서 날아올라요', 4000); } }); /* (Codex B4: my page's own goal only sends my place now -- the server's answer says 성공) */
   window.addEventListener('gc:lap', (e) => showToast(e.detail.at === 2 ? '🚉 기차역 통과 — 채석장으로' : '⛏️ 채석장 통과 — 대청마당으로', 2500));
   async function festivalSnowball() {
@@ -7276,7 +7278,7 @@
         if (riding && data.ride === null && sentAt > riding.at + 1500) plaza.controller?.alight?.(null); // the server has no ride of mine (a restart)
         if (Array.isArray(data.events)) showIslandEvents(data.events); // v1.10.11: the events near me
         if (Array.isArray(data.quests)) { showQuestTracker(data.quests); plaza.controller?.setShield?.({ abilities: data.abilities, track: data.quests, heroMove: data.heroMove }); } // v1.10.37 (481: 캡틴 방패)
-        if (data.flight && data.flight.at !== flightToldAt) { flightToldAt = data.flight.at; if (data.flight.end === 'done' || Date.now() - flightFailShownAt >= 10000) showToast(data.flight.end === 'done' ? '🦸 성공! 알려 주러 가요' : '⏱️ 다시 시작하는 곳에서 날아올라요', 4000); } /* (Codex 511~520 B4: the trial's end as the server judged it) */
+        if (data.flight && data.flight.at !== flightToldAt) { flightToldAt = data.flight.at; if (data.flight.lap) { lapTold = Date.now(); showToast(data.flight.end === 'done' ? '🏁 한 바퀴 성공! 마루에게 알려 줘요' : '⏱️ 다시 대청마당에서 출발해요', 4000); } else if (data.flight.end === 'done' || Date.now() - flightFailShownAt >= 10000) showToast(data.flight.end === 'done' ? '🦸 성공! 알려 주러 가요' : '⏱️ 다시 시작하는 곳에서 날아올라요', 4000); } /* (Codex 511~520 B4: the trial's end as the server judged it) */
         if (data.taxNote) showToast(data.taxNote, 6000); // (주민세 고지서: the day before its last day, once)
         if (data.sig && typeof data.sig === 'object') { poseSig = { ...data.sig }; for (const k of dropped) poseSig[k] = undefined; poseSigC = c; } /* (387 P4 2: after all is drawn -- a part left out is the one I have, its mark kept) */
         if (Array.isArray(data.stockNews) && data.stockNews.length) showToast(data.stockNews.map((x) => `📰 ${stockNewsText(x)}`).join('\n'), 7000); /* (102A: news of a company I hold, its hour's price posted) */

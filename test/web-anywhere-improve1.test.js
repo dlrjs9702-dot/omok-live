@@ -57,3 +57,13 @@ test('improve 3: 시험 단계만으론 시작점 근처에서만 날기, 시험
   assert.equal((await req('/api/test/quest/take', pilot, { stories: ['cap_shield'], step: 4 })).status, 200);
   assert.equal((await req('/api/island/shield/throw', pilot, { path: [{ x: from.x, z: from.z }, { x: from.x, z: from.z + 10 }] })).status, 409, '시험 중 방패: 일반 던지기 아님');
 });
+
+test('improve 9 (Codex 11): 슈퍼맨 떠 있기는 위치가 5초 넘게 끊기면 그때부터 다시 셈', () => {
+  const soar = Q.STORIES.super_fly.steps.find((s) => s.kind === 'trial_soar'); const B = soar.spot; const t0 = 1e6;
+  let run = { at: t0, last: { x: B.x, z: B.z, t: t0 } };
+  run = Q.flightCheck(run, soar, { x: B.x, z: B.z, fly: soar.min + 1 }, t0 + 1000); assert.equal(run.since, t0 + 1000);
+  run = Q.flightCheck(run, soar, { x: B.x, z: B.z, fly: soar.min + 1 }, t0 + 1000 + soar.ms); assert.ok(!run.done, '끊긴 뒤 같은 곳에서 다시 와도 바로 성공 아님');
+  assert.equal(run.since, t0 + 1000 + soar.ms);
+  for (let t = run.since + 1000; !run.done && t <= run.since + soar.ms + 1000; t += 1000) run = Q.flightCheck(run, soar, { x: B.x, z: B.z, fly: soar.min + 1 }, t);
+  assert.equal(run.done, true, '이어서 보고하면 성공');
+});

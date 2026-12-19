@@ -4579,7 +4579,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   const webP0 = new THREE.Vector3(); const webP1 = new THREE.Vector3(); const webUp = new THREE.Vector3(0, 1, 0);
   function webLineSet(l, a, b, hand = null) { if (hand) webP0.set(hand.x, hand.y, hand.z); else webP0.set(a.x, a.y + 1.5, a.z); /* (193 B: mine from the hand) */ webP1.set(b.x, b.y ?? heightAt(b.x, b.z) + 4.3, b.z); /* (437: a swing's own anchor up in the air) */
     l.position.addVectors(webP0, webP1).multiplyScalar(0.5); webP1.sub(webP0); const len = webP1.length(); l.scale.set(1, Math.max(len, 0.01), 1); if (len > 0) l.quaternion.setFromUnitVectors(webUp, webP1.divideScalar(len)); l.visible = true; }
-  function flyToggle() { if (flight.on) { if (overSea()) return '바다 위에선 내릴 수 없어요'; flyLand(); return 'off'; } if (!flyFree()) return '여기서는 날 수 없어요.'; if (heroMove && !flight.trial && me.look?.transform === 'ironman' && !webMode() && iron.engine < 0.05) return '엔진이 비었어요 — 땅에서 채워요'; flight.on = true; flight.y = 0.3; flight.lift = FLY.lift; flight.at = 0; return 'on'; }
+  function flyToggle() { if (flight.on) { if (overSea()) return '바다 위에선 내릴 수 없어요'; flyLand(); return 'off'; } if (!flyFree()) return '여기서는 날 수 없어요.'; if (heroMove && !flight.trial && me.look?.transform === 'ironman' && !webMode() && iron.engine < 0.05) return '엔진이 비었어요 — 땅에서 채워요'; flight.on = true; flight.n = (flight.n || 0) + 1 /* (improve 9 · Codex 12: this takeoff) */; flight.y = 0.3; flight.lift = FLY.lift; flight.at = 0; return 'on'; }
   /* (assets 193 B: the big bodies' own flight -- Iron Man FlyJetHover / FlyJet with the pets' jets out of his hands and feet, Superman
      FlyCapeHover / FlyCape, Spider-Man WebHang; under 1.5 m/s held, over it forward (as the pets); the clips' origin is Idle's, so the body
      stays where the flight puts it) */
@@ -4625,12 +4625,12 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   }
   function flyTrialStep(m) {
     const T = flight.trial; if (!T) return; const from = T.from;
-    if (!flight.run && !flight.asked && Math.hypot(m.x - from.x, m.z - from.z) <= T.r && flight.y > 0.5) { flight.asked = true; window.dispatchEvent(new CustomEvent('gc:flight-start', { detail: { story: T.story } })); }
+    if (!flight.run && !flight.asked && Math.hypot(m.x - from.x, m.z - from.z) <= T.r && flight.y > 0.5) { flight.asked = true; window.dispatchEvent(new CustomEvent('gc:flight-start', { detail: { story: T.story, n: flight.n } })); }
     const R = flight.run; if (!R) return; const t = performance.now() - R.t0;
     if (T.kind === 'reach' ? Math.hypot(m.x - T.to.x, m.z - T.to.z) <= T.r : (flight.y >= T.min && Math.hypot(m.x - from.x, m.z - from.z) <= T.r ? (R.since ??= t, t - R.since >= T.ms) : (R.since = null, false))) { flight.run = null; window.dispatchEvent(new CustomEvent('gc:flight', { detail: { ok: true } })); }
     else if (t > (T.kind === 'reach' ? T.ms : 120000)) { flight.run = null; window.dispatchEvent(new CustomEvent('gc:flight', { detail: { ok: false } })); }
   }
-  const flightBegun = () => { flight.run = { t0: performance.now(), since: null }; };
+  const flightBegun = (n) => { if (!flight.on || (n != null && n !== flight.n)) return false; flight.run = { t0: performance.now(), since: null }; return true; }; /* (improve 9 · Codex 12: a late answer to a flight since landed starts nothing) */
   function stepFloat() {
     if (floatCan()) { const m = me.root.position; eventDoors['float:up'] = { x: m.x, z: m.z, name: '☁️ 떠 있기' }; } else delete eventDoors['float:up'];
     if (!floatRun) return; const t = performance.now() - floatRun.t0; const p = me.root.position; const off = abilityOffAt(p.x, p.z);
