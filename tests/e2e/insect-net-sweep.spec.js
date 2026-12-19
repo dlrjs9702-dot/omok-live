@@ -12,6 +12,8 @@ test('잠자리채: 앞 1.5 m(높이 0.3 · 1.2)와 옆 40°는 잡히고 3 m는
   await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().holdTool('bugnet')), { timeout: 30000 }).toBe(true);
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().hoopAt()), { timeout: 10000 }).not.toBeNull();
+  await expect(page.locator('#netNear'), '505 A: the net in hand -- the insects near').toHaveText(/^🦋 근처 곤충 \d+$/);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/near-${isMobile ? 'phone' : 'pc'}.png` });
   const tryAt = async (ahead, up, side = 0) => page.evaluate(async ([ah, u, s]) => {
     const d = window.PlazaDebug(); d.testInsectsGone(); d.faceYaw(0); const id = d.testInsect(ah, u, s);
     await new Promise((r) => setTimeout(r, 150)); const ring = d.netRing();
