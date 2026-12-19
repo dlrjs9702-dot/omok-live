@@ -29,7 +29,7 @@ test('변신 완주: 마지막 단계를 내면 칭호와 알림판 한 줄, 포
   const said = (await req('/api/island/event', sa, { id: 'questcap_shield' })).data; assert.match(said.say || '', /방패를 던질 수/, JSON.stringify(said));
   const titles = (await req('/api/skins', sa)).data.dexTitles.map((x) => x.id);
   assert.ok(titles.includes('title_hero_captainamerica'), JSON.stringify(titles));
-  const ev = (await req('/api/events', sa)).data.events.find((e) => e.id === 'hero_done');
+  const ev = (await req('/api/events', sa)).data.events.find((e) => e.id.startsWith('hero_done_'));
   assert.ok(ev, '알림판 한 줄'); assert.match(ev.headline, /방패완주님이 캡틴 아메리카/);
   assert.equal((await req('/api/points', sa)).data.balance, before, '포인트 없음');
 });
