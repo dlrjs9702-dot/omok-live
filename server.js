@@ -409,7 +409,7 @@ function heroTitlesOwed(account, doc) {
 async function heroDoneAdd(account, hero) { /* the title kept for good, the board's line for 3 days; no points */
   await eventTitleGive(account, `title_hero_${hero}`);
   const name = await accountName(account).catch(() => '섬 주민'); const now = nowMs();
-  await worldEdit(async () => { const kept = ((await pointStore.worldValue('heroDone')) || []).filter((e) => now - e.at < 3 * 86400000); heroDone = [...kept, { name, hero, at: now }].slice(-20); await pointStore.setWorldValue('heroDone', heroDone); });
+  await worldEdit(async () => { const kept = ((await pointStore.worldValue('heroDone')) || []).filter((e) => now - e.at < 3 * 86400000); const next = [...kept, { name, hero, at: now }].slice(-20); await pointStore.setWorldValue('heroDone', next); heroDone = next; /* (#762 review P3: the board's copy only once saved) */ });
 }
 let hillOnAt = null; let hillNoticeEv = null; let hillLoaded = false; /* (415 B: the hill's first open moment, kept once -- see festHillCheck) */
 async function hillMark(now = nowMs()) { if (!hillLoaded) await hillLoad(); if (hillOnAt) return; await pointStore.setWorldValue('festHillOnAt', now); hillOnAt = now; hillNoticeEv = hillNotice(now); }
