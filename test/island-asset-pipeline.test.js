@@ -106,7 +106,7 @@ test('운영 등록부: 연결한 모델은 (계절 대상은 사계절) 파일�
     }
     const scale = entry.scale ?? 1;
     if (id.startsWith('sea.') && entry.haze) assert.ok(scale >= 2 && scale <= 4 && entry.haze > 0 && entry.haze < 1, `${id} 원경 크기·대기색`); // far landmarks at sea
-    else if (id.startsWith('insect.')) assert.ok(scale >= 1 && scale < 2.5, `${id} 곤충 크기`); // (3회차 1: each 0.3 m long -- e2e insect-size measures it)
+    else if (id.startsWith('insect.')) assert.ok(scale >= 2 && scale < 5, `${id} 곤충 크기`); // (3회차 1: each 0.3 m long; 12-19: 0.6 m -- e2e insect-size measures it)
     else if (id.startsWith('character.walker.kongi_')) assert.ok(scale >= 0.35 && scale < 0.45, `${id} 콩이 크기`); // (v1.10.213: knee high -- 84 검토 0.34 → 0.45; 203 0.39 사용자)
     else if (id.startsWith('xmas.snack.')) assert.ok(scale >= 1.5 && scale <= 2, `${id} 손 간식 크기`); // (1.10.325, assets 124: held at 1.8)
     else if (id === 'gather.rock_pebble') assert.ok(scale >= 0.3 && scale <= 0.4, `${id} 작은 돌 크기`); // (318: the island's 0.78 m pebble rock made a hand's stone, about 0.27 m)

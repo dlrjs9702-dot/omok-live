@@ -852,14 +852,15 @@
   // 묶음 5 보이는 곤충 (assets 62 insects-v1): the twelve insects on a small rig with their clips (Fly, Rest, Crawl, Hop) --
   // out on the island (plaza-scene stepInsects); the still ones (together.insect_*) stay for the hand, the case and the museum
   // (3회차 1 곤충 크기, 사용자 2026-10-23: every one 0.3 m on its longest side -- about 1.5 fists; INSECT_LONG: as made, m)
-  const INSECT_LONG = { butterfly_cabbage: 0.205, butterfly_swallowtail: 0.205, butterfly_blue: 0.205, dragonfly_red: 0.28, dragonfly_emperor: 0.28, cicada: 0.159, rhinoceros_beetle: 0.187, stag_beetle: 0.207, ladybird: 0.134, firefly: 0.147, grasshopper: 0.197, snail: 0.138,
+  const INSECT_SIZE = 0.6; /* (12-19 사용자: bigger -- 0.3 m was hard to catch and to see caught; 0.45 still looked small by me, 총괄; plaza-scene INSECT_HALF half of it) */
+  const INSECT_LONG = { /* (12-19: the first twelve as assets 220 made them) */ butterfly_cabbage: 0.21, butterfly_swallowtail: 0.216, butterfly_blue: 0.218, dragonfly_red: 0.29, dragonfly_emperor: 0.29, cicada: 0.163, rhinoceros_beetle: 0.199, stag_beetle: 0.201, ladybird: 0.155, firefly: 0.175, grasshopper: 0.202, snail: 0.146,
     butterfly_yellow: 0.2, honeybee: 0.14, hawkmoth_hummingbird: 0.2, moth_silk: 0.26, winter_moth: 0.15, mantis: 0.26, jewel_beetle: 0.17, longhorn_giant: 0.16, water_strider: 0.167, cricket: 0.17, snow_springtail: 0.13, snow_scorpionfly: 0.14, moth_longtail: 0.268, stag_giant: 0.24 /* (1.10.378 N2b assets 131: 별마루섬's two) */ }; // (v1.10.261 assets 105: twelve more -- the longhorn by its body, the water strider 1.2x)
   for (const s of ["butterfly_yellow","honeybee","hawkmoth_hummingbird","moth_silk","winter_moth","mantis","jewel_beetle","longhorn_giant","water_strider","cricket","snow_springtail","snow_scorpionfly","moth_longtail","stag_giant"]) REGISTRY[`together.insect_${s}`] = { url: `/assets/island/together-v1/insect_${s}.glb`, near: 40 }; // (v1.10.261: their still ones -- the case, the museum)
   // v1.10.260 곤충 손맛 (assets 103): the net with its bag (open, closed, the socket a catch goes in -- its nodes kept), the
   // swing's streaks (from my feet), the leaves, the dust and the pollen
   REGISTRY['together.tool_bugnet'] = { url: '/assets/island/together-v1/tool_bugnet_v2.glb', low: { url: '/assets/island/together-v1/tool_bugnet_v2_low.glb' }, near: 40, keepNodes: true };
   for (const f of ["leaf_puff","pollen_burst","dust_puff","net_swoosh_down","net_swoosh_side","net_swoosh_up"]) REGISTRY[`fx.${f}`] = { url: `/assets/island/together-v1/fx_${f}.glb`, near: 30, shadows: false };
-  for (const [sp, long] of Object.entries(INSECT_LONG)) REGISTRY[`insect.${sp}`] = { url: `/assets/island/insects-v1/insect_${sp}.glb`, low: { url: `/assets/island/insects-v1/insect_${sp}_low.glb` }, near: 25, shadows: false, scale: Math.round((0.3 / long) * 1000) / 1000 };
+  for (const [sp, long] of Object.entries(INSECT_LONG)) REGISTRY[`insect.${sp}`] = { url: `/assets/island/insects-v1/insect_${sp}.glb`, low: { url: `/assets/island/insects-v1/insect_${sp}_low.glb` }, near: 25, shadows: false, scale: Math.round((INSECT_SIZE / long) * 1000) / 1000 };
   for (const r of ['red', 'blue', 'green', 'brown']) REGISTRY[`home.hut__${r}`] = hv(`home_hut__${r}`, { near: 90 }); // (묶음 4-2: the 오두막, its room, the 공사 중 sign)
   for (const r of ['red', 'blue', 'green', 'brown']) REGISTRY[`home.manor__${r}`] = hv(`home_manor__${r}`, { near: 90 }); // (3단계 큰 집)
   // R8 4단계 큰 집 2층 (assets 58 2026-10-25): the two-storey house (the 큰 집's footing and door), the 2층 room (its stair hole

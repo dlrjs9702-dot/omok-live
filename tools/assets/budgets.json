@@ -2122,6 +2122,102 @@
       "nodes": 2,
       "reason": "v1.10.260 assets 103: an effect -- its root at the player's feet and the mesh"
     },
+    "together-v1/insect_butterfly_cabbage.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_butterfly_swallowtail.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_butterfly_blue.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_dragonfly_red.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_dragonfly_emperor.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_cicada.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_rhinoceros_beetle.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_stag_beetle.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_ladybird.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_firefly.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_grasshopper.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_snail.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_butterfly_cabbage_low.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_butterfly_swallowtail_low.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_butterfly_blue_low.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_dragonfly_red_low.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_dragonfly_emperor_low.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_cicada_low.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_rhinoceros_beetle_low.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_stag_beetle_low.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_ladybird_low.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_firefly_low.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_grasshopper_low.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
+    "together-v1/insect_snail_low.glb": {
+      "nodes": 2,
+      "reason": "12-19 assets 220: a still insect -- Model > mesh_0"
+    },
     "together-v1/insect_butterfly_yellow.glb": {
       "nodes": 2,
       "reason": "v1.10.261 assets 105: a still insect -- its root and the mesh"

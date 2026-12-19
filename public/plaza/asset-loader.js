@@ -100,7 +100,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     }
     const object = cloneObject(gltf.scene);
     if (entry.paint) object.traverse((o) => { if (!o.isMesh) return; const list = [].concat(o.material).map((m) => paintedOf(m, entry.paint[m.name])); o.material = Array.isArray(o.material) ? list : list[0]; }); // (1.10.342: kept nodes, the painted material a copy)
-    object.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.transparent && /^(window_glass|rail_glass|tank_water)$/.test(m.name)) { m.depthWrite = false; if (m.side === THREE.DoubleSide) m.forceSinglePass = true; } /* (assets 59: the plaza channels' water too; 1.10.353 §9 ⓐ: both faces in one pass -- two-sided see-through was drawn back then front, its program picked again twice a draw, 10 a frame for the tanks' water) */ });
+    object.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.transparent && /^(window_glass|rail_glass|tank_water|wing_glass)$/.test(m.name)) { m.depthWrite = false; if (m.side === THREE.DoubleSide) m.forceSinglePass = true; } /* (assets 59: the plaza channels' water too; 1.10.353 §9 ⓐ: both faces in one pass -- two-sided see-through was drawn back then front, its program picked again twice a draw, 10 a frame for the tanks' water) */ });
     object.animations = gltf.animations || []; // v1.10.38: a looping prop (the Halloween bats' Flap) plays its own clip
     object.scale.multiplyScalar(entry.scale ?? 1);
     object.rotation.y += entry.rotationY || 0;

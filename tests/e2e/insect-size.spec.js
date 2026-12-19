@@ -1,8 +1,9 @@
 const { test, expect } = require('@playwright/test');
 
 // 문제 기록 3회차 1 곤충 크기 (사용자 2026-10-23 「주먹의 1.5배」): every insect out on the island is 0.3 m on its longest side
+// (12-19 사용자 「크기를 지금보다 더 키우고」: 0.6 m)
 // -- each model as loaded (its file) times its registry scale. One page (the files are the same on a phone).
-test('곤충 크기: 섬의 곤충 12종 모두 가장 긴 쪽 0.3 m', async ({ page, isMobile }) => {
+test('곤충 크기: 섬의 곤충 모두 가장 긴 쪽 0.6 m', async ({ page, isMobile }) => {
   test.skip(isMobile);
   await page.goto('/');
   const sizes = await page.evaluate(async () => {
@@ -20,5 +21,5 @@ test('곤충 크기: 섬의 곤충 12종 모두 가장 긴 쪽 0.3 m', async ({ 
   expect(Object.keys(sizes)).toHaveLength(26); // (v1.10.261: twelve more; 1.10.378: 별마루섬's two)
   /* (v1.10.261) the longhorn sized by its body (the feelers past it), the water strider 1.2x: longer, never shorter */
   const LONGER = { 'insect.longhorn_giant': true, 'insect.water_strider': true };
-  for (const [id, long] of Object.entries(sizes)) if (LONGER[id]) expect(long, id).toBeGreaterThan(0.3); else expect(Math.abs(long - 0.3), `${id} ${long}`).toBeLessThan(0.006);
+  for (const [id, long] of Object.entries(sizes)) if (LONGER[id]) expect(long, id).toBeGreaterThan(0.6); else expect(Math.abs(long - 0.6), `${id} ${long}`).toBeLessThan(0.012);
 });

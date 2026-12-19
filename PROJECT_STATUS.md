@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.592 — 곤충 크게 · 잡기 판정 · 잡힘 표시
+
+- 곤충이 2배로 커지고, 채를 휘두르면 겨눈 곤충 쪽으로 돌아요. 발밑 동그라미(초록 = 닿음)와 「잡았다!」 · 「놓쳤다…」로 바로 알 수 있어요.
+
 ## v1.10.591 — 새 몸 211 시험판 (내 화면만)
 
 - 주소에 ?body=211을 붙이면 내 화면에서만 새 몸과 동작 열 가지를 미리 봐요.
