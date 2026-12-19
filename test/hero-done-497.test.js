@@ -19,7 +19,7 @@ test('변신 완주 소식: 3일 안의 것만, 가장 최근이 머리글', () 
 
 test('변신 완주: 마지막 단계를 내면 칭호와 알림판 한 줄, 포인트 없음', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'herodone-')); rmAtExit(dir);
-  const server = await boot(t, dir); const { req } = server;
+  const server = await boot(t, dir, { HERO_DONE_NOTICE: '1' }); const { req } = server;
   assert.equal((await req('/api/admin/island/ability', server.admin, { id: 'shield', on: true })).data.ok, true);
   const sa = await server.enter(await server.issue('방패완주')); assert.ok(sa, server.logs());
   const at = Q.STORIES.cap_shield.at; const stand = () => req('/api/plaza/state', sa, { x: at.x + 1, z: at.z, yaw: 0 });
