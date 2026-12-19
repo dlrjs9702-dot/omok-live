@@ -9647,7 +9647,7 @@
     tfCard.replaceChildren(note, ...list.map((t) => {
       const row = document.createElement('div'); row.className = `tfRow${t.chosen ? ' chosen' : ''}`; row.dataset.character = t.character;
       const name = document.createElement('strong'); name.textContent = t.name;
-      const meta = document.createElement('small'); meta.textContent = t.owned ? (t.chosen ? '변신 중' : '보유') : `${Number(t.price).toLocaleString('ko-KR')}P${t.ip ? ` · ${t.ip}` : ''}`;
+      const meta = document.createElement('small'); meta.textContent = `${t.owned ? (t.chosen ? '변신 중' : '보유') : `${Number(t.price).toLocaleString('ko-KR')}P${t.ip ? ` · ${t.ip}` : ''}`}${t.character === 'cinnamoroll' ? ' · 모습만' : ''}`; /* (improve 11 · 페이블 ①-6: the five's price, no ability -- said before buying) */
       const act = document.createElement('button'); act.type = 'button'; act.className = t.owned ? (t.chosen ? 'ghost' : 'primary') : 'secondary';
       act.textContent = t.owned ? (t.chosen ? '변신 풀기' : '변신하기') : '사기';
       act.addEventListener('click', () => transformAction(t));
