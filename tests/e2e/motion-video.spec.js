@@ -28,7 +28,7 @@ test('motion video', async ({ browser, request }, info) => {
     await page.evaluate(([s, k, z]) => { const d = window.PlazaDebug(); d.setWeather('clear'); d.xmasSnow?.('none'); d.faceYaw(0); d.zoomTo(z); d.noseMark(); d.clockScale(k); if (s !== 'stand') d.body211(s, 1); }, [m, SCALE, Number(process.env.ZOOM || 2.6)]);
     await page.waitForTimeout(300);
     await page.evaluate(([v, p]) => { const d = window.PlazaDebug(); d.setCamYaw(d.body211().yaw + (v === 'side' ? Math.PI / 2 : Math.PI / 4)); if (p != null) d.setCamPitch(p); }, [view, process.env.PITCH ? Number(process.env.PITCH) : null]);
-    await page.waitForTimeout(400); console.log('CAMFRONT', m, view, JSON.stringify(await page.evaluate(() => ({ ...window.PlazaDebug().body211(), toesToCam: window.PlazaDebug().toesToCam })))); const from = (Date.now() - t0) / 1000;
+    await page.waitForTimeout(400); console.log('CAMFRONT', m, view, JSON.stringify(await page.evaluate(() => ({ ...window.PlazaDebug().body211(), toesToCam: window.PlazaDebug().toesToCam() })))); const from = (Date.now() - t0) / 1000;
     await page.waitForTimeout((m === 'stand' ? 20 : GAME_S) / SCALE * 1000);
     const video = page.video(); await ctx.close(); const src = await video.path(); const dst = path.join(OUT, `${m}-${view}.webm`);
     if (FFMPEG) execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-ss', from.toFixed(2), '-i', src, '-c:v', 'vp8', '-b:v', '1M', '-an', dst]); else fs.copyFileSync(src, dst);
