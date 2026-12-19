@@ -66,6 +66,7 @@ test('섬 대회 천막 서버: 천막에서 연 판만 대회 기록, 대회 �
     // A4's again leave it as it is -- its winner on its own statue before the 게임관
     assert.equal((await req('/api/test/contest/clock', a, { to: 'end' })).data.phase, 'done');
     const last = (await req('/api/island/contest', a)).data.last; assert.equal(last.id, live.contest.id); assert.deepEqual(last.top.map((r) => r.name), ['대회이웃', '대회손님']);
+    assert.deepEqual([last.rewarded, last.winner, last.solo], [false, null, 1000], '498 A: 셋이 안 되면 순위 상 · 동상 없이 둘 다 참가 상');
     await req('/api/test/weekly/settle', a, { day: Calendar.dayOf(Date.now()) }); await req('/api/test/weekly/settle', a, { all: true });
     await req('/api/test/contest/clock', a, { to: 'end' });
     assert.deepEqual((await req('/api/island/contest', a)).data.last, last);
