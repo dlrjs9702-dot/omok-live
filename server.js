@@ -2359,7 +2359,7 @@ function dropPlazaPresence(token) { checkEnd(token); const session = sessions.ge
   /* (1.10.395 Codex 10: off the island -- a room, gone -- one waiting on a boat that has not left lets their seat and their place in a queue go;
      one already crossing keeps their seat, as a taxi's rider: back, they are where it took them) */
   { const r = IslandBoat.riderOf(boatFleet, token); if (!r || ['hold', 'back'].includes(r.boat.phase)) IslandBoat.leave(boatFleet, token, nowMs()); }
-  floatSeen.delete(token); fetchRuns.delete(token); lapRuns.delete(token); flightRuns.delete(token); flightEnds.delete(token); sebaeActs.delete(token); nearRuns.delete(token); if (plazaPresence.delete(token)) plazaDirty = true; }
+  floatSeen.delete(token); heroThrOk.delete(token); fetchRuns.delete(token); lapRuns.delete(token); flightRuns.delete(token); flightEnds.delete(token); sebaeActs.delete(token); nearRuns.delete(token); if (plazaPresence.delete(token)) plazaDirty = true; }
 // (사용자 제보 2026-10-25) a 「가까이」 refusal says, in the log, where the server had me: [near] what, my space and floor,
 // where I was and how far from the place, how old that pose was, and whether my lobby stream was open
 function nearLog(session, what, at, target) {
@@ -2435,7 +2435,7 @@ tigerTicker.unref?.();
    fishing, gathering, sitting or riding; never the thrower */
 const shieldLast = new Map(); const shieldRuns = new Map(); const shieldStun = new Map(); const shieldSeen = new Map(); /* (plaza id -> until: the others' screens show the hit) */ const SHIELD_BODY = 0.45; const TIGER_BODY = 1.0; const SHIELD_RELEASE_MS = 380;
 const shieldFree = (token, p, now) => !p || (p.space || 'island') !== 'island' || p.checking || p.ride || p.platform || p.taxi || p.boat || p.bike || p.seat || p.act === 'sit' || p.act === 'zip' || p.act === 'zipup' /* (#718 second read: hanging from the zipline -- not stopped by a shield) */ || p.fish || fishCasts.has(token) || [resourcePulls, weedPulls, quarryPulls].some((m) => { const q = m.get(token); return q && !q.result && now - q.at < 15000; }) /* (Codex 511~520 A8: weeding and mining as protected as picking -- the busy check's own) */ || trainRiders.has(token) || taxiRides.has(token) || (shieldStun.get(token)?.free || 0) > now;
-function shieldOk(account, look) { const st = questCache.get(account); return abilityOpen('shield', account) && /* (Codex 521~530 A12: the admin's own too) */ Boolean(st) && (Boolean(IslandQuests.stepOf(st.doc, 'cap_shield', 'trial_hit', nowMs())) || (IslandQuests.abilitiesOf(st.doc).includes('shield') && look?.transform === 'captainamerica')); }
+function shieldOk(account, look, trial = true) { const st = questCache.get(account); return abilityOpen('shield', account) && /* (Codex 521~530 A12: the admin's own too) */ Boolean(st) && ((trial && Boolean(IslandQuests.stepOf(st.doc, 'cap_shield', 'trial_hit', nowMs()))) || (IslandQuests.abilitiesOf(st.doc).includes('shield') && look?.transform === 'captainamerica')); }
 function shieldHitPlayer(token, p, by, now) {
   const session = sessions.get(token); if (!session) return; shieldStun.set(token, { until: now + 1000, free: now + 6000 }); shieldSeen.set(session.plazaId, now + 1000); plazaDirty = true;
   notifyAccount(pointAccountForSession(session), 'shieldHit', { who: session.plazaId, ms: 1000, by }); console.log('[shield] hit player');
@@ -3358,9 +3358,9 @@ const FLIERS = Object.freeze({ fly_jet: { story: 'iron_fly', transform: 'ironman
 /* 331 남에게도 보이기: what the others draw of my transformation -- the shield thrown (its path, as my screen threw it) and the web's lamp;
    only shown, never judged (the trials keep their own checks) */
 const nearSpot = (q, spot, r) => q && Number.isFinite(q.x) && Number.isFinite(q.z) && Math.hypot(q.x - spot.x, q.z - spot.z) <= r;
-const heroThrAt = new Map(); /* (678 검토 P3: a new throw passed on at most once in 0.85 s per sender -- the shield's own gap -- so a page can't flood the others with shields) */
+const heroThrOk = new Map(); /* (improve 3 · Codex 6: token -> the last throw's n the server took -- a pose shows that one only) */ const heroThrAt = new Map(); /* (678 검토 P3: a new throw passed on at most once in 0.85 s per sender -- the shield's own gap -- so a page can't flood the others with shields) */
 function heroSeen(body, spot, fly, token = null) {
-  const t = body.thr; const was = token ? heroThrAt.get(token) : null; const now = nowMs(); if (t && was && t.n !== was.n && now - was.at < 850) return { thr: null, web: heroWeb(body, spot, fly) };
+  const t = body.thr && (!token || heroThrOk.get(token) === body.thr.n) ? body.thr : null; const was = token ? heroThrAt.get(token) : null; const now = nowMs(); if (t && was && t.n !== was.n && now - was.at < 850) return { thr: null, web: heroWeb(body, spot, fly) };
   const thr = t && Number.isSafeInteger(t.n) && Number.isFinite(t.ms) && t.ms >= 100 && t.ms <= 6000 && Array.isArray(t.path) && t.path.length >= 2 && t.path.length <= 12 && t.path.every((q) => nearSpot(q, spot, 45)) ? { n: t.n, ms: Math.round(t.ms), path: t.path.map((q) => ({ x: Math.round(q.x * 100) / 100, z: Math.round(q.z * 100) / 100 })), back: Number.isInteger(t.back) && t.back > 0 && t.back < t.path.length ? t.back : null } : null;
   if (thr && token && thr.n !== was?.n) { heroThrAt.set(token, { n: thr.n, at: now }); if (heroThrAt.size > 500) for (const [k, v] of heroThrAt) if (now - v.at > 60000) heroThrAt.delete(k); }
   return { thr, web: heroWeb(body, spot, fly) };
@@ -3368,10 +3368,12 @@ function heroSeen(body, spot, fly, token = null) {
 const heroWeb = (body, spot, fly) => (fly > 0 && nearSpot(body.web, spot, 35) ? { x: Math.round(body.web.x * 10) / 10, z: Math.round(body.web.z * 10) / 10, ...(Number.isFinite(body.web.y) ? { y: Math.round(Math.max(0, Math.min(60, body.web.y)) * 10) / 10 } : {}) } : null); /* (437: a swing's anchor in the air, its height) */
 const flyCap = (was, rate = 3) => (was?.fly || 0) + rate * 1.25 * Math.min(5, Math.max(0, (nowMs() - (was?.poseAt || was?.at || 0)) / 1000)) + 0.5; /* (the client climbs 3 m a second; a web swing 12.5 m in 1.5 s -- improve 1) */
 const WEB_TOP = 15; /* (hero-move SWING.top: a swing's top) */
-function flyOk(account, look, x, z) {
+function flyOk(account, look, x, z, token = null) {
   const st = questCache.get(account); if (!st || (IslandTerrain.onIsle2(x, z) && IslandTerrain.dalmaru.newIsleCoast(x, z) > 4)) return false;
   /* (improve 1 · Codex 3 · 네온 T1: `where` (the lamp street) is the trial's -- the web had swings anywhere once it is one's own; which one flies: its key) */
-  const hit = Object.entries(FLIERS).find(([a, f]) => abilityOpen(a, account) && ((Boolean(IslandQuests.stepOf(st.doc, f.story, f.trial, nowMs())) && (!f.where || f.where(x, z, nowMs()))) || (IslandQuests.abilitiesOf(st.doc).includes(a) && look?.transform === f.transform)));
+  /* (improve 3 · Codex 4: a trial's flight only where it starts (its ring + 25 m) or in its run under way -- the step alone flies nowhere else) */
+  const trialHere = (f) => { if (flightRuns.get(token)?.story === f.story) return true; const s = IslandQuests.stepOf(st.doc, f.story, f.trial, nowMs()); const from = s && (s.from || s.spot); return Boolean(from) && Math.hypot(x - from.x, z - from.z) <= s.r + 25; };
+  const hit = Object.entries(FLIERS).find(([a, f]) => abilityOpen(a, account) && ((trialHere(f) && (!f.where || f.where(x, z, nowMs()))) || (IslandQuests.abilitiesOf(st.doc).includes(a) && look?.transform === f.transform)));
   return hit ? hit[0] : false;
 }
 /* 배트모빌 (결정 305): the switch on; worn with the ability, or in the lap's step; never inside 별마루섬's fence nor in its swamp */
@@ -6925,7 +6927,7 @@ async function requestHandler(req, res) {
     const poseAt = poseTime(body.t, plazaPresence.get(session.token)?.poseAt, receivedAt);
     const pet = await petFor(account, session.token); mark('pet');
     const bike = body.bike === 'bat' ? (!storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !homeInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && carOk(account, look, spot.x, spot.z) ? 'bat' : null) /* (변신 1차 배트모빌) */ : BIKE_COLORS.includes(body.bike) && !storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && (await bikeColors(account)).includes(body.bike) ? body.bike : null; // (자전거: theirs, out on the island)
-    let flier = false; const fly = Number(body.fly) > 0 && !bike && !storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !homeInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && (flier = flyOk(account, look, spot.x, spot.z)) ? Math.round(Math.min(flier === 'web' ? WEB_TOP : IslandQuests.FLY_MAX, Number(body.fly), flyCap(plazaPresence.get(session.token), flier === 'web' ? 10 : 3)) * 100) / 100 : 0; /* (변신 1차 PR3: up off the ground, seen by everyone; 검토 P3: no higher than the climb since the last pose allows) */
+    let flier = false; const fly = Number(body.fly) > 0 && !bike && !storeInside.has(session.token) && !townhallInside.has(session.token) && !jailInside.has(session.token) && !homeInside.has(session.token) && !ride && !taxi && !boatSeat && !platform && (flier = flyOk(account, look, spot.x, spot.z, session.token)) ? Math.round(Math.min(flier === 'web' ? WEB_TOP : IslandQuests.FLY_MAX, Number(body.fly), flyCap(plazaPresence.get(session.token), flier === 'web' ? 10 : 3)) * 100) / 100 : 0; /* (변신 1차 PR3: up off the ground, seen by everyone; 검토 P3: no higher than the climb since the last pose allows) */
     if (bike && !plazaPresence.get(session.token)?.bike) usage.hit('ride.bike', account); /* (1.10.469: getting on) */
     if (left()) return sendError(res, 409, 'PLAZA_LEFT', '광장을 떠났어요.'); // (Codex 검토 #4, after the last await)
     const held = heldNewer(); // (after the last await: where I am stays, answered as it is)
@@ -9360,7 +9362,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const body = await parseJson(req);
     if (typeof body.open === 'boolean') for (const id of Array.isArray(body.stories) ? body.stories : []) if (IslandQuests.STORIES[id]) IslandQuests.openForTest(id, body.open); // (v1.10.233: a story of another week -- 철이's -- open for a test, closed after)
     if (body.open === false) return sendJson(res, 200, { ok: true });
-    for (const id of Array.isArray(body.stories) ? body.stories : []) if (IslandQuests.STORIES[id]) { const steps = IslandQuests.STORIES[id].steps; const k = Number.isInteger(body.step) ? body.step : body.visit ? Math.max(0, steps.findIndex((x) => x.task)) : 0; /* (481: at a given step) */ const pick = body.visit ? IslandQuests.drawPick(steps[k]) : null; /* (206: at its visit, the pick drawn) */ await questApply(account, (doc) => ({ doc: { ...doc, [id]: { step: k, taken: true, count: 0, v: 2, ...(pick ? { pick } : {}) } }, reward: 0 }), IslandQuests.scopeOf(id)); }
+    for (const id of Array.isArray(body.stories) ? body.stories : []) if (IslandQuests.STORIES[id]) { const steps = IslandQuests.STORIES[id].steps; const k = Number.isInteger(body.step) ? body.step : body.visit ? Math.max(0, steps.findIndex((x) => x.task)) : 0; /* (481: at a given step) */ const pick = body.visit ? IslandQuests.drawPick(steps[k]) : null; /* (206: at its visit, the pick drawn) */ await questApply(account, (doc) => ({ doc: { ...doc, [id]: { step: body.done === true ? steps.length - 1 : k, taken: true, count: 0, ...(body.done === true ? { done: true } : {}), v: 2, ...(pick ? { pick } : {}) } }, reward: 0 }), IslandQuests.scopeOf(id)); } /* (improve 3: done -- its ability one's own) */
     return sendJson(res, 200, { ok: true, track: questEntries(account).track });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/quest/grant' && req.method === 'POST') { /* (437 tests: the five abilities as the admin's own 받기 gives them -- for a worn transform's moves) */
@@ -10603,11 +10605,12 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
     if (!checkRateLimit(`shield-throw:${session.token}`, 80, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req); const p = plazaPresence.get(session.token); const now = nowMs();
-    if (!p || (p.space || 'island') !== 'island' || !shieldOk(account, p.look)) return sendError(res, 409, 'NO_SHIELD', '방패를 던질 수 없어요.');
+    if (!p || (p.space || 'island') !== 'island' || !shieldOk(account, p.look, false)) return sendError(res, 409, 'NO_SHIELD', '방패를 던질 수 없어요.'); /* (improve 3 · Codex 5: the trial's shield only at its targets (quest/throw) -- no one hit, no tree shaken, before the shield is his) */
     if (now - (shieldLast.get(session.token) || 0) < 850) return sendError(res, 429, 'TOO_SOON', '조금 뒤에 던져요.'); /* (679 검토 P3: its own time -- the run goes on a hit) */
     const back = body.back == null ? null : Number(body.back); const bad = ThrowHit.check(body.path, 'shield', p, back);
     if (bad) return sendError(res, 400, bad, '다시 던져 봐요.');
     const path = body.path.map((q) => ({ x: q.x, z: q.z })); const ms = Math.round((ThrowHit.lengthOf(path) / ThrowHit.KINDS.shield.speed) * 1000);
+    if (Number.isSafeInteger(body.n)) heroThrOk.set(session.token, body.n); /* (improve 3 · Codex 6: shown to the others as judged) */
     shieldRuns.set(`${session.token}:${now}`, { token: session.token, /* (Codex 511~520 A5: one record a throw -- a second throw while the first flies no longer wipes its judging) */ by: session.plazaId, path, ms, at: now, t0: now + SHIELD_RELEASE_MS }); shieldLast.set(session.token, now); if (shieldLast.size > 500) for (const [k, v] of shieldLast) if (now - v > 60000) shieldLast.delete(k);
     return sendJson(res, 200, { ok: true, ms });
   }
@@ -10620,6 +10623,7 @@ async function requestHandler(req, res) {
     const fail = { TOO_FAR: '역 앞에서 던져 봐요.', TOO_LONG: '다시 던져 봐요.', BAD_PATH: '다시 던져 봐요.' };
     if (!out || out.error) { const code = out?.error || 'NO_TASK'; return sendError(res, 409, code, fail[code] || '할 수 없어요.'); }
     const quests = questEntries(account);
+    if (Number.isSafeInteger(body.n)) heroThrOk.set(session.token, body.n); /* (improve 3: a trial's throw shown once judged) */
     return sendJson(res, 200, { ok: true, hit: out.hit, fresh: out.fresh, done: Boolean(out.done), track: quests.track, events: quests.entries });
   }
   if (pathname === '/api/island/quest/hover' && req.method === 'POST') { /* 변신 1차 시나모롤 시험: a float's length on the stage, where I stand by the server */

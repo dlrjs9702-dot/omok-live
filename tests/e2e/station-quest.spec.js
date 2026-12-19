@@ -416,9 +416,12 @@ test('스파이더맨 거미줄: 은실 타래 들고 다리 문 밖, 하나 더
   } finally { await sw(false); await who.context.close(); }
 });
 
+/* (improve 3: the shield one's own, worn -- the trial's throws hit no one) */
+const captain = async (request, who) => { expect((await post(request, '/api/skins/buy', who.token, { skinId: 'avatar_tf_captainamerica' })).status).toBe(200); expect((await post(request, '/api/skins/equip', who.token, { skinId: 'avatar_tf_captainamerica' })).status).toBe(200); expect((await post(request, '/api/test/quest/take', who.token, { stories: ['cap_shield'], done: true })).status).toBe(200); };
+
 test('남에게도 보이기(331): 다른 사람이 던진 방패가 내 화면에서도 날아가고, 엉뚱한 길은 서버가 버림', async ({ browser, request }) => {
   test.skip(!T.dalmaru, '달마루섬');
-  const me = await shopper(browser, request, '보는이', 0, 'male'); const other = await shopper(browser, request, '던진이', 0, 'female'); const { page } = me;
+  const me = await shopper(browser, request, '보는이', 0, 'male'); const other = await shopper(browser, request, '던진이', 50000000, 'female'); const { page } = me; await captain(request, other);
   try {
     await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); }); await page.reload();
     await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
@@ -427,21 +430,25 @@ test('남에게도 보이기(331): 다른 사람이 던진 방패가 내 화면�
     await post(request, '/api/plaza/state', other.token, { x: 6, z: -78, yaw: 0, moving: false });
     const thrown = async () => ((await get(request, '/api/test/plaza-snapshot', me.token)).data.players || []).filter((q) => q.thr).length;
     await post(request, '/api/plaza/state', other.token, { x: 6, z: -78, yaw: 0, moving: false, thr: thr(1, -200) }); expect(await thrown(), '45 m 넘는 길은 버림').toBe(0);
+    await post(request, '/api/plaza/state', other.token, { x: 6, z: -78, yaw: 0, moving: false, thr: thr(2) }); expect(await thrown(), '(improve 3 · Codex 6) 서버가 받기 전 던지기는 안 보냄').toBe(0);
+    const judged = async (n) => { const r = await post(request, '/api/island/shield/throw', other.token, { path: thr(n).path, back: 1, n }); expect(r.status, JSON.stringify(r.data)).toBe(200); };
+    await page.waitForTimeout(900); await judged(2);
     await expect.poll(async () => { await post(request, '/api/plaza/state', other.token, { x: 6, z: -78, yaw: 0, moving: false, thr: thr(2) }); return thrown(); }, { message: '서버가 남에게 보냄', timeout: 10000 }).toBe(1); /* (678 검토 P3: 던진이's own page may send a pose without the throw in between) */
-    await expect.poll(async () => { await post(request, '/api/plaza/state', other.token, { x: 6, z: -78, yaw: 0, moving: false, thr: thr(Date.now() % 100000) }); return page.evaluate(() => window.PlazaDebug().shieldInfo().flying); }, { timeout: 20000, intervals: [700] }).toBeGreaterThan(0);
+    await expect.poll(async () => { const n = Date.now() % 100000; await judged(n); await post(request, '/api/plaza/state', other.token, { x: 6, z: -78, yaw: 0, moving: false, thr: thr(n) }); return page.evaluate(() => window.PlazaDebug().shieldInfo().flying); }, { timeout: 20000, intervals: [1000] }).toBeGreaterThan(0);
     await expectNoScriptError(page);
   } finally { await me.context.close(); await other.context.close(); }
 });
 
 test('캡틴 방패 강화(332): 던진 방패가 다른 사람에 맞으면 1초 멈춤, 그 뒤 5초는 다시 안 걸림, 길은 서버가 확인', async ({ browser, request }) => {
   test.skip(!T.dalmaru, '달마루섬');
-  const me = await shopper(browser, request, '맞는이', 0, 'male'); const cap = await shopper(browser, request, '캡틴', 0, 'female'); const { page } = me;
+  const me = await shopper(browser, request, '맞는이', 0, 'male'); const cap = await shopper(browser, request, '캡틴', 50000000, 'female'); const { page } = me;
   let far = null;
   try {
     await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); }); await page.reload();
     await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
     await page.evaluate(() => window.PlazaWarp(6, -72)); await page.waitForTimeout(1500);
-    expect((await post(request, '/api/test/quest/take', cap.token, { stories: ['cap_shield'], step: 4 })).status).toBe(200);
+    await captain(request, cap); /* (improve 3: before, the trial's step -- its throws no longer hit anyone) */
+    expect((await post(request, '/api/island/shield/throw', (await shopper(browser, request, '시험중', 0, 'male').then(async (s) => { far = s; await post(request, '/api/test/quest/take', s.token, { stories: ['cap_shield'], step: 4 }); await post(request, '/api/plaza/state', s.token, { x: 6, z: -78, yaw: 0, moving: false }); return s; })).token, { path: [{ x: 6, z: -78 }, { x: 6, z: -60 }] })).status, '(improve 3 · Codex 5) 시험 중 방패는 남에게 안 닿음').toBe(409); await far.context.close(); far = null;
     const stand = () => post(request, '/api/plaza/state', cap.token, { x: 6, z: -78, yaw: 0, moving: false });
     const throwAt = (path, back) => post(request, '/api/island/shield/throw', cap.token, { path, ...(back != null ? { back } : {}) });
     await stand(); await expect.poll(async () => (await get(request, '/api/test/plaza-snapshot', me.token)).data.players?.length || 0, { timeout: 15000 }).toBeGreaterThan(1);

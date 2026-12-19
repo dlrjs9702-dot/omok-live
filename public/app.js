@@ -3643,10 +3643,10 @@
   async function shieldThrow() {
     const thrown = plaza.controller?.shieldThrow?.(); if (!thrown) return;
     const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); /* (where I stand, before the server looks) */
-    api('/api/island/shield/throw', { method: 'POST', body: JSON.stringify({ path: thrown.path, back: thrown.back }) }).catch(() => {}); /* (332: its flight judged by the server -- who it hits) */
-    if (!thrown.trial) return;
-    const r = await api('/api/island/quest/throw', { method: 'POST', body: JSON.stringify({ story: 'cap_shield', path: thrown.out }) }).catch((error) => { showToast(error.message || '다시 던져 봐요.'); return null; });
-    if (!r) return; showQuestTracker(r.track); plaza.controller?.setShield?.({ track: r.track });
+    const shown = () => { const q = plaza.controller?.pose?.(); if (q) api('/api/plaza/state', { method: 'POST', body: JSON.stringify(q) }).catch(() => {}); }; /* (improve 3: the others see it once the server took it -- the pose again) */
+    if (!thrown.trial) { api('/api/island/shield/throw', { method: 'POST', body: JSON.stringify({ path: thrown.path, back: thrown.back, n: thrown.n }) }).then(shown, () => {}); return; } /* (332: its flight judged by the server -- who it hits) */
+    const r = await api('/api/island/quest/throw', { method: 'POST', body: JSON.stringify({ story: 'cap_shield', path: thrown.out, n: thrown.n }) }).catch((error) => { showToast(error.message || '다시 던져 봐요.'); return null; });
+    if (!r) return; shown(); showQuestTracker(r.track); plaza.controller?.setShield?.({ track: r.track });
     if (r.done) showToast('🛡️ 표적 3개! 관공서 앞 마루에게 알려 줘요', 4000); else if (r.fresh?.length) showToast(`🎯 맞혔어요 ${r.hit.length}/3`, 2500); else showToast('벽에 한 번 튕겨서 맞혀 봐요', 2500);
   }
   // 변신 1차 시나모롤 「떠 있기」: on my screen at once; in the stage's trial the time aloft goes to the server

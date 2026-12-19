@@ -40,3 +40,20 @@ test('improve 7: 날고 있는 사람과 땅 위 사람은 서로 밀지 않음'
   const me = (await req('/api/test/plaza-snapshot', walker)).data.players.find((p) => p.name === '걷는이');
   assert.ok(Math.hypot(me.x - 0.2, me.z + 60) < 0.05, `아래 사람은 밀리지 않음 (${me.x}, ${me.z}) ${JSON.stringify(w).slice(0, 80)}`);
 });
+
+test('improve 3: 시험 단계만으론 시작점 근처에서만 날기, 시험 중 방패는 남에게 안 닿음', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'trial-here-')); rmAtExit(dir);
+  const { req, issue, enter, admin } = await boot(t, dir);
+  const guest = await enter(await issue('구경꾼'));
+  const pilot = await enter(await issue('시험생'));
+  await req('/api/admin/island/ability', admin, { id: 'fly_jet', on: true });
+  assert.equal((await req('/api/test/quest/take', pilot, { stories: ['iron_fly'], step: Q.STORIES.iron_fly.steps.findIndex((s) => s.kind === 'trial_reach') })).status, 200);
+  const from = Q.STORIES.iron_fly.steps.find((s) => s.kind === 'trial_reach').from;
+  const flyOf = async () => (await req('/api/test/plaza-snapshot', guest)).data.players.find((p) => p.name === '시험생')?.fly ?? 0;
+  await req('/api/plaza/state', guest, { x: from.x + 3, z: from.z, yaw: 0 });
+  await req('/api/plaza/state', pilot, { x: 0, z: -60, yaw: 0, fly: 2 }); assert.equal(await flyOf(), 0, '시작점 먼 곳: 시험 단계만으론 못 낢');
+  await new Promise((r) => setTimeout(r, 1200)); await req('/api/plaza/state', pilot, { x: from.x, z: from.z, yaw: 0, fly: 2 });
+  assert.equal(await flyOf(), 2, '시작점에선 날아오름');
+  assert.equal((await req('/api/test/quest/take', pilot, { stories: ['cap_shield'], step: 4 })).status, 200);
+  assert.equal((await req('/api/island/shield/throw', pilot, { path: [{ x: from.x, z: from.z }, { x: from.x, z: from.z + 10 }] })).status, 409, '시험 중 방패: 일반 던지기 아님');
+});
