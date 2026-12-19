@@ -4516,7 +4516,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   try { const e = localStorage.getItem('gc.ironEngine'); if (e !== null && Number.isFinite(Number(e))) iron.engine = Math.max(0, Math.min(1, Number(e))); } catch { /* (no storage: full) */ }
   const ironMove = () => heroMove && flight.on && !webMode() && (flight.trial ? flight.trial.story === 'iron_fly' : me.look?.transform === 'ironman');
   const capeMove = () => heroMove && flight.on && !webMode() && (flight.trial ? flight.trial.story === 'super_fly' : me.look?.transform === 'superman'); /* (434 슈퍼맨: light, free) */
-  const capRun = () => heroMove && mySpace === 'island' && !cycling && !flight.on && me.look?.transform === 'captainamerica'; const cap = { at: -Infinity }; /* (436 캡틴: the run and its dash) */
+  const capRun = () => heroMove && mySpace === 'island' && !cycling && !flight.on && shieldWorn(); /* (improve 4 · 네온 T3: the run and dash after the shield is his, as its other moves -- the suit alone no longer) */ const cap = { at: -Infinity }; /* (436 캡틴: the run and its dash) */
   /* 437 스파이더맨: the ability key shoots a line -- from the ground it swings up, in a swing it is the next one (its way the camera's
      then), none and it falls; anywhere on the island (the tigers' fence still off), over walls and houses (444 A: no solids in a swing) */
   const spinMove = () => heroMove && flight.on && !flight.trial && me.look?.transform === 'spiderman'; const spin = { sw: null, t0: 0, yaw: 0, next: null, falling: false, vy: 0, v: 0 };
@@ -4560,7 +4560,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const worn = heroMove && mySpace === 'island' && shield.abilities.includes('fly_jet') && me.look?.transform === 'ironman';
     if (heroMove) iron.engine = HM.engineStep(iron.engine, dt, ironMove() && !flight.trial /* (2: a story's trial never runs it down) */, !flight.on);
     const now = performance.now(); if (now - iron.savedAt > 1000) { iron.savedAt = now; try { localStorage.setItem('gc.ironEngine', iron.engine.toFixed(3)); } catch { /* (private mode) */ } }
-    const pct = Math.round(iron.engine * 100); const ready = heroMove && !iron.fall && (flight.on || ABILITY_KEYS.some((k) => eventDoors[k])); const ui = `${worn}|${pct}|${ready}`; if (ui === iron.ui) return; iron.ui = ui;
+    const pct = Math.round(iron.engine * 100); const ready = heroMove && !iron.fall && (flight.on || spinMove() || (capRun() && walkingNow) || ABILITY_KEYS.some((k) => eventDoors[k])); /* (improve 4 · Codex 9: the phone's button whenever the PC's F does something -- the dash, a swing) */ const ui = `${worn}|${pct}|${ready}`; if (ui === iron.ui) return; iron.ui = ui;
     const bar = document.getElementById('heroEngine'); if (bar) { bar.classList.toggle('hidden', !worn); bar.classList.toggle('low', iron.engine < HM.IRON.low); bar.setAttribute('aria-valuenow', String(pct)); if (bar.firstElementChild) bar.firstElementChild.style.transform = `scaleX(${iron.engine})`; }
     document.getElementById('islandAbilityBtn')?.classList.toggle('hidden', !ready);
   }

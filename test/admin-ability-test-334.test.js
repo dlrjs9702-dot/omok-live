@@ -26,12 +26,13 @@ test('점검용 능력(334 A): 관리자만, 받기 → 다섯 능력, 거두기
   const TF = ['avatar_tf_batman', 'avatar_tf_captainamerica', 'avatar_tf_ironman', 'avatar_tf_spiderman', 'avatar_tf_superman'].sort();
   assert.equal((await req('/api/admin/island/ability-test', guest, { on: true })).status, 403);
   assert.equal((await req('/api/admin/island/ability-test', admin, { on: 'yes' })).status, 400, 'Codex 521~530 A13: 참·거짓만');
+  const sw0 = (await req('/api/admin/island/ability', admin)).data.abilities; /* (improve 5: all on by default now -- compared with before) */
   const got = await req('/api/admin/island/ability-test', admin, { on: true }); assert.equal(got.status, 200, JSON.stringify(got.data));
   assert.deepEqual([...got.data.abilities].sort(), ['car', 'fly_cape', 'fly_jet', 'shield', 'web']);
   assert.deepEqual(await outfits(), TF, '(12-12 사용자 「돈이 없어서 변신 시험을 못 하겠어」) 변신 옷 다섯 벌도 무료로');
   const worn = await req('/api/skins/equip', admin, { skinId: 'avatar_tf_ironman' }); assert.equal(worn.status, 200, '산 것처럼 입을 수 있음');
   assert.equal((await req('/api/admin/island/ability-test', admin, { on: true })).data.error, 'ALREADY_GIVEN');
-  const sw = (await req('/api/admin/island/ability', admin)).data.abilities; assert.equal(sw.fly_jet, false, '전체 스위치는 그대로');
+  const sw = (await req('/api/admin/island/ability', admin)).data.abilities; assert.deepEqual(sw, sw0, '전체 스위치는 그대로');
   const off = await req('/api/admin/island/ability-test', admin, { on: false }); assert.equal(off.status, 200); assert.deepEqual(off.data.abilities, []);
   assert.deepEqual(await outfits(), [], '거두면 그때 준 옷도 다시 가져감');
   assert.equal((await req('/api/skins', admin)).data.equipped.avatar?.transform, undefined, '입고 있던 변신도 벗겨짐');
