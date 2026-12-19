@@ -58,7 +58,7 @@ jobs:
           # its 「Playwright E2E」 runs (skipped ones aside); words-only PRs run none and are passed over. By hand (workflow_dispatch) too.)
           gate=""
           for sha in $(git rev-list --max-count=50 "$main" $(git rev-parse -q --verify origin/live >/dev/null && echo "^origin/live")); do
-            pr=$(gh api "repos/$REPO/commits/$sha/pulls" --jq '.[0].number // empty' || true)
+            pr=$(gh api "repos/$REPO/commits/$sha/pulls" --jq '.[0].number // empty') # (review P2: no `|| true` -- an API error stops the move, never reads as 「no PR」)
             [ -n "$pr" ] || continue
             head=$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)
             ci=$(gh api "repos/$REPO/actions/runs?head_sha=$head&per_page=50" --jq '[.workflow_runs[] | select(.name == "Playwright E2E" and .conclusion != "skipped")] | sort_by(.created_at) | last | if . == null then "" else (.conclusion // .status) end')
