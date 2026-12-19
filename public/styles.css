@@ -4167,10 +4167,7 @@ body.plazaMode .dressBar :is(.dressWear,.dressGift,.dressClose)::before{filter:b
 .treeColors{display:flex;gap:8px;min-height:30px}
 .pill{color:var(--isle-ink);font-weight:700;font-size:.82rem;padding:6px 16px;border-radius:999px;background:var(--isle-card);border:1px solid var(--isle-line);cursor:pointer}.pill.selected,.pill[aria-pressed="true"]{background:var(--isle-select);border-color:var(--isle-tag);color:var(--isle-ink)} /* (349 A: the one chip -- 그만둘래요's look, picked = the bag tab's honey) */
 .swatch{width:40px;height:40px;min-width:40px;padding:0;border-radius:50%;border:2px solid var(--isle-line);cursor:pointer}.swatch.selected,.swatch[aria-pressed="true"]{border:3px solid var(--isle-ink);box-shadow:0 0 0 2px var(--isle-card) inset} /* (349 A: the one colour dot -- trees and the house) */
-.treeMap{position:relative;height:min(46vh,300px);border-radius:12px;background:linear-gradient(#cfe3d4,#2f6b45);overflow:hidden}
-.treeSpot{position:absolute;width:24px;height:24px;margin:0 0 -12px -12px;border-radius:50%;border:2px dashed rgba(255,255,255,.8);background:rgba(255,255,255,.15);padding:0;font-size:13px;line-height:20px}
-.treeSpot.taken{border-style:solid;background:rgba(255,255,255,.85)}
-.treeSpot.on{border:3px solid #ffd24a;background:rgba(255,210,74,.45)}
+.treeCanvas{width:100%;height:min(46vh,320px);border-radius:12px;background:linear-gradient(#dfeee3,#b9d6c2);touch-action:none;display:block}
 /* 1.10.483 오늘 알림 다시 열기 */
 .islandTopRow .islandNewsTab{position:relative;top:auto;left:auto} /* (#637 네온: over .islandTopRow .islandChatTab's static -- the dot on the button; 486 문제 기록 0a67c726: relative took .islandChatTab's top/left 14px as a shift -- 14 px low and off to the right) */
 .islandNewsTab.hasNew::after{content:"";position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px #fff}

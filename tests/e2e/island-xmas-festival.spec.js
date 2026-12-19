@@ -184,11 +184,12 @@ test('크리스마스 마켓: 겨울 장식이면 가판대 셋, 앞에서 SPACE
     const T = C.PLACES.tree; const mid = (await get(request, '/api/points', token)).data.balance;
     await look(page, { x: T.x, z: T.z + 5 }, T);
     await expect.poll(() => spaceOn(page, 'tree:decorate', isMobile), { timeout: 20000 }).toBe(true);
-    await expect(page.locator('.treeCard .treeSpot')).toHaveCount(80, { timeout: 15000 });
-    const hang = page.locator('.treeCard button.primary', { hasText: '달기' }); const had = await page.locator('.treeCard .treeSpot.taken').count();
-    const pick = await page.evaluate(() => [...document.querySelectorAll('.treeCard .treeSpot')].findIndex((b) => !b.classList.contains('taken'))); expect(pick).toBeGreaterThanOrEqual(0);
-    await page.locator('.treeCard .treeSpot').nth(pick).click(); await hang.click(); /* (CI 시간 2차 303 A: a retry on the same server found spot 5 taken -- the press only a toast, 달기 left disabled; an empty one now) */
-    await expect(page.locator('#toast')).toContainText('달았어요', { timeout: 15000 }); await expect(page.locator('.treeCard .treeSpot.taken')).toHaveCount(had + 1);
+    /* (8d9ffaa5: the tree a 3D model -- a free white dot tapped (CI 시간 2차 303 A: an empty one, a retry's spot may be taken)) */
+    await expect(page.locator('.treeCard canvas.treeCanvas')).toBeVisible({ timeout: 15000 });
+    const hang = page.locator('.treeCard button.primary', { hasText: '달기' }); const had = Object.keys((await get(request, '/api/island/tree', token)).data.tree.slots).length;
+    let dot = null; await expect.poll(async () => (dot = await page.evaluate(() => window.PlazaDebug().treeDot())), { timeout: 20000 }).not.toBeNull(); const pick = dot.n;
+    await page.mouse.click(dot.x, dot.y); await expect(page.locator('.treeCard .lookMeta')).toContainText('미리 달아'); await hang.click();
+    await expect(page.locator('#toast')).toContainText('달았어요', { timeout: 15000 }); expect(Object.keys((await get(request, '/api/island/tree', token)).data.tree.slots)).toHaveLength(had + 1);
     expect((await get(request, '/api/points', token)).data.balance).toBe(mid - 500);
     expect((await get(request, '/api/island/tree', token)).data.tree.slots[String(pick)]).toMatchObject({ kind: 'ball', name: '마켓손님' });
     await shoot(page, 'xmas-tree-window'); await expectNoScriptError(page);
