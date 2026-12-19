@@ -3649,14 +3649,8 @@
     if (!r) return; shown(); showQuestTracker(r.track); plaza.controller?.setShield?.({ track: r.track });
     if (r.done) showToast('🛡️ 표적 3개! 관공서 앞 마루에게 알려 줘요', 4000); else if (r.fresh?.length) showToast(`🎯 맞혔어요 ${r.hit.length}/3`, 2500); else showToast('벽에 한 번 튕겨서 맞혀 봐요', 2500);
   }
-  // 변신 1차 시나모롤 「떠 있기」: on my screen at once; in the stage's trial the time aloft goes to the server
-  async function floatUp() {
-    const run = plaza.controller?.floatUp?.(); if (!run) return;
-    const sendPose = () => { const p = plaza.controller?.pose?.(); return p ? api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}) : null; };
-    sendPose(); /* (the server sees the float begin) */ const f = await run; if (!f?.trial) return; await sendPose();
-    const r = await api('/api/island/quest/hover', { method: 'POST', body: JSON.stringify({ story: 'cin_float', ms: f.ms }) }).catch((error) => { showToast(error.message || '다시 해 봐요.'); return null; });
-    if (!r) return; showQuestTracker(r.track); plaza.controller?.setShield?.({ track: r.track }); showToast('☁️ 3초 성공! 마루에게 알려 줘요', 4000);
-  }
+  // 변신 1차 시나모롤 「떠 있기」: on my screen only (improve 11: 「모습만」 -- its trial and /api/island/quest/hover gone)
+  function floatUp() { plaza.controller?.floatUp?.(); }
   // 변신 1차 배트맨: 배트모빌 on and off; the feather picked up (the tigers wake); the lap -- begun by the server, its points on my screen
   function carToggle() { const r = plaza.controller?.carToggle?.(); if (r && r !== 'on' && r !== 'off') showToast(r, 2500); }
   const sendMyPose = () => { const p = plaza.controller?.pose?.(); return p ? api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}) : null; };
@@ -3672,7 +3666,7 @@
     await sendMyPose(); for (let k = 0; k < 12 && !(lapTold > t0); k += 1) await new Promise((ok) => setTimeout(ok, 500)); if (!(lapTold > t0)) showToast('⏱️ 다시 대청마당에서 출발해요', 4000);
   }
   /* 변신 1차 PR3 날기: on and off; the flight trial begun by the server up in the air where it starts, the end on my screen (the server's own count by my poses) */
-  function flyToggle() { const r = plaza.controller?.flyToggle?.(); if (r === 'on') showToast(plaza.controller?.spinning?.() ? '🕸 F(폰: 능력) 줄 쏘기' : plaza.controller?.flyInfo?.()?.web ? '🕸 걸어서 그네 타기 · 스페이스(폰: 상호작용)로 놓고 내려와요' : '🦸 스페이스(폰: 상호작용) 위로 · 시프트(폰: 뛰기) 아래로', 3500); /* (Codex B10: the web its own hint) */ else if (r && r !== 'off') showToast(r, 2500); }
+  function flyToggle() { const r = plaza.controller?.flyToggle?.(); if (r === 'on') showToast(plaza.controller?.spinning?.() ? '🕸 F(폰: 능력)마다 앞으로 그네 · 안 누르면 떨어져요' /* (1-B B4: what it does) */ : plaza.controller?.flyInfo?.()?.web ? '🕸 걸어서 그네 타기 · 스페이스(폰: 상호작용)로 놓고 내려와요' : '🦸 스페이스(폰: 상호작용) 위로 · 시프트(폰: 뛰기) 아래로', 3500); /* (Codex B10: the web its own hint) */ else if (r && r !== 'off') showToast(r, 2500); }
   window.addEventListener('gc:flight-start', async (e) => {
     await sendMyPose(); const r = await api('/api/island/quest/flight', { method: 'POST', body: JSON.stringify({ story: e.detail.story }) }).catch((error) => { showToast(error.message || '다시 해 봐요.'); return null; });
     if (!r?.flight || plaza.controller?.flightBegun?.(e.detail.n) === false) return; showToast(r.flight.kind === 'reach' ? `🏁 출발! ${Math.round(r.flight.ms / 1000)}초 — 내려오지 말고 ${e.detail.story === 'spider_web' ? '가로등 거리 동쪽 끝' : '채석장'}까지` /* (Codex B10: the web's goal WEB_TO) */ : `🏁 ${r.flight.min} m 위에서 ${Math.round(r.flight.ms / 1000)}초 버텨요`, 3500);
@@ -9647,7 +9641,7 @@
     tfCard.replaceChildren(note, ...list.map((t) => {
       const row = document.createElement('div'); row.className = `tfRow${t.chosen ? ' chosen' : ''}`; row.dataset.character = t.character;
       const name = document.createElement('strong'); name.textContent = t.name;
-      const meta = document.createElement('small'); meta.textContent = t.owned ? (t.chosen ? '변신 중' : '보유') : `${Number(t.price).toLocaleString('ko-KR')}P${t.ip ? ` · ${t.ip}` : ''}`;
+      const meta = document.createElement('small'); meta.textContent = `${t.owned ? (t.chosen ? '변신 중' : '보유') : `${Number(t.price).toLocaleString('ko-KR')}P${t.ip ? ` · ${t.ip}` : ''}`}${t.character === 'cinnamoroll' ? ' · 모습만' : ''}`; /* (improve 11 · 페이블 ①-6: the five's price, no ability -- said before buying) */
       const act = document.createElement('button'); act.type = 'button'; act.className = t.owned ? (t.chosen ? 'ghost' : 'primary') : 'secondary';
       act.textContent = t.owned ? (t.chosen ? '변신 풀기' : '변신하기') : '사기';
       act.addEventListener('click', () => transformAction(t));
