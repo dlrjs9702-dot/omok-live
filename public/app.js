@@ -3649,14 +3649,8 @@
     if (!r) return; shown(); showQuestTracker(r.track); plaza.controller?.setShield?.({ track: r.track });
     if (r.done) showToast('🛡️ 표적 3개! 관공서 앞 마루에게 알려 줘요', 4000); else if (r.fresh?.length) showToast(`🎯 맞혔어요 ${r.hit.length}/3`, 2500); else showToast('벽에 한 번 튕겨서 맞혀 봐요', 2500);
   }
-  // 변신 1차 시나모롤 「떠 있기」: on my screen at once; in the stage's trial the time aloft goes to the server
-  async function floatUp() {
-    const run = plaza.controller?.floatUp?.(); if (!run) return;
-    const sendPose = () => { const p = plaza.controller?.pose?.(); return p ? api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}) : null; };
-    sendPose(); /* (the server sees the float begin) */ const f = await run; if (!f?.trial) return; await sendPose();
-    const r = await api('/api/island/quest/hover', { method: 'POST', body: JSON.stringify({ story: 'cin_float', ms: f.ms }) }).catch((error) => { showToast(error.message || '다시 해 봐요.'); return null; });
-    if (!r) return; showQuestTracker(r.track); plaza.controller?.setShield?.({ track: r.track }); showToast('☁️ 3초 성공! 마루에게 알려 줘요', 4000);
-  }
+  // 변신 1차 시나모롤 「떠 있기」: on my screen only (improve 11: 「모습만」 -- its trial and /api/island/quest/hover gone)
+  function floatUp() { plaza.controller?.floatUp?.(); }
   // 변신 1차 배트맨: 배트모빌 on and off; the feather picked up (the tigers wake); the lap -- begun by the server, its points on my screen
   function carToggle() { const r = plaza.controller?.carToggle?.(); if (r && r !== 'on' && r !== 'off') showToast(r, 2500); }
   const sendMyPose = () => { const p = plaza.controller?.pose?.(); return p ? api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}) : null; };
