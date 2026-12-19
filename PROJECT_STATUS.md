@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.596 — 개선 12
+
+- 지뢰찾기 · 반응 속도 · 퍼즐 · 카드처럼 혼자 하는 게임을 끝내도 오늘 · 이번 주 미션의 「게임 하기」에 들어가요(너무 빨리 끝낸 판은 빼고). 이기기 미션은 그대로 방 게임만이에요.
+
 ## v1.10.593 — B1 셰이더 실패 조각은 단색으로
 
 - 그래픽 카드가 어떤 몸 조각의 그림 방식을 못 만들면, 투명하게 사라지지 않고 단색으로 그려요.

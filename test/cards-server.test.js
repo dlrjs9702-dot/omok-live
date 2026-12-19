@@ -43,6 +43,8 @@ test('카드 API: 서버가 나눈 판만, 한 번만, 다시 재생해 이긴 �
     await req('/api/test/cards/run', sa, { id: r.id, seed: w.seed, ageMs });
     return r.id;
   };
+  assert.equal((await req('/api/test/missions', sa, { ids: ['play3'] })).status, 200); /* (improve 12 · 네온 G2: a solo game counts for the day's missions) */
+  const played = async () => JSON.stringify((await req('/api/missions', sa)).data).match(/"id":"play3"[^}]*"progress":(\d+)/)?.[1];
   const start = await balance();
   const unfinished = await round(600000);
   assert.equal((await req('/api/solo/cards/finish', sa, { id: unfinished, ms: 1, log: 'd' })).status, 400);
@@ -53,6 +55,8 @@ test('카드 API: 서버가 나눈 판만, 한 번만, 다시 재생해 이긴 �
   const real = await round(600000);
   const r = (await req('/api/solo/cards/finish', sa, { id: real, ms: 1, log: w.log })).data;
   assert.deepEqual([r.fast, r.points, r.score], [false, undefined, w.score]);
+  for (let i = 0; i < 40 && (await played()) !== '1'; i += 1) await new Promise((ok) => setTimeout(ok, 50));
+  assert.equal(await played(), '1', '이긴 판 하나만(너무 빠른 판 · 안 끝난 판은 안 셈)');
   assert.equal(await balance(), start);
   assert.deepEqual((await req('/api/solo/cards', sa)).data.records.spider, { easy: { best: w.score, clears: 2 } });
 });
