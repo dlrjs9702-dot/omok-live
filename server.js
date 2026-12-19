@@ -1778,6 +1778,21 @@ async function soloTrophyLastWeek(account) {
   return Boolean(r && (Object.values(r.games || {}).some((top) => top.some((row) => row.userId === account)) || (r.star || []).includes(account)));
 }
 const WEEKLY_FIRST_WEEK = '2026-10-12';
+/* 497 A 2부 주간 기록 코스 (lib/island-quests.js courseOf): each account's week's best per course in its 'heroCourse' doc */
+const COURSE_TITLE = Object.freeze({ bat_car: '이번 주 배트모빌 1등', iron_fly: '이번 주 하늘길 1등', spider_web: '이번 주 거미줄길 1등' });
+const courseMine = new Map(); /* account -> { week, [story]: ms } (the tracker's 「내 최고」) */
+async function courseRows(story, week) { /* -> [{ userId, total: ms, lastAt }] fastest first */
+  return (await pointStore.questAll('heroCourse')).map(({ userId, doc }) => ({ userId, total: doc?.weeks?.[week]?.[story]?.ms, lastAt: doc?.weeks?.[week]?.[story]?.at || '' }))
+    .filter((r) => r.total > 0).sort((a, b) => a.total - b.total || String(a.lastAt).localeCompare(String(b.lastAt)));
+}
+async function courseMineLoad(account, week = climbWeekOf(nowMs())) { const doc = (await pointStore.questDoc(account, 'heroCourse')).doc || {}; const v = { week, ...Object.fromEntries(Object.entries(doc.weeks?.[week] || {}).map(([k, x]) => [k, x.ms])) }; courseMine.set(account, v); return v; }
+async function courseDone(account, story, ms) { /* a course run in: kept if my week's best -> the pose answer's `flight` */
+  const week = climbWeekOf(nowMs()); const at = new Date(nowMs()).toISOString();
+  const saved = await pointStore.questApply(account, 'heroCourse', (doc) => { const next = IslandQuests.courseBest(doc, week, previousWeek(week), story, ms, at); return next ? { doc: next } : null; }).then(() => true, (error) => { console.error('[course] 저장 실패:', error.message); return false; });
+  const mine = await courseMineLoad(account, week).catch(() => null); const rows = await courseRows(story, week).catch(() => []); const rank = rows.findIndex((r) => r.userId === account) + 1;
+  console.log(`[course] ${story} ${Math.round(ms)}ms${saved ? '' : ' (not saved)'}`);
+  return { end: saved ? 'course' : 'SAVE_FAILED', ms: Math.round(ms), best: mine?.[story] ?? null, rank: rank || null, of: rows.length };
+}
 const WEEKLY_TITLES = {
   fishking: { title: 'title_fishking', name: '낚시왕', about: '물고기 판매 주간 1위', rows: (from, to) => pointStore.fishSalesWeek(from, to) },
   weedking: { title: 'title_weedking', name: '제초왕', about: '관공서 잡초 납품 주간 1위', rows: async (from, to) => (await pointStore.weedStats(from, to)).submits },
@@ -1787,6 +1802,9 @@ const WEEKLY_TITLES = {
   gamestar: { title: 'title_gamestar', name: SoloRanking.STAR.title, about: '한 주에 게임 칭호 3개 이상', solo: 'star' },
   // v1.10.320 섬 주식 (3: 「순위 보여주고 1위에게 칭호, 보상 없음」): the week's best return (%), read at its end -- no market between
   // Sunday's close and Monday 09:00, so what each holds then is that week's; a title only (no statue, no points)
+  // 497 A 2부 주간 기록 코스: each course's fastest of the week (seconds, lower first); a title only, no statue
+  ...Object.fromEntries(IslandQuests.COURSES.map((id) => [`course_${id}`, { title: `title_course_${id}`, name: COURSE_TITLE[id], about: `${IslandQuests.STORIES[id].name} 기록 코스 주간 1위`, noStatue: true, asc: true,
+    rows: async (from) => (await courseRows(id, climbWeekOf(Date.parse(from)))).map((r) => ({ ...r, total: Math.round(r.total / 100) / 10 })) }])),
   stockking: { title: 'title_stockking', name: '이번 주 큰손', about: '섬 주식 주간 수익률 1위', noStatue: true, rows: async (from, to) => {
     const end = Date.parse(to) - 1; const out = []; const stockMarket = await stocksMarket();
     for (const { userId, doc } of await pointStore.questAll('stocks')) { const r = IslandStocks.weekReturn(stockMarket, doc, end); if (r !== null && Number.isFinite(r)) out.push({ userId, total: Math.round(r * 10) / 10, lastAt: '' }); }
@@ -1806,7 +1824,7 @@ async function settleWeeklyTitles(now = nowMs()) {
         const key = `${id}_week:${week}`;
         if (await pointStore.settlementOf(key)) continue;
         const rows = (await def.rows(new Date(weekStartMs(week)).toISOString(), new Date(weekStartMs(nextWeekOf(week))).toISOString()))
-          .sort((a, b) => b.total - a.total || String(a.lastAt).localeCompare(String(b.lastAt)) || a.userId.localeCompare(b.userId));
+          .sort((a, b) => (def.asc ? a.total - b.total : b.total - a.total) || String(a.lastAt).localeCompare(String(b.lastAt)) || a.userId.localeCompare(b.userId)); /* (497 A: a course's time, lower first) */
         const labels = new Map((await accessStore.list()).map((k) => [`guest:${k.id}`, k.label]));
         const ranking = rows.slice(0, 10).map((r, i) => ({ userId: r.userId, name: labels.get(r.userId) || (r.userId === 'admin' ? '관리자' : '게스트'), total: r.total, rank: i + 1 }));
         await pointStore.settleTitleWeek(key, { kind: `${id}_week`, week, holder: ranking[0]?.userId || null, ranking });
@@ -2806,6 +2824,10 @@ function questEntries(account) {
     entries.push({ id: `quest${id}`, kind: 'quest_npc', x: at.x, z: at.z, verb: '말 걸기', mark: IslandQuests.markOf(id, s, st.bag, worn), story: id, name: story.name, done: Boolean(s.done), requested: Boolean(s.taken && !s.done), ...(place.post ? { post: place.post } : {}), ...(place.walker != null ? { walker: place.walker } : {}) });
     const t0 = IslandQuests.trackOf(id, s, st.bag, account); const t = t0?.fetch ? { ...t0, fetch: { ...t0.fetch, carry: [...fetchRuns.values()].some((r) => r.account === account && r.story === id) } } : t0; /* (변신 1차: the feather in my hand) */
     if (t) { track.push(t); if (t.to && !t.ready) entries.push({ id: `questspot${id}`, kind: 'quest_spot', x: t.to.x, z: t.to.z, verb: null }); }
+    else if (s.done && worn && worn === story.transform && IslandQuests.COURSES.includes(id)) { /* (497 A 2부: wearing its hero -- the week's course) */
+      const mine = courseMine.get(account); if (!mine || mine.week !== climbWeekOf(nowMs())) { if (!mine?.loading) { courseMine.set(account, { week: null, loading: true }); courseMineLoad(account).catch(() => courseMine.delete(account)); } }
+      const c = IslandQuests.courseTrack(id, mine?.week === climbWeekOf(nowMs()) ? mine[id] || null : null); if (c) track.push(c);
+    }
   }
   return { entries, track, abilities: IslandQuests.abilitiesOf(st.doc).filter((a) => abilityOpen(a, account)) };
 }
@@ -6981,13 +7003,13 @@ async function requestHandler(req, res) {
     });
     if (!held) plazaDirty = true;
     { const lap = lapRuns.get(session.token); /* (변신 1차 배트맨 시험: the lap, one pose at a time by the server's own place and clock) */
-      if (lap && !held) { const here = plazaPresence.get(session.token); const step = IslandQuests.stepOf(questCache.get(account)?.doc || {}, lap.story, 'trial_lap', nowMs());
+      if (lap && !held) { const here = plazaPresence.get(session.token); const step = lap.course ? IslandQuests.courseOf(questCache.get(account)?.doc || {}, lap.story, nowMs()) : IslandQuests.stepOf(questCache.get(account)?.doc || {}, lap.story, 'trial_lap', nowMs());
         const r = !step || here?.bike !== 'bat' ? { error: 'LAP_OFF' } : IslandQuests.lapCheck(lap.run, step, here, nowMs(), heroMoveFor(account, await opsSwitches()) ? 20 : IslandQuests.CAR_SPEED); /* (435: 배트모빌 20 under heroMove) */
-        if (r.error || r.done) { lapRuns.delete(session.token); const kept = r.done ? (await islandProgress('trial_lap', account, 1)) !== false : true; flightEnds.set(session.token, { end: r.done ? (kept ? 'done' : 'SAVE_FAILED') : r.error, at: nowMs(), lap: true }); /* (improve 9 · Codex 7: the lap's end as the server judged it, told with the pose answers) */ console.log(`[lap] ${r.done ? (kept ? 'done' : 'done, not saved') : r.error}`); } else lap.run = r; } } /* (Codex 521~530 A4: waited for -- a failed save logged, the trial run again) */
+        if (r.error || r.done) { lapRuns.delete(session.token); if (lap.course && r.done) flightEnds.set(session.token, { ...(await courseDone(account, lap.story, nowMs() - lap.run.at)), at: nowMs(), lap: true }); else { const kept = r.done ? (await islandProgress('trial_lap', account, 1)) !== false : true; flightEnds.set(session.token, { end: r.done ? (kept ? 'done' : 'SAVE_FAILED') : r.error, at: nowMs(), lap: true }); /* (improve 9 · Codex 7: the lap's end as the server judged it, told with the pose answers) */ console.log(`[lap] ${r.done ? (kept ? 'done' : 'done, not saved') : r.error}`); } } else lap.run = r; } } /* (Codex 521~530 A4: waited for -- a failed save logged, the trial run again) */
     { const fr = flightRuns.get(session.token); /* (변신 1차 PR3: a flight trial by the server's place, height and clock) */
-      if (fr && !held) { const here = plazaPresence.get(session.token); const doc = questCache.get(account)?.doc || {}; const step = IslandQuests.stepOf(doc, fr.story, 'trial_reach', nowMs()) || IslandQuests.stepOf(doc, fr.story, 'trial_soar', nowMs());
+      if (fr && !held) { const here = plazaPresence.get(session.token); const doc = questCache.get(account)?.doc || {}; const step = fr.course ? IslandQuests.courseOf(doc, fr.story, nowMs()) : IslandQuests.stepOf(doc, fr.story, 'trial_reach', nowMs()) || IslandQuests.stepOf(doc, fr.story, 'trial_soar', nowMs());
         const r = !step || (here.space || 'island') !== 'island' ? { error: 'FLY_OFF' } : IslandQuests.flightCheck(fr.run, step, here, nowMs(), heroMoveFor(account, await opsSwitches()) ? IslandQuests.FLY_TOP[fr.story] || IslandQuests.FLY_SPEED : IslandQuests.FLY_SPEED);
-        if (r.error || r.done) { flightRuns.delete(session.token); const kept = r.done ? (await islandProgress(step.kind, account, 1, { only: fr.story })) !== false : true; flightEnds.set(session.token, { end: r.done ? (kept ? 'done' : 'SAVE_FAILED') : r.error, at: nowMs() }); /* (Codex 521~530 A4: 'done' only once the step is saved) */ /* (Codex B4: the page told the server's word -- kept 10 s, an aborted answer no loss, #692 review) */ console.log(`[flight] ${r.done ? (kept ? 'done' : 'done, not saved') : r.error}`); } else fr.run = r; } }
+        if (r.error || r.done) { flightRuns.delete(session.token); if (fr.course && r.done) flightEnds.set(session.token, { ...(await courseDone(account, fr.story, nowMs() - fr.run.at)), at: nowMs() }); else { const kept = r.done ? (await islandProgress(step.kind, account, 1, { only: fr.story })) !== false : true; flightEnds.set(session.token, { end: r.done ? (kept ? 'done' : 'SAVE_FAILED') : r.error, at: nowMs() }); /* (Codex 521~530 A4: 'done' only once the step is saved) */ /* (Codex B4: the page told the server's word -- kept 10 s, an aborted answer no loss, #692 review) */ console.log(`[flight] ${r.done ? (kept ? 'done' : 'done, not saved') : r.error}`); } } else fr.run = r; } }
     const corrected = !ride && !taxi && !boatSeat && !held && (spot.x !== wanted.x || spot.z !== wanted.z);
     const quests = questEntries(account); // v1.10.37 연계 퀘스트
     if (quests.track.some((t) => !t.ready && ((t.to && Math.hypot(t.to.x - spot.x, t.to.z - spot.z) <= 4.5) || t.find?.spots.some((o) => Math.hypot(o.x - spot.x, o.z - spot.z) <= 4.5)))) /* (422 A: any of one's things to pick up) */ (plazaPresence.get(session.token)?.fly > 1 ? null : islandProgress('at', account, 1, { x: spot.x, z: spot.z })) /* (결정 208: a place flown to does not count) */;
@@ -10658,12 +10680,13 @@ async function requestHandler(req, res) {
     if (!checkRateLimit(`island-flight:${session.token}`, 30, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req); const id = String(body.story || ''); const story = IslandQuests.STORIES[id];
     if (!story || (story.ability && !abilityOpen(story.ability, account))) return sendError(res, 409, 'NO_TASK', '할 수 없어요.');
-    const doc = (await questState(account)).doc; const step = IslandQuests.stepOf(doc, id, 'trial_reach', nowMs()) || IslandQuests.stepOf(doc, id, 'trial_soar', nowMs());
+    const doc = (await questState(account)).doc; const trial = IslandQuests.stepOf(doc, id, 'trial_reach', nowMs()) || IslandQuests.stepOf(doc, id, 'trial_soar', nowMs());
+    const step = trial || IslandQuests.courseOf(doc, id, nowMs()); /* (497 A 2부: done -- the week's course) */
     if (!step) return sendError(res, 409, 'NO_TASK', '할 수 없어요.');
     const pos = plazaPresence.get(session.token); const from = step.from || step.spot;
     if (!pos || (pos.space || 'island') !== 'island' || Math.hypot(pos.x - from.x, pos.z - from.z) > step.r + 1.5) return sendError(res, 409, 'TOO_FAR', '시작하는 곳에서 해요.');
     if (!(pos.fly > 0.3)) return sendError(res, 409, 'FLY_OFF', '날아올라서 시작해요.');
-    flightRuns.set(session.token, { account, story: id, run: { at: nowMs(), last: { x: pos.x, z: pos.z, t: nowMs() } } });
+    flightRuns.set(session.token, { account, story: id, course: !trial, run: { at: nowMs(), last: { x: pos.x, z: pos.z, t: nowMs() } } });
     return sendJson(res, 200, { ok: true, flight: step.kind === 'trial_reach' ? { kind: 'reach', ms: step.ms } : { kind: 'soar', ms: step.ms, min: step.min } });
   }
   if ((pathname === '/api/island/quest/fetch' || pathname === '/api/island/quest/lap') && req.method === 'POST') { /* 변신 1차 배트맨: the feather picked up (3단계) / the lap begun (5단계) -- where I stand by the server */
@@ -10671,12 +10694,13 @@ async function requestHandler(req, res) {
     if (!checkRateLimit(`island-batstep:${session.token}`, 30, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req); const id = String(body.story || ''); const story = IslandQuests.STORIES[id];
     if (!story || (story.ability && !abilityOpen(story.ability, account))) return sendError(res, 409, 'NO_TASK', '할 수 없어요.');
-    const fetch = pathname.endsWith('/fetch'); const step = IslandQuests.stepOf((await questState(account)).doc, id, fetch ? 'tiger_fetch' : 'trial_lap', nowMs());
+    const fetch = pathname.endsWith('/fetch'); const qdoc = (await questState(account)).doc; const trial = IslandQuests.stepOf(qdoc, id, fetch ? 'tiger_fetch' : 'trial_lap', nowMs());
+    const step = trial || (fetch ? null : IslandQuests.courseOf(qdoc, id, nowMs())); /* (497 A 2부: done -- the week's course) */
     if (!step) return sendError(res, 409, 'NO_TASK', '할 수 없어요.');
     const pos = plazaPresence.get(session.token); const from = fetch ? step.spot : step.points[0];
     if (!pos || (pos.space || 'island') !== 'island' || Math.hypot(pos.x - from.x, pos.z - from.z) > step.r + 1.5) return sendError(res, 409, 'TOO_FAR', fetch ? '깃털 가까이 가요.' : '대청마당에서 출발해요.');
     if (fetch) fetchRuns.set(session.token, { account, story: id, tigers: step.tigers, exit: step.exit || null });
-    else { if (pos.bike !== 'bat') return sendError(res, 409, 'LAP_OFF', '배트모빌을 타고 출발해요.'); lapRuns.set(session.token, { account, story: id, run: { at: nowMs(), next: 1, last: { x: pos.x, z: pos.z, t: nowMs() } } }); }
+    else { if (pos.bike !== 'bat') return sendError(res, 409, 'LAP_OFF', '배트모빌을 타고 출발해요.'); lapRuns.set(session.token, { account, story: id, course: !trial, run: { at: nowMs(), next: 1, last: { x: pos.x, z: pos.z, t: nowMs() } } }); }
     const quests = questEntries(account);
     return sendJson(res, 200, { ok: true, ...(fetch ? {} : { lap: { ms: step.ms, points: step.points, r: step.r } }), track: quests.track });
   }
