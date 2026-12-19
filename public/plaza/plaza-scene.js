@@ -1798,7 +1798,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     me.tailTucked = old.tailTucked; me.noTuck = old.noTuck;
     me.root.position.copy(old.root.position); me.root.rotation.y = old.root.rotation.y; me.targetYaw = old.targetYaw;
     disposeCharacter(old); scene.add(me.root); assets.dress('character.player', me); dressUp(me, look);
-    if (name) { me.tag = makeTag(name, delinquent ? null : title, champion, hoguking, delinquent); me.root.add(me.tag); fitTag(me); myName = name; }
+    if (name) { me.tag = makeTag(name, delinquent ? null : title, champion, hoguking, delinquent); me.root.add(me.tag); fitTag(me); if (myName !== name) { myName = name; try { engineLoad(); } catch { /* (named before the engine's own line: it loads there) */ } } }
     me.look = look; me.title = title; me.champion = Boolean(champion); me.hoguking = Boolean(hoguking);
   }
 
@@ -1997,7 +1997,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       o.bike = ['mint', 'red', 'sky', 'butter', 'bat'].includes(p.bike) && (p.space || 'island') === 'island' ? p.bike : null; o.fly = Number(p.fly) > 0 && (p.space || 'island') === 'island' ? Math.min(12, Number(p.fly)) : 0; o.web = o.fly && p.web ? p.web : null; if (o.thrInit && p.thr && p.thr.n !== o.thrN && (p.space || 'island') === 'island') shieldFly(p.thr.path, p.thr.ms, performance.now(), p.thr.back ?? null); o.thrN = p.thr ? p.thr.n : o.thrN; o.thrInit = true; if (p.stun && !o.stun) { o.c.anim?.play?.('hitReact'); feelBurst('sparks', new THREE.Vector3(o.c.root.position.x, o.c.root.position.y + 1.4, o.c.root.position.z), 1); } o.stun = Boolean(p.stun); /* (332: hit, seen) */ /* (331: their shield and web, seen) */ /* (변신 1차: the batmobile; PR3 날기 -- theirs too) */ o.space = p.space || 'island'; // (자전거)
       { const held = TOOL_HOLD[p.held] && !o.bike && !String(p.act || '').startsWith('fish:') ? p.held : null; /* (fishing: the cast's own rod) */ if (held !== (o.held ?? null)) { o.held = held; holdLook(o.c, held); } } // (v1.10.236: their tool or thing to use, in hand)
     }
-    for (const [id, o] of others) if (!seen.has(id)) { if (o.webLine) { scene.remove(o.webLine); o.webLine.geometry.dispose(); } walkOns.delete(o.c); /* (443 Codex #13: one gone mid-walk-on -- not kept) */ disposeCharacter(o.c); others.delete(id); for (const [seat, who] of takenSeats) if (who === id) takenSeats.delete(seat); }
+    for (const [id, o] of others) if (!seen.has(id)) { if (o.webLine) { scene.remove(o.webLine); o.webLine.geometry.dispose(); } if (o.jet?.jets) { scene.remove(o.jet.jets); o.jet.jets.traverse((x) => x.material?.dispose?.()); o.jet.jets = null; } /* (improve 10 · Codex 13: one gone mid-flight -- the flames go too; the cone shared, kept) */ walkOns.delete(o.c); /* (443 Codex #13: one gone mid-walk-on -- not kept) */ disposeCharacter(o.c); others.delete(id); for (const [seat, who] of takenSeats) if (who === id) takenSeats.delete(seat); }
   }
   // v1.9.6: the server moved me out of someone (it saw an overlap my screen did not): glide there, through tryMove.
   let correction = null;
@@ -4516,7 +4516,10 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
      (the phone's 능력) the ability, SPACE the doors only. Landing over the sea -- or a flight ended there for any reason -- is a fall,
      then the nearest shore (433 B) */
   const HM = globalThis.HeroMove; let heroMove = false; const iron = { s: null, engine: 1, savedAt: 0, fall: null, ui: '' };
-  try { const e = localStorage.getItem('gc.ironEngine'); if (e !== null && Number.isFinite(Number(e))) iron.engine = Math.max(0, Math.min(1, Number(e))); } catch { /* (no storage: full) */ }
+  /* (improve 10 · Codex 8: the engine kept by name -- another one on this browser no longer flies on mine; a name not seen yet: full) */
+  const engineKey = () => `gc.ironEngine:${myName}`;
+  engineLoad();
+  function engineLoad() { iron.engine = 1; try { const e = localStorage.getItem(engineKey()); if (e !== null && Number.isFinite(Number(e))) iron.engine = Math.max(0, Math.min(1, Number(e))); } catch { /* (no storage: full) */ } }
   const ironMove = () => heroMove && flight.on && !webMode() && (flight.trial ? flight.trial.story === 'iron_fly' : me.look?.transform === 'ironman');
   const capeMove = () => heroMove && flight.on && !webMode() && (flight.trial ? flight.trial.story === 'super_fly' : me.look?.transform === 'superman'); /* (434 슈퍼맨: light, free) */
   const capRun = () => heroMove && mySpace === 'island' && !cycling && !flight.on && shieldWorn(); /* (improve 4 · 네온 T3: the run and dash after the shield is his, as its other moves -- the suit alone no longer) */ const cap = { at: -Infinity }; /* (436 캡틴: the run and its dash) */
@@ -4561,8 +4564,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   }
   function stepEngine(dt) {
     const worn = heroMove && mySpace === 'island' && shield.abilities.includes('fly_jet') && me.look?.transform === 'ironman';
-    if (heroMove) iron.engine = HM.engineStep(iron.engine, dt, ironMove() && !flight.trial /* (2: a story's trial never runs it down) */, !flight.on);
-    const now = performance.now(); if (now - iron.savedAt > 1000) { iron.savedAt = now; try { localStorage.setItem('gc.ironEngine', iron.engine.toFixed(3)); } catch { /* (private mode) */ } }
+    if (heroMove) iron.engine = HM.engineStep(iron.engine, dt, ironMove() && !flight.trial /* (2: a story's trial never runs it down) */, !flight.on && !riding && !taxiRide && !myBoat /* (improve 10: charged on the ground only) */);
+    const now = performance.now(); if (now - iron.savedAt > 1000 && myName) { iron.savedAt = now; try { localStorage.setItem(engineKey(), iron.engine.toFixed(3)); } catch { /* (private mode) */ } }
     const pct = Math.round(iron.engine * 100); const ready = heroMove && !iron.fall && (flight.on || spinMove() || (capRun() && walkingNow) || ABILITY_KEYS.some((k) => eventDoors[k])); /* (improve 4 · Codex 9: the phone's button whenever the PC's F does something -- the dash, a swing) */ const ui = `${worn}|${pct}|${ready}`; if (ui === iron.ui) return; iron.ui = ui;
     const bar = document.getElementById('heroEngine'); if (bar) { bar.classList.toggle('hidden', !worn); bar.classList.toggle('low', iron.engine < HM.IRON.low); bar.setAttribute('aria-valuenow', String(pct)); if (bar.firstElementChild) bar.firstElementChild.style.transform = `scaleX(${iron.engine})`; }
     document.getElementById('islandAbilityBtn')?.classList.toggle('hidden', !ready);
@@ -8028,6 +8031,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (moving && emoting.has(me)) emoteEnd(me, false); /* (v1.10.263: walking cuts a feeling after its 0.3 s) */
     if (fallOn() && !(ironMove() || capeMove() || carMove() || grab)) fallTick(Math.min(dt, 0.05)); /* (348 A ②) */
     if (jumpBtn && jumpBtn.classList.contains('hidden') === fallOn()) jumpBtn.classList.toggle('hidden', !fallOn()); /* (484 A) */
+    { const k = carMove() ? 'car' : ironMove() || capeMove() ? 'air' : null; if (k !== iron.kind) { iron.kind = k; iron.s = null; } } /* (improve 10 · Codex 10: out of the car, or from it into the air -- its speed not kept) */
     if ((ironMove() || capeMove() || carMove() || spinMove()) && !grab) { let wish = null; /* (improve 2 · 네온 T2: spinMove in -- its branch was dead, a fall steered at a run's 14 m/s) */ if (moving) { const sin = Math.sin(camYaw); const cos = Math.cos(camYaw); wish = Math.atan2(ix * cos + iz * sin, -ix * sin + iz * cos); }
       if (spinMove()) { /* (437: the swing moves in stepFly, its way held) */ } else if (carMove()) { const swamp = globalThis.Isle2Props?.inSwamp(me.root.position.x, me.root.position.z); if (carBlocked()) wish = null; const P = swamp ? { ...HM.CAR, top: HM.CAR.swamp } : HM.CAR; if (iron.s && iron.s.speed > P.top) iron.s = { ...iron.s, speed: P.top }; subSteps((h) => stepIron(h, wish, P, false)); } else
       subSteps((h) => stepIron(h, wish, capeMove() ? HM.CAPE : HM.IRON)); /* (432 아이언맨: heavy -- the keys only steer; 434 슈퍼맨 the same step, light) */
