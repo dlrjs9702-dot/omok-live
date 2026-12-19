@@ -102,6 +102,7 @@ test('498 A 주간 결산: 둘뿐이면 순위 상 없이 둘 다 4~20위 상', 
   const s = await store(t);
   const result = await s.settleClimbWeek(await weekWith(s, [3000, 2000]));
   assert.deepEqual(result.payouts.map((p) => p.amount), [100_000, 100_000]);
+  assert.deepEqual(result.champions, [], '셋 미만이면 석상 · 칭호 없음');
   assert.deepEqual([1, 2, 3].map((r) => weeklyPrize(r, { entrants: 3 })), [1_000_000, 700_000, 500_000]);
 });
 
