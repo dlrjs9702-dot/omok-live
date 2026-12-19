@@ -130,7 +130,15 @@
   // one year later, their own ids (stamps are a festival's own)
   const yearOn = (v) => (typeof v === 'string' ? v.replace(/\b20\d\d\b/g, (y) => String(Number(y) + 1)) : Array.isArray(v) ? Object.freeze(v.map(yearOn))
     : v && typeof v === 'object' ? Object.freeze(Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'name' || k === 'say' || k === 'host' ? x : yearOn(x)]))) : v);
-  const FESTIVALS = Object.freeze([...FESTIVAL_2026, ...FESTIVAL_2026.filter((f) => !f.id.startsWith('seollal')).map(yearOn)]); /* (#697 review: 설날 is lunar -- 2028's on 1-26, its own entry then, not 2027's days a year on) */
+  // 493 A (사용자 12-19): 2028's 설날 is 1-26, in January -- the winter holidays 1-02 to 1-18 (its last weekend 1-15·16 its peak, the title
+  // from 1-16), 설날 1-19 to 2-29 (the holidays 1-25 to 1-27 its peak, the gathering 1-26, the shop a week's more at a time from 1-19)
+  const SEOLLAL_2027 = FESTIVAL_2026.find((f) => f.id === 'seollal-2027');
+  const SEOLLAL_2028 = Object.freeze({ ...SEOLLAL_2027, id: 'seollal-2028', start: '2028-01-19', end: '2028-02-29', feastDay: '2028-01-26',
+    shop: Object.freeze(SEOLLAL_2027.shop.map((g) => (g.from ? Object.freeze({ ...g, from: { '2027-02-08': '2028-01-26', '2027-02-15': '2028-02-02' }[g.from] }) : g))),
+    peak: Object.freeze({ ...SEOLLAL_2027.peak, from: '2028-01-25', to: '2028-01-27' }) });
+  const winter2028 = (f) => (f.id !== 'winter-2028' ? f : Object.freeze({ ...f, end: '2028-01-18', peak: Object.freeze({ ...f.peak, from: '2028-01-15', to: '2028-01-16' }),
+    shop: Object.freeze(f.shop.map((g) => (g.from > '2028-01-16' ? Object.freeze({ ...g, from: '2028-01-16' }) : g))) }));
+  const FESTIVALS = Object.freeze([...FESTIVAL_2026, ...FESTIVAL_2026.filter((f) => !f.id.startsWith('seollal')).map(yearOn).map(winter2028), SEOLLAL_2028]); /* (#697 review: 설날 is lunar -- 2028's on 1-26, its own entry then, not 2027's days a year on) */
   // titles the events give (worn like the others; owned once given)
   const TITLES = Object.freeze({
     title_event_harvest: { name: '풍년' },

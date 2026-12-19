@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.589 — 493 A 2028 겨울방학 · 설날 날짜(꺼진 채)
+
+- 2028년 설날(1월 26일)에 맞춰 겨울방학은 1월 18일까지, 설날 행사는 1월 19일부터 2월 29일까지로 정했어요. 아직 꺼져 있어요.
+
 ## v1.10.588 — 8d9ffaa5 트리 꾸미기 3D 창
 
 - 트리 꾸미기 창에서 트리를 3D로 보면서 돌리고, 흰 점을 눌러 자리를 골라요. 고른 장식이 그 자리에 미리 달려요.
