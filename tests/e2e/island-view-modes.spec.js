@@ -212,6 +212,11 @@ test('B1: 안 만들어지는 셰이더의 내 몸 조각은 그냥 칠해 그�
     expect(await page.evaluate(() => window.PlazaDebug().breakMe())).toBeTruthy();
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().myPlain()), { timeout: 20000 }).toBeGreaterThan(0);
     expect((await page.evaluate(() => window.PlazaDebug().glFail())).last.vs).toContain('b1-test');
+    /* (#758 review P2: a mesh that takes up the failed program later -- three's cache, no second error -- drawn plain too) */
+    const [plain, fails] = await page.evaluate(() => [window.PlazaDebug().myPlain(), window.PlazaDebug().glFail().n]);
+    expect(await page.evaluate(() => window.PlazaDebug().breakMe())).toBeTruthy();
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().myPlain()), { timeout: 10000 }).toBeGreaterThan(plain);
+    expect((await page.evaluate(() => window.PlazaDebug().glFail())).n, 'the same program again: no new error').toBe(fails);
   } finally { await who.context.close(); }
 });
 

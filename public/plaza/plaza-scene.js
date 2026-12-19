@@ -101,13 +101,19 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   const glFail = { n: 0, ground: 0, heals: 0, last: null, plain: 0 };
   /* (1-B B1, 캐릭터 투명 · 슈퍼맨 안 보임: Intel UHD 770 · ANGLE D3D11 could not build a MeshStandardMaterial's vertex shader -- the meshes using that
      program get a plain Lambert copy of their colour and picture (skinning and all as three gives it), at most 40 a page) */
+  /* (#758 review P2: three gives a failed program again from its cache with no second error -- a player come later, clothes changed, a new
+     islander -- so the failed ones are kept, and once one has failed what took one up since is swapped every second) */
+  const badPrograms = new Set(); let plainSweep = 0;
   function plainFor(program) {
+    if (program) badPrograms.add(program);
+    if (!plainSweep) plainSweep = setInterval(() => { if (glFail.plain >= 40) { clearInterval(plainSweep); return; } plainFor(null); }, 1000);
+    const was = glFail.plain;
     try {
-      const swap = (m) => { if (!m || m.isShaderMaterial || renderer.properties.get(m)?.currentProgram?.program !== program || glFail.plain >= 40) return m; glFail.plain += 1;
+      const swap = (m) => { if (!m || m.isShaderMaterial || !badPrograms.has(renderer.properties.get(m)?.currentProgram?.program) || glFail.plain >= 40) return m; glFail.plain += 1;
         const p = new THREE.MeshLambertMaterial({ color: m.color?.clone?.() ?? 0xffffff, map: m.map || null, transparent: m.transparent, opacity: m.opacity, side: m.side, vertexColors: m.vertexColors, alphaTest: m.alphaTest });
         p.name = m.name; p.userData = { ...m.userData, plainOf: m }; return p; };
       scene.traverse((o) => { if (!o.isMesh) return; o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material); });
-      if (glFail.plain) console.warn('[gl] plain materials', glFail.plain);
+      if (glFail.plain !== was) console.warn('[gl] plain materials', glFail.plain);
     } catch { /* (never in the way of the frame) */ }
   }
   renderer.debug.onShaderError = (gl, program, vs, fs) => {
