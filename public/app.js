@@ -1299,7 +1299,7 @@
     runSegment();
   }
 
-  function physicsQuery() { const p = new URLSearchParams(location.search).get('physics'); return ['rapier', 'circles'].includes(p) ? `?physics=${p}` : ''; } /* (485 Codex B7: either way chosen is kept -- ?physics=circles too) */
+  function physicsQuery() { const q = new URLSearchParams(location.search); const p = q.get('physics'); const keep = [...(['rapier', 'circles'].includes(p) ? [`physics=${p}`] : []), ...[['fall', '1'], ['tops', '1'], ['body', '211']].filter(([k, v]) => q.get(k) === v).map(([k, v]) => `${k}=${v}`)]; return keep.length ? `?${keep.join('&')}` : ''; } /* (348 A ② ?fall=1 · 461 ?tops=1 · 211 ?body=211: the try-out switches kept too -- they were dropped here) */ /* (485 Codex B7: either way chosen is kept -- ?physics=circles too) */
   if (sessionToken) history.replaceState(null, '', `/island/${physicsQuery()}`); /* (1.10.464: ?physics=rapier kept for the island to read) */
 
   // (1.10.322 폰 화면 밀림, notes phone-screen-shift-20261115 검토) the island's page is never scrolled: body is 100dvh in

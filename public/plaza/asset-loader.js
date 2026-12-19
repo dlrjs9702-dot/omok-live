@@ -1001,7 +1001,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     });
   }
   function wear(c, plan) {
-    const base = P.pick(registry, 'character.base', off, null); if (!base || !plan) return;
+    const base = P.pick(registry, plan?.body211 ? 'character.player211' : 'character.base', off, null); if (!base || !plan) return; /* (211: the new body, my screen only) */
     const parts = plan.parts.map((id) => P.pick(registry, id, off, null));
     if (parts.some((p) => !p)) return; // a part switched off: the procedural character stays
     const native = plan.transformation && P.pick(registry, plan.transformation, off, null);

@@ -874,6 +874,12 @@
   // parts (hair, hats, face) and the IP sets are narrowed at run time as before (the head is not narrowed anyway)
   const HEAD = /\/wear\/(hair|hat|eyes|nose|mouth|face_|cat_ears|x2_hair|x2_hat)|\/wear-winter\/wear_hat/;
   const body = REGISTRY['character.base']; body.baked = true; body.bare.baked = true;
+  // 211 새 플레이어 몸 (결정 470 D, rules/player-rig-211.md: an 안 until the user OKs it in the game): the grey body (short sleeves and shorts
+  // on it), no wardrobe yet; the ten test motions are the player's own copies (a shoulder-blade track -- assets 211 motion-player), the rest the
+  // shared ones (the joints' names and rest turns as body_core's). Only my own character, only with ?body=211 (plaza-scene BODY_211)
+  const P211 = `${CH}/player211`; const OWN211 = ['Idle', 'Walk', 'Run', 'SitIdle', 'Pickup', 'FishCast', 'NetSwing', 'Wave', 'HeartHands', 'Dance'];
+  REGISTRY['character.player211'] = { ...body, url: `${P211}/player_base.glb`, low: undefined, bare: undefined, slim: undefined, baked: true, rotationY: 0 /* (its file faces +z already -- body_core's half turn put his face behind) */,
+    clips: { ...body.clips, ...Object.fromEntries(OWN211.map((n) => [n, `${CH}/motions/P211_${n}.glb`])) } };
   for (const e of Object.values(REGISTRY)) {
     if (typeof e.url === 'string' && /\/characters\/wear(-winter)?\//.test(e.url) && !HEAD.test(e.url)) e.baked = true;
     if (e.body && !HEAD.test(e.body.url)) e.body.baked = true;
