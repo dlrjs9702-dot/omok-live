@@ -540,7 +540,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function tryOnPick(x, y) {
     const v = tryOnView; if (!v?.c?.mats) return null; const r = v.canvas.getBoundingClientRect(); if (!r.width || !r.height) return null;
     const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), v.camera);
-    for (const h of ray.intersectObject(v.c.root, true)) { for (let o = h.object; o && o !== v.c.root; o = o.parent) { if (o.userData.treeSpot != null) return o.userData.treeSpot; if (o.userData.treeOrn) return { taken: o.userData.treeOrn.n }; } }
+    const hits = ray.intersectObject(v.c.root, true); const near = hits[0]?.distance;
+    for (const h of hits) { if (h.distance > near + 0.25) break; /* (review.mjs #752 P2: only what is seen -- a dot or ornament behind the tree's leaves is not picked; a dot half in the leaves still is) */
+      for (let o = h.object; o && o !== v.c.root; o = o.parent) { if (o.userData.treeSpot != null) return o.userData.treeSpot; if (o.userData.treeOrn) return { taken: o.userData.treeOrn.n }; } }
     return null;
   }
   const treeOrn = { group: null, key: '', glows: [], view: null };
@@ -1838,14 +1840,14 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (key !== v.key) {
       v.key = key; v.dirty = true; if (v.c?.model) v.c.root.removeFromParent(); else if (v.c) disposeCharacter(v.c);
       const p = me.root.position;
-      if (v.c?.mats) for (const m of v.c.mats) m.dispose();
+      if (v.c?.mats) { for (const m of v.c.mats) m.dispose(); for (const r of v.c.orns.children) if (r.userData.treeOrn) { assets.detach(r); disposeOwn(r.children[0]); } v.c.dot.dispose(); } /* (review.mjs #752 P3: the dots' and stand-ins' shapes let go, as the plaza tree's are) */
       if (look?.tree) { /* (8d9ffaa5 트리 꾸미기 3D: the plaza tree as a model -- everyone's ornaments, the free places as dots, my pick in its kind and colour) */
         const root = new THREE.Group(); const stand = new THREE.Group(); root.add(stand); root.position.set(p.x, 0, p.z); v.scene.add(root); assets.attach('winter.landmark_winter_tree', root, stand, () => { v.dirty = true; });
         const g = new THREE.Group(); root.add(g); const mats = []; const { slots = {}, slot = null, kind = null, color = null } = look.tree;
         hangOrnaments(g, { ...slots, ...(slot != null && kind ? { [slot]: { kind, color } } : {}) }, mats);
         const free = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false }); mats.push(free); const dot = new THREE.SphereGeometry(0.16, 10, 8);
         const TR = globalThis.IslandTree; for (let n = 0; n < TR.SLOTS; n += 1) { if (slots[n] || n === slot) continue; const q = TR.placeOf(n); const d = new THREE.Mesh(dot, free); d.position.set(q[0], q[1], q[2]); d.userData.treeSpot = n; g.add(d); }
-        v.c = { root, model: 'winter.landmark_winter_tree', mats }; v.auto = false; /* (still while a dot is aimed at) */
+        v.c = { root, model: 'winter.landmark_winter_tree', mats, orns: g, dot }; v.auto = false; /* (still while a dot is aimed at) */
       } else if (look?.model) { const root = new THREE.Group(); const stand = new THREE.Group(); mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), mat(0xcfc4b0), 0, 0.4, 0, stand); root.add(stand); root.position.set(p.x, 0, p.z); v.scene.add(root); assets.attach(look.model, root, stand); v.c = { root, model: look.model }; }
       else { v.c = makeCharacter({ ...ME_BASE, look }); v.c.root.position.set(p.x, 0, p.z); v.scene.add(v.c.root); dressUp(v.c, look || {}); }
       v.camera.position.set(p.x, 1.3, p.z + 5.4); v.camera.lookAt(p.x, 1.05, p.z); v.sun.position.set(p.x + 2, 5, p.z + 4); v.sun.target.position.set(p.x, 1, p.z);
