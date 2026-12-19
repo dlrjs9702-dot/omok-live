@@ -1869,15 +1869,16 @@ const townhallWalls = (x, z) => roomWalls(IslandTerrain.TOWNHALL_ROOM, x, z, Isl
 function plazaSeparate(token, x, z, prev) {
   /* (380: one away stays where they are, someone standing on them or not -- pushed out only once they walk off) */
   if (prev && plazaAway(plazaPresence.get(token)) && Math.hypot(x - prev.x, z - prev.z) < 0.01) return { x: Math.round(prev.x * 100) / 100, z: Math.round(prev.z * 100) / 100 };
+  const air = plazaPresence.get(token)?.fly > 1; /* (improve 7 · 네온 T4: up in the air, no one on the ground pushed or pushing) */
   // First the path since my last position: if it runs into someone I was not touching, I stop at the contact on my
   // side (two people walking at each other can never swap places between two updates).
   // (Entering the plaza again -- a reconnect, coming back from a room -- starts without a previous position.)
-  if (prev) {
+  if (prev && !air) {
     const sx = x - prev.x; const sz = z - prev.z; const len2 = sx * sx + sz * sz;
     if (len2 > 1e-8) {
       let tHit = 1;
       for (const [other, entry] of plazaPresence) {
-        if (other === token || entry.ride || entry.platform || entry.taxi || entry.boat || plazaAway(entry)) continue; /* (v1.10.271: a taxi passes people by; 380 one away too; 390 a boat's riders) */
+        if (other === token || entry.ride || entry.platform || entry.taxi || entry.boat || entry.fly > 1 || plazaAway(entry)) continue; /* (v1.10.271: a taxi passes people by; 380 one away too; 390 a boat's riders; improve 7: one up in the air) */
         const fx = prev.x - entry.x; const fz = prev.z - entry.z;
         const c = fx * fx + fz * fz - PLAZA_SERVER_MIN * PLAZA_SERVER_MIN;
         if (c <= 0) continue; // already overlapping at the start: the separation below handles it
@@ -1889,10 +1890,10 @@ function plazaSeparate(token, x, z, prev) {
       if (tHit < 1) { const k = Math.max(0, tHit - 1e-3); x = prev.x + sx * k; z = prev.z + sz * k; }
     }
   }
-  for (let pass = 0; pass < 4; pass += 1) {
+  for (let pass = 0; pass < 4 && !air; pass += 1) {
     let moved = false;
     for (const [other, entry] of plazaPresence) {
-      if (other === token || entry.ride || entry.platform || entry.taxi || entry.boat || plazaAway(entry)) continue; /* (v1.10.271: a taxi passes people by; 380 one away too; 390 a boat's riders) */
+      if (other === token || entry.ride || entry.platform || entry.taxi || entry.boat || entry.fly > 1 || plazaAway(entry)) continue; /* (v1.10.271: a taxi passes people by; 380 one away too; 390 a boat's riders; improve 7: one up in the air) */
       let dx = x - entry.x; let dz = z - entry.z; let d = Math.hypot(dx, dz);
       if (d >= PLAZA_SERVER_MIN) continue;
       if (d < 1e-4) { dx = (prev?.x ?? x + 1) - entry.x; dz = (prev?.z ?? z) - entry.z; d = Math.hypot(dx, dz); }
@@ -3046,7 +3047,7 @@ function taxiWay(bare, road, look) {
 // should come to stand), or null
 function taxiBlocker(ride, way, now, across = TAXI_LOOK.across) {
   for (const [token, e] of plazaPresence) {
-    if (e.ride || e.platform || e.taxi || e.boat || taxiRides.get(token) === ride || !Number.isFinite(e.x) || now - (e.at || 0) > PLAZA_STALE_MS || (e.space && e.space !== 'island')) continue; /* (1.10.392 검토 taxi-yield-flake: 5 s let a screen stalled 2 s -- its pose every 3 s standing -- drop out of the road; the plaza keeps a pose 15 s) */
+    if (e.ride || e.platform || e.taxi || e.boat || e.fly > 1 /* (improve 7: one flying over the road no taxi's stop) */ || taxiRides.get(token) === ride || !Number.isFinite(e.x) || now - (e.at || 0) > PLAZA_STALE_MS || (e.space && e.space !== 'island')) continue; /* (1.10.392 검토 taxi-yield-flake: 5 s let a screen stalled 2 s -- its pose every 3 s standing -- drop out of the road; the plaza keeps a pose 15 s) */
     const rel = (p) => { const dx = e.x - p.x; const dz = e.z - p.z; return { along: dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw), across: dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw) }; };
     const hit = way.findIndex((p) => { const r = rel(p); return Math.abs(r.across) < across && Math.abs(r.along) < TAXI_LOOK.nose; });
     if (hit < 0) continue;
@@ -6913,7 +6914,7 @@ async function requestHandler(req, res) {
           const d = Math.hypot(spot.x - was.x, spot.z - was.z); if (d > max) spot = { x: Math.round((was.x + ((spot.x - was.x) / d) * max) * 100) / 100, z: Math.round((was.z + ((spot.z - was.z) / d) * max) * 100) / 100 };
         }
         /* (1.10.395 Codex 7: further than 20 m/s (a bike 12) since the last pose -- the docks don't count it as there for a moment, boatAtDock) */
-        if (was && (was.space || 'island') === 'island') { const ms = Number.isFinite(body.t) && Number.isFinite(was.sentT) ? body.t - was.sentT : nowMs() - was.at; if (Math.hypot(spot.x - was.x, spot.z - was.z) > 20 * Math.max(0.05, Math.min(2, ms / 1000)) + 2) leapAt = nowMs(); }
+        if (was && (was.space || 'island') === 'island') { const ms = Number.isFinite(body.t) && Number.isFinite(was.sentT) ? body.t - was.sentT : nowMs() - was.at; if (Math.hypot(spot.x - was.x, spot.z - was.z) > 24 * Math.max(0.05, Math.min(2, ms / 1000)) + 2) leapAt = nowMs(); } /* (improve 7: 스파이더맨's swing 22 m/s at its foot -- not a leap) */
       }
       plazaLastPos.set(session.token, spot);
       notePlazaSpot(account, spot.x, spot.z);
