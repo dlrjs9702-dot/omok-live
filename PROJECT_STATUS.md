@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.591 — 새 몸 211 시험판 (내 화면만)
+
+- 주소에 ?body=211을 붙이면 내 화면에서만 새 몸과 동작 열 가지를 미리 봐요.
+
 ## v1.10.590 — 개선 목록 1절 7개 + 2절 8~10
 
 - 거미줄은 얻은 뒤 어디서나 그네, 캡틴 달리기는 방패 뒤, 느린 폰에서도 같은 속도로 움직여요.

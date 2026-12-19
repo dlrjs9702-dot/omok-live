@@ -74,6 +74,7 @@
     "textures": 0
   },
   "fileOverrides": {
+    "characters/player211/player_base.glb": {"joints": ["Root", "Hips", "Spine", "Chest", "Neck", "Head", "Shoulder.L", "UpperArm.L", "LowerArm.L", "Hand.L", "Fingers.L", "Thumb.L", "Shoulder.R", "UpperArm.R", "LowerArm.R", "Hand.R", "Fingers.R", "Thumb.R", "UpperLeg.L", "LowerLeg.L", "Foot.L", "Toe.L", "UpperLeg.R", "LowerLeg.R", "Foot.R", "Toe.R"], "reason": "211 / 470 D: the new player body (an 안 until the user OKs it in the game) -- the common 20 with Fingers, Thumb under each Hand and Toe under each Foot"},
     "den-v2/handcuffs.glb": {"meshes": 3, "nodes": 3, "reason": "assets 188 / D4: two cuffs and the chain as named nodes -- each cuff on its own hand bone"},
     "den-v2/handcuffs_low.glb": {"meshes": 3, "nodes": 3, "reason": "assets 188 / D4: two cuffs and the chain as named nodes -- each cuff on its own hand bone"},
     "den-v2/den_room.glb": {"meshes": 7, "nodes": 24, "triangles": 14564, "reason": "assets 188 도박장 v2: named nodes kept (-kn -km -ke) -- moving parts, seats/blocks extras, each chip pile its own node -- the 16 x 12 room in one file, drawn alone"},
