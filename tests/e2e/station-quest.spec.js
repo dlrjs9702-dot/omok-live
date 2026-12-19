@@ -204,7 +204,8 @@ test('변신 이동 능력(432~437) 아이언맨: F로 날기, 관성으로 백�
     const s = await page.evaluate(() => window.PlazaDebug().smallSolid(window.PlazaDebug().x, window.PlazaDebug().z, 300)); expect(s, '작은 물체 하나').not.toBeNull();
     let ahead = await flyAt(s, 8); await expect.poll(ahead, { timeout: 30000, message: '가로등 위를 지나감' }).toBeGreaterThan(2); await page.keyboard.up('KeyW');
     const M = await page.evaluate(() => globalThis.IslandTerrain.MUSEUM);
-    ahead = await flyAt(M, 16); await page.waitForTimeout(5000); await page.keyboard.up('KeyW'); expect(await ahead(), '건물은 막힘').toBeLessThan(-2);
+    ahead = await flyAt(M, 16); let near = Infinity; for (let i = 0; i < 50; i += 1) { const q = await at(); near = Math.min(near, Math.hypot(q.x - M.x, q.z - M.z)); await page.waitForTimeout(100); } await page.keyboard.up('KeyW');
+    expect(near, '건물은 막힘 (비스듬한 벽을 따라 비껴 갈 뿐, 가운데를 지나지 않음)').toBeGreaterThan(4); /* (improve 8: a slow frame no longer halves the way -- in 5 s he slid off the museum's slanted side and on, ahead of it; e2e trace) */
     await expectNoScriptError(page);
   } finally { await sw(false); await who.context.close(); }
 });
@@ -447,7 +448,7 @@ test('캡틴 방패 강화(332): 던진 방패가 다른 사람에 맞으면 1�
     await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
     await page.evaluate(() => window.PlazaWarp(6, -72)); await page.waitForTimeout(1500);
     await captain(request, cap); /* (improve 3: before, the trial's step -- its throws no longer hit anyone) */
-    expect((await post(request, '/api/island/shield/throw', (await shopper(browser, request, '시험중', 0, 'male').then(async (s) => { far = s; await post(request, '/api/test/quest/take', s.token, { stories: ['cap_shield'], step: 4 }); await post(request, '/api/plaza/state', s.token, { x: 6, z: -78, yaw: 0, moving: false }); return s; })).token, { path: [{ x: 6, z: -78 }, { x: 6, z: -60 }] })).status, '(improve 3 · Codex 5) 시험 중 방패는 남에게 안 닿음').toBe(409); await far.context.close(); far = null;
+    expect((await post(request, '/api/island/shield/throw', (await shopper(browser, request, '시험중', 0, 'male').then(async (s) => { far = s; await post(request, '/api/test/quest/take', s.token, { stories: ['cap_shield'], step: 4 }); await post(request, '/api/plaza/state', s.token, { x: 6, z: -78, yaw: 0, moving: false }); return s; })).token, { path: [{ x: 6, z: -78 }, { x: 6, z: -60 }] })).status, '(improve 3 · Codex 5) 시험 중 방패는 남에게 안 닿음').toBe(409); await post(request, '/api/plaza/state', far.token, { x: 40, z: -40, yaw: 0, moving: false }); /* (improve 10: the shield stops at the first it reaches -- this one stood where it starts) */ await far.context.close(); far = null;
     const stand = () => post(request, '/api/plaza/state', cap.token, { x: 6, z: -78, yaw: 0, moving: false });
     const throwAt = (path, back) => post(request, '/api/island/shield/throw', cap.token, { path, ...(back != null ? { back } : {}) });
     await stand(); await expect.poll(async () => (await get(request, '/api/test/plaza-snapshot', me.token)).data.players?.length || 0, { timeout: 15000 }).toBeGreaterThan(1);
