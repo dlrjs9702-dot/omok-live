@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.600 — 498 A 섬 대회 하루 종일
+
+- 섬 대회가 아침 6시부터 밤 10시까지 열려요. 그동안 낸 기록 중 가장 좋은 것으로 밤에 한 번 순위를 매겨요. 참가자가 셋보다 적으면 순위 없이 모두 참가상을 받아요(오르기 주간도 같아요).
+
 ## v1.10.598 — B4 + 개선 11
 
 - 스파이더맨이 그네 줄을 따라 몸을 기울여요(줄 처음엔 뒤로, 바닥을 지나면 앞으로). F 안내에 무엇을 하는지 적었어요. 변신 가게의 시나모롤은 「모습만」으로 표시돼요.
