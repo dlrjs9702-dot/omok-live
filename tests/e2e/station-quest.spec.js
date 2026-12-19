@@ -118,13 +118,13 @@ test('아이언맨 · 슈퍼맨 날기: 엔진 부품 울타리 문 밖, 우레 
     await move(Q.LOOKOUT.x + 3, Q.LOOKOUT.z + 3, 2500); await expect.poll(async () => (await track('super_fly'))?.ready, { timeout: 15000 }).toBe(true);
     await tigers({ freeze: false, on: wasOn });
     // 슈퍼맨 6: 바닷가 8 m up and more for 20 s
-    await at('super_fly', 5); await ready(); await expect.poll(async () => (await fly()).trial?.kind || null, { timeout: 30000 }).toBe('soar');
+    await at('super_fly', 5); await ready(); await expect.poll(async () => (await fly()).quest?.kind || null, { timeout: 30000 }).toBe('soar');
     await warp(Q.BEACH.x, Q.BEACH.z, 1200); await takeOff(3600); expect((await fly()).y).toBeGreaterThan(8);
     await expect.poll(async () => (await fly()).clip, { timeout: 10000 }).toMatch(/^flyCape/); /* (193 B: 슈퍼맨's own flight, not walking in the air) */
     await expect(page.locator('#toast')).toContainText('버텨요', { timeout: 10000 });
     await expect.poll(async () => (await track('super_fly'))?.ready, { timeout: 35000, intervals: [2000] }).toBe(true);
     // 아이언맨 6: up by the 백화점, to the 채석장 never down, under 14 m/s
-    await at('iron_fly', 5); await ready(); await expect.poll(async () => (await fly()).trial?.kind || null, { timeout: 30000 }).toBe('reach');
+    await at('iron_fly', 5); await ready(); await expect.poll(async () => (await fly()).quest?.kind || null, { timeout: 30000 }).toBe('reach');
     const A = Q.MALL_FRONT; const B = Q.QUARRY_TOP; await warp(A.x, A.z, 1200); await takeOff(600);
     await expect(page.locator('#toast')).toContainText('🏁 출발', { timeout: 10000 });
     for (let k = 1; k <= 6; k += 1) await move(A.x + ((B.x - A.x) * k) / 6, A.z + ((B.z - A.z) * k) / 6, 900);
@@ -157,7 +157,7 @@ test('변신 이동 능력(432~437) 아이언맨: F로 날기, 관성으로 백�
     const bought = await post(request, '/api/skins/buy', who.token, { skinId: 'avatar_tf_ironman' }); expect(bought.status, JSON.stringify(bought.data)).toBe(200);
     await sw(true); await post(request, '/api/test/quest/take', who.token, { stories: ['iron_fly'], step: 5 });
     // the trial, flown heavy: up by the 백화점, steered (the keys only turn it, 70° a second) to the 채석장 -- the server's pace at 16 m/s
-    await ready(); await expect.poll(async () => (await fly()).trial?.kind || null, { timeout: 30000 }).toBe('reach');
+    await ready(); await expect.poll(async () => (await fly()).quest?.kind || null, { timeout: 30000 }).toBe('reach');
     const A = Q.MALL_FRONT; const B = Q.QUARRY_TOP; await warp(A.x, A.z, 1200);
     await takeOff(); await up(3000); await expect(page.locator('#toast')).toContainText('🏁 출발', { timeout: 10000 });
     let top = 0; let held = false; let w = 0; const way = [{ x: 50, z: -110 }, { x: 48, z: -124 }, B]; /* (round the store's wall west; near a point off the nose: let go, slow, turn -- as a player would) */
@@ -222,7 +222,7 @@ test('변신 이동 능력(434) 슈퍼맨: 0.8초에 13 m/s, 제자리 가까이
     await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); });
     await sw(true); await post(request, '/api/test/quest/take', who.token, { stories: ['super_fly'], step: 5 });
     await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
-    await expect.poll(async () => (await fly()).trial?.kind || null, { timeout: 30000 }).toBe('soar'); await expect.poll(async () => (await hero()).heroMove, { timeout: 30000 }).toBe(true);
+    await expect.poll(async () => (await fly()).quest?.kind || null, { timeout: 30000 }).toBe('soar'); await expect.poll(async () => (await hero()).heroMove, { timeout: 30000 }).toBe(true);
     await warp(Q.BEACH.x, Q.BEACH.z, 1200); await expect.poll(async () => (await page.evaluate(() => window.PlazaDebug().carInfo().doors)).includes('fly:toggle'), { timeout: 30000 }).toBe(true);
     await page.locator('#plazaStage').focus(); await page.keyboard.press('KeyF'); await expect.poll(async () => (await fly()).on, { timeout: 5000 }).toBe(true);
     await page.keyboard.down('Space'); await expect.poll(async () => (await fly()).y, { timeout: 30000, message: '위로' }).toBeGreaterThan(8); await page.keyboard.up('Space'); /* (game height, not 3.5 s of a slow CI clock) */
@@ -272,8 +272,7 @@ test('변신 이동 능력(436) 캡틴: 달리기 12, 달리다 F로 돌진 18 (
   const who = await shopper(browser, request, '방패달리기', 50000000, 'male'); const { page } = who;
   const hero = () => page.evaluate(() => window.PlazaDebug().heroInfo());
   try {
-    expect((await post(request, '/api/skins/buy', who.token, { skinId: 'avatar_tf_captainamerica' })).status).toBe(200);
-    expect((await post(request, '/api/skins/equip', who.token, { skinId: 'avatar_tf_captainamerica' })).status).toBe(200);
+    await captain(request, who); /* (improve 4: the run and dash once the shield is his) */
     await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); });
     await sw(true); await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
     await expect.poll(async () => (await hero()).cap, { timeout: 30000 }).toBe(true);
@@ -409,7 +408,7 @@ test('스파이더맨 거미줄: 은실 타래 들고 다리 문 밖, 하나 더
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().carInfo().fetch?.story || null), { timeout: 30000 }).toBe('spider_web'); const doors = () => page.evaluate(() => window.PlazaDebug().carInfo().doors);
     await warp(Q.WEB_FROM.x + 2, Q.WEB_FROM.z - 3, 1500); expect(await doors(), '은실 하나 더 전에는 없음').not.toContain('fly:toggle');
     await silk(); await move(Q.BRIDGE_GATE.x - 14, Q.BRIDGE_GATE.z, 2500); await ready();
-    await expect.poll(async () => (await page.evaluate(() => window.PlazaDebug().flyInfo())).trial?.kind || null, { timeout: 30000 }).toBe('reach');
+    await expect.poll(async () => (await page.evaluate(() => window.PlazaDebug().flyInfo())).quest?.kind || null, { timeout: 30000 }).toBe('reach');
     await expect.poll(async () => { await warp(Q.WEB_FROM.x + 2, Q.WEB_FROM.z - 3, 1500); return doors(); }, { timeout: 20000 }).toContain('fly:toggle');
     await warp(0, -78, 1500); expect(await doors()).not.toContain('fly:toggle');
     await expectNoScriptError(page);
@@ -434,7 +433,7 @@ test('남에게도 보이기(331): 다른 사람이 던진 방패가 내 화면�
     const judged = async (n) => { const r = await post(request, '/api/island/shield/throw', other.token, { path: thr(n).path, back: 1, n }); expect(r.status, JSON.stringify(r.data)).toBe(200); };
     await page.waitForTimeout(900); await judged(2);
     await expect.poll(async () => { await post(request, '/api/plaza/state', other.token, { x: 6, z: -78, yaw: 0, moving: false, thr: thr(2) }); return thrown(); }, { message: '서버가 남에게 보냄', timeout: 10000 }).toBe(1); /* (678 검토 P3: 던진이's own page may send a pose without the throw in between) */
-    await expect.poll(async () => { const n = Date.now() % 100000; await judged(n); await post(request, '/api/plaza/state', other.token, { x: 6, z: -78, yaw: 0, moving: false, thr: thr(n) }); return page.evaluate(() => window.PlazaDebug().shieldInfo().flying); }, { timeout: 20000, intervals: [1000] }).toBeGreaterThan(0);
+    await expect.poll(async () => { const n = Date.now() % 100000; await page.waitForTimeout(900); await judged(n); /* (the server's 850 ms between throws) */ await post(request, '/api/plaza/state', other.token, { x: 6, z: -78, yaw: 0, moving: false, thr: thr(n) }); return page.evaluate(() => window.PlazaDebug().shieldInfo().flying); }, { timeout: 20000, intervals: [1000] }).toBeGreaterThan(0);
     await expectNoScriptError(page);
   } finally { await me.context.close(); await other.context.close(); }
 });
