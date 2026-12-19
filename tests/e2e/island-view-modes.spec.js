@@ -243,6 +243,10 @@ test('로딩 화면: 게임 접속 뒤 처음 섬에 들어갈 때 그림·제�
   await page.evaluate(() => window.PlazaDebug().breakGround());
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().glFail()), { timeout: 30000 }).toMatchObject({ ground: 1, heals: 1, runnable: true });
   await told; await page.waitForTimeout(1500); expect(await page.evaluate(() => window.PlazaDebug().glFail())).toMatchObject({ ground: 1, runnable: true });
+  /* (1-B B1 캐릭터 투명: a mesh of mine whose vertex shader does not build -- its own log kept (not the link's line), the mesh drawn plain) */
+  expect(await page.evaluate(() => window.PlazaDebug().breakMe())).toBeTruthy();
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().myPlain()), { timeout: 20000 }).toBeGreaterThan(0);
+  expect((await page.evaluate(() => window.PlazaDebug().glFail())).last.vs).toContain('b1-test');
   // a reload (not after 「게임 접속」): only the short cover -- no tip -- and only while not ready
   await page.reload(); await expect.poll(() => page.evaluate(() => { const r = window.PlazaReady?.(); return r ? { running: r.running, textures: r.textures, files: r.files, compiled: r.compiled, physics: r.physics, ready: r.ready } : { ready: false }; }), { timeout: 60000 }).toMatchObject({ ready: true }); /* (what holds it, if it does) */
   await expect(cover).toBeHidden({ timeout: 15000 }); expect(await page.locator('#loadingTip').isVisible()).toBe(false);
