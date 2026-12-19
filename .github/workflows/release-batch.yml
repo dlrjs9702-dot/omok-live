@@ -15,6 +15,8 @@ on:
 
 permissions:
   contents: write
+  actions: read
+  pull-requests: read
 
 concurrency:
   group: release-batch
@@ -32,6 +34,8 @@ jobs:
       - name: Move live up to main
         env:
           EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           today=$(TZ=Asia/Seoul date +%F)
           if [ "$EVENT" = schedule ]; then
@@ -50,6 +54,19 @@ jobs:
           else
             echo "live: $(git rev-parse --short origin/live) -> $(git rev-parse --short "$main")"
           fi
+          # (개선 목록 7절 S1, 501 A: only a main whose newest tested change passed -- the PR behind each commit from main back toward live,
+          # its 「Playwright E2E」 runs (skipped ones aside); words-only PRs run none and are passed over. By hand (workflow_dispatch) too.)
+          gate=""
+          for sha in $(git rev-list --max-count=50 "$main" $(git rev-parse -q --verify origin/live >/dev/null && echo "^origin/live")); do
+            pr=$(gh api "repos/$REPO/commits/$sha/pulls" --jq '.[0].number // empty' || true)
+            [ -n "$pr" ] || continue
+            head=$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)
+            ci=$(gh api "repos/$REPO/actions/runs?head_sha=$head&per_page=50" --jq '[.workflow_runs[] | select(.name == "Playwright E2E" and .conclusion != "skipped")] | sort_by(.created_at) | last | if . == null then "" else (.conclusion // .status) end')
+            [ -n "$ci" ] || continue
+            gate="#$pr $ci"; break
+          done
+          if [ -n "$gate" ] && [ "${gate#* }" != success ]; then echo "::error::main's newest tested PR ${gate} -- live left as it is"; exit 1; fi
+          echo "CI gate: ${gate:-no tested PR since live}"
           git push origin "${main}:refs/heads/live"
           # (the day it moved, for the hourly lines after it: one tag moved along, its message the Seoul date)
           git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
