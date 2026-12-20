@@ -3408,11 +3408,11 @@ const FLIERS = Object.freeze({ fly_jet: { story: 'iron_fly', transform: 'ironman
    only shown, never judged (the trials keep their own checks) */
 const nearSpot = (q, spot, r) => q && Number.isFinite(q.x) && Number.isFinite(q.z) && Math.hypot(q.x - spot.x, q.z - spot.z) <= r;
 const heroThrOk = new Map(); /* (improve 3 · Codex 6: token -> the last throw's n the server took -- a pose shows that one only) */ const heroThrAt = new Map(); /* (678 검토 P3: a new throw passed on at most once in 0.85 s per sender -- the shield's own gap -- so a page can't flood the others with shields) */
-function heroSeen(body, spot, fly, token = null) {
-  const t = body.thr && (!token || heroThrOk.get(token) === body.thr.n) ? body.thr : null; const was = token ? heroThrAt.get(token) : null; const now = nowMs(); if (t && was && t.n !== was.n && now - was.at < 850) return { thr: null, web: heroWeb(body, spot, fly) };
+function heroSeen(body, spot, fly, token = null, flier = 'web') { /* (Codex 561~600 P2 · 577: a web's anchor only for the web's flight the server took) */
+  const t = body.thr && (!token || heroThrOk.get(token) === body.thr.n) ? body.thr : null; const was = token ? heroThrAt.get(token) : null; const now = nowMs(); if (t && was && t.n !== was.n && now - was.at < 850) return { thr: null, web: flier === 'web' ? heroWeb(body, spot, fly) : null };
   const thr = t && Number.isSafeInteger(t.n) && Number.isFinite(t.ms) && t.ms >= 100 && t.ms <= 6000 && Array.isArray(t.path) && t.path.length >= 2 && t.path.length <= 12 && t.path.every((q) => nearSpot(q, spot, 45)) ? { n: t.n, ms: Math.round(t.ms), path: t.path.map((q) => ({ x: Math.round(q.x * 100) / 100, z: Math.round(q.z * 100) / 100 })), back: Number.isInteger(t.back) && t.back > 0 && t.back < t.path.length ? t.back : null } : null;
   if (thr && token && thr.n !== was?.n) { heroThrAt.set(token, { n: thr.n, at: now }); if (heroThrAt.size > 500) for (const [k, v] of heroThrAt) if (now - v.at > 60000) heroThrAt.delete(k); }
-  return { thr, web: heroWeb(body, spot, fly) };
+  return { thr, web: flier === 'web' ? heroWeb(body, spot, fly) : null };
 }
 const heroWeb = (body, spot, fly) => (fly > 0 && nearSpot(body.web, spot, 35) ? { x: Math.round(body.web.x * 10) / 10, z: Math.round(body.web.z * 10) / 10, ...(Number.isFinite(body.web.y) ? { y: Math.round(Math.max(0, Math.min(60, body.web.y)) * 10) / 10 } : {}) } : null); /* (437: a swing's anchor in the air, its height) */
 const flyCap = (was, rate = 3) => (was?.fly || 0) + rate * 1.25 * Math.min(5, Math.max(0, (nowMs() - (was?.poseAt || was?.at || 0)) / 1000)) + 0.5; /* (the client climbs 3 m a second; a web swing 12.5 m in 1.5 s -- improve 1) */
@@ -3677,8 +3677,8 @@ async function settleContest(c) {
   const result = { id: c.id, kind: c.kind, name: c.name, unit: c.unit, top: rows.slice(0, 3).map((r, i) => ({ rank: i + 1, name: r.name, score: r.score })), entrants: rows.length, rewarded, ...(solo ? { solo } : {}), winner };
   /* 대회 순위 (notes docs/contest-results-20261110.md): every entrant's place kept a week, for the 기록의 탑 「매일 대회」 tab */
   await pointStore.setWorldValue('contestHistory', IslandContest.keepHistory(await pointStore.worldValue('contestHistory'), { id: c.id, kind: c.kind, name: c.name, unit: c.unit, end: c.end, rewarded, rows: rows.map((r) => ({ account: r.account, name: r.name, score: r.score })) }, contestNow()));
-  await pointStore.setWorldValue('soloContestResult', result); soloContestStatue = winner ? { name: winner.name, look: winner.look, title: winner.title, label: c.name } : soloContestStatue;
-  if (winner) { for (const entry of lobbyStreams) { try { sseWrite(entry.res, 'statues', statueSnapshot()); } catch { lobbyStreams.delete(entry); } } } // (the winner joins the statues)
+  await pointStore.setWorldValue('soloContestResult', result); const hadStatue = Boolean(soloContestStatue); soloContestStatue = winner ? { name: winner.name, look: winner.look, title: winner.title, label: c.name } : false; /* (Codex 561~600 P2 · 600: no winner -- the last one's statue gone now, as after a restart) */
+  if (winner || hadStatue) { for (const entry of lobbyStreams) { try { sseWrite(entry.res, 'statues', statueSnapshot()); } catch { lobbyStreams.delete(entry); } } } // (the winner joins the statues)
   return result;
 }
 // every 15 s: the latest contest over is settled until it is (settleContest is once per id; a failed one is tried again
@@ -6989,7 +6989,7 @@ async function requestHandler(req, res) {
       // (Codex 검토 #8) m/s since the last pose, walking (a warp is not a run): by the sender's clock when both poses have
       // one (poses bunched on the way would look faster), else by arrival
       activeAt: (() => { const was = plazaPresence.get(session.token); if (!was || Math.hypot(spot.x - was.x, spot.z - was.z) > 0.05) return receivedAt; return Math.min(was.activeAt ?? receivedAt, receivedAt); })(), /* (380 자리 비움; 383 Codex #8: by what the server sees -- a move (the place changed) or an action (requireSession) -- never the page's own count or its 「moving」) */
-      held: IslandItems.QUICK_KINDS.includes(body.held) && !ride && !taxi && !platform ? body.held : null, /* (v1.10.236: in my hand, seen by the others) */ bike, fly, ...heroSeen(body, spot, fly, session.token), speed: (() => { const was = plazaPresence.get(session.token); if (!was || body.moving !== true || (was.space || 'island') !== 'island') return 0; const ms = Number.isFinite(body.t) && Number.isFinite(was.sentT) ? body.t - was.sentT : receivedAt - was.at; return ms >= 50 && ms <= 2000 ? Math.hypot(spot.x - was.x, spot.z - was.z) / (ms / 1000) / GroundSpeed.factorAt(IslandTerrain, spot.x, spot.z, IslandPaths, groundCover) : 0; })(), // (5회차 6: as fast as the ground lets one -- a walk on a path is no run)
+      held: IslandItems.QUICK_KINDS.includes(body.held) && !ride && !taxi && !platform ? body.held : null, /* (v1.10.236: in my hand, seen by the others) */ bike, fly, ...heroSeen(body, spot, fly, session.token, flier), speed: (() => { const was = plazaPresence.get(session.token); if (!was || body.moving !== true || (was.space || 'island') !== 'island') return 0; const ms = Number.isFinite(body.t) && Number.isFinite(was.sentT) ? body.t - was.sentT : receivedAt - was.at; return ms >= 50 && ms <= 2000 ? Math.hypot(spot.x - was.x, spot.z - was.z) / (ms / 1000) / GroundSpeed.factorAt(IslandTerrain, spot.x, spot.z, IslandPaths, groundCover) : 0; })(), // (5회차 6: as fast as the ground lets one -- a walk on a path is no run)
       carry: islandEvents.carryOf(account), // v1.10.32 운반: a lost thing in their hands (the server's own record)
       platform, ride: ride ? { id: ride.id, seat: ride.seat } : null, // v1.10.47
       taxi: taxi || null /* (317: the ride itself -- its road clock, warp, and its wait, blockedAt, as the server moves them) */, // v1.10.271 (the road and its clock: every screen draws the same)
@@ -10685,7 +10685,7 @@ async function requestHandler(req, res) {
     if (!story || (story.ability && !abilityOpen(story.ability, account))) return sendError(res, 409, 'NO_TASK', '할 수 없어요.');
     const doc = (await questState(account)).doc; const trial = IslandQuests.stepOf(doc, id, 'trial_reach', nowMs()) || IslandQuests.stepOf(doc, id, 'trial_soar', nowMs());
     const step = trial || IslandQuests.courseOf(doc, id, nowMs()); /* (497 A 2부: done -- the week's course) */
-    if (!step) return sendError(res, 409, 'NO_TASK', '할 수 없어요.');
+    if (!step || !['trial_reach', 'trial_soar'].includes(step.kind)) return sendError(res, 409, 'NO_TASK', '할 수 없어요.'); /* (Codex 561~600 P2 · 599: the lap course asked here -- no `from`, it threw) */
     const pos = plazaPresence.get(session.token); const from = step.from || step.spot;
     if (!pos || (pos.space || 'island') !== 'island' || Math.hypot(pos.x - from.x, pos.z - from.z) > step.r + 1.5) return sendError(res, 409, 'TOO_FAR', '시작하는 곳에서 해요.');
     if (!(pos.fly > 0.3)) return sendError(res, 409, 'FLY_OFF', '날아올라서 시작해요.');
@@ -10700,7 +10700,7 @@ async function requestHandler(req, res) {
     if (!story || (story.ability && !abilityOpen(story.ability, account))) return sendError(res, 409, 'NO_TASK', '할 수 없어요.');
     const fetch = pathname.endsWith('/fetch'); const qdoc = (await questState(account)).doc; const trial = IslandQuests.stepOf(qdoc, id, fetch ? 'tiger_fetch' : 'trial_lap', nowMs());
     const step = trial || (fetch ? null : IslandQuests.courseOf(qdoc, id, nowMs())); /* (497 A 2부: done -- the week's course) */
-    if (!step) return sendError(res, 409, 'NO_TASK', '할 수 없어요.');
+    if (!step || (!fetch && step.kind !== 'trial_lap')) return sendError(res, 409, 'NO_TASK', '할 수 없어요.'); /* (Codex P2 · 599: a flight course asked here -- no `points`) */
     const pos = plazaPresence.get(session.token); const from = fetch ? step.spot : step.points[0];
     if (!pos || (pos.space || 'island') !== 'island' || Math.hypot(pos.x - from.x, pos.z - from.z) > step.r + 1.5) return sendError(res, 409, 'TOO_FAR', fetch ? '깃털 가까이 가요.' : '대청마당에서 출발해요.');
     if (fetch) fetchRuns.set(session.token, { account, story: id, tigers: step.tigers, exit: step.exit || null });
