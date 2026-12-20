@@ -186,15 +186,17 @@ test('섬 주식 서버: 사고팔면 포인트가 같이 빠지고 들어옴, �
   const v = (await req('/api/island/stocks', a)).data; const co = v.companies.find((x) => x.code === c.code); assert.equal(v.open, true);
   const before = await bal(a); const rid = crypto.randomUUID();
   const r1 = await req('/api/island/stocks/order', a, { code: co.code, side: 'buy', qty: 20, requestId: rid }); assert.equal(r1.status, 200);
-  const cost = co.price * 20 + Math.max(1, Math.ceil(co.price * 20 * 0.005)); assert.equal(await bal(a), before - cost);
+  /* (CI twice: a slow runner can cross a price tick between the view and the order -- the order's own price, the fee still checked from it) */
+  const p1 = r1.data.price; const cost = p1 * 20 + Math.max(1, Math.ceil(p1 * 20 * 0.005)); assert.equal(r1.data.fee, cost - p1 * 20); assert.equal(await bal(a), before - cost);
   assert.equal((await req('/api/island/stocks/order', a, { code: co.code, side: 'buy', qty: 20, requestId: rid })).status, 409, '같은 주문 번호는 한 번');
   assert.equal(await bal(a), before - cost); assert.equal(r1.data.mine.rows[0].qty, 20);
   const r2 = await req('/api/island/stocks/order', a, { code: co.code, side: 'sell', qty: 5, requestId: crypto.randomUUID() }); assert.equal(r2.status, 200);
-  assert.equal(await bal(a), before - cost + co.price * 5 - Math.max(1, Math.ceil(co.price * 5 * 0.005))); assert.equal(r2.data.mine.rows[0].qty, 15);
+  const p2 = r2.data.price; assert.equal(r2.data.fee, Math.max(1, Math.ceil(p2 * 5 * 0.005))); assert.equal(await bal(a), before - cost + p2 * 5 - r2.data.fee); assert.equal(r2.data.mine.rows[0].qty, 15);
   const hist = (await req('/api/points/history?limit=10', a)).data; const reasons = JSON.stringify(hist); assert.ok(reasons.includes('stock_buy') && reasons.includes('stock_sell'), '포인트 내역에 주식');
   // b buys another; a day later the ranking shows both, the better first
-  const other = v.companies.find((x) => x.status === 'active' && x.code !== co.code);
-  assert.equal((await req('/api/island/stocks/order', b, { code: other.code, side: 'buy', qty: 10, requestId: crypto.randomUUID() })).status, 200);
+  /* (12-21 CI #776: a company picked from the view before stopped by a tick since -- 400: picked from a fresh view, the next one if it stops too) */
+  let bought = null; for (const x of (await req('/api/island/stocks', b)).data.companies.filter((y) => y.status === 'active' && y.code !== co.code).slice(0, 5)) { const r = await req('/api/island/stocks/order', b, { code: x.code, side: 'buy', qty: 10, requestId: crypto.randomUUID() }); if (r.status === 200) { bought = x; break; } }
+  assert.ok(bought, '다른 회사 하나는 삼');
   await req('/api/test/stocks/clock', a, { at: at(2, 16, 0) });
   const rank = (await req('/api/island/stocks/rank', a)).data; assert.equal(rank.count, 2); assert.equal(rank.top.length, 2);
   assert.ok(rank.top[0].r >= rank.top[1].r); assert.ok(rank.me && rank.me.rank >= 1); assert.equal(rank.top.filter((x) => x.mine).length, 1);
@@ -203,7 +205,8 @@ test('섬 주식 서버: 사고팔면 포인트가 같이 빠지고 들어옴, �
   const [c1, c2] = (await req('/api/island/stocks', a)).data.companies.filter((x) => x.status === 'active');
   const w1 = await req('/api/island/stocks/watch', a, { code: c1.code, above: c1.price * 2 }); assert.equal(w1.status, 200, JSON.stringify(w1.data));
   const w2 = await req('/api/island/stocks/watch', a, { code: c2.code, below: 1, star: true }); assert.equal(w2.status, 200, JSON.stringify(w2.data));
-  assert.deepEqual(Object.keys(w2.data.alerts).sort(), [c1.code, c2.code].sort()); assert.deepEqual(w2.data.star, [c2.code]);
+  const still = (await req('/api/island/stocks', a)).data.companies.some((x) => x.code === c1.code && x.status === 'active'); /* (12-21 CI #773: c1 gone between the two watches -- its alert let go, as it should) */
+  const keys = Object.keys(w2.data.alerts); assert.ok(keys.includes(c2.code) && keys.every((k) => k === c1.code || k === c2.code) && (!still || keys.includes(c1.code)), JSON.stringify([keys, c1.code, c2.code, still])); assert.deepEqual(w2.data.star, [c2.code]);
   await req('/api/test/stocks/clock', a, { at: 0 });
 });
 
