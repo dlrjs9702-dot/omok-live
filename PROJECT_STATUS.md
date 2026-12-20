@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.607 — 1.10.607: 512 · 514 B 베타 공개(물건 높이 · 떨어지기 켬, 새 몸 써 보기)
+
+- 의자 · 바위 같은 물건이 실제 높이로 막히고, 높은 곳에서는 떨어져요. 메뉴의 「새 몸 써 보기」로 만들고 있는 새 몸을 미리 입어 볼 수 있어요.
+
 ## v1.10.606 — 1.10.606: 216 집 9채 새 모델(지붕 재질 살린 판)
 
 - 이웃골 집 아홉 채가 새 모습이 됐어요. 겨울에는 지붕에 눈도 그대로 얹혀요.
