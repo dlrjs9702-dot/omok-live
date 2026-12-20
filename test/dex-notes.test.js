@@ -27,7 +27,7 @@ test('설명 글: 물고기·곤충 모두, 줄 길이, 곳·때는 표에서', 
   }
   assert.equal(N.whereText(N.whereOf('fish_squid')), '바깥 바다·윤슬만 · 여름·가을 · 밤'); // (총괄 #407: the waters of the same seasons together)
   assert.equal(N.whereText(N.whereOf('fish_sturgeon')), '거울호수 · 가을·겨울 · 낮·밤');
-  assert.equal(N.whereText(N.whereOf('insect_snail')), '섬 풀밭 · 봄·여름·가을 · 비 올 때');
+  assert.equal(N.whereText(N.whereOf('insect_snail')), '꽃밭·풀숲 · 봄·여름·가을 땅 · 비 올 때');
   assert.equal(N.whereText({ places: [{ place: '강', seasons: '봄' }, { place: '거울호수', seasons: '여름' }, { place: '폭포 웅덩이', seasons: '봄' }], when: '낮·밤' }), '강·폭포 웅덩이 · 봄 / 거울호수 · 여름 · 낮·밤');
   assert.equal(N.whereOf('fish_nope'), null);
 });

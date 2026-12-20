@@ -3313,6 +3313,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const want = mySpace === 'island' ? insectList.filter((b) => Math.hypot(b.x - m.x, b.z - m.z) < near) : [];
     const ids = new Set(want.map((b) => b.id));
     for (const [id, h] of insectShown) if (!ids.has(id) && !h.flee && !h.test) { h.c.dispose(); insectShown.delete(id); } /* (h.test: PlazaDebug().testInsect's) */
+    netNear(heldTool === 'bugnet' && mySpace === 'island' ? want.length : -1);
     const fast = moving && (paceRun || cycling);
     for (const b of want) {
       let h = insectShown.get(b.id); if (!h) { h = { c: insectHolder(b.species), b }; insectShown.set(b.id, h); }
@@ -3467,6 +3468,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function netTarget() { let best = null; let bd = Infinity; for (const [, h] of insectShown) { if (h.flee || h.hide > performance.now()) continue; const p = h.c.root.position; const d = inFan(p.x, p.z, 2.6); if (d < bd) { bd = d; best = h; } } return best; }
   /* (12-19 사용자 「잡혔는지 명확하지도 않아」) a word in the screen's middle: caught big for 1.2 s, missed small */
   let netSayEl = null; let netSayT = 0;
+  /* (505 A) the net in hand: how many insects are near (those drawn, INSECT_NEAR m) -- n < 0 hides it */
+  let netNearEl = null; let netNearN = -2;
+  function netNear(n) { if (n === netNearN || typeof document === 'undefined') return; netNearN = n; if (n < 0) { if (netNearEl) netNearEl.hidden = true; return; } netNearEl ||= Object.assign(document.body.appendChild(document.createElement('div')), { id: 'netNear' }); netNearEl.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 100px);transform:translateX(-50%);z-index:30;pointer-events:none;padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font-weight:700;font-size:clamp(13px,3.6vw,16px)'; netNearEl.textContent = `🦋 근처 곤충 ${n}`; netNearEl.hidden = false; }
   function netSay(text, big) { if (typeof document === 'undefined') return; netSayEl ||= Object.assign(document.body.appendChild(document.createElement('div')), { id: 'netSay' }); const s = netSayEl.style; s.cssText = `position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:60;pointer-events:none;white-space:nowrap;font-weight:800;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.7);font-size:${big ? 'clamp(28px,7vw,48px)' : 'clamp(16px,4vw,22px)'}`; netSayEl.textContent = text; netSayEl.hidden = false; clearTimeout(netSayT); netSayT = setTimeout(() => { netSayEl.hidden = true; }, big ? 1200 : 1000); }
   function catchSay(name) { netSay(`${name} 잡았다!`, true); netSound('ding'); }
   /* a way on the ground as an arrow on my screen (up: away from the camera) */
@@ -8410,6 +8414,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   }
   const disposeWanderers = () => { wanderersGone = true; for (const w of wanderers) disposeCharacter(w.c); wanderers.length = 0; };
   function dispose() {
+    netNearEl?.remove(); netSayEl?.remove(); /* (505 A) */
     clearInterval(plainSweep); /* (B1's sweep) */ tryOnClose(); stop(); observer.disconnect(); forestAir.stop(); /* (1.10.371: its sound off) */ tigerView.dispose();
     document.removeEventListener('visibilitychange', resetFrameSample);
     for(const [key,o] of [...eventObjs]) removeEvent(key,o);
