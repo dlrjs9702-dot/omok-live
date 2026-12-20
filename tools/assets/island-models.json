@@ -19132,6 +19132,76 @@
       "precompressed": true
     },
     {
+      "out": "characters/player226/player226.glb",
+      "src": "body226:10. Rig542/player226_low.glb",
+      "sha256": "a613f5912fc564fe9410a6fae13114b9d9bba43815d2bbb8917446e8b2dde9bb"
+    },
+    {
+      "out": "characters/player226/player228_girl.glb",
+      "src": "body226:10. Rig542/player228_girl_low.glb",
+      "sha256": "5118d1ab7edc21579a2ad1981ab79ce5c5a416beb2dd80898527aeddfe1fe0f1"
+    },
+    {
+      "out": "characters/motions/P226_Idle.glb",
+      "src": "body226:09. Astra Motions/motions/P226_Idle.glb",
+      "sha256": "76cbdee8e4ae377cfc3848f5f5be68acb069ad279b067d54420cd1eab9646b72",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Walk.glb",
+      "src": "body226:09. Astra Motions/motions/P226_Walk.glb",
+      "sha256": "72d80b2735228f2ff7b763b5f7f5723d085e2efe589087e05887a58148025bc1",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Run.glb",
+      "src": "body226:09. Astra Motions/motions/P226_Run.glb",
+      "sha256": "c46e1bbbea4a79aa02d24e7fb6f79fc89e9d8b02b09c18a487f8af494f37cf55",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_SitIdle.glb",
+      "src": "body226:09. Astra Motions/motions/P226_SitIdle.glb",
+      "sha256": "089946fcb692a955573f5bab1e4d8d45aa323363e7734ff53324394198cb84fc",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Pickup.glb",
+      "src": "body226:09. Astra Motions/motions/P226_Pickup.glb",
+      "sha256": "c704e8162068a79cc0b381272e1b43ccbf286abe6c9fa5742570345be5f6fae3",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FishCast.glb",
+      "src": "body226:09. Astra Motions/motions/P226_FishCast.glb",
+      "sha256": "f34f65f34a738ce6c05fcc212e2c360c9d2524097e196373e865f89c6792fcd1",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_NetSwing.glb",
+      "src": "body226:09. Astra Motions/motions/P226_NetSwing.glb",
+      "sha256": "be9fbae663a112595dddfd958b5c22e82a9484ef7f676520374e236c63d5a2a1",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Wave.glb",
+      "src": "body226:09. Astra Motions/motions/P226_Wave.glb",
+      "sha256": "d44d968362687570572c326dd9eeffe3003f554ff8f6945f628c6cdbbd169549",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_HeartHands.glb",
+      "src": "body226:09. Astra Motions/motions/P226_HeartHands.glb",
+      "sha256": "4287995e91cbb3d25543bacdce1bd7ca2264fde7d9f77e47be892a5d8cef5362",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Dance.glb",
+      "src": "body226:09. Astra Motions/motions/P226_Dance.glb",
+      "sha256": "a00facc4fb7c2cf2f0741bf907be38bfd5d7fee0e5c2bf6cd3493d6f0185c8f6",
+      "args": ["-ac"]
+    },
+    {
       "out": "characters/player211/player_base.glb",
       "src": "player211:01. High/player_base.glb",
       "sha256": "ab4b5c3cb61862a5c327a24c6cb43b027a72440879d4903cb8097d7c033ff81e"
@@ -19198,6 +19268,7 @@
     }
   ],
   "sources": {
+    "body226": "226. Game Island player new body 2026-12-20",
     "rebake225": "225. Game Island resident motion rebake 2026-12-20",
     "taxi183": "183. Game Island taxi doors split 2026-11-28",
     "identity75": "75. Game Island building identity 2026-10-26",
