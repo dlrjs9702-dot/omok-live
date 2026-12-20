@@ -55,3 +55,14 @@ test('기록 코스: 끝낸 이야기만, 이번 주 최고만 남김', () => {
   assert.equal(Q.courseBest(d1, 'W2', 'W1', 'bat_car', 40000, 'c').weeks.W2.bat_car.ms, 40000);
   assert.equal(Q.courseTrack('bat_car', null).lap.ms, 75000); assert.match(Q.courseTrack('iron_fly', 41234).label, /41\.2초/);
 });
+
+/* (Codex 561~600 P2 · 599: a done course asked through the other kind's API -- refused, not thrown on its missing start) */
+test('기록 코스: 배트맨 코스를 날기로, 날기 코스를 바퀴로 하면 거절', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'course-kind-')); rmAtExit(dir);
+  const server = await boot(t, dir); const { req } = server;
+  for (const id of ['car', 'fly_jet']) assert.equal((await req('/api/admin/island/ability', server.admin, { id, on: true })).data.ok, true, id);
+  const sa = await server.enter(await server.issue('코스종류')); assert.ok(sa, server.logs());
+  await req('/api/test/quest/take', sa, { stories: ['bat_car', 'iron_fly'], done: true });
+  const fly = await req('/api/island/quest/flight', sa, { story: 'bat_car' }); assert.deepEqual([fly.status, fly.data.error], [409, 'NO_TASK'], '바퀴 코스를 날기로');
+  const lap = await req('/api/island/quest/lap', sa, { story: 'iron_fly' }); assert.deepEqual([lap.status, lap.data.error], [409, 'NO_TASK'], '날기 코스를 바퀴로');
+});
