@@ -4449,7 +4449,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     g.fillStyle = '#f4f4f4'; g.beginPath(); for (let k = 0; k < 10; k += 1) { const r = k % 2 ? 9 : 22; const a = -Math.PI / 2 + (k * Math.PI) / 5; g.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } g.fill();
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return [mat(0xb22c32), new THREE.MeshLambertMaterial({ map: t }), mat(0x9aa0a6)]; })();
   function setShield({ abilities, track, heroMove: hm } = {}) {
-    if (Array.isArray(abilities)) shield.abilities = abilities; if (typeof hm === 'boolean') heroMove = hm; /* (432~438) */
+    if (Array.isArray(abilities)) shield.abilities = abilities; if (typeof hm === 'boolean') { const was = heroMove; heroMove = hm; if (was && !hm && flight.on && overSea()) flyLand(); } /* (432~438; Codex 561~600 P1 · 572: switched off over the sea -- down and to the shore, not stuck on the water: flyLand's own sea fall) */
     if (Array.isArray(track)) { const t = track.find((q) => q.trial); shield.trial = t ? t.trial : null; const h = track.find((q) => q.hover); hover.trial = h ? { ...h.hover, story: h.story } : null; findState = track.flatMap((q) => (q.find ? q.find.spots.map((o) => ({ x: o.x, z: o.z, glow: q.find.glow, star: q.find.thing === '별 조각' })) : [])); /* (every story's: 아이언맨 and 슈퍼맨 at once both shown) */ /* (422 A) */ const f = track.find((q) => q.fetch); carState.fetch = f ? { ...f.fetch, story: f.story } : null; const g = track.find((q) => q.flight); flight.quest = g ? { ...g.flight, story: g.story } : null; trialSync(); /* (improve 3: the step's own; flight.trial only where it starts -- trialSync) */ const l = track.find((q) => q.lap); carState.lap = l ? { ...l.lap, story: l.story } : null; } /* (변신 1차 배트맨: the feather, the lap) */ /* (변신 1차: the stage's float trial) */
     const key = shield.trial ? JSON.stringify(shield.trial.hit) : ''; if (key === shield.key) return; shield.key = key; /* (481 review.mjs: only when the targets or hits change -- not every place reply) */
     if (shield.marks) { scene.remove(shield.marks); disposeOwn(shield.marks); shield.marks = null; }
@@ -4599,7 +4599,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   }
   const carMove = () => heroMove && cycling === 'bat' && !flight.on; /* (435 배트맨: the car on the same inertia, on the ground) */
   const seaPass = () => heroMove && flight.on && !webMode();
-  const overSea = () => { const p = me.root.position; return heroMove && mySpace === 'island' && !walkable(p.x, p.z) && heightAt(p.x, p.z) < 0.2; }; /* (water -- not a roof or a cliff's face) */
+  const overSea = () => { const p = me.root.position; return mySpace === 'island' && !walkable(p.x, p.z) && heightAt(p.x, p.z) < 0.2; }; /* (water -- not a roof or a cliff's face) */
   const ABILITY_KEYS = ['fly:toggle', 'car:toggle', 'shield:throw', 'float:up'];
   function abilityKey() { if (!heroMove || iron.fall) return false; if (spinMove()) { spinShoot(); return true; } if (flight.on) { onInteract?.('fly:toggle'); return true; }
     if (capRun() && walkingNow) { const now = performance.now(); if (HM.dashReady(cap.at, now)) { cap.at = now; return true; } } /* (running: the dash; standing, or the dash not back yet: the shield as before) */ const id = ABILITY_KEYS.find((k) => eventDoors[k] && canInteract(k)); if (id) interact(id); return Boolean(id); }

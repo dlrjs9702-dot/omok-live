@@ -18,6 +18,7 @@ test('N4 목표 계산: 각자 몫을 다시 적음(두 번 봐도 한 번), 단
   assert.equal(F.goalPay(g, a).added, 0, '한 번만'); assert.equal(F.goalPay(g, { stamps: 0 }).added, 0, '보태지 않은 사람은 없음');
   assert.equal(F.goalGive(a, 0).error, 'BAD_COUNT'); assert.equal(F.goalGive(a, 99).error, 'NOT_ENOUGH');
   { const r1 = F.goalGive(a, 5, 'rid-1').doc; const r2 = F.goalGive(r1, 5, 'rid-1'); assert.equal(r2.same, true); assert.equal(F.left(r2.doc), F.left(a) - 5, 'Codex 541 A1: 같은 요청 다시 -- 한 번만'); assert.equal(F.left(F.goalGive(r1, 5, 'rid-2').doc), F.left(a) - 10); }
+  { const r1 = F.goalGive(a, 1, 'A').doc; const r2 = F.goalGive(r1, 1, 'B').doc; const again = F.goalGive(r2, 1, 'A'); assert.equal(again.same, true, 'Codex 561~600 P1 · 567: 다른 탭 B 뒤의 A 재시도 -- 한 번만'); assert.equal(F.left(again.doc), F.left(a) - 2); assert.equal(F.goalGive({ ...a, giveRid: 'old' }, 1, 'old').same, true, '옛 기록의 마지막 ID'); }
   const gv = F.goalGive(a, 10).doc; assert.equal(F.left(gv), 52); g = F.goalSet(g, 'a', gv); assert.equal(F.goalTotal(g), 120);
   g = F.goalSet(g, 'c', { stamps: 400 }); assert.equal(F.goalReached(F.goalTotal(g)), 3); assert.equal(F.goalPay(g, gv).added, 2 * F.GOAL.bonus, '남은 두 단계 몫');
 });
