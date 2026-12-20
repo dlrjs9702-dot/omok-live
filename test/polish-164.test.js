@@ -17,9 +17,9 @@ test('164 A: 바꿔 넣은 다섯 (메달리온 · 마루 모자 띠 · 벽 수�
 });
 
 test('164 B: 새 등록 9개와 그 파일', () => {
-  const ids = { 'project.fountain_water': 'projects-v1/fountain_water', 'byeolmaru.creek_stone_a': 'byeolmaru-v1/creek_stone_a', 'byeolmaru.creek_stone_b': 'byeolmaru-v1/creek_stone_b', 'byeolmaru.creek_stone_c': 'byeolmaru-v1/creek_stone_c', 'quarry.skirt_a': 'quarry-v1/quarry_skirt_a', 'quarry.skirt_b': 'quarry-v1/quarry_skirt_b', 'quarry.skirt_c': 'quarry-v1/quarry_skirt_c', 'taxi.roof_sign': 'taxi-v1/taxi_roof_sign' };
+  const ids = { 'project.fountain_water': 'projects-v1/fountain_water', 'byeolmaru.creek_stone_a': 'byeolmaru-v1/creek_stone_a', 'byeolmaru.creek_stone_b': 'byeolmaru-v1/creek_stone_b', 'byeolmaru.creek_stone_c': 'byeolmaru-v1/creek_stone_c', 'quarry.skirt_a': 'quarry-v1/quarry_skirt_a', 'quarry.skirt_b': 'quarry-v1/quarry_skirt_b', 'quarry.skirt_c': 'quarry-v1/quarry_skirt_c' }; /* (218: the roof mark is in the car file -- taxi.roof_sign gone) */
   for (const [id, f] of Object.entries(ids)) { assert.ok(REGISTRY[id], id); assert.equal(REGISTRY[id].url, `/assets/island/${f}.glb`, id); assert.equal(REGISTRY[id].low?.url, `/assets/island/${f}_low.glb`, id); assert.ok(fs.existsSync(path.join(G, `${f}.glb`)) && fs.existsSync(path.join(G, `${f}_low.glb`)), f); }
-  assert.equal(REGISTRY['project.fountain_water'].keepNodes, true); assert.equal(REGISTRY['taxi.roof_sign'].rotationY, REGISTRY['taxi.car'].rotationY);
+  assert.equal(REGISTRY['project.fountain_water'].keepNodes, true); assert.equal(REGISTRY['taxi.roof_sign'], undefined);
 });
 
 test('164 ② 분수 물: 새 단장 분수에 붙고 물방울 8개는 숨김, 물결 · 물줄기 움직임', () => {
@@ -38,7 +38,7 @@ test('164 ④ 개울 돌 24곳: 둑 돌만 막는 원, 물 높이에, 대역 상
 
 test('164 ⑤ 채석장 돌가루 · ⑦ 택시 지붕 표식', () => {
   assert.match(scene, /assets\.attach\(`quarry\.skirt_\$\{q\.r\.kind\}`, q\.s, new THREE\.Group\(\)\);/); assert.match(scene, /if \(q\.s\) assets\.detach\(q\.s\);/);
-  assert.match(taxi, /const sign = new THREE\.Group\(\); h\.add\(sign\); assets\.attach\('taxi\.roof_sign', sign, new THREE\.Group\(\)\);/);
+  assert.doesNotMatch(taxi, /taxi\.roof_sign/); /* (218: in the car file now) */
 });
 
 test('164 D: 폰 대회 띠 한 줄 · 마루 자리 길 쪽 · 캘 수 있는 돌 하나 금테 · 벽 수조 물고기 조금 밝게', () => {

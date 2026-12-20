@@ -2900,14 +2900,6 @@
       "nodes": 2,
       "reason": "1.10.423 다듬기 assets 164: a quarry rock's stone dust -- its mesh under a named node, as packed"
     },
-    "taxi-v1/taxi_roof_sign.glb": {
-      "nodes": 2,
-      "reason": "1.10.423 다듬기 assets 164: the taxi's roof mark -- its mesh under a named node, as packed"
-    },
-    "taxi-v1/taxi_roof_sign_low.glb": {
-      "nodes": 2,
-      "reason": "1.10.423 다듬기 assets 164: the taxi's roof mark -- its mesh under a named node, as packed"
-    },
     "byeolmaru-v1/camp_office.glb": {
       "meshes": 2,
       "nodes": 7,
