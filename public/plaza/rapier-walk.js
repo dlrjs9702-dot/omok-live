@@ -12,10 +12,10 @@ export const wantRapier = (search) => { let q = null; try { q = new URLSearchPar
 const TALL = 500; /* (half-height: a column through any ground -- all on y = 0) */
 /* (엔진 ② ① 461, 12-18: a column only as tall as its thing -- `o.top`, the top of the model drawn over it, from the scan (setTop); a flyer
    over a low thing is not stopped by it. Off until the device check (310): every column TALL as before) */
-export const REAL_TOPS = false; const FLOOR = -40; /* (a column's foot: under any ground and the sea's bottom) */
+export const REAL_TOPS = true; /* (512: on for everyone -- ?tops=0 the old way) */ const FLOOR = -40; /* (a column's foot: under any ground and the sea's bottom) */
 /* (엔진 ② ② 348 A, 12-18: gravity and 「on the ground」 -- floorAt gives what is under my feet (the ground, or the top of a shape: a bench, a
    rock), the page falls onto it. Off until the device check (310); ?fall=1 tries it. No jump, nothing sent to others yet) */
-export const REAL_FALL = false; export const GRAVITY = 20;
+export const REAL_FALL = true; /* (512: on for everyone -- ?fall=0 the old way) */ export const GRAVITY = 20;
 /* 1.10.471 Rapier 1단계 a (결정 182 A): a circle's model, once drawn, stands for it -- its triangles in the body's band (BAND above the
    ground under them) as a convex hull (small things: a tree's trunk, a rock, a bench) or a triangle mesh (a house, a fence row: thin and
    hollow -- a door's gap walked through), and the circle's column taken away. The body a capsule from 0.3 to 1.7 m over my feet. */

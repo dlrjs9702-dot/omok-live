@@ -10,8 +10,9 @@ const fs = require('node:fs'); const os = require('node:os');
 const load = async () => { const tmp = path.join(os.tmpdir(), `rapier-tops-${process.pid}.mjs`); fs.copyFileSync(path.join(__dirname, '..', 'public', 'plaza', 'rapier-walk.js'), tmp); try { return await import(pathToFileURL(tmp).href); } finally { fs.rmSync(tmp, { force: true }); } };
 const make = async (tops) => { const { createRapierWalk, REAL_TOPS } = await load(); const low = { x: 0, z: 3, r: 1 }; const tall = { x: 6, z: 3, r: 1 }; const w = await createRapierWalk({ load: () => import('@dimforge/rapier3d-compat'), radius: 0.45, solids: [low, tall], tops }); return { w, low, tall, REAL_TOPS }; };
 
-test('461: off by default -- a low thing still stops a flyer', async () => {
-  const { w, low, REAL_TOPS } = await make(undefined); assert.equal(REAL_TOPS, false, 'the switch ships off');
+test('461: off (?tops=0) -- a low thing still stops a flyer; 512: on by default', async () => {
+  const { REAL_TOPS } = await load(); assert.equal(REAL_TOPS, true, '512: the switch ships on');
+  const { w, low } = await make(false);
   w.setTop(low, 1.2); const [, z] = w.move(0, 0, 0, 5, 6); assert.ok(z < 2, `off: stopped at any height: ${z}`); w.free();
 });
 
