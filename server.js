@@ -1786,7 +1786,10 @@ async function courseRows(story, week) { /* -> [{ userId, total: ms, lastAt }] f
     .filter((r) => r.total > 0).sort((a, b) => a.total - b.total || String(a.lastAt).localeCompare(String(b.lastAt)));
 }
 async function courseMineLoad(account, week = climbWeekOf(nowMs())) { const doc = (await pointStore.questDoc(account, 'heroCourse')).doc || {}; const v = { week, ...Object.fromEntries(Object.entries(doc.weeks?.[week] || {}).map(([k, x]) => [k, x.ms])) }; courseMine.set(account, v); return v; }
+/* (Codex 561~600 P1 · 599: a course only in its own hero -- the one worn now, read from the equipped skins as the track list does) */
+async function heroWornNow(account) { if (!equippedSkinCache.get(account)) await loadEquippedSkins(account); const eq = equippedSkinCache.get(account); return eq ? avatarLookOf(eq).look?.transform || null : null; }
 async function courseDone(account, story, ms) { /* a course run in: kept if my week's best -> the pose answer's `flight` */
+  if ((await heroWornNow(account).catch(() => null)) !== IslandQuests.STORIES[story]?.transform) return { end: 'NOT_HERO', ms: Math.round(ms), best: null, rank: null, of: 0 }; /* (changed out of it on the way) */
   const week = climbWeekOf(nowMs()); const at = new Date(nowMs()).toISOString();
   const saved = await pointStore.questApply(account, 'heroCourse', (doc) => { const next = IslandQuests.courseBest(doc, week, previousWeek(week), story, ms, at); return next ? { doc: next } : null; }).then(() => true, (error) => { console.error('[course] 저장 실패:', error.message); return false; });
   const mine = await courseMineLoad(account, week).catch(() => null); const rows = await courseRows(story, week).catch(() => []); const rank = rows.findIndex((r) => r.userId === account) + 1;
@@ -1804,7 +1807,7 @@ const WEEKLY_TITLES = {
   // Sunday's close and Monday 09:00, so what each holds then is that week's; a title only (no statue, no points)
   // 497 A 2부 주간 기록 코스: each course's fastest of the week (seconds, lower first); a title only, no statue
   ...Object.fromEntries(IslandQuests.COURSES.map((id) => [`course_${id}`, { title: `title_course_${id}`, name: COURSE_TITLE[id], about: `${IslandQuests.STORIES[id].name} 기록 코스 주간 1위`, noStatue: true, asc: true,
-    rows: async (from) => (await courseRows(id, climbWeekOf(Date.parse(from)))).map((r) => ({ ...r, total: Math.round(r.total / 100) / 10 })) }])),
+    rows: async (from) => (await courseRows(id, climbWeekOf(Date.parse(from)))).map((r) => ({ ...r, ms: r.total, total: Math.round(r.total / 100) / 10 })) }])), /* (Codex 561~600 P1 · 599: ordered by the raw ms -- `total` the 0.1 s shown) */
   stockking: { title: 'title_stockking', name: '이번 주 큰손', about: '섬 주식 주간 수익률 1위', noStatue: true, rows: async (from, to) => {
     const end = Date.parse(to) - 1; const out = []; const stockMarket = await stocksMarket();
     for (const { userId, doc } of await pointStore.questAll('stocks')) { const r = IslandStocks.weekReturn(stockMarket, doc, end); if (r !== null && Number.isFinite(r)) out.push({ userId, total: Math.round(r * 10) / 10, lastAt: '' }); }
@@ -1824,7 +1827,7 @@ async function settleWeeklyTitles(now = nowMs()) {
         const key = `${id}_week:${week}`;
         if (await pointStore.settlementOf(key)) continue;
         const rows = (await def.rows(new Date(weekStartMs(week)).toISOString(), new Date(weekStartMs(nextWeekOf(week))).toISOString()))
-          .sort((a, b) => (def.asc ? a.total - b.total : b.total - a.total) || String(a.lastAt).localeCompare(String(b.lastAt)) || a.userId.localeCompare(b.userId)); /* (497 A: a course's time, lower first) */
+          .sort((a, b) => (def.asc ? (a.ms ?? a.total) - (b.ms ?? b.total) : b.total - a.total) || String(a.lastAt).localeCompare(String(b.lastAt)) || a.userId.localeCompare(b.userId)); /* (497 A: a course's time, lower first) */
         const labels = new Map((await accessStore.list()).map((k) => [`guest:${k.id}`, k.label]));
         const ranking = rows.slice(0, 10).map((r, i) => ({ userId: r.userId, name: labels.get(r.userId) || (r.userId === 'admin' ? '관리자' : '게스트'), total: r.total, rank: i + 1 }));
         await pointStore.settleTitleWeek(key, { kind: `${id}_week`, week, holder: ranking[0]?.userId || null, ranking });
@@ -5726,7 +5729,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.609' });
+    return sendJson(res, 200, { ok: true, version: '1.10.610' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -9103,7 +9106,7 @@ async function requestHandler(req, res) {
       g.paid = true;
       const L = Minesweeper.LEVELS[g.level];
       const account = pointAccountForSession(session);
-      const out = await pointStore.soloClear({ userId: account, gameId: g.id, game: 'minesweeper', level: g.level, ms: view.ms, points: 0, title: `지뢰찾기 ${L.label}`, week: climbWeekOf(nowMs()) }); soloStarsSync(account).catch(() => {}); /* (457) */ soloMission(account, 'minesweeper', g.id, out.applied);
+      const out = await pointStore.soloClear({ userId: account, gameId: g.id, game: 'minesweeper', level: g.level, ms: view.ms, points: 0, title: `지뢰찾기 ${L.label}`, week: climbWeekOf(nowMs()) }).catch((error) => { g.paid = false; throw error; }) /* (2nd read: a failed save -- the next look saves it) */; soloStarsSync(account).catch(() => {}); /* (457) */ soloMission(account, 'minesweeper', g.id, true /* (Codex P1 · 596: a retry of a kept record too -- the mission's own match id keeps it once) */);
       result = { best: out.best, clears: out.clears, newBest: out.newBest, weekRank: await soloWeekRank(account, 'minesweeper', g.level) };
     }
     return sendJson(res, 200, { ok: true, view, result });
@@ -9222,7 +9225,7 @@ async function requestHandler(req, res) {
     let out;
     try {
       out = await pointStore.soloClear({ userId: account, gameId: runId, game: run.game, level: run.level, ms: score, higher: G.higher, points: 0,
-        title: G.levels ? `${G.name} ${Reflex.LEVELS[run.level]}` : G.name, week: climbWeekOf(endAt) /* (443 Codex #9: the week it ended in -- a retry past Monday 00:00 not on the new week's board) */ }); soloStarsSync(account).catch(() => {}); /* (457) */ soloMission(account, run.game, runId, out.applied);
+        title: G.levels ? `${G.name} ${Reflex.LEVELS[run.level]}` : G.name, week: climbWeekOf(endAt) /* (443 Codex #9: the week it ended in -- a retry past Monday 00:00 not on the new week's board) */ }); soloStarsSync(account).catch(() => {}); /* (457) */ soloMission(account, run.game, runId, true /* (Codex P1 · 596) */);
     } catch (error) {
       run.saving = false;
       console.error('혼자 게임 기록 저장 실패:', error.message);
@@ -9280,7 +9283,7 @@ async function requestHandler(req, res) {
     const fast = score < PuzzleDaily.MIN_MS[level] || (startedAt !== undefined && now - startedAt < PuzzleDaily.MIN_MS[level]);
     const claim = puzzleClaim(account, game, level, date);
     const out = await pointStore.soloClear({ userId: account, gameId: `pz-${claim}`, game, level, ms: score, points: 0,
-      title: `${PuzzleDaily.GAMES[game]} ${PuzzleDaily.LEVELS[level]} 오늘의 문제`, week: climbWeekOf(nowMs()) }); if (out.applied && !fast) await soloFairNote(account, game, level, score); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */ soloMission(account, game, `pz-${claim}`, out.applied && !fast);
+      title: `${PuzzleDaily.GAMES[game]} ${PuzzleDaily.LEVELS[level]} 오늘의 문제`, week: climbWeekOf(nowMs()) }); if (out.applied && !fast) await soloFairNote(account, game, level, score); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */ soloMission(account, game, `pz-${claim}`, !fast && (out.applied || date === kstDate(now)) /* (Codex P1 · 596: a retry of a kept one again -- today's only: yesterday's is not in today's mission day, 2nd read) */);
     islandProgress(`minigame:${game}`, account, 1, { level }); /* (2a043d7e: the level solved) */ // A2b 마을 주민 부탁: a right answer of the day counts
     return sendJson(res, 200, { ok: true, already: !out.applied, fast, best: out.best, newBest: Boolean(out.applied && out.newBest), weekRank: await soloWeekRank(account, game, level) });
   }
@@ -9328,7 +9331,7 @@ async function requestHandler(req, res) {
     const score = G.higher ? out.score : elapsed; // spider: the replay's own score; the others: the server's clock
     if (!Number.isSafeInteger(score) || score < 0) return sendError(res, 400, 'BAD_SCORE', '잘못된 기록이에요.');
     const fast = elapsed < Cards.MIN_MS;
-    const kept = await pointStore.soloClear({ userId: account, gameId: body.id, game: run.game, level: run.level, ms: score, higher: G.higher, points: 0, title: `${G.name} ${G.levels[run.level]}`, week: climbWeekOf(nowMs()) }); soloMission(account, run.game, body.id, kept.applied && !fast); if (kept.applied && !fast) await soloFairNote(account, run.game, run.level, score, G.higher); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */
+    const kept = await pointStore.soloClear({ userId: account, gameId: body.id, game: run.game, level: run.level, ms: score, higher: G.higher, points: 0, title: `${G.name} ${G.levels[run.level]}`, week: climbWeekOf(nowMs()) }); soloMission(account, run.game, body.id, !fast /* (Codex P1 · 596) */); if (kept.applied && !fast) await soloFairNote(account, run.game, run.level, score, G.higher); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */
     const contest = run.contest && !fast ? await contestNote(account, session, run.contest, run.game, score) : null; // (A4: a deal opened at the tent)
     return sendJson(res, 200, { ok: true, fast, score, best: kept.best, newBest: kept.newBest, contest, weekRank: await soloWeekRank(account, run.game, run.level) });
   }
@@ -10686,6 +10689,7 @@ async function requestHandler(req, res) {
     const pos = plazaPresence.get(session.token); const from = step.from || step.spot;
     if (!pos || (pos.space || 'island') !== 'island' || Math.hypot(pos.x - from.x, pos.z - from.z) > step.r + 1.5) return sendError(res, 409, 'TOO_FAR', '시작하는 곳에서 해요.');
     if (!(pos.fly > 0.3)) return sendError(res, 409, 'FLY_OFF', '날아올라서 시작해요.');
+    if (!trial && (await heroWornNow(account)) !== story.transform) return sendError(res, 409, 'NOT_HERO', '그 변신으로 해요.'); /* (Codex P1 · 599) */
     flightRuns.set(session.token, { account, story: id, course: !trial, run: { at: nowMs(), last: { x: pos.x, z: pos.z, t: nowMs() } } });
     return sendJson(res, 200, { ok: true, flight: step.kind === 'trial_reach' ? { kind: 'reach', ms: step.ms } : { kind: 'soar', ms: step.ms, min: step.min } });
   }
@@ -10700,7 +10704,7 @@ async function requestHandler(req, res) {
     const pos = plazaPresence.get(session.token); const from = fetch ? step.spot : step.points[0];
     if (!pos || (pos.space || 'island') !== 'island' || Math.hypot(pos.x - from.x, pos.z - from.z) > step.r + 1.5) return sendError(res, 409, 'TOO_FAR', fetch ? '깃털 가까이 가요.' : '대청마당에서 출발해요.');
     if (fetch) fetchRuns.set(session.token, { account, story: id, tigers: step.tigers, exit: step.exit || null });
-    else { if (pos.bike !== 'bat') return sendError(res, 409, 'LAP_OFF', '배트모빌을 타고 출발해요.'); lapRuns.set(session.token, { account, story: id, course: !trial, run: { at: nowMs(), next: 1, last: { x: pos.x, z: pos.z, t: nowMs() } } }); }
+    else { if (pos.bike !== 'bat') return sendError(res, 409, 'LAP_OFF', '배트모빌을 타고 출발해요.'); if (!trial && (await heroWornNow(account)) !== story.transform) return sendError(res, 409, 'NOT_HERO', '그 변신으로 해요.'); /* (Codex P1 · 599) */ lapRuns.set(session.token, { account, story: id, course: !trial, run: { at: nowMs(), next: 1, last: { x: pos.x, z: pos.z, t: nowMs() } } }); }
     const quests = questEntries(account);
     return sendJson(res, 200, { ok: true, ...(fetch ? {} : { lap: { ms: step.ms, points: step.points, r: step.r } }), track: quests.track });
   }
@@ -12423,7 +12427,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.609 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.610 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
