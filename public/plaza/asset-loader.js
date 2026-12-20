@@ -574,7 +574,12 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   // in front of the chest (`bone` Chest, `at` there; `proc` on a procedural character) -- and handed over to another
   // character's right hand (handOver: a lost thing given back). One held thing per key; a character thrown away drops it.
   const boneOf = (c, pattern) => { let hit = null; c.assetRoot?.traverse((o) => { if (o.isBone && pattern.test(o.name)) hit = o; }); return hit; };
+  /* (새 몸 211, 에셋: its hand bones point the other way from body_core's -- a thing in the hand sits in a group turned 180° about the hand's up axis:
+     the same as at (-x, y, -z) and Y 180° x rot, and what turns the thing later (the net's swing) still turns it as before. The old body as it was) */
+  const HOLD211 = 'hold211';
+  const unseat = (o) => { const p = o?.parent; o?.removeFromParent(); if (p?.name === HOLD211) p.removeFromParent(); };
   function seat(c, rec) {
+    if (rec.object.parent?.name === HOLD211) rec.object.parent.removeFromParent(); /* (handed over: the giver's turned group goes too) */
     const bone = rec.bone === 'Root' ? null : rec.bone === 'Chest' ? boneOf(c, /^Chest$/) : rec.bone === 'Hand.L' ? boneOf(c, /^Hand\.?L$/) : boneOf(c, /^Hand\.?R$/); // (v1.10.257: the left hand too -- the net while an insect is shown)
     if (rec.bone === 'Root') { c.root.add(rec.object); rec.object.position.set(...(rec.proc || [0, 0, 0])); } // (v1.10.236: in the character's own frame, upright -- a 풍선 floating beside)
     else if (bone) {
@@ -594,6 +599,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
           at = rec.at ? rec.at.map((v, k) => (v - source[k]) * scale[k]) : [0, 0, 0];
         } else at = at.map((v, k) => v * scale[k]);
       }
+      if (!rig && /\/player211\//.test(c.bodyUrl || '') && rec.bone !== 'Chest') { const turned = new THREE.Group(); turned.name = HOLD211; turned.rotation.y = Math.PI; parent.add(turned); parent = turned; }
       parent.add(rec.object); rec.object.position.set(...at); if (rec.rot) rec.object.rotation.set(...rec.rot);
     } // v1.10.42 rot: a fish held side-on
     else if (rec.bone === 'Chest') { c.root.add(rec.object); rec.object.position.set(...(rec.proc || [0, 0.65, 0.38])); }
@@ -609,12 +615,12 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       if (disposed || !gltf || !c.root.parent || (key && c.holding?.[key]?.token !== token)) return;
       const rec = { token, object: instance(gltf, hit.entry), bone, at, rot, proc, size, worldScale };
       seat(c, rec); stand?.removeFromParent(); // the procedural stand-in gives way
-      if (key) c.holding[key] = rec; else setTimeout(() => rec.object.removeFromParent(), ms);
+      if (key) c.holding[key] = rec; else setTimeout(() => unseat(rec.object), ms);
     }).catch((error) => onError(hit.id, error));
   }
-  function letGo(c, key) { const rec = c.holding?.[key]; if (!rec) return; rec.object?.removeFromParent(); delete c.holding[key]; }
+  function letGo(c, key) { const rec = c.holding?.[key]; if (!rec) return; unseat(rec.object); delete c.holding[key]; }
   // (v1.10.257) a thing held moved to another hand or spot (the net to the left hand while an insect is shown, and back)
-  function reseat(c, key, { bone = 'Hand.R', at = null, rot = null } = {}) { const rec = c.holding?.[key]; if (!rec?.object) return false; rec.object.removeFromParent(); Object.assign(rec, { bone, at, rot }); seat(c, rec); return true; }
+  function reseat(c, key, { bone = 'Hand.R', at = null, rot = null } = {}) { const rec = c.holding?.[key]; if (!rec?.object) return false; unseat(rec.object); Object.assign(rec, { bone, at, rot }); seat(c, rec); return true; }
   function handOver(from, to, key) {
     const rec = from.holding?.[key]; if (!rec?.object) return false;
     delete from.holding[key]; letGo(to, key);
