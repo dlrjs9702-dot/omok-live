@@ -1366,7 +1366,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     // the channels and gardens walked round (dalmaru-island's pavingSolids)
     if (T.paving) {
       const V = T.paving(); const y = T.dalmaru.PLAZA.h + 0.035; const none = () => new THREE.Group();
-      piece('plaza.medallion', V.disc.x, y, V.disc.z, 0, none(), true); /* (345 네모 배치: the band ring round the disc left out -- the yard square) */
+      piece('plaza.medallion', V.disc.x, y, V.disc.z, Math.PI, none(), true); /* (345 네모 배치: the band ring round the disc left out -- the yard square; 217: the moon and stars (-z in the file) toward the way in from 물가 거리, +z) */
       for (const k of V.corners) piece('plaza.curb_corner', k.x, y - 0.015, k.z, k.yaw, none(), true);
       const im = new THREE.InstancedMesh(new THREE.BoxGeometry(3.98, 0.14, 0.36).translate(0, 0.07, 0), mat(0xc9bfae), V.curbs.length); const m4 = new THREE.Matrix4(); const q = new THREE.Quaternion(); const up = new THREE.Vector3(0, 1, 0); const one = new THREE.Vector3(1, 1, 1);
       const matrices = V.curbs.map((k, i) => { m4.compose(new THREE.Vector3(k.x, y - 0.015, k.z), q.setFromAxisAngle(up, k.yaw), one); im.setMatrixAt(i, m4); return m4.clone(); });

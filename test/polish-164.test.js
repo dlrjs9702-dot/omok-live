@@ -12,7 +12,7 @@ const P = require('../public/plaza/isle2-props.js');
 const sha = (rel) => crypto.createHash('sha256').update(fs.readFileSync(path.join(G, rel))).digest('hex');
 
 test('164 A: 바꿔 넣은 다섯 (메달리온 · 마루 모자 띠 · 벽 수조 셋) -- 넘긴 SHA 그대로', () => {
-  const want = { 'plaza-v1/plaza_medallion.glb': '96d2bdca5f4b', 'plaza-v1/plaza_medallion_low.glb': '97bacd348a05', 'characters/npc_walker_maru_work.glb': '4a9c1dac8826', 'characters/npc_walker_maru_work_low.glb': 'b77912e52fd7', 'furniture-v1/furn_aquarium_wall__oak.glb': 'a6aacf06ca65', 'furniture-v1/furn_aquarium_wall__stone.glb': '0799a0da263d', 'furniture-v1/furn_aquarium_wall__white.glb': 'af65f275141b' };
+  const want = { 'plaza-v1/plaza_medallion.glb': '4cf2c0a7ac72', 'plaza-v1/plaza_medallion_low.glb': 'c1fe0a789ba6' /* (217: the disc made again) */, 'characters/npc_walker_maru_work.glb': '4a9c1dac8826', 'characters/npc_walker_maru_work_low.glb': 'b77912e52fd7', 'furniture-v1/furn_aquarium_wall__oak.glb': 'a6aacf06ca65', 'furniture-v1/furn_aquarium_wall__stone.glb': '0799a0da263d', 'furniture-v1/furn_aquarium_wall__white.glb': 'af65f275141b' };
   for (const [f, s] of Object.entries(want)) assert.ok(sha(f).startsWith(s), f);
 });
 
