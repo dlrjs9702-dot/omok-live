@@ -1673,9 +1673,9 @@ async function soloNames() { const labels = new Map((await accessStore.list()).m
 const soloFirsts = new Map();
 /* improve 12 · 네온 G2: a solo game finished (its record kept, not a too-fast one) is a game played for the daily and weekly missions -- 「draw」:
    a played game, never a win (the 1승 · 3승 ones stay the rooms'); its own id once. Achievements still read the rooms' match records */
-function soloMission(account, game, id, kept) {
+function soloMission(account, game, id, kept, at = nowMs()) { /* (at: Codex 561~600 P2 · 596 -- the game's own end, its weekly record's day and week) */
   if (!kept || !account || !rewardsEnabled(account)) return;
-  pointStore.recordMissionMatch({ userId: account, matchId: `solo:${id}`, gameType: String(game).toLowerCase().replace(/[^a-z0-9]/g, '') || 'solo', result: 'draw', clean: true, opponents: [], friendly: false }, nowMs())
+  pointStore.recordMissionMatch({ userId: account, matchId: `solo:${id}`, gameType: String(game).toLowerCase().replace(/[^a-z0-9]/g, '') || 'solo', result: 'draw', clean: true, opponents: [], friendly: false }, at)
     .then((done) => { const lines = done.applied ? [...toastLines(done), ...weeklyToastLines(done)] : []; if (lines.length) notifyAccount(account, 'missionUpdate', { lines, doneCount: done.view.doneCount, total: done.view.total }); if (done.rewards.length) notifyPointsChanged([account]); })
     .catch((error) => console.error('[solo] 미션 실패:', error.message));
 }
@@ -9225,7 +9225,7 @@ async function requestHandler(req, res) {
     let out;
     try {
       out = await pointStore.soloClear({ userId: account, gameId: runId, game: run.game, level: run.level, ms: score, higher: G.higher, points: 0,
-        title: G.levels ? `${G.name} ${Reflex.LEVELS[run.level]}` : G.name, week: climbWeekOf(endAt) /* (443 Codex #9: the week it ended in -- a retry past Monday 00:00 not on the new week's board) */ }); soloStarsSync(account).catch(() => {}); /* (457) */ soloMission(account, run.game, runId, true /* (Codex P1 · 596) */);
+        title: G.levels ? `${G.name} ${Reflex.LEVELS[run.level]}` : G.name, week: climbWeekOf(endAt) /* (443 Codex #9: the week it ended in -- a retry past Monday 00:00 not on the new week's board) */ }); soloStarsSync(account).catch(() => {}); /* (457) */ soloMission(account, run.game, runId, true /* (Codex P1 · 596) */, endAt);
     } catch (error) {
       run.saving = false;
       console.error('혼자 게임 기록 저장 실패:', error.message);
