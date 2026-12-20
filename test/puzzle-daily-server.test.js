@@ -58,3 +58,22 @@ test('오늘의 문제 API: 처음 맞힌 한 번만 기록(G-포인트: 포인�
   assert.equal(await balance(), start);
   assert.deepEqual((await req('/api/solo/puzzle', sa)).data.records.hashi, { normal: { best: 95000, clears: 1 } });
 });
+
+/* (#773 2nd read, Codex 561~600 P1 · 596: a kept record sent again counts its mission again -- but yesterday's puzzle, solved yesterday,
+   sent again today is not in today's mission day: no mission for it) */
+test('어제 푼 문제를 오늘 다시 보내도 오늘 미션은 그대로', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'puzzle-mission-')); rmAtExit(dir);
+  const server = await boot(t, dir, { ...CLOCK, SESSION_MAX_HOURS: '100000', SESSION_IDLE_MINUTES: '100000000' }); /* (the session through the clock's jump) */ const { req } = server;
+  const sa = await server.enter(await server.issue('미션퍼즐')); assert.ok(sa, server.logs());
+  const date = kstDate(Date.now()); const sol = await PuzzleDaily.answer('sudoku', 'easy', date);
+  const send = () => req('/api/solo/puzzle/finish', sa, { game: 'sudoku', level: 'easy', score: 300000, proof: { date, v: 1, sol } });
+  assert.equal((await req('/api/test/rewards', sa, {})).status, 200); /* (a test account: missions on) */
+  const first = (await req('/api/missions', sa)).data;
+  assert.equal((await send()).data.already, false);
+  for (let i = 0; i < 20 && JSON.stringify((await req('/api/missions', sa)).data) === JSON.stringify(first); i += 1) await new Promise((r) => setTimeout(r, 100));
+  assert.notDeepEqual((await req('/api/missions', sa)).data, first, '오늘 푼 것은 미션에 들어감');
+  assert.equal((await req('/api/test/server-clock', null, { at: Date.now() + 12.1 * 3600e3 } /* (just past midnight: the pinned noon + 12 h -- a day on, the session is gone) */)).status, 200);
+  const before = (await req('/api/missions', sa)).data;
+  const again = await send(); assert.equal(again.data.already, true, JSON.stringify([again.status, again.data]));
+  assert.deepEqual((await req('/api/missions', sa)).data, before, '오늘 미션 그대로');
+});

@@ -1789,7 +1789,7 @@ async function courseMineLoad(account, week = climbWeekOf(nowMs())) { const doc 
 /* (Codex 561~600 P1 · 599: a course only in its own hero -- the one worn now, read from the equipped skins as the track list does) */
 async function heroWornNow(account) { if (!equippedSkinCache.get(account)) await loadEquippedSkins(account); const eq = equippedSkinCache.get(account); return eq ? avatarLookOf(eq).look?.transform || null : null; }
 async function courseDone(account, story, ms) { /* a course run in: kept if my week's best -> the pose answer's `flight` */
-  if ((await heroWornNow(account)) !== IslandQuests.STORIES[story]?.transform) return { end: 'NOT_HERO', ms: Math.round(ms), best: null, rank: null, of: 0 }; /* (changed out of it on the way) */
+  if ((await heroWornNow(account).catch(() => null)) !== IslandQuests.STORIES[story]?.transform) return { end: 'NOT_HERO', ms: Math.round(ms), best: null, rank: null, of: 0 }; /* (changed out of it on the way) */
   const week = climbWeekOf(nowMs()); const at = new Date(nowMs()).toISOString();
   const saved = await pointStore.questApply(account, 'heroCourse', (doc) => { const next = IslandQuests.courseBest(doc, week, previousWeek(week), story, ms, at); return next ? { doc: next } : null; }).then(() => true, (error) => { console.error('[course] 저장 실패:', error.message); return false; });
   const mine = await courseMineLoad(account, week).catch(() => null); const rows = await courseRows(story, week).catch(() => []); const rank = rows.findIndex((r) => r.userId === account) + 1;
@@ -9106,7 +9106,7 @@ async function requestHandler(req, res) {
       g.paid = true;
       const L = Minesweeper.LEVELS[g.level];
       const account = pointAccountForSession(session);
-      const out = await pointStore.soloClear({ userId: account, gameId: g.id, game: 'minesweeper', level: g.level, ms: view.ms, points: 0, title: `지뢰찾기 ${L.label}`, week: climbWeekOf(nowMs()) }); soloStarsSync(account).catch(() => {}); /* (457) */ soloMission(account, 'minesweeper', g.id, true /* (Codex P1 · 596: a retry of a kept record too -- the mission's own match id keeps it once) */);
+      const out = await pointStore.soloClear({ userId: account, gameId: g.id, game: 'minesweeper', level: g.level, ms: view.ms, points: 0, title: `지뢰찾기 ${L.label}`, week: climbWeekOf(nowMs()) }).catch((error) => { g.paid = false; throw error; }) /* (2nd read: a failed save -- the next look saves it) */; soloStarsSync(account).catch(() => {}); /* (457) */ soloMission(account, 'minesweeper', g.id, true /* (Codex P1 · 596: a retry of a kept record too -- the mission's own match id keeps it once) */);
       result = { best: out.best, clears: out.clears, newBest: out.newBest, weekRank: await soloWeekRank(account, 'minesweeper', g.level) };
     }
     return sendJson(res, 200, { ok: true, view, result });
@@ -9283,7 +9283,7 @@ async function requestHandler(req, res) {
     const fast = score < PuzzleDaily.MIN_MS[level] || (startedAt !== undefined && now - startedAt < PuzzleDaily.MIN_MS[level]);
     const claim = puzzleClaim(account, game, level, date);
     const out = await pointStore.soloClear({ userId: account, gameId: `pz-${claim}`, game, level, ms: score, points: 0,
-      title: `${PuzzleDaily.GAMES[game]} ${PuzzleDaily.LEVELS[level]} 오늘의 문제`, week: climbWeekOf(nowMs()) }); if (out.applied && !fast) await soloFairNote(account, game, level, score); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */ soloMission(account, game, `pz-${claim}`, !fast /* (Codex P1 · 596) */);
+      title: `${PuzzleDaily.GAMES[game]} ${PuzzleDaily.LEVELS[level]} 오늘의 문제`, week: climbWeekOf(nowMs()) }); if (out.applied && !fast) await soloFairNote(account, game, level, score); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */ soloMission(account, game, `pz-${claim}`, !fast && (out.applied || date === kstDate(now)) /* (Codex P1 · 596: a retry of a kept one again -- today's only: yesterday's is not in today's mission day, 2nd read) */);
     islandProgress(`minigame:${game}`, account, 1, { level }); /* (2a043d7e: the level solved) */ // A2b 마을 주민 부탁: a right answer of the day counts
     return sendJson(res, 200, { ok: true, already: !out.applied, fast, best: out.best, newBest: Boolean(out.applied && out.newBest), weekRank: await soloWeekRank(account, game, level) });
   }
