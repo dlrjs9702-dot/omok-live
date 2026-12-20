@@ -599,7 +599,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
           at = rec.at ? rec.at.map((v, k) => (v - source[k]) * scale[k]) : [0, 0, 0];
         } else at = at.map((v, k) => v * scale[k]);
       }
-      if (!rig && /\/player211\//.test(c.bodyUrl || '') && rec.bone !== 'Chest') { const turned = new THREE.Group(); turned.name = HOLD211; turned.rotation.y = Math.PI; parent.add(turned); parent = turned; }
+      if (!rig && /\/player211\//.test(c.bodyUrl || '') && rec.bone !== 'Chest') { const turned = new THREE.Group(); turned.name = HOLD211; turned.rotation.y = Math.PI; parent.add(turned); parent = turned; if (rec.at211) at = rec.at211; } /* (r2 at211: where the new hand grips it -- given as in the old hand's frame, turned with the rest) */
       parent.add(rec.object); rec.object.position.set(...at); if (rec.rot) rec.object.rotation.set(...rec.rot);
     } // v1.10.42 rot: a fish held side-on
     else if (rec.bone === 'Chest') { c.root.add(rec.object); rec.object.position.set(...(rec.proc || [0, 0.65, 0.38])); }
@@ -608,23 +608,23 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     if (rec.size) { rec.object.updateWorldMatrix(true, true); const box = new THREE.Box3(); const part = new THREE.Box3(); rec.object.traverse((m) => { if (!m.isMesh || !m.geometry) return; if (m.isSkinnedMesh) { box.union(part.setFromObject(m, true)); return; } if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); box.union(part.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld)); }); const d = box.isEmpty() ? new THREE.Vector3() : box.getSize(new THREE.Vector3()); /* (v1.10.258: by the meshes' own boxes -- Box3.setFromObject read a skinned insect as nothing, so it was never sized) */ const m = Math.max(d.x, d.y, d.z); if (m > 1e-4) rec.object.scale.multiplyScalar(rec.size / m); }
   }
   // (v1.10.236 빠른 칸, 총괄 검토 「손에 거의 안 보여요」: `size` -- its longest side that many metres in the world, whatever the bone's scale)
-  function hold(c, ids, ms = 900, { key = null, bone = 'Hand.R', at = null, rot = null, proc = null, stand = null, size = null, season = null, worldScale = null } = {}) {
+  function hold(c, ids, ms = 900, { key = null, bone = 'Hand.R', at = null, at211 = null, rot = null, proc = null, stand = null, size = null, season = null, worldScale = null } = {}) {
     const hit = P.pick(registry, ids, off, season); if (!hit) return; /* (v1.10.310 `season`: a seasonal model -- the weed pulled -- as the season where it was) */
     const token = {}; if (key) { letGo(c, key); (c.holding ||= {})[key] = { token, object: null }; }
     cache.get(hit.entry.url).then((gltf) => {
       if (disposed || !gltf || !c.root.parent || (key && c.holding?.[key]?.token !== token)) return;
-      const rec = { token, object: instance(gltf, hit.entry), bone, at, rot, proc, size, worldScale };
+      const rec = { token, object: instance(gltf, hit.entry), bone, at, at211, rot, proc, size, worldScale };
       seat(c, rec); stand?.removeFromParent(); // the procedural stand-in gives way
       if (key) c.holding[key] = rec; else setTimeout(() => unseat(rec.object), ms);
     }).catch((error) => onError(hit.id, error));
   }
   function letGo(c, key) { const rec = c.holding?.[key]; if (!rec) return; unseat(rec.object); delete c.holding[key]; }
   // (v1.10.257) a thing held moved to another hand or spot (the net to the left hand while an insect is shown, and back)
-  function reseat(c, key, { bone = 'Hand.R', at = null, rot = null } = {}) { const rec = c.holding?.[key]; if (!rec?.object) return false; unseat(rec.object); Object.assign(rec, { bone, at, rot }); seat(c, rec); return true; }
+  function reseat(c, key, { bone = 'Hand.R', at = null, rot = null } = {}) { const rec = c.holding?.[key]; if (!rec?.object) return false; unseat(rec.object); Object.assign(rec, { bone, at, at211: null, rot }); seat(c, rec); return true; }
   function handOver(from, to, key) {
     const rec = from.holding?.[key]; if (!rec?.object) return false;
     delete from.holding[key]; letGo(to, key);
-    const given = { ...rec, bone: 'Hand.R', at: [0, -0.12, -0.05] }; (to.holding ||= {})[key] = given; seat(to, given);
+    const given = { ...rec, bone: 'Hand.R', at: [0, -0.12, -0.05], at211: null }; (to.holding ||= {})[key] = given; seat(to, given);
     return true;
   }
 

@@ -272,7 +272,7 @@
     if (look.prisoner && parts.outfit === 'wear.outfit_stripes') colors['wear.outfit_stripes'] = { main: '#f4f4f4', stripe: '#161616', trim: '#d9d9d9' };
     // the island's own warm skin (the procedural characters'): the part's paler skin read olive under the island's light
     const transformation = look.prisoner ? null : TRANSFORMATIONS?.match(look);
-    return { parts: Object.values(parts), colors, tint: { skin: look.skinColor || SKIN, ...(tint || {}) },
+    return { parts: Object.values(parts), slots: parts, colors, tint: { skin: look.skinColor || SKIN, ...(tint || {}) },
       ...(transformation ? { transformation: `character.transform.${transformation.id}.${TRANSFORMATIONS.modeOf(transformation, look)}` } : {}) };
   }
 
@@ -881,9 +881,28 @@
   const P211 = `${CH}/player211`; const OWN211 = ['Idle', 'Walk', 'Run', 'SitIdle', 'Pickup', 'FishCast', 'NetSwing', 'Wave', 'HeartHands', 'Dance'];
   REGISTRY['character.player211'] = { ...body, url: `${P211}/player_base.glb`, low: undefined, bare: undefined, slim: undefined, baked: true, rotationY: 0 /* (its file faces +z already -- body_core's half turn put his face behind) */,
     clips: { ...body.clips, ...Object.fromEntries(OWN211.map((n) => [n, `${CH}/motions/P211_${n}.glb`])) } };
+  REGISTRY['character.player211.face'] = { url: `${P211}/player_face.glb`, baked: true }; REGISTRY['character.player211.hair'] = { url: `${P211}/player_hair.glb`, baked: true }; /* (211 r2: on the 26 joints of the new body, by their names) */
   for (const e of Object.values(REGISTRY)) {
     if (typeof e.url === 'string' && /\/characters\/wear(-winter)?\//.test(e.url) && !HEAD.test(e.url)) e.baked = true;
     if (e.body && !HEAD.test(e.body.url)) e.body.baked = true;
   }
-  return { REGISTRY, WARDROBE, LOOK_SLOTS, WALKER_LOOKS, RESIDENT_LOOKS, RESIDENT_AT, residentLook, lookOf, wardrobeOf };
+  // 새 몸 211 옷 구조 (사용자 12-20 22:00): per slot, the item worn if it has its own <name>_211.glb on the new body (WEAR_211),
+  // else that slot's default for the new body (DEFAULT_211) -- an item with no 211 file is not worn on it, its slot's default shows.
+  // An item's `replaces`, the eyes over the whole face, and an outfit over a top and bottom (and back) take defaults away as on the old body
+  const WEAR_211 = new Set([]); /* (the wear ids whose _211.glb is in, by 에셋's batches) */
+  const DEFAULT_211 = { face: 'character.player211.face', hair: 'character.player211.hair' };
+  const as211 = (id) => (REGISTRY[`${id}@211`] ||= { ...REGISTRY[id], url: REGISTRY[id].url.replace(/\.glb$/, '_211.glb'), low: undefined, lowUrl: undefined, body: undefined, baked: true });
+  function player211Of(plan, look = {}) {
+    const parts = { ...DEFAULT_211 }; const colors = {};
+    for (const [slot, id] of Object.entries(plan.slots || {})) {
+      if (!WEAR_211.has(id) || !REGISTRY[id]?.url) continue; as211(id);
+      for (const r of REGISTRY[id].fit?.replaces || []) delete parts[r];
+      if (slot === 'eyes') delete parts.face;
+      if (slot === 'outfit') { delete parts.top; delete parts.bottom; } else if (slot === 'top' || slot === 'bottom') delete parts.outfit;
+      parts[slot] = `${id}@211`; if (plan.colors?.[id]) colors[`${id}@211`] = plan.colors[id];
+    }
+    if (parts.hair === DEFAULT_211.hair) colors[DEFAULT_211.hair] = { hair: look.hairColor || '#4a3326' };
+    return { ...plan, parts: Object.values(parts), slots: parts, colors, transformation: null, body211: true };
+  }
+  return { REGISTRY, WARDROBE, LOOK_SLOTS, WALKER_LOOKS, RESIDENT_LOOKS, RESIDENT_AT, residentLook, lookOf, wardrobeOf, player211Of, WEAR_211, DEFAULT_211 };
 });

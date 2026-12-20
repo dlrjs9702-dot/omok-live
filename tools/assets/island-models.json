@@ -19140,6 +19140,18 @@
       "precompressed": true
     },
     {
+      "out": "characters/player211/player_face.glb",
+      "src": "player211:02. Game r2/wear/player_face.glb",
+      "sha256": "047e62b83ba995060d6bd90e86fb9ee19b2f5aa486f92910f702ea4103609abf",
+      "precompressed": true
+    },
+    {
+      "out": "characters/player211/player_hair.glb",
+      "src": "player211:02. Game r2/wear/player_hair.glb",
+      "sha256": "8b0fd5fe39a892d27f05f72e40bc35466b451e9719faffddfefe749edc1e4e79",
+      "precompressed": true
+    },
+    {
       "out": "characters/player211/player_base.glb",
       "src": "player211:01. High/player_base.glb",
       "sha256": "ab4b5c3cb61862a5c327a24c6cb43b027a72440879d4903cb8097d7c033ff81e"
@@ -19152,21 +19164,21 @@
     },
     {
       "out": "characters/motions/P211_Walk.glb",
-      "src": "player211:05. Source/work/motions-player-before516/Walk.glb",
-      "sha256": "3efd96f8057860d306f32d4acb5f88ae1dcb78ad6e0606922eaa1f114b8f2af1",
-      "args": ["-ac"]
+      "src": "player211:02. Game r2/motions/P211_Walk.glb",
+      "sha256": "04056985bbfe114b78d2b977c2ffddb461564257e5f36425748128dd8867b1a1",
+      "precompressed": true
     },
     {
       "out": "characters/motions/P211_Run.glb",
-      "src": "player211:05. Source/work/motions-player-before516/Run.glb",
-      "sha256": "fd50c50bd075f5a026fceca017fa337a5f13a0bf051aa8f612989d00b09a33a6",
-      "args": ["-ac"]
+      "src": "player211:02. Game r2/motions/P211_Run.glb",
+      "sha256": "2bb4afb7014d3ec5a8fcf1dab28acaa94345a1438f6489709d226c2d8b915ba9",
+      "precompressed": true
     },
     {
       "out": "characters/motions/P211_SitIdle.glb",
-      "src": "player211:05. Source/work/motions-player-before516/SitIdle.glb",
-      "sha256": "75ca6699043b2777df2fa5fc72bdd06c1ed95594ce47302f9827d485a09cccfe",
-      "args": ["-ac"]
+      "src": "player211:02. Game r2/motions/P211_SitIdle.glb",
+      "sha256": "84ed67c73456aa81eb33bdb0176a9be0c5807f9b8b04801ac0d22c812606a043",
+      "precompressed": true
     },
     {
       "out": "characters/motions/P211_Pickup.glb",
@@ -19176,15 +19188,15 @@
     },
     {
       "out": "characters/motions/P211_FishCast.glb",
-      "src": "player211:05. Source/work/motions-player-before516/FishCast.glb",
-      "sha256": "ea87038503d35e12f5c749293b9625b4b4de1b507dec0644c90837c4663bc7e5",
-      "args": ["-ac"]
+      "src": "player211:02. Game r2/motions/P211_FishCast.glb",
+      "sha256": "238d1a1811a33b00b79bd1cde4767f98dbdd2a03aadc007eb1c3017b4fdced1f",
+      "precompressed": true
     },
     {
       "out": "characters/motions/P211_NetSwing.glb",
-      "src": "player211:05. Source/work/motions-player-before516/NetSwing.glb",
-      "sha256": "8034468b3f44a953f842760e631aecb7c9856c19bf6ba924c068784ad69bc0e2",
-      "args": ["-ac"]
+      "src": "player211:02. Game r2/motions/P211_NetSwing.glb",
+      "sha256": "9d1f41922365fa7990ed20550bade2b0602ad276b278d5adb1d9f16514ae61a1",
+      "precompressed": true
     },
     {
       "out": "characters/motions/P211_Wave.glb",
@@ -19194,15 +19206,15 @@
     },
     {
       "out": "characters/motions/P211_HeartHands.glb",
-      "src": "player211:05. Source/work/motions-player-before516/HeartHands.glb",
-      "sha256": "3a1995106b2d965199b7e340e90743f1db686169fa4cc1b61190b6d9be560eaa",
-      "args": ["-ac"]
+      "src": "player211:02. Game r2/motions/P211_HeartHands.glb",
+      "sha256": "2bfe15f70981a484d349ff1ab39d4450b7cb042fbb6fa70f247e3f21b7199196",
+      "precompressed": true
     },
     {
       "out": "characters/motions/P211_Dance.glb",
-      "src": "player211:05. Source/work/motions-player-before516/Dance.glb",
-      "sha256": "a72e6ecd0efc8f9fb578fe8e8dfc593e897bb46f56728189d4cdbafc12529ac3",
-      "args": ["-ac"]
+      "src": "player211:02. Game r2/motions/P211_Dance.glb",
+      "sha256": "4019213c4767e93cfb06b9c0b93366b39f1a528a53b96afeb167d7edcb30d92e",
+      "precompressed": true
     }
   ],
   "sources": {
