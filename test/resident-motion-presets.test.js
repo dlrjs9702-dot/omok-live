@@ -32,7 +32,7 @@ test('주민 성격별 동작: 묶음마다 자기 Idle·느린 걸음·걸음(�
   }
   for (const id of ['bomi_work', 'bomi_off', 'duri_work', 'duri_off']) /* (204: their own bakes on the common names) */ assert.deepEqual(REGISTRY[`character.walker.${id}`].preset.animations, {}, `${id}: the common names`);
   /* (392 A assets 200: 마루 his own 14 on the common names -- each file in the game folder and its sha as the bundle's) */
-  const want = Object.fromEntries(require('../tools/assets/island-models.json').files.filter((f) => f.src.startsWith('maru200:07. Maru-in/05. Motions-M/')).map((f) => [path.basename(f.out, '.glb').replace(/^Maru_/, ''), f.sha256]));
+  const want = Object.fromEntries(require('../tools/assets/island-models.json').files.filter((f) => f.out.startsWith('characters/motions/Maru_')) /* (by its name: 225 rebaked them from another folder) */.map((f) => [path.basename(f.out, '.glb').replace(/^Maru_/, ''), f.sha256]));
   assert.equal(Object.keys(want).length, 14);
   for (const id of ['maru_off', 'maru_work']) { const p = REGISTRY[`character.walker.${id}`].preset; assert.deepEqual(p.animations, {}, id); assert.deepEqual(Object.keys(p.clips).sort(), Object.keys(want).sort(), id);
     for (const [n, url] of Object.entries(p.clips)) { assert.ok(REGISTRY['character.base'].clips[n], `${n}: a common name`); assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, '../public', url))).digest('hex'), want[n], `${id} ${n}`); } }
