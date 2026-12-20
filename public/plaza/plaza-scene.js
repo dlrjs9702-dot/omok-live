@@ -3471,7 +3471,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   }
   // SPACE with the net: the swing; resolves when the net is down with what it met -- { insect } or { resident } -- or null
   // (v1.10.260) the insect the swing is for: the nearest before me within 2.6 m; and the swing for where it is
-  function netTarget() { let best = null; let bd = Infinity; for (const [, h] of insectShown) { if (h.flee || h.hide > performance.now()) continue; const p = h.c.root.position; const d = inFan(p.x, p.z, 2.6); if (d < bd) { bd = d; best = h; } } return best; }
+  function netTarget() { let best = null; let bd = Infinity; for (const [, h] of insectShown) { if (h.flee || h.hide > performance.now()) continue; const p = h.c.root.position; if (wallBetween(p.x, p.z, 1.2)) continue; /* (Codex 561~600 P2 · 592: aimed as caught -- not one through a wall) */ const d = inFan(p.x, p.z, 2.6); if (d < bd) { bd = d; best = h; } } return best; }
   /* (12-19 사용자 「잡혔는지 명확하지도 않아」) a word in the screen's middle: caught big for 1.2 s, missed small */
   let netSayEl = null; let netSayT = 0;
   /* (505 A) the net in hand: how many insects are near (those drawn, INSECT_NEAR m) -- n < 0 hides it */
