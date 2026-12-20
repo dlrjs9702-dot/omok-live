@@ -32,7 +32,7 @@ async function shopper(browser, request, label, points = 0, gender = 'male', pre
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...(process.env.VIDEO_DIR ? { recordVideo: { dir: process.env.VIDEO_DIR, size: { width: 1280, height: 900 } } } : {}) }); /* (1.10.355: VIDEO_DIR -- the run's screens recorded, for a short clip of a game) */
   if (['rapier', 'circles'].includes(process.env.PHYSICS)) await context.addInitScript((m) => { window.__testPhysics = m; }, process.env.PHYSICS); /* (1.10.471; 474: Rapier is the default -- PHYSICS=circles a run the old way) */
   /* (545: the new body is the default and has no wardrobe yet -- the specs that check worn parts and their colours on the model see the old body) */
-  if (/(island-assets|island-refit79|island-xmas-assets|native-assets|resident-faces)\.spec\.js$/.test(require('@playwright/test').test.info().file)) await context.addInitScript(() => { try { localStorage.setItem('gc.body226', 'old'); } catch {} });
+  if (/(island-assets|island-refit79|island-xmas-assets|native-assets|resident-faces|motion36)\.spec\.js$/.test(require('@playwright/test').test.info().file)) await context.addInitScript(() => { try { localStorage.setItem('gc.body226', 'old'); } catch {} });
   if (prepareContext) await prepareContext(context);
   const page = await context.newPage();
   await page.setExtraHTTPHeaders({ 'X-Forwarded-For': uniqueIp() });
