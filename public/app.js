@@ -5568,7 +5568,7 @@
     if (!fishId || fishBusy || !document.body.classList.contains('fishFeel')) return; /* (#732 검토: not once the arrows' or the tug's answer is on its way -- that one decides) */
     if (fishTug) { const g = fishTug; fishTug = null; cancelAnimationFrame(g.raf); tugUp(); fishTugBox.classList.add('hidden'); fishTugReel.classList.remove('on'); fishTugBox.classList.remove('reeling'); window.IslandFeel?.edge(0); }
     fishArrowsEnd(); fishTimingEnd(); document.body.classList.remove('islandFishing');
-    api('/api/island/fish/cancel', { method: 'POST', body: '{}' }).catch(() => {}); plaza.controller?.fishLetGo?.(); showToast('🐟 놓아 줬어요. 미끼만 썼어요.', 2500);
+    api('/api/island/fish/cancel', { method: 'POST', body: JSON.stringify({ fishId }) }).catch(() => {}); plaza.controller?.fishLetGo?.(); /* (Codex P2 · 569: this cast's) */ showToast('🐟 놓아 줬어요. 미끼만 썼어요.', 2500);
   });
   window.addEventListener('keydown', (e) => { if (!fishTug || !(e.code === 'Space' || FISH_KEYS[e.code])) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.code === 'Space' && !e.repeat) tugDown(); }, true);
   window.addEventListener('keyup', (e) => { if (!fishTug || e.code !== 'Space') return; e.preventDefault(); e.stopImmediatePropagation(); tugUp(); }, true);

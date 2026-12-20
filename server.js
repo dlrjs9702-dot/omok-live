@@ -9611,7 +9611,8 @@ async function requestHandler(req, res) {
   if (pathname === '/api/island/fish/cancel' && req.method === 'POST') {
     const session = requireSession(req, res);
     if (!session) return;
-    fishCasts.delete(session.token);
+    const body = await parseJson(req).catch(() => ({})); const cast = fishCasts.get(session.token);
+    if (cast && (body.fishId == null || body.fishId === cast.id)) fishCasts.delete(session.token); /* (Codex 561~600 P2 · 569: a late let-go is its own cast's only -- not the next cast's, its bait spent) */
     return sendJson(res, 200, { ok: true });
   }
   if (pathname === '/api/island/photo' && req.method === 'POST') { // v1.10.43 기념사진: taken near a photo spot -> kept (spot and day only)
