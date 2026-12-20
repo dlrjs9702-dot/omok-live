@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.604 — 216 광장 건물 여섯 새 모델
+
+- 관공서와 백화점 정면, 구치소, 영웅 자리, 이웃골 집 아홉 채, 능선 계단이 새 모습이 됐어요. 자리와 크기는 그대로예요.
+
 ## v1.10.603 — 505 A 곤충 늘리기
 
 - 섬에 곤충이 훨씬 많아졌어요(한 번에 45곳 → 120곳). 봄 밤에도 반딧불이와 산누에나방이, 봄 나무에도 무당벌레가 나와요. 도감에서 아직 못 잡은 곤충도 사는 곳(나무·꽃밭·풀숲·물가·등불)과 계절 땅 · 낮/밤을 알려 줘요. 잠자리채를 들면 「근처 곤충 N」이 보여요.
