@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.612 — 545 새 플레이어 몸 기본: 남자 player226 · 여자 player228_girl(폰 파일 약 3만 삼각형, 뼈 56개), 다른 사람도 새 몸으로, 메뉴 「원래 몸으로 돌아가기」(gc.body226). 공용 동작은 엉덩이 높이 0.81로 들어 올림, 낚싯대 · 잠자리채는 holds226. 새 몸 옷은 다음 단계.
+
+- 모든 플레이어가 새 몸(남자 · 여자)으로 보여요. 메뉴에서 원래 몸으로 돌아갈 수 있어요.
+
 ## v1.10.611 — 경제 통계: 날짜별 taxIssued(그날 나온 세금) 추가
 
 - 관리자 경제 통계(`/api/admin/economy/stats`)에 날짜별 `taxIssued`: 그날 매긴 세금(20만 상한 전, PG는 `tax_days.tax` 합).
