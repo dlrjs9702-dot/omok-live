@@ -116,7 +116,9 @@ test('로비 포인트 내역 API: 본인 조회·정렬·페이지·격리·읽
   });
 
   await t.test('조회만으로 잔액·원장 파일이 바뀌지 않는다', async () => {
-    const snapshot = await ledgerFile();
+    /* (#777 CI: the boot's weekly title settling (server.js settleWeeklyTitles, not awaited) still writing its weeks -- the file still first) */
+    let snapshot = await ledgerFile();
+    for (let still = 0, k = 0; still < 3 && k < 100; k += 1) { await new Promise((r) => setTimeout(r, 100)); const now = await ledgerFile(); still = now === snapshot ? still + 1 : 0; snapshot = now; }
     for (let i = 0; i < 5; i += 1) await api('/api/points/history?limit=2', a);
     await api('/api/points/history', b);
     assert.equal(await ledgerFile(), snapshot);
