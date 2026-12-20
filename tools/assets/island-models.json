@@ -142,74 +142,74 @@
     },
     {
       "out": "additions-v1/houses/cottage_0.glb",
-      "src": "flicker150:06. Kept from game/additions-v1/houses/cottage_0.glb",
-      "sha256": "f484f5ff37042def6f2431dbc1c53a586815e261f9f44273dfa0f859a42c546b",
-      "lowSrc": "flicker150:02. Low/additions-v1/houses/cottage_0_low.glb",
-      "lowSha256": "fbbdf0e53081568538469a7c28f1588caf719425aa4af0de0a65c8ee97c2434f",
+      "src": "plaza216:01. High/cottage_0.glb",
+      "sha256": "17fe0cb56e1225d593c2db093138421f6f0bd993c9e101011048d4486ea8d230",
+      "lowSrc": "plaza216:02. Low/cottage_0_low.glb",
+      "lowSha256": "447f412490e78747a7256a268deafb0d590ea60b03f21f37e9411c8b3ca87b75",
       "precompressed": true
     },
     {
       "out": "additions-v1/houses/cottage_1.glb",
-      "src": "flicker150:06. Kept from game/additions-v1/houses/cottage_1.glb",
-      "sha256": "b3c046910432ea13e59e50bd37cce608208d3ec322f72bc34760487caa90c3bc",
-      "lowSrc": "flicker150:02. Low/additions-v1/houses/cottage_1_low.glb",
-      "lowSha256": "df9952ac0cff1e6892327e196dbeea2e92ff53e43a824ab5a609eee35ba3092c",
+      "src": "plaza216:01. High/cottage_1.glb",
+      "sha256": "a93843d9b60ea8315e1a0071489fa4b27f808ea3edaa4c148c05aca552654615",
+      "lowSrc": "plaza216:02. Low/cottage_1_low.glb",
+      "lowSha256": "f1aaf92ca3a3a9cb1c56c19d17a9514e79de6b526598ea8ee3168a3f5e3a28e7",
       "precompressed": true
     },
     {
       "out": "additions-v1/houses/cottage_2.glb",
-      "src": "flicker150:06. Kept from game/additions-v1/houses/cottage_2.glb",
-      "sha256": "b5bc1f04b10729b1ac524728303d38fc4d625aec9ff37a2d6f0a19f3bc0e6225",
-      "lowSrc": "flicker150:02. Low/additions-v1/houses/cottage_2_low.glb",
-      "lowSha256": "1b23d7650c8b0c511f7dd5549872c67a94c5f7685b93ff4314137b212b6a9dfe",
+      "src": "plaza216:01. High/cottage_2.glb",
+      "sha256": "29bc2b8254b704015ac9078239f46fb17924b5910c081d521c5231fe9f3336ac",
+      "lowSrc": "plaza216:02. Low/cottage_2_low.glb",
+      "lowSha256": "e8eaec227012f4814bd37c89e9a5ca63dd4e3bbe0e09e621d9d2b4db413d943a",
       "precompressed": true
     },
     {
       "out": "additions-v1/houses/cottage_3.glb",
-      "src": "flicker150:06. Kept from game/additions-v1/houses/cottage_3.glb",
-      "sha256": "6f1c76c8e2d9f538a03df0a84ea38521141c19427b210d6cf6ee0bebdf05e470",
-      "lowSrc": "flicker150:02. Low/additions-v1/houses/cottage_3_low.glb",
-      "lowSha256": "0583c91f6905f9bc319b3e4470d6f29ed3d1b22a5bfa7e50b35d40ac2c88cfe3",
+      "src": "plaza216:01. High/cottage_3.glb",
+      "sha256": "83eaff9b24bde52d973f52c8d879f16cbe36672711659f22c6e78e33019109cc",
+      "lowSrc": "plaza216:02. Low/cottage_3_low.glb",
+      "lowSha256": "a8f6fc4a40d28706d3a74f1ac5e45b85cb0bf7bbc3b915e48adb0693cef8dba6",
       "precompressed": true
     },
     {
       "out": "additions-v1/houses/cottage_4.glb",
-      "src": "flicker150:06. Kept from game/additions-v1/houses/cottage_4.glb",
-      "sha256": "ef995283a8963a6778f76d49aef253061f2bba81df561705beb704f41656ac79",
-      "lowSrc": "flicker150:02. Low/additions-v1/houses/cottage_4_low.glb",
-      "lowSha256": "618c3b43cbb0fd742a2046d2e450a14904b49cc9f94bcf2377ea8b910cd25ec0",
+      "src": "plaza216:01. High/cottage_4.glb",
+      "sha256": "ad7e19f3ab975e96447ef1bd53b8b961eb708a341c4c40d2c12f44bcbf159c15",
+      "lowSrc": "plaza216:02. Low/cottage_4_low.glb",
+      "lowSha256": "425c5aa9258f044d128e600db7782099f85979255a37e55a64e1b8f63fd29b1e",
       "precompressed": true
     },
     {
       "out": "additions-v1/houses/cottage_5.glb",
-      "src": "flicker150:06. Kept from game/additions-v1/houses/cottage_5.glb",
-      "sha256": "2243910a726767b7d27bb9e39a8bc168b64198b49ce1c11b73d3dc825344955c",
-      "lowSrc": "flicker150:02. Low/additions-v1/houses/cottage_5_low.glb",
-      "lowSha256": "985414c6760db0858a16f225f90257465c56f422aab06907b43309da02895b05",
+      "src": "plaza216:01. High/cottage_5.glb",
+      "sha256": "81f0c26370d082a644bc458f0e902d6d7b318b19e93dca388c0d996ae3e35593",
+      "lowSrc": "plaza216:02. Low/cottage_5_low.glb",
+      "lowSha256": "4871868b901ba6178b3ab6172d53dc96e5a8aa1892aeeaf47308befcf5011664",
       "precompressed": true
     },
     {
       "out": "additions-v1/houses/cottage_6.glb",
-      "src": "flicker150:06. Kept from game/additions-v1/houses/cottage_6.glb",
-      "sha256": "8c79657af16378d17a7cee9cd65dbc866cfce50310f61502badb0844eb1bb3c3",
-      "lowSrc": "flicker150:02. Low/additions-v1/houses/cottage_6_low.glb",
-      "lowSha256": "eae2e15bcb47097a9585b395f94bc7ba1a22da324d02a60dee5b2186e2f349a8",
+      "src": "plaza216:01. High/cottage_6.glb",
+      "sha256": "b3f6d3dd5b786206cdd6666e5cba56bc3e1dfc9ddc17e1421322fdb3e10e1b57",
+      "lowSrc": "plaza216:02. Low/cottage_6_low.glb",
+      "lowSha256": "05ba9f9c071cfda3be059c5a1c642f692f0f992c2540dd502c204a48e3fd306d",
       "precompressed": true
     },
     {
       "out": "additions-v1/houses/cottage_7.glb",
-      "src": "flicker150:06. Kept from game/additions-v1/houses/cottage_7.glb",
-      "sha256": "1a41922b6b10880061288897b0cca33391ac439ae16afe7cf3db52ea192f9aef",
-      "lowSrc": "flicker150:02. Low/additions-v1/houses/cottage_7_low.glb",
-      "lowSha256": "47516591a75b3c3f7eed232ad247c8c55bdf1cee604b0a81d010415cc21260ad",
+      "src": "plaza216:01. High/cottage_7.glb",
+      "sha256": "cde09fb54b1742c92058cbe72161abe8a1d8ccf2445a778e324fec7fdf580749",
+      "lowSrc": "plaza216:02. Low/cottage_7_low.glb",
+      "lowSha256": "dc91606c346c1e1319a16549d76879354f52116667bdb4fc46370f4de5914d32",
       "precompressed": true
     },
     {
       "out": "additions-v1/houses/cottage_8.glb",
-      "src": "flicker150:06. Kept from game/additions-v1/houses/cottage_8.glb",
-      "sha256": "f36902e076f8b4eb140d57e350b76025b91b784b27a7161292ae328bd7bd8c0a",
-      "lowSrc": "flicker150:02. Low/additions-v1/houses/cottage_8_low.glb",
-      "lowSha256": "b46caadae3cbf82946f43886d90356dd2e43e11a9f6ac8a703e0ec25d00e8cfd",
+      "src": "plaza216:01. High/cottage_8.glb",
+      "sha256": "1bc323794c283da9f778e82b46b3c35176e3d0e03e36f1146c38c5d4247ab01b",
+      "lowSrc": "plaza216:02. Low/cottage_8_low.glb",
+      "lowSha256": "e96d2df411acf3728ab783e1caa70e79b624dd4433042b1b30d72731a952c10e",
       "precompressed": true
     },
     {
@@ -5031,18 +5031,18 @@
     },
     {
       "out": "dalmaru-v1/facade_mall.glb",
-      "src": "flicker150:01. High/dalmaru-v1/facade_mall.glb",
-      "sha256": "4470b7eca64f80edb04bef710fc07c6014acae34b1d942da9b4bf059fb9dbf4c",
-      "lowSrc": "dalmaru55:02. Low/facade_mall_low.glb",
-      "lowSha256": "4d60fbbdd7693b5024e277d2942e86b8f91b22878440835c16cdb552f092981e",
+      "src": "plaza216:01. High/facade_mall.glb",
+      "sha256": "da2962f80d099ad4e0921a437cec9e35d76a6f4ec40000653a195d0b09cf24f2",
+      "lowSrc": "plaza216:02. Low/facade_mall_low.glb",
+      "lowSha256": "d9fabf61a0a711ef184a023853f057b2b7fe79c7b97d7c9217f070bdb6e676e0",
       "precompressed": true
     },
     {
       "out": "dalmaru-v1/facade_townhall.glb",
-      "src": "flicker150:01. High/dalmaru-v1/facade_townhall.glb",
-      "sha256": "59f9a1db7ca8ed65da8d8430d4b6deb2efe96d683ae350c3931002414d1ee442",
-      "lowSrc": "dalmaru55:02. Low/facade_townhall_low.glb",
-      "lowSha256": "a621acdccda07e66addc2570e9a161abdabca975b6c0ddf1abcc05a93e66a755",
+      "src": "plaza216:01. High/facade_townhall.glb",
+      "sha256": "b3e499dce8f161b430edb1905af70c017afbc814350b9937961e15bb58d58b38",
+      "lowSrc": "plaza216:02. Low/facade_townhall_low.glb",
+      "lowSha256": "4e15d496fa79da189a4e0d59bfc4b4f232745403f6b4316f139d2ae3c3aacb69",
       "precompressed": true
     },
     {
@@ -5063,10 +5063,10 @@
     },
     {
       "out": "dalmaru-v1/niche_hero.glb",
-      "src": "dalmaru55:01. High/niche_hero.glb",
-      "sha256": "26d1761060cf44449ff10e3afca90b01291d05646f8206eb05bb6678e928a985",
-      "lowSrc": "dalmaru55:02. Low/niche_hero_low.glb",
-      "lowSha256": "dc99fb24f4517b72ffcab1edc3c4cf3d590a9666e517dd8defe94244e783fbd0",
+      "src": "plaza216:01. High/niche_hero.glb",
+      "sha256": "2e54f04e96852980459c6de5243f32c2a7e004a40ce9c21a64b07eec5d9e0011",
+      "lowSrc": "plaza216:02. Low/niche_hero_low.glb",
+      "lowSha256": "8988568be419bd52d8ae75f0e22b87d19dbb685e0d2b1cba015cee67e54c5e3d",
       "precompressed": true
     },
     {
@@ -5087,10 +5087,10 @@
     },
     {
       "out": "dalmaru-v1/stairs_ridge.glb",
-      "src": "dalmaru55:01. High/stairs_ridge.glb",
-      "sha256": "b31849afe9182c565986da3fbf30f2a88575a759cef94ec7b5a771a876c082ca",
-      "lowSrc": "dalmaru55:02. Low/stairs_ridge_low.glb",
-      "lowSha256": "ddc6cb3db1b8dd90aeb01319e7b3680330434d2135dee60d4f9b00da45015957",
+      "src": "plaza216:01. High/stairs_ridge.glb",
+      "sha256": "647aa3f543e9b914d912b2c80979f7e4157003fe75f993d2c62f89612af8f7e5",
+      "lowSrc": "plaza216:02. Low/stairs_ridge_low.glb",
+      "lowSha256": "40cc3eda6749a79a13fb70959afb7253cdbe5c96867a130fca2bea1e9ccb22f9",
       "precompressed": true
     },
     {
@@ -7741,10 +7741,10 @@
     },
     {
       "out": "jail-v1/jail_exterior.glb",
-      "src": "flicker150:01. High/jail-v1/jail_exterior.glb",
-      "sha256": "12b9cd627a81252bdb366baae3d25915f3c8f19258b92a353ed75bf5df5aced0",
-      "lowSrc": "jail67:02. Low/jail_exterior_low.glb",
-      "lowSha256": "20d524265dad1fa2d0c6db3880785dc0f467bbffc3df3dd949774ceec1dde2f4",
+      "src": "plaza216:01. High/jail_exterior.glb",
+      "sha256": "71d16533592c44e89e169424a9beab3b8d9149f3df40818b66871968a859eef0",
+      "lowSrc": "plaza216:02. Low/jail_exterior_low.glb",
+      "lowSha256": "6553fd0ec5a9f742f370dabf739f6063ea7456db8abca7463cc9ea0e8b5a8f2a",
       "precompressed": true
     },
     {
@@ -19360,6 +19360,7 @@
     "den189": "189. Game Island den bartender 2026-11-30",
     "group2c201": "201. Game Island residents group2 concepts 2026-12-13",
     "player211": "211. Game Island player remake concepts 2026-12-17",
-    "insect220": "220. Game Island insects and hand items models 2026-12-19"
+    "insect220": "220. Game Island insects and hand items models 2026-12-19",
+    "plaza216": "216. Game Island plaza buildings models 2026-12-19"
   }
 }
