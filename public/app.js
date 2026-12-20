@@ -3481,12 +3481,14 @@
     let kind = 'ball'; let color = TR.KINDS.ball.colors[0]; let slot = null; let busy = false; let ask = null; /* (#637 네온: one requestId per choice -- a lost answer pressed again is the same request) */
     const EMOJI = { ball: '🔴', ribbon: '🎀', bell: '🔔', candy: '🍭', bulb: '💡', star_small: '⭐' };
     const draw = () => {
+      if (!card.isConnected) return; /* (Codex 561~600 P2 · 588: a late answer after the window shut -- not onto the next 3D preview) */
       const v = treeView; if (!v) { card.replaceChildren(el('p', 'emptyState', '지금은 트리를 꾸밀 수 없어요.')); return; }
       const kinds = el('div', 'treeKinds'); for (const [id, K] of Object.entries(TR.KINDS)) { const b = el('button', id === kind ? 'pill selected' : 'pill', `${EMOJI[id]} ${K.name} · ${K.price.toLocaleString()}P`); b.type = 'button'; b.addEventListener('click', () => { if (busy) return; /* (482~490 검토 B3: the choice held while it hangs) */ kind = id; color = K.colors[0] || null; draw(); }); kinds.append(b); }
       const colors = el('div', 'treeColors'); for (const c of TR.KINDS[kind].colors) { const b = el('button', `swatch${c === color ? ' selected' : ''}`); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', c); b.addEventListener('click', () => { if (busy) return; color = c; draw(); }); colors.append(b); }
       /* (8d9ffaa5 사용자: not a cut-open plan -- the tree as a 3D model, as the dressing window shows me: dragged round, a white dot tapped
          is a free place, my pick shown on it in its kind and colour; one tapped that is taken says who) */
-      const map = canvas3d; plaza.controller?.tryOn?.(canvas3d, { tree: { slots: v.slots, slot, kind, color: TR.KINDS[kind].colors.length ? color : null } });
+      let map = canvas3d; if (plaza.controller?.tryOn?.(canvas3d, { tree: { slots: v.slots, slot, kind, color: TR.KINDS[kind].colors.length ? color : null } }) === false) { /* (Codex P2 · 588: no 3D here -- the free places as buttons) */
+        map = el('div', 'treeColors'); for (let i = 0; i < v.slotsAll; i += 1) { if (v.slots[i]) continue; const b = el('button', i === slot ? 'pill selected' : 'pill', String(i + 1)); b.type = 'button'; b.addEventListener('click', () => { if (busy) return; slot = i; draw(); }); map.append(b); } }
       const hint = el('p', 'lookMeta', slot == null ? '돌려 보고 흰 점을 눌러 자리를 골라요' : '고른 자리에 미리 달아 봤어요');
       const left = Math.max(0, v.daily - v.mine); const full = Object.keys(v.slots).length >= v.slotsAll;
       const go = el('button', 'primary', full ? '트리가 가득 찼어요' : left ? `달기 · ${TR.KINDS[kind].price.toLocaleString()}P (오늘 ${left}개 더)` : '오늘은 다 달았어요'); go.type = 'button'; go.disabled = busy || full || !left || slot == null;
