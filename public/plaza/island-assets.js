@@ -889,11 +889,12 @@
   // 새 몸 211 옷 구조 (사용자 12-20 22:00): per slot, the item worn if it has its own <name>_211.glb on the new body (WEAR_211),
   // else that slot's default for the new body (DEFAULT_211) -- an item with no 211 file is not worn on it, its slot's default shows.
   // An item's `replaces`, the eyes over the whole face, and an outfit over a top and bottom (and back) take defaults away as on the old body
-  const WEAR_211 = new Set([]); /* (the wear ids whose _211.glb is in, by 에셋's batches) */
-  const DEFAULT_211 = { face: 'character.player211.face', hair: 'character.player211.hair' };
-  const as211 = (id) => (REGISTRY[`${id}@211`] ||= { ...REGISTRY[id], url: REGISTRY[id].url.replace(/\.glb$/, '_211.glb'), low: undefined, lowUrl: undefined, body: undefined, baked: true });
+  const WEAR_211 = new Set(['wear.basic_shirt', 'wear.basic_pants', 'wear.shoes', 'wear.female_shirt', 'wear.short_skirt']); /* (the wear ids whose _211.glb is in, by 에셋's batches -- first the base clothes) */
+  const DEFAULT_211 = { face: 'character.player211.face', hair: 'character.player211.hair' }; /* (+ the gender's base top, bottom and shoes in their _211 files) */
+  const as211 = (id) => (REGISTRY[`${id}@211`] ||= { ...REGISTRY[id], url: REGISTRY[id].url.replace(/\.glb$/, '_211.glb'), low: REGISTRY[id].low ? { ...REGISTRY[id].low, url: REGISTRY[id].low.url.replace(/_low\.glb$/, '_211_low.glb') } : undefined, body: undefined, baked: true });
   function player211Of(plan, look = {}) {
-    const parts = { ...DEFAULT_211 }; const colors = {};
+    const base = wardrobeOf({ gender: look.gender }).slots; const parts = { ...DEFAULT_211 }; const colors = {};
+    for (const slot of ['top', 'bottom', 'shoes']) if (base[slot] && WEAR_211.has(base[slot])) { as211(base[slot]); parts[slot] = `${base[slot]}@211`; }
     for (const [slot, id] of Object.entries(plan.slots || {})) {
       if (!WEAR_211.has(id) || !REGISTRY[id]?.url) continue; as211(id);
       for (const r of REGISTRY[id].fit?.replaces || []) delete parts[r];

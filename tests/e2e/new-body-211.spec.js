@@ -28,7 +28,7 @@ test('새 몸 211: 메뉴로 켜면 기본 얼굴 · 머리, _211 없는 옷은 
   /* the cape has no _211 file: not on the new body -- the defaults; the one with its file worn as itself */
   const want = has ? `${has}@211` : null;
   await expect.poll(async () => { const w = await worn(page); return w.includes(D.hair) && !w.some((id) => id.startsWith(cape)) && (!want || w.includes(want)); }, { timeout: 30000 }).toBe(true);
-  if (!want) expect(await worn(page)).toEqual([D.face, D.hair].sort());
+  if (!want) expect(await worn(page)).toEqual([D.face, D.hair, 'wear.basic_shirt@211', 'wear.basic_pants@211', 'wear.shoes@211'].sort()); /* (the male base clothes' _211 files) */
   expect((await page.evaluate(() => window.PlazaDebug().body211().colors)).hair).toBe('#4a3326');
   await expectNoScriptError(page);
   await who.context.close();

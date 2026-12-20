@@ -19140,6 +19140,46 @@
       "precompressed": true
     },
     {
+      "out": "characters/wear/basic_shirt_211.glb",
+      "src": "player211:02. Game r2/wear/basic_shirt_211.glb",
+      "sha256": "d8c2a65a70e207713391dfdbb321a0614a53b30dc81726a8af02250db285dabc",
+      "lowSrc": "player211:02. Game r2/wear/basic_shirt_211_low.glb",
+      "lowSha256": "a2895d7dad23db628a03d77343dbd93bfbe409e330fbba2947eae87d78373be6",
+      "precompressed": true
+    },
+    {
+      "out": "characters/wear/basic_pants_211.glb",
+      "src": "player211:02. Game r2/wear/basic_pants_211.glb",
+      "sha256": "3f7c7d1cddb94f0437f1b5fdd9d26871373ba80c8494bf8621d1681d0f1ff880",
+      "lowSrc": "player211:02. Game r2/wear/basic_pants_211_low.glb",
+      "lowSha256": "0d25d7dcc85ac9618a87f9413d250c5a7703d3443448178390424d62b471bb68",
+      "precompressed": true
+    },
+    {
+      "out": "characters/wear/shoes_211.glb",
+      "src": "player211:02. Game r2/wear/shoes_211.glb",
+      "sha256": "64b3bc32045161cb74fd7152ed2995f5a4781d1d3f4535b13d31c96e7a90b41d",
+      "lowSrc": "player211:02. Game r2/wear/shoes_211_low.glb",
+      "lowSha256": "fbbf83d9b0805bbb1b6ced0dbc5d1c99e94c531cf42ff874853a616fad49e598",
+      "precompressed": true
+    },
+    {
+      "out": "characters/wear/female_shirt_211.glb",
+      "src": "player211:02. Game r2/wear/female_shirt_211.glb",
+      "sha256": "1d6d4e8f99b39916ad043894381b40c74b10f580fed65f049f3b764dd6f7dd1a",
+      "lowSrc": "player211:02. Game r2/wear/female_shirt_211_low.glb",
+      "lowSha256": "a5db0d7074db77495f93098ebf1161e6722e6f70fac228edfc0c9fce520215e9",
+      "precompressed": true
+    },
+    {
+      "out": "characters/wear/short_skirt_211.glb",
+      "src": "player211:02. Game r2/wear/short_skirt_211.glb",
+      "sha256": "5148e3e0c66f31ec4bf79b328c8e32a455d0f64515b1a36d9efd80241809d991",
+      "lowSrc": "player211:02. Game r2/wear/short_skirt_211_low.glb",
+      "lowSha256": "7dc66a3dad1ffaf5223e04c7de5687ea284ddff13a506468d5dab05c22896b96",
+      "precompressed": true
+    },
+    {
       "out": "characters/player211/player_face.glb",
       "src": "player211:02. Game r2/wear/player_face.glb",
       "sha256": "047e62b83ba995060d6bd90e86fb9ee19b2f5aa486f92910f702ea4103609abf",
