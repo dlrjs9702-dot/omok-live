@@ -87,10 +87,10 @@
     },
     {
       "out": "additions-v1/facilities/games.glb",
-      "src": "flicker150:06. Kept from game/additions-v1/facilities/games.glb",
-      "sha256": "cf07bb759965a38fd07f5ba09c18361bbd66c021c6db65678659043dbd23b84a",
-      "lowSrc": "flicker150:02. Low/additions-v1/facilities/games_low.glb",
-      "lowSha256": "fea46e7af1fa32df757d0dbad8f3ff1544a4b674884ed52fc76f0f67b8b5ada2",
+      "src": "props217:01. High/games.glb",
+      "sha256": "e790e27fe15ad012dc41f8c3a90ea3c3b294572c046c71a5d2d0062dac6b2a49",
+      "lowSrc": "props217:02. Low/games_low.glb",
+      "lowSha256": "3b0ada10dbfe63e6876e3a755a11386a94fba6a9800aef3db2d81fadc3d40c77",
       "precompressed": true
     },
     {
@@ -1926,10 +1926,10 @@
     },
     {
       "out": "signs-v1/sign_stand.glb",
-      "src": "flicker150:01. High/signs-v1/sign_stand.glb",
-      "sha256": "e96bf7134f61654c47d7506487915a1d9bebb3a0af48276b81cb34e2f50b33ff",
-      "lowSrc": "flicker150:02. Low/signs-v1/sign_stand_low.glb",
-      "lowSha256": "137d4940f63f3950f985f8308b25179a3aa436f0b62ca0b651b708d5956932d5",
+      "src": "props217:01. High/sign_stand.glb",
+      "sha256": "721c4994df91a93dc36f4577265e1b40de3603777e947b93d4d8f3f1fabf1940",
+      "lowSrc": "props217:02. Low/sign_stand_low.glb",
+      "lowSha256": "09565a2d60024082bbf44de39e65904b88fedc3d0771cddd5972938731740083",
       "precompressed": true
     },
     {
@@ -4009,34 +4009,34 @@
     },
     {
       "out": "village-v1/mural_stage0.glb",
-      "src": "flicker150:01. High/village-v1/mural_stage0.glb",
-      "sha256": "faad38fa8c2f689a8a17b1a05d896eb0d19238399e30a65fa0bc325f9523dc14",
-      "lowSrc": "flicker150:02. Low/village-v1/mural_stage0_low.glb",
-      "lowSha256": "3c63dcd9f65663468ce927d16fb08ba599f64978c03bec9f58d6c4bfa30fa844",
+      "src": "props217:01. High/mural_stage0.glb",
+      "sha256": "6a7d35954a7bf9fa73124ded74ad0a3c149609658f0aff797a34bb37028eed96",
+      "lowSrc": "props217:02. Low/mural_stage0_low.glb",
+      "lowSha256": "73587cdb0885c7eac0119f397e1cb2e28644353527339a5126ef1c01aa85db78",
       "precompressed": true
     },
     {
       "out": "village-v1/mural_stage1.glb",
-      "src": "flicker150:01. High/village-v1/mural_stage1.glb",
-      "sha256": "c714ed1f49c64ba6dbdf7543965463340f2489fe6186e802eaac0a07f005adf8",
-      "lowSrc": "flicker150:02. Low/village-v1/mural_stage1_low.glb",
-      "lowSha256": "12fada3006330208b7dcb70cf28e7025e954e8490501b378b867a0ae7780edac",
+      "src": "props217:01. High/mural_stage1.glb",
+      "sha256": "a24c963ae2cd0cc22f8a7a55de1d409460f82eeb9f491cf1c34d3e92d38b9194",
+      "lowSrc": "props217:02. Low/mural_stage1_low.glb",
+      "lowSha256": "abb06b67a198fa0328dcbce608d9bf3d4df47af5cc44ee024e8d33a62a32826f",
       "precompressed": true
     },
     {
       "out": "village-v1/mural_stage2.glb",
-      "src": "flicker150:01. High/village-v1/mural_stage2.glb",
-      "sha256": "1399a2928c0da08060511166c39fb484b0c27eb032ac79dfa2d3b1fec56d2358",
-      "lowSrc": "flicker150:02. Low/village-v1/mural_stage2_low.glb",
-      "lowSha256": "5c24bfcd44478fc51011f59a8672ee480e2de122d56c744a8f20ad57300aef16",
+      "src": "props217:01. High/mural_stage2.glb",
+      "sha256": "f08b960d26b1ef21dcb0da64db410077603817549fb3581d55821fab520d9e8d",
+      "lowSrc": "props217:02. Low/mural_stage2_low.glb",
+      "lowSha256": "64adc7647ddca5a49d951c2c1c7f52ccfadb46b424c0ecf353ccc3c980391859",
       "precompressed": true
     },
     {
       "out": "village-v1/mural_stage3.glb",
-      "src": "flicker150:01. High/village-v1/mural_stage3.glb",
-      "sha256": "5dc082f0438982713250e6a6d2160f5dab8574c22f7b9a1e4a0fe15f4466106d",
-      "lowSrc": "flicker150:02. Low/village-v1/mural_stage3_low.glb",
-      "lowSha256": "97396fcf61ff837099a811d6f4f3b2f24c235c43382ae3ff46522cb461ba05f9",
+      "src": "props217:01. High/mural_stage3.glb",
+      "sha256": "8cd7d534f814753fb5d38fa8066d647ce3d65d3756b88a79787f3713ee10eaca",
+      "lowSrc": "props217:02. Low/mural_stage3_low.glb",
+      "lowSha256": "0125de55b6c6c9f0294a069e57554a5ea99885978527ec73a1de129d6d6374c4",
       "precompressed": true
     },
     {
@@ -5199,42 +5199,42 @@
     },
     {
       "out": "plaza-v1/plaza_garden_round_spring.glb",
-      "src": "flicker150:01. High/plaza-v1/plaza_garden_round_spring.glb",
-      "sha256": "5273fbbe3af4e4ad0834ee49d22a4207ecbea5b2581b86c2064dbf3b70ecb47a",
-      "lowSrc": "flicker150:02. Low/plaza-v1/plaza_garden_round_spring_low.glb",
-      "lowSha256": "5e14b59b91cff7da4c16126a27dfcbcf3f097c4256afd740db3e237faee1b9a9",
+      "src": "props217:01. High/plaza_garden_round_spring.glb",
+      "sha256": "7d058e4f8e5677e75d3965b04b35c3a4af9eb818c4d31b9a6e33bc9d752baa23",
+      "lowSrc": "props217:02. Low/plaza_garden_round_spring_low.glb",
+      "lowSha256": "ed0448c1e8d88314035ce6b13c73c2c8217d251b529b2c9939d5ea8010d813e1",
       "precompressed": true
     },
     {
       "out": "plaza-v1/plaza_garden_round_summer.glb",
-      "src": "flicker150:01. High/plaza-v1/plaza_garden_round_summer.glb",
-      "sha256": "0cc6cc9653a7a4cdae45dbc4eec2b7af85246571b21be46da38a1816b63c8703",
-      "lowSrc": "flicker150:02. Low/plaza-v1/plaza_garden_round_summer_low.glb",
-      "lowSha256": "7d97a4cfbb66e88b58e04f7fe0581e983e829c4527a8c7465772578ff84cbf60",
+      "src": "props217:01. High/plaza_garden_round_summer.glb",
+      "sha256": "715d97435deb68a39aeaecb0b73f63e9df79d070d67beaa6e7781a76aa2995d8",
+      "lowSrc": "props217:02. Low/plaza_garden_round_summer_low.glb",
+      "lowSha256": "8facdceb44c70cf876b2371d9fa94cb9a51e56dfff7d0b95732f6352cc942338",
       "precompressed": true
     },
     {
       "out": "plaza-v1/plaza_garden_round_autumn.glb",
-      "src": "flicker150:01. High/plaza-v1/plaza_garden_round_autumn.glb",
-      "sha256": "0f51ac1e56156856f0fe410da0a53f20a90c0bf1eea8cba1b3011cc8c7ffb578",
-      "lowSrc": "flicker150:02. Low/plaza-v1/plaza_garden_round_autumn_low.glb",
-      "lowSha256": "157d3067a6cbea5998bd1b8040f430ae037c8ba171a121b4c72fa95c47b01b93",
+      "src": "props217:01. High/plaza_garden_round_autumn.glb",
+      "sha256": "6afaf78b54b6ddb67e049907d1ba0c540d953e3571892646669f561438a5399d",
+      "lowSrc": "props217:02. Low/plaza_garden_round_autumn_low.glb",
+      "lowSha256": "0ded6df279b6706c0689137aa5ce4701e224b0ef54a4d57c7a6e83e21256f857",
       "precompressed": true
     },
     {
       "out": "plaza-v1/plaza_garden_round_winter.glb",
-      "src": "flicker150:01. High/plaza-v1/plaza_garden_round_winter.glb",
-      "sha256": "f02fd61eb1677d62aa69dd0d435511dcdf6cee3a3f6e347458c89607f42c5c6b",
-      "lowSrc": "flicker150:02. Low/plaza-v1/plaza_garden_round_winter_low.glb",
-      "lowSha256": "8b8475922a91dbe55effe103d2efe18ea7adf7e4abdd3d7726f056570449b510",
+      "src": "props217:01. High/plaza_garden_round_winter.glb",
+      "sha256": "1e277f1991ac8c7750443a31000267b85e06eb9dbd717a9d7b8a780a92e8eeef",
+      "lowSrc": "props217:02. Low/plaza_garden_round_winter_low.glb",
+      "lowSha256": "0658b2a63c5a6b153ec9a7e8579d29a17ec5df8bf0f0aed1b154dffc321bfdbd",
       "precompressed": true
     },
     {
       "out": "plaza-v1/plaza_medallion.glb",
-      "src": "polish164:01. High/plaza-v1/plaza_medallion.glb",
-      "sha256": "96d2bdca5f4b7d1303adf5bd26877220c2d0cdacfff2d9f52f8b2954dda93a0f",
-      "lowSrc": "polish164:02. Low/plaza-v1/plaza_medallion_low.glb",
-      "lowSha256": "97bacd348a051dac092b5acf0e3836b35f760ad177b1b90f451e109155db17fb",
+      "src": "props217:01. High/plaza_medallion.glb",
+      "sha256": "4cf2c0a7ac72d2cfec0cee88e4b763ce22ef044cfac0145ccd82b151be41d96a",
+      "lowSrc": "props217:02. Low/plaza_medallion_low.glb",
+      "lowSha256": "c1fe0a789ba65a4e3c59f90d26a76c52d570c56ceb356cf2b4302c95f7a69b86",
       "precompressed": true
     },
     {
@@ -8906,10 +8906,10 @@
     },
     {
       "out": "season-v1/contest_tent.glb",
-      "src": "flicker150:01. High/season-v1/contest_tent.glb",
-      "sha256": "6cb87a2b7a13996da865c871171e17c3272da9d7d1ea6a3c5b9c8e0cccac06c0",
-      "lowSrc": "flicker150:02. Low/season-v1/contest_tent_low.glb",
-      "lowSha256": "9f2de622f0a297fbbc94f6cff157fef07742f88382e02349e56ad7ae2e122fe6",
+      "src": "props217:01. High/contest_tent.glb",
+      "sha256": "7dd7edf6cd827334980f1466d091918d27b5b1edbb139b64bd3a0a9c7a628555",
+      "lowSrc": "props217:02. Low/contest_tent_low.glb",
+      "lowSha256": "5d7f876a8a2ec37a24f9eec7201cc4300625fe03c7ab1b0577f75dee7b87defe",
       "precompressed": true
     },
     {
@@ -11185,14 +11185,14 @@
     },
     {
       "out": "yard-v2/autumn/plaza_planter_filled.glb",
-      "src": "diet122:01. High/yard-v2/autumn/plaza_planter_filled.glb",
-      "sha256": "264dd8f9ed234a44463d9b7cde5f5f6dc3dcd522fc23b0e65c2a051b902dd3dd",
+      "src": "props217:01. High/plaza_planter_filled_autumn.glb",
+      "sha256": "c8ccc34bfad496b16cecc360f07db4dbe6505d2954c7e443f0818af31d222de1",
       "precompressed": true
     },
     {
       "out": "yard-v2/autumn/plaza_planter_filled_low.glb",
-      "src": "diet122:02. Low/yard-v2/autumn/plaza_planter_filled_low.glb",
-      "sha256": "b84a5384a426ddd42232644612224481cbed8a94a237871e31c14123adbe343c",
+      "src": "props217:02. Low/plaza_planter_filled_autumn_low.glb",
+      "sha256": "7494549b83a5ae0a43f1fe7c6701303b019d84a1f221ed61333833c4b4427ce3",
       "precompressed": true
     },
     {
@@ -11335,14 +11335,14 @@
     },
     {
       "out": "yard-v2/spring/plaza_planter_filled.glb",
-      "src": "diet122:01. High/yard-v2/spring/plaza_planter_filled.glb",
-      "sha256": "f71e57aec485b43e8998c2a23b0d65fe20ede5653ce95cd03ba287a53e4d6dd0",
+      "src": "props217:01. High/plaza_planter_filled_spring.glb",
+      "sha256": "254c056e55f147dc074bbfc9065d5ed8aa69a67473b25bc80a3ea47f8cb80bc3",
       "precompressed": true
     },
     {
       "out": "yard-v2/spring/plaza_planter_filled_low.glb",
-      "src": "diet122:02. Low/yard-v2/spring/plaza_planter_filled_low.glb",
-      "sha256": "f3a52de717c0969805c6bd61f3342ad1154563fc58c0f855fc9808398eadb938",
+      "src": "props217:02. Low/plaza_planter_filled_spring_low.glb",
+      "sha256": "dbc62f81064c119862308b39debb9b90849580a995074856eb5abcc28bed32f3",
       "precompressed": true
     },
     {
@@ -11485,14 +11485,14 @@
     },
     {
       "out": "yard-v2/summer/plaza_planter_filled.glb",
-      "src": "diet122:01. High/yard-v2/summer/plaza_planter_filled.glb",
-      "sha256": "fa6c1532c11181ff0be444c25ebe209b12de9eb331911d3ed674516e13d1b8f7",
+      "src": "props217:01. High/plaza_planter_filled_summer.glb",
+      "sha256": "c09a028e206a08ccaee743338c1fa41ee905441b8b47a02416b3be6b450cfdc7",
       "precompressed": true
     },
     {
       "out": "yard-v2/summer/plaza_planter_filled_low.glb",
-      "src": "diet122:02. Low/yard-v2/summer/plaza_planter_filled_low.glb",
-      "sha256": "69e28fcfebe0c878899742972bc3d4a63da855fbca5b655cd5f2ab3afbaa15d8",
+      "src": "props217:02. Low/plaza_planter_filled_summer_low.glb",
+      "sha256": "d771a64bbb0614e1aab94be85ba285fad61fb6951bf4bbe5e79c5ea5cb18bdc3",
       "precompressed": true
     },
     {
@@ -11635,14 +11635,14 @@
     },
     {
       "out": "yard-v2/winter/plaza_planter_filled.glb",
-      "src": "diet122:01. High/yard-v2/winter/plaza_planter_filled.glb",
-      "sha256": "40a697cd755bed4daa81047417e538890ada90dc685231b2ef2920fcd2bb76fd",
+      "src": "props217:01. High/plaza_planter_filled_winter.glb",
+      "sha256": "04e2a1c9ce21584fe799e082c46f21435cd0c28f2e81f3bd6ae1b13cd6ecfccc",
       "precompressed": true
     },
     {
       "out": "yard-v2/winter/plaza_planter_filled_low.glb",
-      "src": "diet122:02. Low/yard-v2/winter/plaza_planter_filled_low.glb",
-      "sha256": "c72627f2705c3def50417a7b2f4e8af4a992185c2bcfa3c89b4d99ab56edf432",
+      "src": "props217:02. Low/plaza_planter_filled_winter_low.glb",
+      "sha256": "8c999ec22f16e90a5c69ddacaaf45b3b04543a26e8416ab2bcaaca21849f742d",
       "precompressed": true
     },
     {
@@ -14209,10 +14209,10 @@
     },
     {
       "out": "stocks-v1/stock_exchange.glb",
-      "src": "flicker150:01. High/stocks-v1/stock_exchange.glb",
-      "sha256": "bce2fb0bd7eda2d3502b566c1de052588efaeb800d70eac2a3543b4656d4a13f",
-      "lowSrc": "flicker150:02. Low/stocks-v1/stock_exchange_low.glb",
-      "lowSha256": "326573fdac839a64f70290ff124c771581cae301b66a37ebed90f3141b950e14",
+      "src": "props217:01. High/stock_exchange.glb",
+      "sha256": "035afb68d6f1265654a52e987ce62f30c0e402f14108cd08a6b59a34b175f9df",
+      "lowSrc": "props217:02. Low/stock_exchange_low.glb",
+      "lowSha256": "0985b13efcf4d7fdc60e2128eddcbb062479665fee2f3d08d9fd371f2ba24fce",
       "precompressed": true
     },
     {
@@ -19361,6 +19361,7 @@
     "group2c201": "201. Game Island residents group2 concepts 2026-12-13",
     "player211": "211. Game Island player remake concepts 2026-12-17",
     "insect220": "220. Game Island insects and hand items models 2026-12-19",
-    "plaza216": "216. Game Island plaza buildings models 2026-12-19"
+    "plaza216": "216. Game Island plaza buildings models 2026-12-19",
+    "props217": "217. Game Island plaza props models 2026-12-19"
   }
 }
