@@ -186,11 +186,12 @@ test('섬 주식 서버: 사고팔면 포인트가 같이 빠지고 들어옴, �
   const v = (await req('/api/island/stocks', a)).data; const co = v.companies.find((x) => x.code === c.code); assert.equal(v.open, true);
   const before = await bal(a); const rid = crypto.randomUUID();
   const r1 = await req('/api/island/stocks/order', a, { code: co.code, side: 'buy', qty: 20, requestId: rid }); assert.equal(r1.status, 200);
-  const cost = co.price * 20 + Math.max(1, Math.ceil(co.price * 20 * 0.005)); assert.equal(await bal(a), before - cost);
+  /* (CI twice: a slow runner can cross a price tick between the view and the order -- the order's own price, the fee still checked from it) */
+  const p1 = r1.data.price; const cost = p1 * 20 + Math.max(1, Math.ceil(p1 * 20 * 0.005)); assert.equal(r1.data.fee, cost - p1 * 20); assert.equal(await bal(a), before - cost);
   assert.equal((await req('/api/island/stocks/order', a, { code: co.code, side: 'buy', qty: 20, requestId: rid })).status, 409, '같은 주문 번호는 한 번');
   assert.equal(await bal(a), before - cost); assert.equal(r1.data.mine.rows[0].qty, 20);
   const r2 = await req('/api/island/stocks/order', a, { code: co.code, side: 'sell', qty: 5, requestId: crypto.randomUUID() }); assert.equal(r2.status, 200);
-  assert.equal(await bal(a), before - cost + co.price * 5 - Math.max(1, Math.ceil(co.price * 5 * 0.005))); assert.equal(r2.data.mine.rows[0].qty, 15);
+  const p2 = r2.data.price; assert.equal(r2.data.fee, Math.max(1, Math.ceil(p2 * 5 * 0.005))); assert.equal(await bal(a), before - cost + p2 * 5 - r2.data.fee); assert.equal(r2.data.mine.rows[0].qty, 15);
   const hist = (await req('/api/points/history?limit=10', a)).data; const reasons = JSON.stringify(hist); assert.ok(reasons.includes('stock_buy') && reasons.includes('stock_sell'), '포인트 내역에 주식');
   // b buys another; a day later the ranking shows both, the better first
   const other = v.companies.find((x) => x.status === 'active' && x.code !== co.code);
