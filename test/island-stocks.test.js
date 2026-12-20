@@ -204,7 +204,8 @@ test('섬 주식 서버: 사고팔면 포인트가 같이 빠지고 들어옴, �
   const [c1, c2] = (await req('/api/island/stocks', a)).data.companies.filter((x) => x.status === 'active');
   const w1 = await req('/api/island/stocks/watch', a, { code: c1.code, above: c1.price * 2 }); assert.equal(w1.status, 200, JSON.stringify(w1.data));
   const w2 = await req('/api/island/stocks/watch', a, { code: c2.code, below: 1, star: true }); assert.equal(w2.status, 200, JSON.stringify(w2.data));
-  assert.deepEqual(Object.keys(w2.data.alerts).sort(), [c1.code, c2.code].sort()); assert.deepEqual(w2.data.star, [c2.code]);
+  const still = (await req('/api/island/stocks', a)).data.companies.some((x) => x.code === c1.code && x.status === 'active'); /* (12-21 CI #773: c1 gone between the two watches -- its alert let go, as it should) */
+  const keys = Object.keys(w2.data.alerts); assert.ok(keys.includes(c2.code) && keys.every((k) => k === c1.code || k === c2.code) && (!still || keys.includes(c1.code)), JSON.stringify([keys, c1.code, c2.code, still])); assert.deepEqual(w2.data.star, [c2.code]);
   await req('/api/test/stocks/clock', a, { at: 0 });
 });
 
