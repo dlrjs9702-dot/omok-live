@@ -760,6 +760,7 @@ test('High/Low LOD: 가까운 나무는 High, 먼 나무는 같은 디자인의 
 async function commonCharacter(browser, request, label, check) {
   const who = await shopper(browser, request, label, 2_000_000, 'female', async context => {
     await context.addInitScript(() => {
+      try { localStorage.setItem('gc.body226', 'old'); } catch {} /* (545: the wardrobe and its colours on the old body -- the new one has its own clothes next) */
       if (!/^https?:$/.test(location.protocol) || localStorage.getItem('gc.testCommonPrepared')) return;
       localStorage.setItem('gc.testClassic', '1');
       localStorage.setItem('gc.testCommonPrepared', '1');
