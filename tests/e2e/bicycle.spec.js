@@ -132,7 +132,7 @@ test('섬 택시: 대청마당 정류장에서 타기(1,000P) → 툇마루섬 �
       await expect.poll(async () => Math.abs(wrap((await viewYaw()) - yaw0 - 1.6)), { timeout: 6000 }).toBeLessThan(0.05);
       expect(await page.evaluate(() => window.PlazaDebug().hatHidden())).toBe(true); /* (v1.10.285: the hat away in the car) */
       expect(await page.evaluate(() => window.PlazaDebug().tagY())).toBeGreaterThanOrEqual(2.36); /* (d326e86a: the name tag over the roof sign, not in the roof board) */
-      expect(await page.evaluate(() => window.PlazaDebug().hairCut())).toBe(false); /* (294 C 「대머리야」: the hair its whole shape while the hat is away) */
+      expect(await page.evaluate(() => window.PlazaDebug().hairCut())).not.toBe(true); /* (545: null on the new body -- its hair part of it, nothing cut) */ /* (294 C 「대머리야」: the hair its whole shape while the hat is away) */
     }
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().train().taxi.ride), { timeout: 45000 }).toBe(null);
     if (from === 'plaza') { /* (294 6 사용자 「택시가 이동이 끊기는 것」: no frame's step 3x off its neighbours' -- the clock eased, not jumping) */
@@ -141,7 +141,7 @@ test('섬 택시: 대청마당 정류장에서 타기(1,000P) → 툇마루섬 �
     }
     const here = await page.evaluate(() => ({ x: window.PlazaDebug().x, z: window.PlazaDebug().z })); const out = X.arrivalOf({ from, startedAt: 0, runMs: 3000 }); expect(Math.hypot(here.x - out.x, here.z - out.z)).toBeLessThan(0.6); // (exit_L beside the car as it stands)
     await expect(page.locator('#toast')).toContainText(`${to.label}에 도착했어요`);
-    expect(await page.evaluate(() => window.PlazaDebug().hatHidden())).toBe(false); /* (out: the hat back) */ expect(await page.evaluate(() => window.PlazaDebug().hairCut())).toBe(true); /* (294: and the hat's cut again) */
+    expect(await page.evaluate(() => window.PlazaDebug().hatHidden())).toBe(false); /* (out: the hat back) */ expect([true, null]).toContain(await page.evaluate(() => window.PlazaDebug().hairCut())); /* (294: and the hat's cut again; 545: null on the new body, no hat on it yet) */
     if (from === 'plaza') await shot('arrived');
   };
   /* (v1.10.286: CI at 2.7 fps took more than the 3 s road + 1.2 s getting in to reach the in-ride checks -- the way there 12 s) */

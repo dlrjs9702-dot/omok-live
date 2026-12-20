@@ -599,8 +599,10 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
           at = rec.at ? rec.at.map((v, k) => (v - source[k]) * scale[k]) : [0, 0, 0];
         } else at = at.map((v, k) => v * scale[k]);
       }
-      if (!rig && /\/player211\//.test(c.bodyUrl || '') && rec.bone !== 'Chest') { const turned = new THREE.Group(); turned.name = HOLD211; turned.rotation.y = Math.PI; parent.add(turned); parent = turned; }
-      parent.add(rec.object); rec.object.position.set(...at); if (rec.rot) rec.object.rotation.set(...rec.rot);
+      const p226 = !rig && /\/player226\//.test(c.bodyUrl || '') && rec.at226; /* (545: holds226.json -- the tool on the hand as its motions were made with it, no turn) */
+      if (p226) at = rec.at226;
+      else if (!rig && /\/player2(11|26)\//.test(c.bodyUrl || '') && rec.bone !== 'Chest') { const turned = new THREE.Group(); turned.name = HOLD211; turned.rotation.y = Math.PI; parent.add(turned); parent = turned; } /* (226 faces +z as 211) */
+      parent.add(rec.object); rec.object.position.set(...at); const rot = p226 ? rec.rot226 : rec.rot; if (rot) rec.object.rotation.set(...rot);
     } // v1.10.42 rot: a fish held side-on
     else if (rec.bone === 'Chest') { c.root.add(rec.object); rec.object.position.set(...(rec.proc || [0, 0.65, 0.38])); }
     else { ((rec.bone === 'Hand.L' ? c.armL : c.armR) || c.root).add(rec.object); /* (Codex 251-260 #12: the left hand's on the left arm) */ rec.object.position.set(0, -0.5, 0.1); } // the procedural arm's end
@@ -608,12 +610,12 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     if (rec.size) { rec.object.updateWorldMatrix(true, true); const box = new THREE.Box3(); const part = new THREE.Box3(); rec.object.traverse((m) => { if (!m.isMesh || !m.geometry) return; if (m.isSkinnedMesh) { box.union(part.setFromObject(m, true)); return; } if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); box.union(part.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld)); }); const d = box.isEmpty() ? new THREE.Vector3() : box.getSize(new THREE.Vector3()); /* (v1.10.258: by the meshes' own boxes -- Box3.setFromObject read a skinned insect as nothing, so it was never sized) */ const m = Math.max(d.x, d.y, d.z); if (m > 1e-4) rec.object.scale.multiplyScalar(rec.size / m); }
   }
   // (v1.10.236 빠른 칸, 총괄 검토 「손에 거의 안 보여요」: `size` -- its longest side that many metres in the world, whatever the bone's scale)
-  function hold(c, ids, ms = 900, { key = null, bone = 'Hand.R', at = null, rot = null, proc = null, stand = null, size = null, season = null, worldScale = null } = {}) {
+  function hold(c, ids, ms = 900, { key = null, bone = 'Hand.R', at = null, rot = null, at226 = null, rot226 = null, proc = null, stand = null, size = null, season = null, worldScale = null } = {}) {
     const hit = P.pick(registry, ids, off, season); if (!hit) return; /* (v1.10.310 `season`: a seasonal model -- the weed pulled -- as the season where it was) */
     const token = {}; if (key) { letGo(c, key); (c.holding ||= {})[key] = { token, object: null }; }
     cache.get(hit.entry.url).then((gltf) => {
       if (disposed || !gltf || !c.root.parent || (key && c.holding?.[key]?.token !== token)) return;
-      const rec = { token, object: instance(gltf, hit.entry), bone, at, rot, proc, size, worldScale };
+      const rec = { token, object: instance(gltf, hit.entry), bone, at, rot, at226, rot226, proc, size, worldScale };
       seat(c, rec); stand?.removeFromParent(); // the procedural stand-in gives way
       if (key) c.holding[key] = rec; else setTimeout(() => unseat(rec.object), ms);
     }).catch((error) => onError(hit.id, error));
@@ -1006,8 +1008,14 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       if (!disposed && c.assetPending === token && c.root.parent) { shown[native.id] = 'procedural'; wear(c, { ...plan, transformation: null }); }
     });
   }
+  const lifted = new Map(); /* (545: a shared clip for the new body -- one copy per clip and name) */
+  function lifted226(a, name, lift) { /* (#777 review P3: kept by the file's own clip -- its uuid -- so a new wear finds the copy made before) */
+    const k = `${a.uuid}|${name}|${lift}`; if (lifted.has(k)) return lifted.get(k);
+    const b = a.clone(); b.name = name; if (lift) for (const t of b.tracks) if (t.name === 'Hips.position') { const v = t.values; for (let i = 0; i < v.length; i += 3) { v[i] *= 1.4; v[i + 1] = 0.81 + (v[i + 1] - 0.62) * 1.4; v[i + 2] *= 1.4; } }
+    lifted.set(k, b); return b;
+  }
   function wear(c, plan) {
-    const base = P.pick(registry, plan?.body211 ? 'character.player211' : 'character.base', off, null); if (!base || !plan) return; /* (211: the new body, my screen only) */
+    const base = P.pick(registry, plan?.body226 ? (plan.body226 === 'female' ? 'character.player228' : 'character.player226') : plan?.body211 ? 'character.player211' : 'character.base', off, null); if (!base || !plan) return; /* (211: the new body, my screen only; 545: 226 · 228 the new default, by gender) */
     const parts = plan.parts.map((id) => P.pick(registry, id, off, null));
     if (parts.some((p) => !p)) return; // a part switched off: the procedural character stays
     const native = plan.transformation && P.pick(registry, plan.transformation, off, null);
@@ -1064,7 +1072,10 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
         if (p.entry.lowUrl) { adopt(byUrl.get(p.entry.lowUrl), colors, low, fit, tail, p.entry.baked, plan.parts[i]); for (const m of low.slice(fromLow)) m.userData.wearSlot = p.entry.fit?.slot || null; }
       });
       c.wearMats = mats; c.wornColors = worn; c.sleeve = sleeve; c.fitted = Object.fromEntries(Object.entries(fits).filter(([, f]) => f.ops.length || f.hide.length).map(([id, f]) => [id, f.ops.map((op) => op.kind).concat(f.hide.length ? ['hide'] : [])]));
-      const clips = clipUrls.map((url) => byUrl.get(url)?.animations?.[0]).filter(Boolean);
+      /* (545: the new body's own ten are named inside as their files (P226_Walk) -- each clip named by its key, as dress does; and its hips 0.81 m up,
+         not the old 0.62 -- a shared clip's Hips track lifted and its legs' sway by 1.40 (0.685 / 0.49 m hips to foot), else the feet 19 cm in the ground) */
+      const keyOf = new Map(Object.entries(base.entry.clips || {}).map(([name, url]) => [url, name])); const tall = /\/player226\//.test(base.entry.url);
+      const clips = clipUrls.map((url) => { const a = byUrl.get(url)?.animations?.[0]; if (!a) return null; const name = keyOf.get(url) || a.name; const lift = tall && !/\/P226_/.test(url); return lift || a.name !== name ? lifted226(a, name, lift) : a; }).filter(Boolean);
       const anim = P.createAnimator(THREE, object, clips, { ...(base.entry.animations || {}), ...(c.animNames || {}) }, { walkSpeed, speeds: base.entry.speeds, rates: base.entry.rates }); // v1.10.41 c.animNames: a character's own idle (the mayor's GuardIdle)
       // (v1.10.79: the runtime arm tuck is gone -- the assets 36 clips hold the arms in themselves)
       // v1.10.32 운반: while `c.carrying`, the arms hold the thing in front -- CarryIdle's arms over whatever the legs do

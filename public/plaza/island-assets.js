@@ -880,6 +880,11 @@
   const P211 = `${CH}/player211`; const OWN211 = ['Idle', 'Walk', 'Run', 'SitIdle', 'Pickup', 'FishCast', 'NetSwing', 'Wave', 'HeartHands', 'Dance'];
   REGISTRY['character.player211'] = { ...body, url: `${P211}/player_base.glb`, low: undefined, bare: undefined, slim: undefined, baked: true, rotationY: 0 /* (its file faces +z already -- body_core's half turn put his face behind) */,
     clips: { ...body.clips, ...Object.fromEntries(OWN211.map((n) => [n, `${CH}/motions/P211_${n}.glb`])) } };
+  // 545 (사용자 12-21 「새 몸을 기본으로」): the new player body, 226 a man and 228 a woman (542 C: 211's 26 joints as they were, the forearm twist and
+  // the fingers' joints under them only) -- every player's on everyone's screen unless 「원래 몸」 is chosen; its own ten, the rest the shared ones.
+  // No wardrobe on it yet (its clothes are being made): the short sleeves and shorts it comes in; a transformation in the old rig as it was
+  const P226 = `${CH}/player226`; const clips226 = { ...body.clips, ...Object.fromEntries(OWN211.map((n) => [n, `${CH}/motions/P226_${n}.glb`])) };
+  for (const [id, file] of [['character.player226', 'player226'], ['character.player228', 'player228_girl']]) REGISTRY[id] = { ...body, url: `${P226}/${file}.glb`, low: undefined, bare: undefined, slim: undefined, baked: true, rotationY: 0, clips: clips226 };
   for (const e of Object.values(REGISTRY)) {
     if (typeof e.url === 'string' && /\/characters\/wear(-winter)?\//.test(e.url) && !HEAD.test(e.url)) e.baked = true;
     if (e.body && !HEAD.test(e.body.url)) e.body.baked = true;

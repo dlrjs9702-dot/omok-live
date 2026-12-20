@@ -19132,6 +19132,76 @@
       "precompressed": true
     },
     {
+      "out": "characters/player226/player226.glb",
+      "src": "body226:10. Rig542/player226_low.glb",
+      "sha256": "a613f5912fc564fe9410a6fae13114b9d9bba43815d2bbb8917446e8b2dde9bb"
+    },
+    {
+      "out": "characters/player226/player228_girl.glb",
+      "src": "body226:10. Rig542/player228_girl_low.glb",
+      "sha256": "0b48b93778c2672829e3dd2f4e1bdfa3d4da071487f8452f6d77e7651b637d91"
+    },
+    {
+      "out": "characters/motions/P226_Idle.glb",
+      "src": "body226:11. Fable Motions542/motions/P226_Idle.glb",
+      "sha256": "a95cbba2d41ac869ba2a899959450e499d35e8918756c7f684b62d744343dc36",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Walk.glb",
+      "src": "body226:11. Fable Motions542/motions/P226_Walk.glb",
+      "sha256": "e9f0ca81c12c38307fffffb4ece4b5b7c90dc1c178864bf8efc4fa2854d453eb",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Run.glb",
+      "src": "body226:11. Fable Motions542/motions/P226_Run.glb",
+      "sha256": "a8976c9f1bc1b8284072426f032248a5456d2fee31f509d55c1061a34e6768ac",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_SitIdle.glb",
+      "src": "body226:11. Fable Motions542/motions/P226_SitIdle.glb",
+      "sha256": "5a4cb32f8c2a49ab158f560a6b31d8edbef97d975722da7fbea8e64f4d20bded",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Pickup.glb",
+      "src": "body226:11. Fable Motions542/motions/P226_Pickup.glb",
+      "sha256": "9bfd14a96e121eaa3a9da2b52be7750347df9a21647c0cd1050e432cc41653af",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FishCast.glb",
+      "src": "body226:11. Fable Motions542/motions/P226_FishCast.glb",
+      "sha256": "9a994e9cf249b7e4ce141ae2c5eb9c437dc07aa31a20f2f542f885605de53b25",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_NetSwing.glb",
+      "src": "body226:11. Fable Motions542/motions/P226_NetSwing.glb",
+      "sha256": "f2065c73b3db769ff02f1bc58445434f0e682c771b738ecc30dd75b182ca5369",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Wave.glb",
+      "src": "body226:11. Fable Motions542/motions/P226_Wave.glb",
+      "sha256": "fe3414c032b63305581a59b1201d18397dbe747417c52659a183ff41967d7a43",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_HeartHands.glb",
+      "src": "body226:11. Fable Motions542/motions/P226_HeartHands.glb",
+      "sha256": "21dca257de94999c853e341403c2fe5d628811e31d502aa392efff03a9dd66d9",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Dance.glb",
+      "src": "body226:11. Fable Motions542/motions/P226_Dance.glb",
+      "sha256": "0c4fea90411e2cdd71c76600a3c0e8c1c2de464a0a59d0d3aec7b5de09e6cd01",
+      "args": ["-ac"]
+    },
+    {
       "out": "characters/player211/player_base.glb",
       "src": "player211:01. High/player_base.glb",
       "sha256": "ab4b5c3cb61862a5c327a24c6cb43b027a72440879d4903cb8097d7c033ff81e"
@@ -19198,6 +19268,7 @@
     }
   ],
   "sources": {
+    "body226": "226. Game Island player new body 2026-12-20",
     "rebake225": "225. Game Island resident motion rebake 2026-12-20",
     "taxi183": "183. Game Island taxi doors split 2026-11-28",
     "identity75": "75. Game Island building identity 2026-10-26",
