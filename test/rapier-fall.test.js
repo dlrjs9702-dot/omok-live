@@ -25,6 +25,8 @@ test('348 A ②: the floor -- ground, a low top stepped onto, a tall one only fr
   near(w.floorAt(8, 0, 3), 1.0, 'falling from 3 m: lands on it');
   near(w.floorAt(20, 0, 3), 0, 'a column (no real top) is no floor');
   near(w.floorAt(35, 0, 2), 0.5, 'the ground function itself');
+  w.addModel(block(-12, 0, 1, 1, 0.3, 0.35), [{ x: -12, z: 0, r: 1 }]); w.addModel(block(-11.8, 0, 0.2, 0.2, 0.3, 2.0), [{ x: -11.8, z: 0, r: 0.2 }]); /* (Codex P2 · 586: a stand and a post on it) */
+  near(w.floorAt(-12, 0, 0.35), 0.35, 'on the stand by a post: still the stand');
   w.free();
 });
 
