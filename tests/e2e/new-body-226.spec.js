@@ -16,7 +16,7 @@ test('새 몸 기본: 남자 226 · 여자 228, 서로에게도 새 몸, 메뉴�
   /* the other one, on my screen */
   await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug().othersBody().map((o) => o.url).join(' ')), { timeout: 45000 }).toMatch(/player228_girl\.glb/);
   /* a clip plays on the new body: walk */
-  expect((await boy.page.evaluate(() => window.PlazaDebug().body211('Walk'))).held).toBe(true);
+  await expect.poll(() => boy.page.evaluate(() => JSON.stringify(window.PlazaDebug().body211('walk'))), { timeout: 30000 }).toMatch(/"model":true,.*"held":true/);
   /* the menu: back to the old body */
   await boy.page.evaluate(() => { const t = document.getElementById('newBodyToggle'); t.checked = true; t.dispatchEvent(new Event('change')); });
   await expect.poll(() => url(boy.page), { timeout: 30000 }).not.toMatch(/player22[68]/);

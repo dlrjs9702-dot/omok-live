@@ -1009,9 +1009,9 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     });
   }
   const lifted = new Map(); /* (545: a shared clip for the new body -- one copy per clip and name) */
-  function lifted226(a) {
-    const k = `${a.uuid}|${a.name}`; if (lifted.has(k)) return lifted.get(k);
-    const b = a.clone(); for (const t of b.tracks) if (t.name === 'Hips.position') { const v = t.values; for (let i = 0; i < v.length; i += 3) { v[i] *= 1.4; v[i + 1] = 0.81 + (v[i + 1] - 0.62) * 1.4; v[i + 2] *= 1.4; } }
+  function lifted226(a, name, lift) { /* (#777 review P3: kept by the file's own clip -- its uuid -- so a new wear finds the copy made before) */
+    const k = `${a.uuid}|${name}|${lift}`; if (lifted.has(k)) return lifted.get(k);
+    const b = a.clone(); b.name = name; if (lift) for (const t of b.tracks) if (t.name === 'Hips.position') { const v = t.values; for (let i = 0; i < v.length; i += 3) { v[i] *= 1.4; v[i + 1] = 0.81 + (v[i + 1] - 0.62) * 1.4; v[i + 2] *= 1.4; } }
     lifted.set(k, b); return b;
   }
   function wear(c, plan) {
@@ -1075,7 +1075,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       /* (545: the new body's own ten are named inside as their files (P226_Walk) -- each clip named by its key, as dress does; and its hips 0.81 m up,
          not the old 0.62 -- a shared clip's Hips track lifted and its legs' sway by 1.40 (0.685 / 0.49 m hips to foot), else the feet 19 cm in the ground) */
       const keyOf = new Map(Object.entries(base.entry.clips || {}).map(([name, url]) => [url, name])); const tall = /\/player226\//.test(base.entry.url);
-      const clips = clipUrls.map((url) => { let a = byUrl.get(url)?.animations?.[0]; if (!a) return null; const name = keyOf.get(url); if (name && a.name !== name) { a = a.clone(); a.name = name; } return tall && !/\/P226_/.test(url) ? lifted226(a) : a; }).filter(Boolean);
+      const clips = clipUrls.map((url) => { const a = byUrl.get(url)?.animations?.[0]; if (!a) return null; const name = keyOf.get(url) || a.name; const lift = tall && !/\/P226_/.test(url); return lift || a.name !== name ? lifted226(a, name, lift) : a; }).filter(Boolean);
       const anim = P.createAnimator(THREE, object, clips, { ...(base.entry.animations || {}), ...(c.animNames || {}) }, { walkSpeed, speeds: base.entry.speeds, rates: base.entry.rates }); // v1.10.41 c.animNames: a character's own idle (the mayor's GuardIdle)
       // (v1.10.79: the runtime arm tuck is gone -- the assets 36 clips hold the arms in themselves)
       // v1.10.32 운반: while `c.carrying`, the arms hold the thing in front -- CarryIdle's arms over whatever the legs do
