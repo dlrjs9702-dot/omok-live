@@ -3668,7 +3668,7 @@ async function settleContest(c) {
     const out = await pointStore.claimEvent({ eventId: `${c.id}_prize`, userId: r.account, amount, title: `${c.name} ${i < 3 ? `${i + 1}위` : '참가'}` });
     if (out.applied) paid.push(r.account);
   }
-  let solo = 0; if (rows.length === 1) { const out = await pointStore.claimEvent({ eventId: `${c.id}_prize`, userId: rows[0].account, amount: IslandContest.REWARDS.join, title: `${c.name} 격려금` }); if (out.applied) paid.push(rows[0].account); if (out.applied || out.amount > 0) solo = IslandContest.REWARDS.join; } /* (review.mjs P3: said only when paid -- 네온 #634: paid before too, a settling again) */ /* (479 결정 228 B: alone -- a small 격려금, no places) */
+  let solo = 0; if (!rewarded) for (const r of rows) { const out = await pointStore.claimEvent({ eventId: `${c.id}_prize`, userId: r.account, amount: IslandContest.REWARDS.join, title: `${c.name} ${rows.length === 1 ? '격려금' : '참가'}` }); if (out.applied) paid.push(r.account); if (out.applied || out.amount > 0) solo = IslandContest.REWARDS.join; } /* (498 A: under three, each a participation prize, no places) */ /* (review.mjs P3: said only when paid -- 네온 #634: paid before too, a settling again) */ /* (479 결정 228 B: alone -- a small 격려금, no places) */
   if (paid.length) notifyPointsChanged(paid);
   const winner = rewarded && rows[0] ? (() => { const al = avatarLookOf(equippedSkinCache.get(rows[0].account) || {}); return { name: rows[0].name, look: al.look, title: al.title, score: rows[0].score }; })() : null;
   const result = { id: c.id, kind: c.kind, name: c.name, unit: c.unit, top: rows.slice(0, 3).map((r, i) => ({ rank: i + 1, name: r.name, score: r.score })), entrants: rows.length, rewarded, ...(solo ? { solo } : {}), winner };
@@ -5726,7 +5726,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.599' });
+    return sendJson(res, 200, { ok: true, version: '1.10.600' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -11177,7 +11177,7 @@ async function requestHandler(req, res) {
       if (!n || body.contestId !== n.id) return sendError(res, 409, 'CONTEST_STARTED', '이미 시작했거나 끝난 대회예요. 화면을 다시 열어 주세요.');
       kinds[n.id.slice('contest_d'.length)] = body.kind;
     }
-    const cfg = IslandContest.config({ hour: Number(body.hour), minute: Number(body.minute), minutes: Number(body.minutes), enabled: body.enabled !== false, kinds });
+    const cfg = IslandContest.config({ hour: Number(body.hour), minute: Number(body.minute), minutes: Number(body.minutes), enabled: body.enabled !== false, kinds, allDay: typeof body.allDay === 'boolean' ? body.allDay : was.allDay }); /* (498 A: all day kept unless turned off) */
     if (cfg.hour !== Number(body.hour) || cfg.minute !== Number(body.minute) || cfg.minutes !== Number(body.minutes)) return sendError(res, 400, 'BAD_CONTEST', '시각·길이(10~120분)를 확인해 주세요.');
     await pointStore.setWorldValue('contest', { config: cfg, at: nowMs() }); contestPhase = null;
     return sendJson(res, 200, { ok: true, config: cfg });
@@ -12423,7 +12423,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.599 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.600 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

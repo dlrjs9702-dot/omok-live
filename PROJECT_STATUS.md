@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.600 — 498 A 섬 대회 하루 종일
+
+- 섬 대회가 아침 6시부터 밤 10시까지 열려요. 그동안 낸 기록 중 가장 좋은 것으로 밤에 한 번 순위를 매겨요. 참가자가 셋보다 적으면 순위 없이 모두 참가상을 받아요(오르기 주간도 같아요).
+
 ## v1.10.599 — 497 A 2부 주간 기록 코스
 
 - 변신 이야기를 끝내면 그 변신을 입었을 때 마지막 시험(배트모빌 한 바퀴 · 아이언맨 날기 · 스파이더맨 줄타기)을 이번 주 기록 코스로 다시 달릴 수 있어요. 끝나면 시간 · 이번 주 내 최고 · 등수가 나오고, 코스마다 주간 1등은 칭호를 받아요.
