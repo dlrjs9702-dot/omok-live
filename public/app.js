@@ -1299,7 +1299,7 @@
     runSegment();
   }
 
-  function physicsQuery() { const q = new URLSearchParams(location.search); const p = q.get('physics'); const keep = [...(['rapier', 'circles'].includes(p) ? [`physics=${p}`] : []), ...[['fall', '1'], ['tops', '1'], ['body', '211']].filter(([k, v]) => q.get(k) === v).map(([k, v]) => `${k}=${v}`)]; return keep.length ? `?${keep.join('&')}` : ''; } /* (348 A ② ?fall=1 · 461 ?tops=1 · 211 ?body=211: the try-out switches kept too -- they were dropped here) */ /* (485 Codex B7: either way chosen is kept -- ?physics=circles too) */
+  function physicsQuery() { const q = new URLSearchParams(location.search); const p = q.get('physics'); const keep = [...(['rapier', 'circles'].includes(p) ? [`physics=${p}`] : []), ...[['fall', '1'], ['fall', '0'], ['tops', '0'], ['body', '211']].filter(([k, v]) => q.get(k) === v).map(([k, v]) => `${k}=${v}`)]; return keep.length ? `?${keep.join('&')}` : ''; } /* (348 A ② ?fall=1 · 461 ?tops=1 · 211 ?body=211: the try-out switches kept too -- they were dropped here) */ /* (485 Codex B7: either way chosen is kept -- ?physics=circles too) */
   if (sessionToken) history.replaceState(null, '', `/island/${physicsQuery()}`); /* (1.10.464: ?physics=rapier kept for the island to read) */
 
   // (1.10.322 폰 화면 밀림, notes phone-screen-shift-20261115 검토) the island's page is never scrolled: body is 100dvh in
@@ -1953,6 +1953,8 @@
   byId('mouseSensInput').addEventListener('input', (event) => { try { localStorage.setItem('gc.mouseSens', event.target.value); } catch {} plaza.controller?.setMouseSens?.(event.target.value); });
   // v1.10.218 B4: the first person's walking bob (on unless turned off here; kept on this device)
   try { byId('bugsDimToggle').checked = localStorage.getItem('gc.bugsDim') === 'on'; } catch {} /* (1.10.348 4b 「벌레 흐리게」: the cockroaches as black dots) */
+  try { byId('newBodyToggle').checked = /[?&]body=211(&|$)/.test(location.search) || localStorage.getItem('gc.body') === 'new'; } catch {} /* (514 B 「새 몸 써 보기」: the new body on this device) */
+  byId('newBodyToggle').addEventListener('change', (event) => { try { localStorage.setItem('gc.body', event.target.checked ? 'new' : 'old'); const u = new URL(location.href); if (u.searchParams.has('body')) { u.searchParams.delete('body'); history.replaceState(history.state, '', u); } } catch {} /* (#770 review P3: the menu's choice wins -- an address's ?body= taken off) */ plaza.controller?.setNewBody?.(event.target.checked); applyPlazaAvatar(); });
   byId('bugsDimToggle').addEventListener('change', (event) => { try { localStorage.setItem('gc.bugsDim', event.target.checked ? 'on' : 'off'); } catch {} plaza.controller?.setBugsDim?.(event.target.checked); });
   try { byId('walkBobToggle').checked = localStorage.getItem('gc.walkBob') !== 'off'; } catch {}
   byId('walkBobToggle').addEventListener('change', (event) => { try { localStorage.setItem('gc.walkBob', event.target.checked ? 'on' : 'off'); } catch {} plaza.controller?.setWalkBob?.(event.target.checked); });

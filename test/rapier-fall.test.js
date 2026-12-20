@@ -13,7 +13,7 @@ const block = (x, z, hx, hz, y0, y1) => { const p = []; for (const a of [-hx, hx
 const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 0.03, `${msg}: ${a} vs ${b}`);
 
 test('348 A ②: the floor -- ground, a low top stepped onto, a tall one only from above, a column never', async () => {
-  const { createRapierWalk, REAL_FALL, GRAVITY } = await load(); assert.equal(REAL_FALL, false, 'the switch ships off'); assert.ok(GRAVITY > 0);
+  const { createRapierWalk, REAL_FALL, GRAVITY } = await load(); assert.equal(REAL_FALL, true, '512: the switch ships on'); assert.ok(GRAVITY > 0);
   const col = { x: 20, z: 0, r: 1 };
   const w = await createRapierWalk({ load: () => import('@dimforge/rapier3d-compat'), radius: 0.45, solids: [col], ground: (x) => (x > 30 ? 0.5 : 0) });
   w.addModel(block(0, 0, 1, 1, 0.3, 0.35), [{ x: 0, z: 0, r: 1 }]); /* (a low step, 0.35 m) */
