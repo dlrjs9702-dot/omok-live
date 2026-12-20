@@ -5031,18 +5031,18 @@
     },
     {
       "out": "dalmaru-v1/facade_mall.glb",
-      "src": "flicker150:01. High/dalmaru-v1/facade_mall.glb",
-      "sha256": "4470b7eca64f80edb04bef710fc07c6014acae34b1d942da9b4bf059fb9dbf4c",
-      "lowSrc": "dalmaru55:02. Low/facade_mall_low.glb",
-      "lowSha256": "4d60fbbdd7693b5024e277d2942e86b8f91b22878440835c16cdb552f092981e",
+      "src": "plaza216:01. High/facade_mall.glb",
+      "sha256": "da2962f80d099ad4e0921a437cec9e35d76a6f4ec40000653a195d0b09cf24f2",
+      "lowSrc": "plaza216:02. Low/facade_mall_low.glb",
+      "lowSha256": "d9fabf61a0a711ef184a023853f057b2b7fe79c7b97d7c9217f070bdb6e676e0",
       "precompressed": true
     },
     {
       "out": "dalmaru-v1/facade_townhall.glb",
-      "src": "flicker150:01. High/dalmaru-v1/facade_townhall.glb",
-      "sha256": "59f9a1db7ca8ed65da8d8430d4b6deb2efe96d683ae350c3931002414d1ee442",
-      "lowSrc": "dalmaru55:02. Low/facade_townhall_low.glb",
-      "lowSha256": "a621acdccda07e66addc2570e9a161abdabca975b6c0ddf1abcc05a93e66a755",
+      "src": "plaza216:01. High/facade_townhall.glb",
+      "sha256": "b3e499dce8f161b430edb1905af70c017afbc814350b9937961e15bb58d58b38",
+      "lowSrc": "plaza216:02. Low/facade_townhall_low.glb",
+      "lowSha256": "4e15d496fa79da189a4e0d59bfc4b4f232745403f6b4316f139d2ae3c3aacb69",
       "precompressed": true
     },
     {
@@ -5063,10 +5063,10 @@
     },
     {
       "out": "dalmaru-v1/niche_hero.glb",
-      "src": "dalmaru55:01. High/niche_hero.glb",
-      "sha256": "26d1761060cf44449ff10e3afca90b01291d05646f8206eb05bb6678e928a985",
-      "lowSrc": "dalmaru55:02. Low/niche_hero_low.glb",
-      "lowSha256": "dc99fb24f4517b72ffcab1edc3c4cf3d590a9666e517dd8defe94244e783fbd0",
+      "src": "plaza216:01. High/niche_hero.glb",
+      "sha256": "2e54f04e96852980459c6de5243f32c2a7e004a40ce9c21a64b07eec5d9e0011",
+      "lowSrc": "plaza216:02. Low/niche_hero_low.glb",
+      "lowSha256": "8988568be419bd52d8ae75f0e22b87d19dbb685e0d2b1cba015cee67e54c5e3d",
       "precompressed": true
     },
     {
@@ -5087,10 +5087,10 @@
     },
     {
       "out": "dalmaru-v1/stairs_ridge.glb",
-      "src": "dalmaru55:01. High/stairs_ridge.glb",
-      "sha256": "b31849afe9182c565986da3fbf30f2a88575a759cef94ec7b5a771a876c082ca",
-      "lowSrc": "dalmaru55:02. Low/stairs_ridge_low.glb",
-      "lowSha256": "ddc6cb3db1b8dd90aeb01319e7b3680330434d2135dee60d4f9b00da45015957",
+      "src": "plaza216:01. High/stairs_ridge.glb",
+      "sha256": "647aa3f543e9b914d912b2c80979f7e4157003fe75f993d2c62f89612af8f7e5",
+      "lowSrc": "plaza216:02. Low/stairs_ridge_low.glb",
+      "lowSha256": "40cc3eda6749a79a13fb70959afb7253cdbe5c96867a130fca2bea1e9ccb22f9",
       "precompressed": true
     },
     {
@@ -7741,10 +7741,10 @@
     },
     {
       "out": "jail-v1/jail_exterior.glb",
-      "src": "flicker150:01. High/jail-v1/jail_exterior.glb",
-      "sha256": "12b9cd627a81252bdb366baae3d25915f3c8f19258b92a353ed75bf5df5aced0",
-      "lowSrc": "jail67:02. Low/jail_exterior_low.glb",
-      "lowSha256": "20d524265dad1fa2d0c6db3880785dc0f467bbffc3df3dd949774ceec1dde2f4",
+      "src": "plaza216:01. High/jail_exterior.glb",
+      "sha256": "71d16533592c44e89e169424a9beab3b8d9149f3df40818b66871968a859eef0",
+      "lowSrc": "plaza216:02. Low/jail_exterior_low.glb",
+      "lowSha256": "6553fd0ec5a9f742f370dabf739f6063ea7456db8abca7463cc9ea0e8b5a8f2a",
       "precompressed": true
     },
     {
@@ -19360,6 +19360,7 @@
     "den189": "189. Game Island den bartender 2026-11-30",
     "group2c201": "201. Game Island residents group2 concepts 2026-12-13",
     "player211": "211. Game Island player remake concepts 2026-12-17",
-    "insect220": "220. Game Island insects and hand items models 2026-12-19"
+    "insect220": "220. Game Island insects and hand items models 2026-12-19",
+    "plaza216": "216. Game Island plaza buildings models 2026-12-19"
   }
 }
