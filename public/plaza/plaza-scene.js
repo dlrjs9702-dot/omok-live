@@ -7424,7 +7424,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   /* (348 A ②, 12-18: gravity onto Rapier's floor -- the ground, or a shape's top; off until the device check (REAL_FALL), ?fall=1 tries it;
      walking on the island only -- not riding, aboard, on a platform or flying) */
   let fallAsk = /[?&]fall=1(&|$)/.test(location.search); const fallOff = /[?&]fall=0(&|$)/.test(location.search); /* (512: ?fall=0 the old way) */ let fallVy = 0; let fallGrounded = true; const FALL_STICK = 0.4; /* (rapier-walk STEP) */
-  const fallOn = () => Boolean(physics?.floorAt) && ((REAL_FALL && !fallOff) || fallAsk) && mySpace === 'island' && !sitting /* (512 CI plaza:1744: on a seat the sit's own lift, not the floor) */ && !riding && !taxiRide && !myBoat && !platform;
+  const fallOn = () => Boolean(physics?.floorAt) && ((REAL_FALL && !fallOff) || fallAsk) && mySpace === 'island' && !riding && !taxiRide && !myBoat && !platform;
   /* (484 A 점프, 12-18: Alt on a PC, 「점프」 on a phone -- up from the floor at JUMP_V, down by fallTick; my screen only (the others see my feet's
      height as before); with the fall only (its switch) -- else the button hidden and Alt does nothing) */
   const JUMP_V = 6; const jumpBtn = document.getElementById('islandJumpBtn');

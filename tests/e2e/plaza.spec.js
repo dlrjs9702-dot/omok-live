@@ -547,7 +547,7 @@ test('광장 충돌: 정면 막힘·대각선 미끄러짐·동시 접근·입�
     await a.page.waitForTimeout(100);
     const [na, nb] = [await meR(a), await meR(b)];
     nearestSeen = Math.min(nearestSeen, await onScreen(a, bId), await onScreen(b, aId));
-    prevA = na; prevB = nb;
+    prevA = na; prevB = nb; console.log('DIAG500', i, JSON.stringify(na), JSON.stringify(nb));
   }
   await a.page.keyboard.up('KeyS'); await b.page.keyboard.up('KeyW'); biggestStep = Math.max(await stepsA, await stepsB);
   expect(prevA.z).toBeLessThan(prevB.z); // nobody passed through
