@@ -605,6 +605,7 @@ test('478 연말 특사 — 454 전 체납만 한 번 탕감', async (t) => {
   assert.deepEqual(await s.taxDebts(), { [A]: 5000, [B]: 30000 }, '12-01부터 체납이 됐을 수 있는 세금만큼은 남음');
   assert.deepEqual(await s.pardonOldDebt(now), { applied: false }, '두 번째는 안 함');
   assert.equal((await s.worldValue('pardon_454_v1')).forgiven, 84_000);
+  assert.deepEqual((await s.economyStats(14, now)).taxIssued, { '2026-11-29': 7000, '2026-12-01': 30000, '2026-12-02': 5000, '2026-12-05': 2000 }, '(3-2) 그날 나온 세금 -- tax_days 날마다 합');
   // the JSON store: an account taxed since 12-01 keeps it all; one not taxed since loses it all
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pardon-')); t.after(() => fs.rm(dir, { recursive: true, force: true }));
   const j = new JsonPointStore(path.join(dir, 'p.json'), { initialGrant: INITIAL_GRANT }); await j.init();

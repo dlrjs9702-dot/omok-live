@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.611 — 경제 통계: 날짜별 taxIssued(그날 나온 세금) 추가
+
+- 관리자 경제 통계(`/api/admin/economy/stats`)에 날짜별 `taxIssued`: 그날 매긴 세금(20만 상한 전, PG는 `tax_days.tax` 합).
+
 ## v1.10.610 — Codex 561~600 P1 5개: 코스 정산 ms · 코스 변신 검사 · 기록 재시도 미션 · 기부 ID 20개 · heroMove 끔 바다 복귀
 
 - 주간 기록 코스는 그 변신으로만 하고 1등은 정확한 시간으로 정해요. 행사 도장 기부를 다시 눌러도 한 번만 빠져요. 바다 위를 날다 변신 이동이 꺼지면 물가로 돌아와요.
