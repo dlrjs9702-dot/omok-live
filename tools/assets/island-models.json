@@ -4952,14 +4952,6 @@
       "precompressed": true
     },
     {
-      "out": "taxi-v1/taxi_roof_sign.glb",
-      "src": "polish164:01. High/taxi-v1/taxi_roof_sign.glb",
-      "sha256": "8b8b62ccfacb3a0eafb8dac83d72f6512139c4e1155ec6d615ea47b66fe29471",
-      "lowSrc": "polish164:02. Low/taxi-v1/taxi_roof_sign_low.glb",
-      "lowSha256": "8b8b62ccfacb3a0eafb8dac83d72f6512139c4e1155ec6d615ea47b66fe29471",
-      "precompressed": true
-    },
-    {
       "out": "characters/npc_walker_morak_work.glb",
       "src": "barami200:34. Morak-in/01. High/npc_walker_morak_work.glb",
       "sha256": "d52d7dc15df2bc1ec7edda8254670130f8218dd9f780b70bcccd78ba28faa005",
@@ -9959,10 +9951,10 @@
     },
     {
       "out": "taxi-v1/taxi_island.glb",
-      "src": "taxi183:01. High/taxi_island.glb",
-      "sha256": "a5eaeb118feb3dba61023b6a31fa1071ee7275f82049775df8761a07a747b8ef",
-      "lowSrc": "taxi183:02. Low/taxi_island_low.glb",
-      "lowSha256": "9930c8a7da0a0006e9ad343f4332cb16625b495323aafb2c475e7c9c0556e8e3",
+      "src": "taxi218:01. High/taxi_island.glb",
+      "sha256": "7b953edaa61bf1f1b5d58eeb4b61efa254ad990ff9aea0a039a8dcd577fc5720",
+      "lowSrc": "taxi218:02. Low/taxi_island_low.glb",
+      "lowSha256": "2fb65854bbd901c4147c26bdc848647875ef7d8c624804061a274e41f062f742",
       "precompressed": true
     },
     {
@@ -19372,6 +19364,7 @@
     "player211": "211. Game Island player remake concepts 2026-12-17",
     "insect220": "220. Game Island insects and hand items models 2026-12-19",
     "plaza216": "216. Game Island plaza buildings models 2026-12-19",
-    "props217": "217. Game Island plaza props models 2026-12-19"
+    "props217": "217. Game Island plaza props models 2026-12-19",
+    "taxi218": "218. Game Island taxi car fewer draws 2026-12-19"
   }
 }
