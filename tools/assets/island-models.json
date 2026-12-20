@@ -19139,66 +19139,66 @@
     {
       "out": "characters/player226/player228_girl.glb",
       "src": "body226:10. Rig542/player228_girl_low.glb",
-      "sha256": "5118d1ab7edc21579a2ad1981ab79ce5c5a416beb2dd80898527aeddfe1fe0f1"
+      "sha256": "0b48b93778c2672829e3dd2f4e1bdfa3d4da071487f8452f6d77e7651b637d91"
     },
     {
       "out": "characters/motions/P226_Idle.glb",
-      "src": "body226:09. Astra Motions/motions/P226_Idle.glb",
-      "sha256": "76cbdee8e4ae377cfc3848f5f5be68acb069ad279b067d54420cd1eab9646b72",
+      "src": "body226:11. Fable Motions542/motions/P226_Idle.glb",
+      "sha256": "a95cbba2d41ac869ba2a899959450e499d35e8918756c7f684b62d744343dc36",
       "args": ["-ac"]
     },
     {
       "out": "characters/motions/P226_Walk.glb",
-      "src": "body226:09. Astra Motions/motions/P226_Walk.glb",
-      "sha256": "72d80b2735228f2ff7b763b5f7f5723d085e2efe589087e05887a58148025bc1",
+      "src": "body226:11. Fable Motions542/motions/P226_Walk.glb",
+      "sha256": "e9f0ca81c12c38307fffffb4ece4b5b7c90dc1c178864bf8efc4fa2854d453eb",
       "args": ["-ac"]
     },
     {
       "out": "characters/motions/P226_Run.glb",
-      "src": "body226:09. Astra Motions/motions/P226_Run.glb",
-      "sha256": "c46e1bbbea4a79aa02d24e7fb6f79fc89e9d8b02b09c18a487f8af494f37cf55",
+      "src": "body226:11. Fable Motions542/motions/P226_Run.glb",
+      "sha256": "a8976c9f1bc1b8284072426f032248a5456d2fee31f509d55c1061a34e6768ac",
       "args": ["-ac"]
     },
     {
       "out": "characters/motions/P226_SitIdle.glb",
-      "src": "body226:09. Astra Motions/motions/P226_SitIdle.glb",
-      "sha256": "089946fcb692a955573f5bab1e4d8d45aa323363e7734ff53324394198cb84fc",
+      "src": "body226:11. Fable Motions542/motions/P226_SitIdle.glb",
+      "sha256": "5a4cb32f8c2a49ab158f560a6b31d8edbef97d975722da7fbea8e64f4d20bded",
       "args": ["-ac"]
     },
     {
       "out": "characters/motions/P226_Pickup.glb",
-      "src": "body226:09. Astra Motions/motions/P226_Pickup.glb",
-      "sha256": "c704e8162068a79cc0b381272e1b43ccbf286abe6c9fa5742570345be5f6fae3",
+      "src": "body226:11. Fable Motions542/motions/P226_Pickup.glb",
+      "sha256": "9bfd14a96e121eaa3a9da2b52be7750347df9a21647c0cd1050e432cc41653af",
       "args": ["-ac"]
     },
     {
       "out": "characters/motions/P226_FishCast.glb",
-      "src": "body226:09. Astra Motions/motions/P226_FishCast.glb",
-      "sha256": "f34f65f34a738ce6c05fcc212e2c360c9d2524097e196373e865f89c6792fcd1",
+      "src": "body226:11. Fable Motions542/motions/P226_FishCast.glb",
+      "sha256": "9a994e9cf249b7e4ce141ae2c5eb9c437dc07aa31a20f2f542f885605de53b25",
       "args": ["-ac"]
     },
     {
       "out": "characters/motions/P226_NetSwing.glb",
-      "src": "body226:09. Astra Motions/motions/P226_NetSwing.glb",
-      "sha256": "be9fbae663a112595dddfd958b5c22e82a9484ef7f676520374e236c63d5a2a1",
+      "src": "body226:11. Fable Motions542/motions/P226_NetSwing.glb",
+      "sha256": "f2065c73b3db769ff02f1bc58445434f0e682c771b738ecc30dd75b182ca5369",
       "args": ["-ac"]
     },
     {
       "out": "characters/motions/P226_Wave.glb",
-      "src": "body226:09. Astra Motions/motions/P226_Wave.glb",
-      "sha256": "d44d968362687570572c326dd9eeffe3003f554ff8f6945f628c6cdbbd169549",
+      "src": "body226:11. Fable Motions542/motions/P226_Wave.glb",
+      "sha256": "fe3414c032b63305581a59b1201d18397dbe747417c52659a183ff41967d7a43",
       "args": ["-ac"]
     },
     {
       "out": "characters/motions/P226_HeartHands.glb",
-      "src": "body226:09. Astra Motions/motions/P226_HeartHands.glb",
-      "sha256": "4287995e91cbb3d25543bacdce1bd7ca2264fde7d9f77e47be892a5d8cef5362",
+      "src": "body226:11. Fable Motions542/motions/P226_HeartHands.glb",
+      "sha256": "21dca257de94999c853e341403c2fe5d628811e31d502aa392efff03a9dd66d9",
       "args": ["-ac"]
     },
     {
       "out": "characters/motions/P226_Dance.glb",
-      "src": "body226:09. Astra Motions/motions/P226_Dance.glb",
-      "sha256": "a00facc4fb7c2cf2f0741bf907be38bfd5d7fee0e5c2bf6cd3493d6f0185c8f6",
+      "src": "body226:11. Fable Motions542/motions/P226_Dance.glb",
+      "sha256": "0c4fea90411e2cdd71c76600a3c0e8c1c2de464a0a59d0d3aec7b5de09e6cd01",
       "args": ["-ac"]
     },
     {
