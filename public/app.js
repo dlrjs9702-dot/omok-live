@@ -1954,7 +1954,7 @@
   // v1.10.218 B4: the first person's walking bob (on unless turned off here; kept on this device)
   try { byId('bugsDimToggle').checked = localStorage.getItem('gc.bugsDim') === 'on'; } catch {} /* (1.10.348 4b 「벌레 흐리게」: the cockroaches as black dots) */
   try { byId('oldBodyToggle').checked = /[?&]body=old(&|$)/.test(location.search) || (!/[?&]body=211(&|$)/.test(location.search) && localStorage.getItem('gc.body') === 'old'); } catch {} /* (513 「원래 몸으로 돌아가기」: the old body on this device) */
-  byId('oldBodyToggle').addEventListener('change', (event) => { try { localStorage.setItem('gc.body', event.target.checked ? 'old' : 'new'); } catch {} plaza.controller?.setOldBody?.(event.target.checked); applyPlazaAvatar(); });
+  byId('oldBodyToggle').addEventListener('change', (event) => { try { localStorage.setItem('gc.body', event.target.checked ? 'old' : 'new'); const u = new URL(location.href); if (u.searchParams.has('body')) { u.searchParams.delete('body'); history.replaceState(history.state, '', u); } } catch {} /* (#770 review P3: the menu's choice wins -- an address's ?body= taken off, or a reload would undo it) */ plaza.controller?.setOldBody?.(event.target.checked); applyPlazaAvatar(); });
   byId('bugsDimToggle').addEventListener('change', (event) => { try { localStorage.setItem('gc.bugsDim', event.target.checked ? 'on' : 'off'); } catch {} plaza.controller?.setBugsDim?.(event.target.checked); });
   try { byId('walkBobToggle').checked = localStorage.getItem('gc.walkBob') !== 'off'; } catch {}
   byId('walkBobToggle').addEventListener('change', (event) => { try { localStorage.setItem('gc.walkBob', event.target.checked ? 'on' : 'off'); } catch {} plaza.controller?.setWalkBob?.(event.target.checked); });
