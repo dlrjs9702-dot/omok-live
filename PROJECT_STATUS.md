@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.613 — 544 A 마루 아스트라 판(assets 229): 시장 · 쉬는 옷 걷는 모델 4개와 표정 파일 교체(뼈 · 소켓 · 재질 이름 그대로), 이름표 높이 2.47 · 2.28, 크리스마스 호랑가시 · 목도리 새 몸에 다시 맞춤.
+
+- 관공서 앞 마루가 새 모습으로 바뀌었어요.
+
 ## v1.10.612 — 545 새 플레이어 몸 기본: 남자 player226 · 여자 player228_girl(폰 파일 약 3만 삼각형, 뼈 56개), 다른 사람도 새 몸으로, 메뉴 「원래 몸으로 돌아가기」(gc.body226). 공용 동작은 엉덩이 높이 0.81로 들어 올림, 낚싯대 · 잠자리채는 holds226. 새 몸 옷은 다음 단계.
 
 - 모든 플레이어가 새 몸(남자 · 여자)으로 보여요. 메뉴에서 원래 몸으로 돌아갈 수 있어요.
