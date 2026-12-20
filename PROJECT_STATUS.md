@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.608 — 새 몸 211 손에 든 물건 180도 · P211 손목 트랙
+
+- 새 몸으로 잠자리채 · 낚싯대를 들면 거꾸로 잡히던 것을 고쳤어요. 걷기 · 뛰기 때 손목도 제자리로 돌아와요.
+
 ## v1.10.607 — 1.10.607: 512 · 514 B 베타 공개(물건 높이 · 떨어지기 켬, 새 몸 써 보기)
 
 - 의자 · 바위 같은 물건이 실제 높이로 막히고, 높은 곳에서는 떨어져요. 메뉴의 「새 몸 써 보기」로 만들고 있는 새 몸을 미리 입어 볼 수 있어요.
