@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.606 — 1.10.606: 216 집 9채 새 모델(지붕 재질 살린 판)
+
+- 이웃골 집 아홉 채가 새 모습이 됐어요. 겨울에는 지붕에 눈도 그대로 얹혀요.
+
 ## v1.10.605 — 1.10.605: 217 광장 소품 여덟 새 모델
 
 - 광장의 주식 거래소, 게임관, 대회 천막, 안내판, 벽화, 둥근 화단, 화분, 원판이 새 모습이 됐어요. 원판의 달과 별은 들어오는 길 쪽을 봐요.
