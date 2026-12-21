@@ -4,8 +4,8 @@ const { shopper, quietContest, post } = require('./skin-support');
 quietContest(test);
 
 // 545 (사용자 12-21): the new body is everyone's by default -- a boy in 226, a girl in 228, others drawn in it too;
-// the menu's 「원래 몸으로 돌아가기」 brings the old one back on this device. PC and phone.
-test('새 몸 기본: 남자 226 · 여자 228, 서로에게도 새 몸, 메뉴로 원래 몸', async ({ browser, request }) => {
+// 564: no way back to the old body (the menu's 「원래 몸으로 돌아가기」 is gone). PC and phone.
+test('새 몸 기본: 남자 226 · 여자 228, 서로에게도 새 몸, 메뉴에 원래 몸 없음', async ({ browser, request }) => {
   test.setTimeout(600000);
   /* (#782 CI: `bodyUrl` is the body asked for -- the model itself is drawn 24-27 s after the island runs without a GPU, past 30 s on the CI box, and the
      island's own start took 16-24 s there: every wait here gets the 90 s the other specs give a start) */
@@ -50,14 +50,7 @@ test('새 몸 기본: 남자 226 · 여자 228, 서로에게도 새 몸, 메뉴�
   expect((await post(request, '/api/skins/equip', boy.token, { game: 'avatar', slot: 'outfit', skinId: null })).status).toBe(200);
   await boy.page.reload(); await arrive(boy.page, 'boy, the outfit off');
   await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug().bodyPieces().join(' ')), DRAWN).toMatch(/default_top/);
-  /* the menu: back to the old body */
-  await boy.page.evaluate(() => { const t = document.getElementById('newBodyToggle'); t.checked = true; t.dispatchEvent(new Event('change')); });
-  await expect.poll(() => url(boy.page), DRAWN).not.toMatch(/player22[68]/);
-  await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug().othersBody().map((o) => o.url || '').join(' ')), DRAWN).not.toMatch(/player22[68]/);
-  await boy.page.reload();
-  await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug()?.running), DRAWN).toBe(true);
-  await expect.poll(() => url(boy.page), DRAWN).not.toMatch(/player22[68]/);
-  expect(await boy.page.evaluate(() => document.getElementById('newBodyToggle').checked)).toBe(true);
+  expect(await boy.page.locator('#newBodyToggle').count()).toBe(0);
 });
 
 // 565 (12-22): the hair and eye dyes bought at the 염색사 show on the new body (they stayed in the old wardrobe's parts);

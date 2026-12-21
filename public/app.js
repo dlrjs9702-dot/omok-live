@@ -1966,8 +1966,6 @@
   byId('mouseSensInput').addEventListener('input', (event) => { try { localStorage.setItem('gc.mouseSens', event.target.value); } catch {} plaza.controller?.setMouseSens?.(event.target.value); });
   // v1.10.218 B4: the first person's walking bob (on unless turned off here; kept on this device)
   try { byId('bugsDimToggle').checked = localStorage.getItem('gc.bugsDim') === 'on'; } catch {} /* (1.10.348 4b 「벌레 흐리게」: the cockroaches as black dots) */
-  try { byId('newBodyToggle').checked = /[?&]body=old(&|$)/.test(location.search) || localStorage.getItem('gc.body226') === 'old'; } catch {} /* (545 「원래 몸으로 돌아가기」: the new body the default -- ticked, the old one on this device) */
-  byId('newBodyToggle').addEventListener('change', (event) => { try { localStorage.setItem('gc.body226', event.target.checked ? 'old' : 'new'); const u = new URL(location.href); if (u.searchParams.has('body')) { u.searchParams.delete('body'); history.replaceState(history.state, '', u); } } catch {} /* (#770 review P3: the menu's choice wins -- an address's ?body= taken off) */ plaza.controller?.setNewBody?.(!event.target.checked); applyPlazaAvatar(); });
   byId('bugsDimToggle').addEventListener('change', (event) => { try { localStorage.setItem('gc.bugsDim', event.target.checked ? 'on' : 'off'); } catch {} plaza.controller?.setBugsDim?.(event.target.checked); });
   /* 561 A: ?fps at the end of the address -- a small box with this device's frames (the last 10 s and everything since the page opened: average fps
      and the 1 % low, the mean of the slowest 1 % of frames) and the memory the browser tells (Chrome: the page's JS heap; navigator.deviceMemory) --
