@@ -91,3 +91,12 @@ test('437 스파이더맨: 그네 3초 48 m, 가장 낮을 때 22 m/s · 평균 
   assert.ok(Math.abs(H.swingAt(sw, 0.5).y - 2.5) < 1e-6, 'low over the ground + 2.5'); assert.ok(sw.anchor.y > 15 && Math.abs(sw.anchor.x - 24) < 1e-6, 'the anchor over the low point'); { const hi = H.swingStart(0, 0, 35, Math.PI / 2, () => 0); assert.ok(hi.anchor.y >= 38, 'a swing from 35 m: its pivot over that start'); }
   const hill = (x) => (x > 30 ? 10 : 0); const up = H.swingStart(0, 0, 3, Math.PI / 2, hill); assert.ok(Math.abs(H.swingAt(up, 1).y - 25) < 1e-6, 'the end over a rise');
 });
+
+// 사용자 12-21: turning or pressing the reverse way made 아이언맨 · 배트맨 suddenly much faster -- the slide added on top of the full speed
+test('변신 이동: 꺾거나 반대로 눌러도 속도 크기가 최고 속도를 넘지 않음', () => {
+  const H = require('../public/plaza/hero-move.js');
+  for (const P of [H.IRON, H.CAR, H.CAPE]) for (const wish of [Math.PI / 2, Math.PI, -Math.PI / 2, (3 * Math.PI) / 4]) {
+    let s = { yaw: 0, speed: P.top, vx: 0, vz: P.top };
+    for (let i = 0; i < 300; i += 1) { s = H.inertiaStep(s, wish, 1 / 60, P); assert.ok(Math.hypot(s.vx, s.vz) <= P.top + 1e-9, `${P.top} ${wish} ${Math.hypot(s.vx, s.vz)}`); }
+  }
+});
