@@ -1788,6 +1788,13 @@ async function courseRows(story, week) { /* -> [{ userId, total: ms, lastAt }] f
 }
 async function courseMineLoad(account, week = climbWeekOf(nowMs())) { const doc = (await pointStore.questDoc(account, 'heroCourse')).doc || {}; const v = { week, ...Object.fromEntries(Object.entries(doc.weeks?.[week] || {}).map(([k, x]) => [k, x.ms])) }; courseMine.set(account, v); return v; }
 /* (Codex 561~600 P1 · 599: a course only in its own hero -- the one worn now, read from the equipped skins as the track list does) */
+async function courseHeroCheck(account) { /* (네온 601-1 P1: a weekly course run of this account in another hero now -- ended there, as at a pose) */
+  for (const [runs, lap] of [[flightRuns, false], [lapRuns, true]]) for (const [token, run] of runs) {
+    if (run.account !== account || !run.course) continue;
+    if ((await heroWornNow(account)) === IslandQuests.STORIES[run.story]?.transform) continue;
+    runs.delete(token); flightEnds.set(token, { end: 'NOT_HERO', at: nowMs(), ...(lap ? { lap: true } : {}) });
+  }
+}
 async function heroWornNow(account) { if (!equippedSkinCache.get(account)) await loadEquippedSkins(account); const eq = equippedSkinCache.get(account); return eq ? avatarLookOf(eq).look?.transform || null : null; }
 async function courseDone(account, story, ms) { /* a course run in: kept if my week's best -> the pose answer's `flight` */
   if ((await heroWornNow(account).catch(() => null)) !== IslandQuests.STORIES[story]?.transform) return { end: 'NOT_HERO', ms: Math.round(ms), best: null, rank: null, of: 0 }; /* (changed out of it on the way) */
@@ -5732,7 +5739,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.617' });
+    return sendJson(res, 200, { ok: true, version: '1.10.618' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -6436,6 +6443,7 @@ async function requestHandler(req, res) {
     const result = await pointStore.equipSkin({ userId: account, game, slot, skinId });
     if (!result.ok) return sendError(res, 409, 'SKIN_NOT_OWNED', '먼저 구매해야 장착할 수 있습니다.');
     equippedSkinCache.set(account, result.equipped);
+    await courseHeroCheck(account).catch((error) => console.error('[course] 변신 바꿈 확인 실패:', error.message)); /* (네온 601-1 P1 · #784 2차 읽기 A: at the change itself -- no swap back between two poses) */
     const room = getCurrentRoom(session);
     if (room) broadcast(room); // the room sees the change at once
     return sendJson(res, 200, { ok: true, equipped: result.equipped, avatar: lookFor(account, result.equipped) });
@@ -7010,11 +7018,11 @@ async function requestHandler(req, res) {
     if (!held) plazaDirty = true;
     { const lap = lapRuns.get(session.token); /* (변신 1차 배트맨 시험: the lap, one pose at a time by the server's own place and clock) */
       if (lap && !held) { const here = plazaPresence.get(session.token); const step = lap.course ? IslandQuests.courseOf(questCache.get(account)?.doc || {}, lap.story, nowMs()) : IslandQuests.stepOf(questCache.get(account)?.doc || {}, lap.story, 'trial_lap', nowMs());
-        const r = !step || here?.bike !== 'bat' ? { error: 'LAP_OFF' } : IslandQuests.lapCheck(lap.run, step, here, nowMs(), heroMoveFor(account, await opsSwitches()) ? 20 : IslandQuests.CAR_SPEED); /* (435: 배트모빌 20 under heroMove) */
+        const r = !step || here?.bike !== 'bat' ? { error: 'LAP_OFF' } : lap.course && (await heroWornNow(account).catch((error) => { console.error('[course] 변신 확인 실패:', error.message); return null; })) !== IslandQuests.STORIES[lap.story]?.transform ? { error: 'NOT_HERO' } /* (네온 601-1 P1: changed out of the hero on the way -- the run ends then, not only checked at its two ends) */ : IslandQuests.lapCheck(lap.run, step, here, nowMs(), heroMoveFor(account, await opsSwitches()) ? 20 : IslandQuests.CAR_SPEED); /* (435: 배트모빌 20 under heroMove) */
         if (r.error || r.done) { lapRuns.delete(session.token); if (lap.course && r.done) flightEnds.set(session.token, { ...(await courseDone(account, lap.story, nowMs() - lap.run.at)), at: nowMs(), lap: true }); else { const kept = r.done ? (await islandProgress('trial_lap', account, 1)) !== false : true; flightEnds.set(session.token, { end: r.done ? (kept ? 'done' : 'SAVE_FAILED') : r.error, at: nowMs(), lap: true }); /* (improve 9 · Codex 7: the lap's end as the server judged it, told with the pose answers) */ console.log(`[lap] ${r.done ? (kept ? 'done' : 'done, not saved') : r.error}`); } } else lap.run = r; } } /* (Codex 521~530 A4: waited for -- a failed save logged, the trial run again) */
     { const fr = flightRuns.get(session.token); /* (변신 1차 PR3: a flight trial by the server's place, height and clock) */
       if (fr && !held) { const here = plazaPresence.get(session.token); const doc = questCache.get(account)?.doc || {}; const step = fr.course ? IslandQuests.courseOf(doc, fr.story, nowMs()) : IslandQuests.stepOf(doc, fr.story, 'trial_reach', nowMs()) || IslandQuests.stepOf(doc, fr.story, 'trial_soar', nowMs());
-        const r = !step || (here.space || 'island') !== 'island' ? { error: 'FLY_OFF' } : IslandQuests.flightCheck(fr.run, step, here, nowMs(), heroMoveFor(account, await opsSwitches()) ? IslandQuests.FLY_TOP[fr.story] || IslandQuests.FLY_SPEED : IslandQuests.FLY_SPEED);
+        const r = !step || (here.space || 'island') !== 'island' ? { error: 'FLY_OFF' } : fr.course && (await heroWornNow(account).catch((error) => { console.error('[course] 변신 확인 실패:', error.message); return null; })) !== IslandQuests.STORIES[fr.story]?.transform ? { error: 'NOT_HERO' } /* (네온 601-1 P1) */ : IslandQuests.flightCheck(fr.run, step, here, nowMs(), heroMoveFor(account, await opsSwitches()) ? IslandQuests.FLY_TOP[fr.story] || IslandQuests.FLY_SPEED : IslandQuests.FLY_SPEED);
         if (r.error || r.done) { flightRuns.delete(session.token); if (fr.course && r.done) flightEnds.set(session.token, { ...(await courseDone(account, fr.story, nowMs() - fr.run.at)), at: nowMs() }); else { const kept = r.done ? (await islandProgress(step.kind, account, 1, { only: fr.story })) !== false : true; flightEnds.set(session.token, { end: r.done ? (kept ? 'done' : 'SAVE_FAILED') : r.error, at: nowMs() }); /* (Codex 521~530 A4: 'done' only once the step is saved) */ /* (Codex B4: the page told the server's word -- kept 10 s, an aborted answer no loss, #692 review) */ console.log(`[flight] ${r.done ? (kept ? 'done' : 'done, not saved') : r.error}`); } } else fr.run = r; } }
     const corrected = !ride && !taxi && !boatSeat && !held && (spot.x !== wanted.x || spot.z !== wanted.z);
     const quests = questEntries(account); // v1.10.37 연계 퀘스트
@@ -12431,7 +12439,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.617 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.618 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
