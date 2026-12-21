@@ -1065,6 +1065,10 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
         }
       };
       object.updateMatrixWorld(true); object.traverse((o) => { if (o.isSkinnedMesh) { if (!body.baked) o.geometry = slimmedGeometry(o, base.entry.slim); o.frustumCulled = false; o.castShadow = true; depthOf(o); own(o, null); high.push(o); } }); // (v1.10.93 체형)
+      /* (545 next: an outfit on the new body hides the body's pieces under it -- the default clothes and the skin there; three.js drops the dots of
+         the names, a piece of two materials is a group of two) */
+      const hide226 = new Set(parts.flatMap((p) => p.entry.hides226 || []).map((n) => n.replace(/\./g, '')));
+      if (hide226.size) for (const o of high.filter((m) => hide226.has(m.name) || hide226.has(m.parent?.name))) { o.removeFromParent(); high.splice(high.indexOf(o), 1); }
       const lowBody = body.lowUrl ? byUrl.get(body.lowUrl) : null;
       if (lowBody) adopt(lowBody, null, low, null, false, body.baked);
       let sleeve = null; // v1.10.228: the top's (or the outfit's) own colour, for the first person's cuff

@@ -19132,14 +19132,91 @@
       "precompressed": true
     },
     {
+      "out": "characters/wear226/overalls.glb",
+      "src": "wardrobe228:05. Wardrobe/wear/overalls_low.glb",
+      "sha256": "9d0e8168a3961fbf4acec1c05a45af32f128764993fc5b1fa2793d9e854e6f87"
+    },
+    {
+      "out": "characters/wear226/outfit_stripes.glb",
+      "src": "wardrobe228:05. Wardrobe/wear/outfit_stripes_low.glb",
+      "sha256": "f89316b07afec60aed9e49339568cd7353e16ad41a7c9fd4a910474e2347d10d"
+    },
+    {
+      "out": "characters/wear226/outfit_hanbok.glb",
+      "src": "wardrobe228:05. Wardrobe/wear/outfit_hanbok_low.glb",
+      "sha256": "6547882f66bd6f265d86b2ea0b1ebfcf4e716cb246416ae7969774213641428c"
+    },
+    {
+      "out": "characters/wear226/outfit_space.glb",
+      "src": "wardrobe228:05. Wardrobe/wear/outfit_space_low.glb",
+      "sha256": "57e20780863339e7ac3a536212936e76861c9f250a6060c919e24869fb30354e"
+    },
+    {
+      "out": "characters/wear226/outfit_royal.glb",
+      "src": "wardrobe228:05. Wardrobe/wear/outfit_royal_low.glb",
+      "sha256": "8ffe440f56f8bcb570495f06e65feb614d758e8bd9df638dbfd43392a4037c12"
+    },
+    {
+      "out": "characters/wear226/outfit_casual.glb",
+      "src": "wardrobe228:05. Wardrobe/wear/outfit_casual_low.glb",
+      "sha256": "44721304acfbf8d5b6f89d380ce4088e09b1a0d0225518e30f65c49324078b76"
+    },
+    {
+      "out": "characters/wear226/outfit_hoodie.glb",
+      "src": "wardrobe228:05. Wardrobe/wear/outfit_hoodie_low.glb",
+      "sha256": "92e0387498ab07753dda2946b191d98d26ef63253cb55942cbcca544ab278a0e"
+    },
+    {
+      "out": "characters/wear226/outfit_sailor.glb",
+      "src": "wardrobe228:05. Wardrobe/wear/outfit_sailor_low.glb",
+      "sha256": "f7112e612a864e544544c60708e96a9fc1097e46dd5cc9b909bdbb7e111bfbc6"
+    },
+    {
+      "out": "characters/wear226/outfit_apron.glb",
+      "src": "wardrobe228:05. Wardrobe/wear/outfit_apron_low.glb",
+      "sha256": "ed57fef5dedb71df153ebdb8d77201389ad94da08cc6c2061d64f5ad9ea2a211"
+    },
+    {
+      "out": "characters/wear226/outfit_explorer.glb",
+      "src": "wardrobe228:05. Wardrobe/wear/outfit_explorer_low.glb",
+      "sha256": "f84413d613fa1c3f51e6bf88bf1f2609b7d1f00692d6dae23707ec2c9e704054"
+    },
+    {
+      "out": "characters/wear226/outfit_raincoat.glb",
+      "src": "wardrobe228:05. Wardrobe/wear/outfit_raincoat_low.glb",
+      "sha256": "18a0182b3f9844b2eb5ce3e89adc1bca318bc5cc7c0604ae38928ae418e6db8d"
+    },
+    {
+      "out": "characters/wear226/outfit_knight.glb",
+      "src": "wardrobe228:05. Wardrobe/wear/outfit_knight_low.glb",
+      "sha256": "669f9179138565234f1899e832ce268f99541fbcf53f9bc553aac3ef61c7b966"
+    },
+    {
+      "out": "characters/wear226/outfit_robe.glb",
+      "src": "wardrobe228:05. Wardrobe/wear/outfit_robe_low.glb",
+      "sha256": "f77254b638e77c00be95cb1fbc4fc769102c27039feb85979dde379428ac0281"
+    },
+    {
+      "out": "characters/wear226/outfit_dress.glb",
+      "src": "wardrobe228:05. Wardrobe/wear/outfit_dress_low.glb",
+      "sha256": "68efb40e72cd000b4dc4553ea0ef070d35fd5bb1e9c2da5b6df9bb32ba43bebc"
+    },
+    {
+      "out": "characters/wear226/outfit_sports.glb",
+      "src": "wardrobe228:05. Wardrobe/wear/outfit_sports_low.glb",
+      "sha256": "10186d572516daec499704e98e64f35b3b4da556ccd123c42147d62a793eb605"
+    },
+    {
       "out": "characters/player226/player226.glb",
-      "src": "body226:10. Rig542/player226_low.glb",
-      "sha256": "a613f5912fc564fe9410a6fae13114b9d9bba43815d2bbb8917446e8b2dde9bb"
+      "src": "wardrobe228:05. Wardrobe/body/player226_low.glb",
+      "sha256": "a5d026652832c3c50d0cddf43d298c6f4bd9d43f369dcd14219f8668e1872f68",
+      "precompressed": true
     },
     {
       "out": "characters/player226/player228_girl.glb",
-      "src": "body226:10. Rig542/player228_girl_low.glb",
-      "sha256": "0b48b93778c2672829e3dd2f4e1bdfa3d4da071487f8452f6d77e7651b637d91"
+      "src": "wardrobe228:05. Wardrobe/body/player228_girl_low.glb",
+      "sha256": "2c4a20804a5c148733552579f5cb60fe120dfeb91c61f969f667d2e3cfb6397a",
+      "precompressed": true
     },
     {
       "out": "characters/motions/P226_Angry.glb",
@@ -19821,6 +19898,7 @@
   ],
   "sources": {
     "astra229": "229. Game Island residents Astra remake 2026-12-21",
+    "wardrobe228": "228. Game Island player female and clothes concepts 2026-12-21",
     "body226": "226. Game Island player new body 2026-12-20",
     "rebake225": "225. Game Island resident motion rebake 2026-12-20",
     "taxi183": "183. Game Island taxi doors split 2026-11-28",
