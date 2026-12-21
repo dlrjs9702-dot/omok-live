@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.615 — Codex P2 서버 묶음(나): 599 코스 API 종류 확인, 577 #2 거미줄만 web, 600 #2 우승자 없는 대회 동상 끔, 569 늦은 놓아 주기는 제 낚시만, 596 #2 재시도 미션은 끝난 시각.
+
+- 낚시 놓아 주기 · 변신 코스 · 반응 게임 미션 등 작은 서버 오류를 고쳤어요.
+
 ## v1.10.614 — 새 몸(226 · 228)에 거는 공용 동작을 Y축 180도 돌려 맞춤(옛 몸 앞 -z, 새 몸 앞 +z): 뼈 회전 (x,y,z,w)→(-x,y,-z,w), 위치 x · z 반대.
 
 - 새 몸에서 박수 · 자전거 · 앉기 같은 동작이 앞뒤가 뒤집혀 보이던 것을 고쳤어요.
