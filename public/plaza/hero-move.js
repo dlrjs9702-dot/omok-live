@@ -34,10 +34,17 @@
      it (eased, ~0.2 s), SPACE climbs to 12 m over the ground below, over lower ground it holds then glides down 1 m/s to that */
   const ALT = Object.freeze({ top: 12, rise: 3, fall: 4, floor: 1, ease: 0.2, glide: 1 });
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  /* 역분사 멈춤 (사용자 12-21): the reverse key while moving brakes -- to a stop in 0.5 s from the top speed, beyond 150° off the heading */
+  const BRAKE = Object.freeze({ s: 0.5, angle: (150 * Math.PI) / 180 });
 
   /* one frame of a heavy flyer. s = { yaw, speed, vx, vz } (yaw as atan2(x, z)); wish = the way the keys point, or null for none */
   function inertiaStep(s, wish, dt, P = IRON) {
-    let { yaw, speed } = s;
+    let { yaw, speed } = s; let brake = false;
+    if (wish != null && speed > 0 && Math.abs(wrap(wish - yaw)) > BRAKE.angle) { /* (사용자 12-21 역분사: the keys the other way while moving -- a hard stop in BRAKE.s, the heading held; stopped, it turns on the spot as hovering) */
+      const was = speed; speed = Math.max(0, speed - (P.top / BRAKE.s) * dt); brake = true;
+      const hx = Math.sin(yaw); const hz = Math.cos(yaw); const side = (s.vx * hz - s.vz * hx) * (was > 0 ? speed / was : 0);
+      return { yaw, speed, vx: hx * speed + hz * side, vz: hz * speed - hx * side, brake };
+    }
     if (wish != null) { const d = wrap(wish - yaw); yaw = speed < P.spin ? wish /* (hovering: turns on the spot) */ : wrap(yaw + Math.sign(d) * Math.min(Math.abs(d), P.turn * dt)); speed = Math.min(P.top, speed + P.accel * dt); }
     else speed = Math.max(0, speed - P.coast * dt);
     const hx = Math.sin(yaw); const hz = Math.cos(yaw); const side = (s.vx * hz - s.vz * hx) * Math.pow(P.slide, dt); /* (along the heading: the speed; across it: what was left, fading) */
@@ -70,5 +77,5 @@
     return null;
   }
 
-  return { IRON, CAPE, CAR, CAP, dashOn, dashReady, SWING, swingStart, swingAt, SEA_FLOOR, ALT, altStep, inertiaStep, engineStep, nearestShore };
+  return { IRON, CAPE, CAR, CAP, BRAKE, dashOn, dashReady, SWING, swingStart, swingAt, SEA_FLOOR, ALT, altStep, inertiaStep, engineStep, nearestShore };
 }));

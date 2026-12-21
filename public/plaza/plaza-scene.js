@@ -4617,10 +4617,15 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   function abilityKey() { if (!heroMove || iron.fall) return false; if (spinMove()) { spinShoot(); return true; } if (flight.on) { onInteract?.('fly:toggle'); return true; }
     if (capRun() && walkingNow) { const now = performance.now(); if (HM.dashReady(cap.at, now)) { cap.at = now; return true; } } /* (running: the dash; standing, or the dash not back yet: the shield as before) */ const id = ABILITY_KEYS.find((k) => eventDoors[k] && canInteract(k)); if (id) interact(id); return Boolean(id); }
   function stepIron(dt, wish, P = HM.IRON, air = true) {
-    const m = me.root.position; const n = HM.inertiaStep(iron.s || { yaw: me.root.rotation.y, speed: 0, vx: 0, vz: 0 }, wish, dt, P); const x0 = m.x; const z0 = m.z;
+    const was = iron.s?.speed || 0; const m = me.root.position; const n = HM.inertiaStep(iron.s || { yaw: me.root.rotation.y, speed: 0, vx: 0, vz: 0 }, wish, dt, P); const x0 = m.x; const z0 = m.z;
     { const k = Math.max(1, Math.ceil((Math.hypot(n.vx, n.vz) * dt) / 0.3)); for (let i = 0; i < k; i += 1) { const bx = m.x; const bz = m.z; tryMove(m.x + (n.vx * dt) / k, m.z + (n.vz * dt) / k, air); if (Math.hypot(m.x - bx, m.z - bz) < (Math.hypot(n.vx, n.vz) * dt) / k * 0.3) break; } } /* (#754 e2e: 16 m/s in 0.05 s is 0.8 m at once -- past a thin wall; 0.3 m at a time, stopped where it holds) */ const got = Math.hypot(m.x - x0, m.z - z0); const want = Math.hypot(n.vx, n.vz) * dt;
     iron.s = want > 0.01 && got < want * 0.3 ? { yaw: n.yaw, speed: got / dt, vx: (m.x - x0) / dt, vz: (m.z - z0) / dt } : n; /* (into a wall: what was left of the speed) */
     me.targetYaw = fpNow() ? camYaw + Math.PI : n.yaw;
+    if (n.brake && !iron.braking) { /* (사용자 12-21 역분사: the reverse key -- 페이블's brake once (the new body's; Hover held on the old), jets full / the wheels' dust) */
+      iron.braking = was >= 3; /* (a drift while hovering: no show) */ const cape = air && (flight.trial ? flight.trial.story === 'super_fly' : me.look?.transform === 'superman');
+      if (iron.braking) me.anim?.play?.(!air ? 'carBrake' : cape ? 'flyCapeBrake' : 'flyJetBrake');
+      if (iron.braking && !air) { const yaw = n.yaw; for (const s of [-0.8, 0.8]) feelBurst('dust', new THREE.Vector3(m.x + Math.cos(yaw) * s - Math.sin(yaw) * 1.2, m.y + 0.2, m.z - Math.sin(yaw) * s - Math.cos(yaw) * 1.2), 1.2); }
+    } else if (!n.brake) iron.braking = false;
   }
   function seaFall() { const m = me.root.position; iron.fall = { t0: performance.now(), x: m.x, z: m.z }; iron.s = null; keys.clear(); window.dispatchEvent(new CustomEvent('gc:sea-fall', { detail: { phase: 'in' } })); }
   function stepSeaFall() {
@@ -4660,7 +4665,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     flight.sp = (flight.sp || 0) + (sp - (flight.sp || 0)) * Math.min(1, dt * 6); flight.hover = flight.hover !== false ? flight.sp < HOVER_BELOW + 0.5 : flight.sp < HOVER_BELOW;
     const kind = webMode() || spinMove() ? 'web' : (flight.trial ? flight.trial.story === 'super_fly' : me.look?.transform === 'superman') ? 'cape' : 'jet';
     me.anim?.loop?.(kind === 'web' ? 'webHang' : kind === 'cape' ? (flight.hover ? 'flyCapeHover' : 'flyCape') : flight.hover ? 'flyJetHover' : 'flyJet');
-    petJets(meJet, kind === 'jet', flight.hover ? 0 : Math.max(0, Math.min(1, (flight.sp - HOVER_BELOW) / (FLY_FAST - HOVER_BELOW))));
+    petJets(meJet, kind === 'jet', iron.braking ? 1 /* (역분사: full against the way) */ : flight.hover ? 0 : Math.max(0, Math.min(1, (flight.sp - HOVER_BELOW) / (FLY_FAST - HOVER_BELOW))));
   }
   const webGrip = (out) => { /* (WebHang's grip: the right fist's middle = Hand.R + 7 cm along LowerArm.R -> Hand.R, assets 193 B) */
     if (me.gripOf !== me.assetRoot) { me.gripOf = me.assetRoot; me.gripBones = [handBone('LowerArmR'), handBone('HandR')]; }

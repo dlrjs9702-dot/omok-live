@@ -110,3 +110,15 @@ test('변신 이동: 꺾어 자른 뒤 speed도 진행 방향 성분으로 줄�
   assert.ok(Math.abs(s.speed - along) < 1e-9, `speed ${s.speed} along ${along}`);
   assert.ok(s.speed < 16, `cut below the top on the turn (${s.speed})`);
 });
+
+// 사용자 12-21 역분사 멈춤: the reverse key while moving stops the hero in about 0.5 s (not at once), the heading held, then it goes the new way
+test('변신 이동: 반대로 누르면 약 0.5초에 멈춘 뒤 그쪽으로 감', () => {
+  const H = require('../public/plaza/hero-move.js');
+  for (const P of [H.IRON, H.CAR, H.CAPE]) {
+    let s = { yaw: 0, speed: P.top, vx: 0, vz: P.top }; let t = 0;
+    while (Math.hypot(s.vx, s.vz) > 0.01 && t < 3) { s = H.inertiaStep(s, Math.PI, 1 / 60, P); t += 1 / 60; if (s.speed > 0) { assert.equal(s.brake, true); assert.ok(Math.abs(s.yaw) < 1e-9, 'heading held while braking'); } }
+    assert.ok(t > 0.4 && t < 0.6, `${P.top}: stopped in ${t.toFixed(2)} s`);
+    for (let i = 0; i < 120; i += 1) s = H.inertiaStep(s, Math.PI, 1 / 60, P);
+    assert.ok(s.vz < -1, `${P.top}: then away the other way (${s.vz.toFixed(1)})`);
+  }
+});
