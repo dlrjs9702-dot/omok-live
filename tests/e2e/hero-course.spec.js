@@ -33,8 +33,9 @@ test('아이언맨 기록 코스: 끝낸 이야기의 백화점 → 채석장 �
     await ready();
     await expect.poll(async () => (await track())?.course ? (await track()).label : null, { timeout: 30000 }).toBe('이번 주 기록에 도전');
     await expect.poll(async () => (await fly()).quest?.kind || null, { timeout: 30000 }).toBe('reach');
+    const ends = []; page.on('response', async (r) => { if (r.url().includes('/api/plaza/state')) { const e = (await r.json().catch(() => ({}))).flight?.end; if (e) ends.push(e); } }); /* (CI 12-21 evening: a first run ended early -- which end) */
     await run();
-    await expect(page.locator('#toast')).toContainText(/🏁 [0-9.]+초! 이번 주 내 최고 [0-9.]+초 · 1등 \/ 1명/, { timeout: 15000 });
+    await expect(page.locator('#toast'), `ends: ${JSON.stringify(ends)}`).toContainText(/🏁 [0-9.]+초! 이번 주 내 최고 [0-9.]+초 · 1등 \/ [0-9]+명/, { timeout: 15000 }); /* (any count: a retry on the same store sees the first try's record) */
     await expect.poll(async () => (await track())?.label || '', { timeout: 15000 }).toMatch(/^이번 주 내 최고 [0-9.]+초$/);
     /* (네온 601-1 P1: another hero put on on the way ends the run there -- not counted when changed back by the finish) */
     { const A = Q.MALL_FRONT; await warp(A.x, A.z, 1200); await takeOff(); await up(3000); }
