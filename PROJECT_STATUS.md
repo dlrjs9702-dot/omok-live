@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.617 — 깊은 점검 12-21 작은 서버 고침 묶음
+
+- 축제 할 일 · 대회 시간 표시 · 영웅 날기를 바로잡았어요.
+
 ## v1.10.616 — 페이블 공용 동작 92개(새 몸 226 · 228 전용, Hips 올림 없음) + 테 판정 · 왼손 채 · 물고기 · 곤충 · 곡괭이 쥠 · CarryIdle 손가락.
 
 - 새 몸에 맞춘 동작 92개로 바꿨어요. 낚시 · 잠자리채 · 자랑하기 · 자전거 등이 새 몸에서 자연스러워졌어요.

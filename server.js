@@ -394,7 +394,8 @@ let boardNotices = []; let boardKept = null; const boardAsks = new Map(); /* (Co
 async function boardLoad() { const raw = await pointStore.worldValue('boardNotices'); const good = []; const bad = []; for (const e of raw || []) { try { good.push(validateEvent(e)); } catch { bad.push(e); } } boardNotices = good; boardKept = bad; }
 function boardNoticeOf(raw, id) { return validateEvent({ id, notice: true, rewardPoints: 0, title: raw.title, headline: raw.headline, message: raw.message, note: raw.title, buttonLabel: '확인', successMessage: '확인했어요', startAt: raw.startAt, endAt: raw.endAt, active: raw.active !== false }); }
 /* (변신 5종 켜기, 12-12 총괄 A: the moment all five ability switches were first on, kept once -- its notice 3 days from then; none in tests, like the code's own) */
-let heroesOnAt = null; let heroNotice = null;
+let heroesOnAt = null; let heroNotice = null; let heroesLoaded = false; /* (깊은 점검 12-21 #8: as the hill's -- only a read that worked lets it be marked) */
+async function heroesLoad() { const v = Number(await pointStore.worldValue('heroesOnAt')) || null; heroesOnAt = v; heroNotice = heroesNotice(v); heroesLoaded = true; }
 let heroDone = []; /* (497 A: [{ name, hero, at }] -- the transformation stories finished in the last 3 days, worldValue 'heroDone') */
 /* (#762 2nd read) a transformation story done with no title -- finished before 497, or its title's save failed: the title alone, quietly (no
    board line), on the next quest look; each account once a run, again after a failure */
@@ -414,7 +415,7 @@ async function heroDoneAdd(account, hero) { /* the title kept for good, the boar
 let hillOnAt = null; let hillNoticeEv = null; let hillLoaded = false; /* (415 B: the hill's first open moment, kept once -- see festHillCheck) */
 async function hillMark(now = nowMs()) { if (!hillLoaded) await hillLoad(); if (hillOnAt) return; await pointStore.setWorldValue('festHillOnAt', now); hillOnAt = now; hillNoticeEv = hillNotice(now); }
 async function hillLoad() { const v = Number(await pointStore.worldValue('festHillOnAt')) || null; hillOnAt = v; hillNoticeEv = hillNotice(v); hillLoaded = true; } /* (#728 review P3: only a read that worked lets it be marked -- a failed one leaves it to the next try) */
-async function heroesMark(now = nowMs()) { if (!abilityRead) return; /* (improve 5: not on switches not read) */ const at = heroesOnAtNext(heroesOnAt, abilitySwitch, now); if (!at || at === heroesOnAt) return; await pointStore.setWorldValue('heroesOnAt', at); heroesOnAt = at; heroNotice = heroesNotice(at); /* (682 검토 P3: kept first -- a failed write tries again on the next switch) */ console.log(`[ability] 다섯 모두 켜짐: 알림 ${new Date(now).toISOString()}부터 3일`); }
+async function heroesMark(now = nowMs()) { if (!abilityRead) return; /* (improve 5: not on switches not read) */ if (!heroesLoaded) { try { await heroesLoad(); } catch (error) { console.error('[ability] 켠 시각 읽기 실패:', error.message); return; } } /* (#8: unread, not marked over with now) */ const at = heroesOnAtNext(heroesOnAt, abilitySwitch, now); if (!at || at === heroesOnAt) return; await pointStore.setWorldValue('heroesOnAt', at); heroesOnAt = at; heroNotice = heroesNotice(at); /* (682 검토 P3: kept first -- a failed write tries again on the next switch) */ console.log(`[ability] 다섯 모두 켜짐: 알림 ${new Date(now).toISOString()}부터 3일`); }
 function eventsForAccount(userId) { const done = process.env.NODE_ENV !== 'test' || process.env.HERO_DONE_NOTICE === '1' ? heroDoneNotice(heroDone, nowMs()) : null; /* (#762 CI: on the shared e2e server one spec's finish would pop over the others -- off there like the other notices) */ return [...eventRegistry, ...boardNotices, ...(done ? [done] : []), ...(heroNotice && process.env.NODE_ENV !== 'test' ? [heroNotice] : []), ...(hillNoticeEv && process.env.NODE_ENV !== 'test' ? [hillNoticeEv] : [])].filter(event => !eventAudience.has(event.id) || eventAudience.get(event.id).has(userId)); }
 let indexTemplate = '';
 let herosurvTemplate = '';
@@ -2479,7 +2480,7 @@ tigerTicker.unref?.();
    tiger it reaches (where the server has them now) stops it: a player can't move for 1 s (then 5 s not again), a tiger stands 3 s. Never one
    fishing, gathering, sitting or riding; never the thrower */
 const shieldLast = new Map(); const shieldRuns = new Map(); const shieldStun = new Map(); const shieldSeen = new Map(); /* (plaza id -> until: the others' screens show the hit) */ const SHIELD_BODY = 0.45; const TIGER_BODY = 1.0; const SHIELD_RELEASE_MS = 380;
-const shieldFree = (token, p, now) => !p || (p.space || 'island') !== 'island' || p.checking || p.ride || p.platform || p.taxi || p.boat || p.bike || p.seat || p.act === 'sit' || p.act === 'zip' || p.act === 'zipup' /* (#718 second read: hanging from the zipline -- not stopped by a shield) */ || p.fish || fishCasts.has(token) || [resourcePulls, weedPulls, quarryPulls].some((m) => { const q = m.get(token); return q && !q.result && now - q.at < 15000; }) /* (Codex 511~520 A8: weeding and mining as protected as picking -- the busy check's own) */ || trainRiders.has(token) || taxiRides.has(token) || (shieldStun.get(token)?.free || 0) > now;
+const shieldFree = (token, p, now) => !p || (p.space || 'island') !== 'island' || p.checking || p.ride || p.platform || p.taxi || p.boat || p.bike || p.fly > 1 /* (깊은 점검 12-21 #4: up in the air -- as no one pushes or stops it, improve 7) */ || p.seat || p.act === 'sit' || p.act === 'zip' || p.act === 'zipup' /* (#718 second read: hanging from the zipline -- not stopped by a shield) */ || p.fish || fishCasts.has(token) || [resourcePulls, weedPulls, quarryPulls].some((m) => { const q = m.get(token); return q && !q.result && now - q.at < 15000; }) /* (Codex 511~520 A8: weeding and mining as protected as picking -- the busy check's own) */ || trainRiders.has(token) || taxiRides.has(token) || (shieldStun.get(token)?.free || 0) > now;
 function shieldOk(account, look, trial = true) { const st = questCache.get(account); return abilityOpen('shield', account) && /* (Codex 521~530 A12: the admin's own too) */ Boolean(st) && ((trial && Boolean(IslandQuests.stepOf(st.doc, 'cap_shield', 'trial_hit', nowMs()))) || (IslandQuests.abilitiesOf(st.doc).includes('shield') && look?.transform === 'captainamerica')); }
 function shieldHitPlayer(token, p, by, now) {
   const session = sessions.get(token); if (!session) return; shieldStun.set(token, { until: now + 1000, free: now + 6000 }); shieldSeen.set(session.plazaId, now + 1000); plazaDirty = true;
@@ -3451,6 +3452,8 @@ async function putSnowman(account, label, festId, day, snowman, now) {
   await worldEdit(async () => { const list = (await pointStore.worldValue(dayKey)) || []; if (snowman.id != null && list.some((x) => x.account === account && x.id === snowman.id)) return; const made = list.length ? list[list.length - 1].made + 1 : 0; await pointStore.setWorldValue(dayKey, [...list, { ...snowman, account, name: String(label || '게스트'), made, slot: made % 12, at: now }].slice(-12)); });
   return dayKey;
 }
+/* (깊은 점검 12-21 #5: the festival's view with the hill's switch -- off, no snowman line to do) */
+const festView = async (fest, doc, ms, had = null) => IslandFestival.view(fest, doc, ms, had, { snow: await festHillOn() });
 async function festHillOn() { const f = IslandCalendar.festivalAt(festivalNow(), await calendarOverride()); const on = Boolean((await opsSwitches()).festHill && f && /^(christmas|winter)-/.test(f.id)); if (on && !hillOnAt) hillMark().catch((error) => console.error('[festival] 언덕 연 시각 저장 실패:', error.message)); return on; } /* (415 B: every reader -- the festival GET, the snow, the tiger tick -- marks the first open moment) */
 let festHillAt = 0; const festHillCheck = () => { if (Date.now() - festHillAt < 5000) return; festHillAt = Date.now(); festHillOn().then((on) => tigerSim.setFestSafe(on ? XmasPlay.BIG().safe : null)).catch(() => {}); };
 async function calendarOverride() { if (!calendarCache) calendarCache = (await pointStore.worldValue('calendar')) || {}; return calendarCache; }
@@ -5729,7 +5732,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.616' });
+    return sendJson(res, 200, { ok: true, version: '1.10.617' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -10372,7 +10375,7 @@ async function requestHandler(req, res) {
       for (const g of owedFest.shop || []) if (g.kind !== 'furniture' && g.title && (fd.owned || []).includes(g.id)) owed.push(g.title);
       if (owed.length) { const has = (await pointStore.questDoc(account, 'eventTitles')).doc?.titles || []; for (const t of owed) if (!has.includes(t)) await eventTitleGive(account, t).catch(() => null); }
     }
-    return sendJson(res, 200, { ok: true, festival: fest ? IslandFestival.view(fest, (await pointStore.questDoc(account, `fest:${fest.id}`)).doc, now, await festHad(account, fest)) : null, goal, snowmen, hill: await festHillOn(), zip: true /* (4ef09a35 짚라인; schedule 6: always out -- kept for pages still open on an old version) */, next: next ? { id: next.id, name: next.name, start: next.start, end: next.end } : null, place: IslandCalendar.PLACES, now, contestTime: ((c) => `${c.hour}:${String(c.minute).padStart(2, '0')}`)(IslandContest.config((await pointStore.worldValue('contest'))?.config)) /* (381: the 섬 대회's time, in its line's hint) */ }); // (X2 카운트다운: the board's seconds by the server's clock)
+    return sendJson(res, 200, { ok: true, festival: fest ? await festView(fest, (await pointStore.questDoc(account, `fest:${fest.id}`)).doc, now, await festHad(account, fest)) : null, goal, snowmen, hill: await festHillOn(), zip: true /* (4ef09a35 짚라인; schedule 6: always out -- kept for pages still open on an old version) */, next: next ? { id: next.id, name: next.name, start: next.start, end: next.end } : null, place: IslandCalendar.PLACES, now, contestTime: ((c) => (c.allDay ? `${IslandContest.ALL_DAY.hour}:00~${IslandContest.ALL_DAY.hour + IslandContest.ALL_DAY.minutes / 60}:00` /* (깊은 점검 12-21 #6: the all-day contest's hours, not the old start) */ : `${c.hour}:${String(c.minute).padStart(2, '0')}`))(IslandContest.config((await pointStore.worldValue('contest'))?.config)) /* (381: the 섬 대회's time, in its line's hint) */ }); // (X2 카운트다운: the board's seconds by the server's clock)
   }
   if (pathname.startsWith('/api/island/festival/') && req.method === 'POST') {
     const session = requireSession(req, res); if (!session) return;
@@ -10384,7 +10387,7 @@ async function requestHandler(req, res) {
     const at = plazaPresence.get(session.token) || plazaLastPos.get(session.token); const P = IslandCalendar.PLACES;
     const near = (p, r) => Boolean(at) && (at.space || 'island') === 'island' && Math.hypot(at.x - p.x, at.z - p.z) <= r;
     const fail = { BAD_TASK: '알 수 없는 할 일이에요.', TASK_CLOSED: '지금은 할 수 없는 일이에요.', TASK_DONE: '오늘은 이만큼이면 충분해요. 내일 또 와 주세요!', BAD_GOOD: '그런 물건은 없어요.', NOT_YET: '아직 나오지 않은 물건이에요.', OWNED: '이미 받은 물건이에요.', NOT_ENOUGH: '도장이 모자라요.', GIFT_HELD: '들고 있는 선물부터 배달해 주세요.', NO_GIFT: '먼저 행사 주민에게서 선물을 받아 와요.', WRONG_RESIDENT: '이 선물은 다른 이웃 몫이에요.', NO_RESIDENT: '지금은 선물 받을 이웃이 없어요.', NOT_ROLLING: '먼저 눈덩이를 굴려 주세요.', TOO_SHORT: '조금 더 굴려 주세요.', SNOW_STACKED: '눈덩이 셋을 다 쌓았어요. 꾸며 주세요!', SNOW_NOT_STACKED: '눈덩이 셋을 먼저 굴려 쌓아 주세요.', NOT_ROLLED: '걸어 다니며 굴려요 — 3 m 넘게 굴려 주세요.', SNOW_BARE: '하나라도 붙여 꾸며 주세요.' };
-    const stamp = async (task, n = null) => { const r = await pointStore.questApply(account, key, (doc) => { const a = IslandFestival.award(fest, doc, task, now, n); return a.error ? { error: a.error } : { doc: a.doc, added: a.added }; }); return r?.error ? { error: r.error } : { added: r.added, view: IslandFestival.view(fest, (await pointStore.questDoc(account, key)).doc, now) }; };
+    const stamp = async (task, n = null) => { const r = await pointStore.questApply(account, key, (doc) => { const a = IslandFestival.award(fest, doc, task, now, n); return a.error ? { error: a.error } : { doc: a.doc, added: a.added }; }); return r?.error ? { error: r.error } : { added: r.added, view: await festView(fest, (await pointStore.questDoc(account, key)).doc, now) }; };
     const sendStamp = (r, extra = {}) => (r.error ? sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.') : sendJson(res, 200, { ok: true, added: r.added, festival: r.view, ...extra }));
     if (action === 'harvest') { // 밭 수확 · 1.10.434 Codex P2-11: vegetable grant, stamp, and daily count committed in one atomic questApply
       const F = IslandTerrain.FARM; if (!at || (at.space || 'island') !== 'island' || Math.abs(at.x - F.x) > F.w / 2 + 1.5 || Math.abs(at.z - F.z) > F.d / 2 + 1.5) return sendError(res, 409, 'TOO_FAR', '밭 안에서 수확할 수 있어요.');
@@ -10398,7 +10401,7 @@ async function requestHandler(req, res) {
       });
       if (r?.error === 'FULL') return bagFull(res, 'harvest');
       if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.');
-      return sendJson(res, 200, { ok: true, added: r.added, festival: IslandFestival.view(fest, r.doc, now), bag: r.bag });
+      return sendJson(res, 200, { ok: true, added: r.added, festival: await festView(fest, r.doc, now), bag: r.bag });
     }
     if (action === 'cook') { // 요리 대회: three things from the bag, by the host -- judged, taken, two stamps (once a day)
       if (!near(P.host, P.REACH + 1)) return sendError(res, 409, 'TOO_FAR', '행사 주민 곁에서 요리를 내 주세요.');
@@ -10414,9 +10417,9 @@ async function requestHandler(req, res) {
       const r = await pointStore.questApply(account, key, (doc) => { const a = IslandFestival.award(fest, doc, 'cook', now, judged.stamps); return a.error ? { error: a.error } : { doc: a.doc, added: a.added, take: [...need].map(([itemId, qty]) => ({ itemId, qty })) }; });
       if (r?.error === 'MISSING') return sendError(res, 409, 'NOT_IN_BAG', '가방에 없는 재료가 있어요.');
       if (r?.error) return sendError(res, 409, r.error, fail[r.error] || '할 수 없어요.');
-      return sendJson(res, 200, { ok: true, added: r.added, festival: IslandFestival.view(fest, r.doc ?? (await pointStore.questDoc(account, key)).doc, now), score: judged.score, say: judged.say, theme: judged.theme, themed: judged.themed, bag: r.bag?.items ?? (await pointStore.islandBag(account)).items });
+      return sendJson(res, 200, { ok: true, added: r.added, festival: await festView(fest, r.doc ?? (await pointStore.questDoc(account, key)).doc, now), score: judged.score, say: judged.say, theme: judged.theme, themed: judged.themed, bag: r.bag?.items ?? (await pointStore.islandBag(account)).items });
     }
-    const view = async () => IslandFestival.view(fest, (await pointStore.questDoc(account, key)).doc, now);
+    const view = async () => await festView(fest, (await pointStore.questDoc(account, key)).doc, now);
     const apply = async (fn) => pointStore.questApply(account, key, (doc) => { const r = fn(doc); return r.error ? { error: r.error } : r; });
     if (action === 'gift' && fest.tasks.gift) { // X2 선물 배달: take one from the host's sack, hand it to the islander it is for
       if (body.step === 'take') {
@@ -10486,7 +10489,7 @@ async function requestHandler(req, res) {
       if (!p) return sendError(res, 409, 'BAD_TASK', fail.BAD_TASK); if (!near(p, 3)) return sendError(res, 409, 'TOO_FAR', '깃발 곁에서 다시 해 주세요.');
       const r = await pointStore.questApply(account, key, (doc) => { const s = IslandFestival.passPoint(fest, doc, task, k, now); if (s.error) return { error: s.error }; if (!s.done) return { doc: s.doc, added: 0, n: s.n, of: s.of }; const a = IslandFestival.award(fest, s.doc, task, now); return a.error ? { error: a.error } : { doc: a.doc, added: a.added, n: s.n, of: s.of }; });
       if (r?.error) return sendError(res, 409, r.error, r.error === 'PASSED' ? '이미 지난 곳이에요.' : fail[r.error] || '할 수 없어요.');
-      return sendJson(res, 200, { ok: true, added: r.added, n: r.n, of: r.of, festival: IslandFestival.view(fest, (await pointStore.questDoc(account, key)).doc, now) });
+      return sendJson(res, 200, { ok: true, added: r.added, n: r.n, of: r.of, festival: await festView(fest, (await pointStore.questDoc(account, key)).doc, now) });
     }
     if (action === 'goal') { /* (N4 섬 전체 목표: leftover stamps put in -- anywhere on the island, the switch on) */
       if ((await opsSwitches()).festGoal !== true && account !== 'admin') return sendError(res, 409, 'TASK_CLOSED', fail.TASK_CLOSED);
@@ -10494,7 +10497,7 @@ async function requestHandler(req, res) {
       const r = await pointStore.questApply(account, key, (doc) => { const g = IslandFestival.goalGive(doc, body.stamps, body.rid); return g.error ? { error: g.error } : { doc: g.doc }; });
       if (r?.error) return sendError(res, 409, r.error, r.error === 'NOT_ENOUGH' ? '남은 도장이 모자라요.' : '넣을 도장 수가 맞지 않아요.');
       const goal = await festGoalLook(account, fest);
-      return sendJson(res, 200, { ok: true, goal, festival: IslandFestival.view(fest, (await pointStore.questDoc(account, key)).doc, now) });
+      return sendJson(res, 200, { ok: true, goal, festival: await festView(fest, (await pointStore.questDoc(account, key)).doc, now) });
     }
     if (action === 'buy') { // 가판대: a limited good for stamps -- furniture into 가구 창고, a title to wear
       if (inArrears(account)) return sendError(res, 409, 'IN_ARREARS', ARREARS_WORD); /* (1.10.350 체납: no 도장 가게) */
@@ -10524,7 +10527,7 @@ async function requestHandler(req, res) {
         if (!(unpaid && await give(owe))) return sendError(res, 409, r.error, fail[r.error] || '바꿀 수 없어요.');
         g = owe;
       } else await give(g);
-      return sendJson(res, 200, { ok: true, good: { id: g.id, name: g.name, kind: g.kind }, festival: IslandFestival.view(fest, (await pointStore.questDoc(account, key)).doc, now) });
+      return sendJson(res, 200, { ok: true, good: { id: g.id, name: g.name, kind: g.kind }, festival: await festView(fest, (await pointStore.questDoc(account, key)).doc, now) });
     }
     return sendError(res, 404, 'NOT_FOUND', '찾을 수 없어요.');
   }
@@ -12287,7 +12290,7 @@ async function main() {
   if (!(await abilityLoad())) abilityRetry(); /* (변신 1차 310 A) */
   await hillLoad().catch((error) => console.error('[festival] 언덕 연 시각 읽기 실패:', error.message));
   heroDone = (await pointStore.worldValue('heroDone').catch(() => null)) || []; /* (497 A) */
-  heroesOnAt = Number(await pointStore.worldValue('heroesOnAt').catch(() => null)) || null; heroNotice = heroesNotice(heroesOnAt); await heroesMark().catch((error) => console.error('[ability] 켠 시각 저장 실패:', error.message));
+  await heroesLoad().catch((error) => { console.error('[ability] 켠 시각 읽기 실패:', error.message); const t = setInterval(() => { heroesLoad().then(() => { clearInterval(t); console.log('[ability] 켠 시각 다시 읽음'); return heroesMark(); }).catch(() => {}); }, 30000); t.unref?.(); }); /* (#783 2차 읽기: a failed read tried again, as abilityRetry) */ await heroesMark().catch((error) => console.error('[ability] 켠 시각 저장 실패:', error.message));
   await boardLoad().catch((error) => console.error('[board] read failed -- writes wait for a good read', error.message)); /* (330; Codex 516 A1) */
   bootMark('points');
   await applyLayoutEdits().catch((error) => console.error('[layout] 덧입히기 실패:', error.message)); bootMark('layout'); /* (442 L1: before the gathering, events and weeds read the island) */
@@ -12428,7 +12431,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.616 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.617 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
