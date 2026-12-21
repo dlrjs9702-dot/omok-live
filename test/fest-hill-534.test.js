@@ -41,9 +41,11 @@ test('행사 언덕 서버: 스위치 꺼져 있으면 안 나옴, 켜면 크리
   const server = await boot(t, dir); const { req } = server; const a = await server.enter(await server.issue('언덕손님'));
   const hill = async (iso) => { await req('/api/test/festival/clock', null, { at: Date.parse(`${iso}T12:00:00+09:00`) }); return (await req('/api/island/festival', a)).data.hill; };
   assert.equal(await hill('2026-12-20'), false, '310: 켜기 전');
+  const snowLine = async () => ((await req('/api/island/festival', a)).data.festival?.tasks || []).some((x) => x.id === 'snowman');
+  assert.equal(await snowLine(), false, '깊은 점검 12-21 #5: 언덕이 꺼져 있으면 눈사람 줄 없음');
   assert.equal((await req('/api/admin/switches', server.admin)).data.switches.festHill, false);
   assert.equal((await req('/api/admin/switches', server.admin, { festHill: true })).data.switches.festHill, true);
-  assert.equal(await hill('2026-12-20'), true, '크리스마스'); assert.equal(await hill('2027-01-20'), true, '겨울방학'); assert.equal(await hill('2026-11-05'), false, '다른 행사 · 없는 날');
+  assert.equal(await hill('2026-12-20'), true, '크리스마스'); assert.equal(await snowLine(), true, '언덕이 켜지면 눈사람 줄'); assert.equal(await hill('2027-01-20'), true, '겨울방학'); assert.equal(await hill('2026-11-05'), false, '다른 행사 · 없는 날');
 });
 
 test('415 B 언덕 켬 알림: 처음 열린 때부터 3일, notice 하나', () => {
