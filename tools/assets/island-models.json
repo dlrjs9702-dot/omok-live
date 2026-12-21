@@ -7621,10 +7621,10 @@
     },
     {
       "out": "characters/npc_walker_sea_grandpa.glb",
-      "src": "group2c201:06. Codex-build/Haesong-in/01. High/npc_walker_sea_grandpa.glb",
-      "sha256": "60b2f9aaeda57e4c8b0c20df0275c4a0cc8113ca0d9012f48fe3e5086999ab55",
-      "lowSrc": "group2c201:06. Codex-build/Haesong-in/02. Low/npc_walker_sea_grandpa_low.glb",
-      "lowSha256": "b3cfd4bd23c9697db15efe1b34bfe7c9eb8a4770cd4d491a9090fd972d1def10",
+      "src": "astra229:02. Group201/haesong/npc_walker_sea_grandpa.glb",
+      "sha256": "169cf023602ce89bc0e3df81766ddb625bfcb97fceb1dc92911e4c0f26ae687d",
+      "lowSrc": "astra229:02. Group201/haesong/npc_walker_sea_grandpa_low.glb",
+      "lowSha256": "daa21ebeb9712994dde7e4a0ecab49c132b46f30210a33cc2ddacb768da36d45",
       "precompressed": true
     },
     {
@@ -7661,10 +7661,10 @@
     },
     {
       "out": "characters/npc_walker_noeul_granny.glb",
-      "src": "barami200:09. Noeul-in/01. High/npc_walker_noeul_granny.glb",
-      "sha256": "777eee022a4ce77b3fbf862e8f9aa8ba0b28527a3ca3c44ed472127e95e21ff3",
-      "lowSrc": "barami200:09. Noeul-in/02. Low/npc_walker_noeul_granny_low.glb",
-      "lowSha256": "e49af5f8cc0765cc7c68b2e1e40db2381243076505c8213e4264faa22b5c1213",
+      "src": "astra229:02. Group201/noeul/npc_walker_noeul_granny.glb",
+      "sha256": "d4e3398ea4c3907194e942e018140239a9fd0099688a53b28342110ce96a2722",
+      "lowSrc": "astra229:02. Group201/noeul/npc_walker_noeul_granny_low.glb",
+      "lowSha256": "47e1f930cdd9ab546bd90c1253286a0f4337a97ed773be53c173db6685fb1c6c",
       "precompressed": true
     },
     {
@@ -7725,10 +7725,10 @@
     },
     {
       "out": "characters/npc_walker_garam.glb",
-      "src": "barami200:10. Garam-in/01. High/npc_walker_garam.glb",
-      "sha256": "588e4757ef602d7f5d6b5b9f05e2b26dc8d1c424675b43bae0209a13df2f2070",
-      "lowSrc": "barami200:10. Garam-in/02. Low/npc_walker_garam_low.glb",
-      "lowSha256": "756765b2c9ca0217df5e7bd01cd7a535e90ef4c7565e1f3cff3ab00bbfb0b5b7",
+      "src": "astra229:02. Group201/garam/npc_walker_garam.glb",
+      "sha256": "2da1392dde9140c9902d48af2a0be0fa75ec5aa38211f4bd67cefa1c7817ca40",
+      "lowSrc": "astra229:02. Group201/garam/npc_walker_garam_low.glb",
+      "lowSha256": "2fad12b7470004080c9ca8e7a95bc80864103393c6427be1caf72abe4c8176eb",
       "precompressed": true
     },
     {
@@ -8372,34 +8372,34 @@
     },
     {
       "out": "characters/npc_walker_bandi_off.glb",
-      "src": "barami200:11. Bandi-in/01. High/npc_walker_bandi_off.glb",
-      "sha256": "c5bea263bca9b15e3894d0bd678876247e2cb5cb162caa0e0b79e4208162f72c",
-      "lowSrc": "barami200:11. Bandi-in/02. Low/npc_walker_bandi_off_low.glb",
-      "lowSha256": "437f538cf8c1fc2145a815289c469ceae49da3a70b41ab0f37d94879a6c2ddf6",
+      "src": "astra229:02. Group201/bandi/npc_walker_bandi_off.glb",
+      "sha256": "82e6e2f92264b07d03a552c2ce3cba2d2588270010e9ea8096033b117c1c0bfa",
+      "lowSrc": "astra229:02. Group201/bandi/npc_walker_bandi_off_low.glb",
+      "lowSha256": "079abf59971a978e880241525ad873202794d408d6826dc3b6004637c0ce7dd2",
       "precompressed": true
     },
     {
       "out": "characters/npc_walker_bandi_work.glb",
-      "src": "barami200:11. Bandi-in/01. High/npc_walker_bandi_work.glb",
-      "sha256": "828f546fbdcc8aa356e6fb093a6f30027a3743936b3d38983bd521a7ec6ab1eb",
-      "lowSrc": "barami200:11. Bandi-in/02. Low/npc_walker_bandi_work_low.glb",
-      "lowSha256": "c7203b7c7efb6d3cfe3649feeeb7199b6380922d573097c68db46c3d0d36baed",
+      "src": "astra229:02. Group201/bandi/npc_walker_bandi_work.glb",
+      "sha256": "c5d34b66e54246f9e8706fcdff29d4dab9714983b231d79475e989194c8bfc49",
+      "lowSrc": "astra229:02. Group201/bandi/npc_walker_bandi_work_low.glb",
+      "lowSha256": "bd9a615e8add35a9ce517e0f77433103cfbb9f36ad59cff5f2fc7e3497bae7f9",
       "precompressed": true
     },
     {
       "out": "characters/npc_walker_bawi_off.glb",
-      "src": "group2c201:06. Codex-build/Bawi-in/01. High/npc_walker_bawi_off.glb",
-      "sha256": "fe6fec52fdc0dc889637f60cc4f666c9899df57d4b0754d3053c58c935f99d67",
-      "lowSrc": "group2c201:06. Codex-build/Bawi-in/02. Low/npc_walker_bawi_off_low.glb",
-      "lowSha256": "8865cddc113dab5e5ffc84fcfa220ca843bf24b42b362c24dc22f89ddb6dcf01",
+      "src": "astra229:02. Group201/bawi/npc_walker_bawi_off.glb",
+      "sha256": "cb85f86ffcbe50102b6718b79432327e8e003ffe2c5489a140910d6407b33c00",
+      "lowSrc": "astra229:02. Group201/bawi/npc_walker_bawi_off_low.glb",
+      "lowSha256": "1ba10ae0d17890045d51b209f000dc646ce98048320715f5725ae5a7b41abb23",
       "precompressed": true
     },
     {
       "out": "characters/npc_walker_bawi_work.glb",
-      "src": "group2c201:06. Codex-build/Bawi-in/01. High/npc_walker_bawi_work.glb",
-      "sha256": "558fe1d51bc4b9808cd4b36266287f13f4349784fb033a83e0a945d81e5bf795",
-      "lowSrc": "group2c201:06. Codex-build/Bawi-in/02. Low/npc_walker_bawi_work_low.glb",
-      "lowSha256": "b11f56f22d8e02c3bd0b7717efb34cc8d5c6ccc21343390dcf7e00ed41243788",
+      "src": "astra229:02. Group201/bawi/npc_walker_bawi_work.glb",
+      "sha256": "587e53e42808c043336b3e0d898f5362eb7d7274062906b6550e9a241f4b7e25",
+      "lowSrc": "astra229:02. Group201/bawi/npc_walker_bawi_work_low.glb",
+      "lowSha256": "57e205a93227696ab07a539deefad7ebd6aff1b64472f0b79996deccb5ad932b",
       "precompressed": true
     },
     {
@@ -9785,8 +9785,8 @@
     },
     {
       "out": "characters/npc_face_bawi.glb",
-      "src": "group2c201:06. Codex-build/Bawi-in/01. High/npc_face_bawi.glb",
-      "sha256": "5d18b78640913c22887f181ece7f067e6217e98613c951fb379f692842a8a70d",
+      "src": "astra229:02. Group201/bawi/npc_face_bawi.glb",
+      "sha256": "07637bfe07c012c89c4ba7ceff58f54d2ee203d8b56b97bb57121e136c91e32c",
       "precompressed": true
     },
     {
@@ -9821,8 +9821,8 @@
     },
     {
       "out": "characters/npc_face_bandi.glb",
-      "src": "barami200:11. Bandi-in/01. High/npc_face_bandi.glb",
-      "sha256": "fb5f4d9cb880bf6a60550848d2912dc03808bfeaebe9412ccbde100155ef232d",
+      "src": "astra229:02. Group201/bandi/npc_face_bandi.glb",
+      "sha256": "d57d06fa8768b8f8a5ee8929df74f8ffbfa4e25fe7ca24104e97bfb9020de78d",
       "precompressed": true
     },
     {
@@ -9857,8 +9857,8 @@
     },
     {
       "out": "characters/npc_face_noeul_granny.glb",
-      "src": "barami200:09. Noeul-in/01. High/npc_face_noeul_granny.glb",
-      "sha256": "d9e3483cf35b65dd2d99931c60cf849aafaabae5fb71bc9f9408d5b7db2bbf97",
+      "src": "astra229:02. Group201/noeul/npc_face_noeul_granny.glb",
+      "sha256": "c43c5fd91e1219c3ed1a3919521b1ef63ced538e2a6f58fd4f6df3abcc2461f6",
       "precompressed": true
     },
     {
@@ -9881,8 +9881,8 @@
     },
     {
       "out": "characters/npc_face_sea_grandpa.glb",
-      "src": "group2c201:06. Codex-build/Haesong-in/01. High/npc_face_sea_grandpa.glb",
-      "sha256": "2d188eae6325124547af60baf9f58368e950a0b185cd7b8e55a1ad759abb1dbf",
+      "src": "astra229:02. Group201/haesong/npc_face_sea_grandpa.glb",
+      "sha256": "ed4ce8ccc2a017a9871218fbdda7f68e553df1569ee8f97b6b487de4f571bd66",
       "precompressed": true
     },
     {
@@ -9899,8 +9899,8 @@
     },
     {
       "out": "characters/npc_face_garam.glb",
-      "src": "barami200:10. Garam-in/01. High/npc_face_garam.glb",
-      "sha256": "7b6e0c44ac346a24ad60f5c89006893c05c459ca10957f4f5c7e220f03358073",
+      "src": "astra229:02. Group201/garam/npc_face_garam.glb",
+      "sha256": "20895f586199a5f3b4f0d96b38ee8aec7c2a3935a483499204cbe68053858f6e",
       "precompressed": true
     },
     {

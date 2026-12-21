@@ -1191,7 +1191,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     for (const slot of ['eyes', 'mouth']) { const on = Boolean(want?.[slot]) && (c.faceParts.get(want[slot]) || []).length > 0; for (const m of meshes.filter(own(slot))) { if (on) { m.userData.faceHidden = true; m.visible = false; } else if (m.userData.faceHidden) showOwn(m); } }
   }
   function face(c, want) {
-    if (c?.npcPerson) return npcFace(c, want && { eyes: want.eyes?.replace(/^wear\.eyes_x_/, '') || null, mouth: want.mouth?.replace(/^wear\.mouth_x_/, '') || null }); /* (v1.10.264: an islander's own pieces) */
+    if (c?.npcPerson) return npcFace(c, want && { eyes: want.eyes?.replace(/^wear\.eyes_x_/, '') || null, mouth: c.npcPerson === 'sea_grandpa' ? null /* (559 A: 아스트라's 해송 has the mouth in the eyes' mesh -- a mouth face alone would show two; back when the mouth is its own) */ : want.mouth?.replace(/^wear\.mouth_x_/, '') || null }); /* (v1.10.264: an islander's own pieces) */
     if (!c?.wearRec || !c.assetRoot) return false;
     const ids = want ? [want.eyes, want.mouth].filter(Boolean) : []; c.faceOn = ids.length ? ids : null; c.faceWant = want || null;
     for (const [id, list] of c.faceParts) if (!ids.includes(id)) for (const m of list) m.visible = false;
