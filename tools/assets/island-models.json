@@ -8612,18 +8612,18 @@
     },
     {
       "out": "characters/npc_walker_hansol_off.glb",
-      "src": "barami200:16. Hansol-in/01. High/npc_walker_hansol_off.glb",
-      "sha256": "c9d675f009ae1b6511d185e502f4c05a665e864814745b0c10ab04d1b39d2cbc",
-      "lowSrc": "barami200:16. Hansol-in/02. Low/npc_walker_hansol_off_low.glb",
-      "lowSha256": "89655f09cc137a4df986314deaa3cde47a3d9ea97d74342f75d43b2f22f24857",
+      "src": "astra229:03. Group202/hansol/npc_walker_hansol_off.glb",
+      "sha256": "6c51bd82c3f1ca4c9ba077d43a15149dda251497efe840b000d26cb36cd018f6",
+      "lowSrc": "astra229:03. Group202/hansol/npc_walker_hansol_off_low.glb",
+      "lowSha256": "5d7768ef65352ff7c50540f7f7c2d60c56e88b2b987eb56b3a072575b3673cd0",
       "precompressed": true
     },
     {
       "out": "characters/npc_walker_hansol_work.glb",
-      "src": "barami200:16. Hansol-in/01. High/npc_walker_hansol_work.glb",
-      "sha256": "ddf0f4f293fafcddc7ce857ff6c3df0ebf044ac38eb7b3fc1a0b72d6edf17afc",
-      "lowSrc": "barami200:16. Hansol-in/02. Low/npc_walker_hansol_work_low.glb",
-      "lowSha256": "426668a11200f67482af346fc8a100dbaba90b72a33d2069e02d437878ac25c3",
+      "src": "astra229:03. Group202/hansol/npc_walker_hansol_work.glb",
+      "sha256": "64e6fa9fae5d5098eb5a8b4d523c20caa43ea58942fd8e952788c38457bff588",
+      "lowSrc": "astra229:03. Group202/hansol/npc_walker_hansol_work_low.glb",
+      "lowSha256": "bcf37eb8f038eb80e09f174a00a1d5f28d948b77b9b4668e6b1a9ea66d1e382b",
       "precompressed": true
     },
     {
@@ -9779,8 +9779,8 @@
     },
     {
       "out": "characters/npc_face_hansol.glb",
-      "src": "barami200:16. Hansol-in/01. High/npc_face_hansol.glb",
-      "sha256": "ab8a64c6cef38f8e8f560479355a2d473ab6dc0555980db02e710dc4c34868b6",
+      "src": "astra229:03. Group202/hansol/npc_face_hansol.glb",
+      "sha256": "d737b890857b3ae03bc0fd566921844909cbd2505bea25204438e389a1804f3a",
       "precompressed": true
     },
     {
