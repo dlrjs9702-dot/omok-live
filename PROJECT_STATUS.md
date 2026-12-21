@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.614 — 새 몸(226 · 228)에 거는 공용 동작을 Y축 180도 돌려 맞춤(옛 몸 앞 -z, 새 몸 앞 +z): 뼈 회전 (x,y,z,w)→(-x,y,-z,w), 위치 x · z 반대.
+
+- 새 몸에서 박수 · 자전거 · 앉기 같은 동작이 앞뒤가 뒤집혀 보이던 것을 고쳤어요.
+
 ## v1.10.613 — 544 A 마루 아스트라 판(assets 229): 시장 · 쉬는 옷 걷는 모델 4개와 표정 파일 교체(뼈 · 소켓 · 재질 이름 그대로), 이름표 높이 2.47 · 2.28, 크리스마스 호랑가시 · 목도리 새 몸에 다시 맞춤.
 
 - 관공서 앞 마루가 새 모습으로 바뀌었어요.

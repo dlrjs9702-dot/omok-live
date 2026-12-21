@@ -3362,6 +3362,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   const HELD_GOODS = { firework: '폭죽', balloon: '풍선', bubbles: '비눗방울' };
   function holdLook(c, kind) { assets.letGo(c, 'held'); const t = TOOL_HOLD[kind]; if (t) assets.hold(c, t[0], 0, { ...t[1], key: 'held' }); } // (someone else's: what is in their hand)
   const netTurn = { carry: new THREE.Quaternion().setFromEuler(new THREE.Euler(...NET_CARRY)), swing: new THREE.Quaternion().setFromEuler(new THREE.Euler(...NET_SWING)) };
+  /* (총괄 12-21, 페이블 nethold: on the new body (226 · 228) a Net* move holds the net as its NetSwing was made -- assets 226 holds226.json, on Hand.R with
+     no half turn; the net hangs in the turned group (211's), so there: x and z the other way, the turn after a half one) */
+  const NET226 = { at: new THREE.Vector3(-0.0733, -0.0156, 0.2372), swing: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(1.5708, 0.9273, 0.2967))), carryAt: new THREE.Vector3() };
   const SWING_REACH = 1.5; const SWING_FAN = Math.PI / 3; const SWING_HIT_MS = 450; const SWING_MS = 800;
   let heldTool = null; let swingUntil = 0; let lastSwing = null;
   function showTool() {
@@ -3559,7 +3562,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (!o.userData.bagSet) setBag(false);
     const until = Math.max(swingUntil, netPoseUntil); const u = o.userData; const dtm = Math.min(100, now - (u.netT ?? now)); u.netT = now; // (v1.10.260: every Net* move -- aiming, the swings, the bag -- at the swing's angle, turned in 0.1 s either way, by the clock)
     const k = u.netK = Math.max(0, Math.min(1, (u.netK ?? 0) + (now < until ? 1 : -1) * dtm / 100));
-    o.quaternion.slerpQuaternions(netTurn.carry, netTurn.swing, k);
+    const p226 = /\/player22[68]\//.test(me.bodyUrl || ''); if (p226 && !u.carryAt) u.carryAt = o.position.clone(); /* (the carrying place, as held) */
+    o.quaternion.slerpQuaternions(netTurn.carry, p226 ? NET226.swing : netTurn.swing, k); if (p226) o.position.lerpVectors(u.carryAt, NET226.at, k);
   }
   // (tests) the net's hoop, my hand and head, from my feet in my own frame: [right, up, forward]
   function toolTip(rot = null) {
