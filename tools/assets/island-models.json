@@ -8532,18 +8532,18 @@
     },
     {
       "out": "characters/npc_walker_maru_off.glb",
-      "src": "maru200:07. Maru-in/01. High/npc_walker_maru_off.glb",
-      "sha256": "fb4344d13b947b5585ad70724769fa1801a0e0815545208f849b648ca991c6f2",
-      "lowSrc": "maru200:07. Maru-in/02. Low/npc_walker_maru_off_low.glb",
-      "lowSha256": "4b8d707ca1010386cc46b007feaf01d008a6c0f6376d20a2403cb457ffc8a2fe",
+      "src": "astra229:01. Maru/npc_walker_maru_off.glb",
+      "sha256": "21b7d53dd68b5f21826dfff445f70b8f959d89e505d42fc0c0e8a29eaf56ac84",
+      "lowSrc": "astra229:01. Maru/npc_walker_maru_off_low.glb",
+      "lowSha256": "9007726690c1e273ace9ad33e577d7aadcbc8cdb8c16d4ac0de19e0b3276774b",
       "precompressed": true
     },
     {
       "out": "characters/npc_walker_maru_work.glb",
-      "src": "maru200:07. Maru-in/01. High/npc_walker_maru_work.glb",
-      "sha256": "4a9c1dac882640e9dc9c947aee75b8e6cded906fa6b408c1b99ced1047c7c016",
-      "lowSrc": "maru200:07. Maru-in/02. Low/npc_walker_maru_work_low.glb",
-      "lowSha256": "b77912e52fd75f4fbc4922a91f733d6fd675bba23949ac33433816d82a9971e6",
+      "src": "astra229:01. Maru/npc_walker_maru_work.glb",
+      "sha256": "757161f833a56c89d0466f83153833b6dc11aabdef02102b3a2c732eb94701bf",
+      "lowSrc": "astra229:01. Maru/npc_walker_maru_work_low.glb",
+      "lowSha256": "d74cf6279ca2c303fca459d2fc5d60e215161ca93a1d74035890eac32cba3af0",
       "precompressed": true
     },
     {
@@ -9923,8 +9923,8 @@
     },
     {
       "out": "characters/npc_face_maru.glb",
-      "src": "maru200:07. Maru-in/01. High/npc_face_maru.glb",
-      "sha256": "d5609d6ae24f690a5b9b7dc0e7089c1647ba24a38e7e78657e19b745191c1480",
+      "src": "astra229:01. Maru/npc_face_maru.glb",
+      "sha256": "1951fb1c7ca85f557b19a1b2b5caa7b0503712c1b06f2ef35ebc191427ae772d",
       "precompressed": true
     },
     {
@@ -19268,6 +19268,7 @@
     }
   ],
   "sources": {
+    "astra229": "229. Game Island residents Astra remake 2026-12-21",
     "body226": "226. Game Island player new body 2026-12-20",
     "rebake225": "225. Game Island resident motion rebake 2026-12-20",
     "taxi183": "183. Game Island taxi doors split 2026-11-28",
