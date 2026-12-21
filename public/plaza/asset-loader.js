@@ -1011,7 +1011,12 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   const lifted = new Map(); /* (545: a shared clip for the new body -- one copy per clip and name) */
   function lifted226(a, name, lift) { /* (#777 review P3: kept by the file's own clip -- its uuid -- so a new wear finds the copy made before) */
     const k = `${a.uuid}|${name}|${lift}`; if (lifted.has(k)) return lifted.get(k);
-    const b = a.clone(); b.name = name; if (lift) for (const t of b.tracks) if (t.name === 'Hips.position') { const v = t.values; for (let i = 0; i < v.length; i += 3) { v[i] *= 1.4; v[i + 1] = 0.81 + (v[i + 1] - 0.62) * 1.4; v[i + 2] *= 1.4; } }
+    /* (총괄 12-21 급함: the shared clips were made for the old body -- front -z, L -x; the new one faces +z, L +x -- each turned 180 degrees round Y:
+       a turn (x, y, z, w) to (-x, y, -z, w), a place's x and z the other way) */
+    const b = a.clone(); b.name = name; if (lift) for (const t of b.tracks) { const v = t.values;
+      if (t.name.endsWith('.quaternion')) for (let i = 0; i < v.length; i += 4) { v[i] = -v[i]; v[i + 2] = -v[i + 2]; }
+      else if (t.name === 'Hips.position') for (let i = 0; i < v.length; i += 3) { v[i] *= -1.4; v[i + 1] = 0.81 + (v[i + 1] - 0.62) * 1.4; v[i + 2] *= -1.4; }
+      else if (t.name.endsWith('.position')) for (let i = 0; i < v.length; i += 3) { v[i] = -v[i]; v[i + 2] = -v[i + 2]; } }
     lifted.set(k, b); return b;
   }
   function wear(c, plan) {
