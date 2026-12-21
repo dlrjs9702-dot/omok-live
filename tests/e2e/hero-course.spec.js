@@ -21,7 +21,7 @@ test('아이언맨 기록 코스: 끝낸 이야기의 백화점 → 채석장 �
     const A = Q.MALL_FRONT; await warp(A.x, A.z, 1200); await takeOff(); await up(3000);
     await expect(page.locator('#toast')).toContainText('🏁 출발', { timeout: 10000 }); await page.evaluate(() => { window.__stepAt = undefined; });
     for (const P of [{ x: 50, z: -110 }, { x: 48, z: -124 }, Q.QUARRY_TOP]) for (;;) {
-      const d = await page.evaluate(([bx, bz]) => { const D = window.PlazaDebug(); const dx = bx - D.x; const dz = bz - D.z; const n = Math.hypot(dx, dz); const now = performance.now(); const s = Math.min(n, 9 * Math.min(0.5, (now - (window.__stepAt || now - 200)) / 1000)); window.__stepAt = now; if (n > 0.5) D.teleport(D.x + (dx * s) / n, D.z + (dz * s) / n); return n; }, [P.x, P.z]); /* (9 m/s by the page clock: CI 12-21 evening, 2 m a slow step ran past the 30 s -- FLY_LATE) */
+      const d = await page.evaluate(([bx, bz]) => { const D = window.PlazaDebug(); const dx = bx - D.x; const dz = bz - D.z; const n = Math.hypot(dx, dz); const now = performance.now(); const s = Math.min(n, 15, 10 * ((now - (window.__stepAt || now - 200)) / 1000)); window.__stepAt = now; if (n > 0.5) D.teleport(D.x + (dx * s) / n, D.z + (dz * s) / n); return n; }, [P.x, P.z]); /* (10 m/s by the page clock, up to 15 m a step -- the server allows 17.5 m/s and 20 m over: CI 12-21 evening, a step took seconds and 2 m ones ran past the 30 s -- FLY_LATE) */
       if (d <= 0.5) break; await page.waitForTimeout(200);
     }
   };
