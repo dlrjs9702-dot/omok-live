@@ -65,4 +65,7 @@ test('기록 코스: 배트맨 코스를 날기로, 날기 코스를 바퀴로 �
   await req('/api/test/quest/take', sa, { stories: ['bat_car', 'iron_fly'], done: true });
   const fly = await req('/api/island/quest/flight', sa, { story: 'bat_car' }); assert.deepEqual([fly.status, fly.data.error], [409, 'NO_TASK'], '바퀴 코스를 날기로');
   const lap = await req('/api/island/quest/lap', sa, { story: 'iron_fly' }); assert.deepEqual([lap.status, lap.data.error], [409, 'NO_TASK'], '날기 코스를 바퀴로');
+  /* (2차 읽기 A: the right kind still goes past the kind check -- refused only for where I stand, not NO_TASK) */
+  const lapOk = await req('/api/island/quest/lap', sa, { story: 'bat_car' }); assert.notEqual(lapOk.data.error, 'NO_TASK', JSON.stringify(lapOk.data));
+  const flyOk = await req('/api/island/quest/flight', sa, { story: 'iron_fly' }); assert.notEqual(flyOk.data.error, 'NO_TASK', JSON.stringify(flyOk.data));
 });

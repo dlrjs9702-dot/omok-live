@@ -3408,7 +3408,7 @@ const FLIERS = Object.freeze({ fly_jet: { story: 'iron_fly', transform: 'ironman
    only shown, never judged (the trials keep their own checks) */
 const nearSpot = (q, spot, r) => q && Number.isFinite(q.x) && Number.isFinite(q.z) && Math.hypot(q.x - spot.x, q.z - spot.z) <= r;
 const heroThrOk = new Map(); /* (improve 3 · Codex 6: token -> the last throw's n the server took -- a pose shows that one only) */ const heroThrAt = new Map(); /* (678 검토 P3: a new throw passed on at most once in 0.85 s per sender -- the shield's own gap -- so a page can't flood the others with shields) */
-function heroSeen(body, spot, fly, token = null, flier = 'web') { /* (Codex 561~600 P2 · 577: a web's anchor only for the web's flight the server took) */
+function heroSeen(body, spot, fly, token = null, flier = null) { /* (Codex 561~600 P2 · 577: a web's anchor only for the web's flight the server took) */
   const t = body.thr && (!token || heroThrOk.get(token) === body.thr.n) ? body.thr : null; const was = token ? heroThrAt.get(token) : null; const now = nowMs(); if (t && was && t.n !== was.n && now - was.at < 850) return { thr: null, web: flier === 'web' ? heroWeb(body, spot, fly) : null };
   const thr = t && Number.isSafeInteger(t.n) && Number.isFinite(t.ms) && t.ms >= 100 && t.ms <= 6000 && Array.isArray(t.path) && t.path.length >= 2 && t.path.length <= 12 && t.path.every((q) => nearSpot(q, spot, 45)) ? { n: t.n, ms: Math.round(t.ms), path: t.path.map((q) => ({ x: Math.round(q.x * 100) / 100, z: Math.round(q.z * 100) / 100 })), back: Number.isInteger(t.back) && t.back > 0 && t.back < t.path.length ? t.back : null } : null;
   if (thr && token && thr.n !== was?.n) { heroThrAt.set(token, { n: thr.n, at: now }); if (heroThrAt.size > 500) for (const [k, v] of heroThrAt) if (now - v.at > 60000) heroThrAt.delete(k); }
@@ -9612,7 +9612,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res);
     if (!session) return;
     const body = await parseJson(req).catch(() => ({})); const cast = fishCasts.get(session.token);
-    if (cast && (body.fishId == null || body.fishId === cast.id)) fishCasts.delete(session.token); /* (Codex 561~600 P2 · 569: a late let-go is its own cast's only -- not the next cast's, its bait spent) */
+    if (cast && (body?.fishId == null || body?.fishId === cast.id)) fishCasts.delete(session.token); /* (Codex 561~600 P2 · 569: a late let-go is its own cast's only -- not the next cast's, its bait spent) */
     return sendJson(res, 200, { ok: true });
   }
   if (pathname === '/api/island/photo' && req.method === 'POST') { // v1.10.43 기념사진: taken near a photo spot -> kept (spot and day only)
