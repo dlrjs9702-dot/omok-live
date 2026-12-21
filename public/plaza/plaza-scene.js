@@ -3257,7 +3257,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   const NET_SW = { down: { clip: 'netSwingDown', hit: 180, ms: 400, fx: 'fx.net_swoosh_down' }, side: { clip: 'netSwingSide', hit: 160, ms: 400, fx: 'fx.net_swoosh_side' }, jump: { clip: 'netJumpSwing', hit: 250, ms: 550, fx: 'fx.net_swoosh_up' } };
   const NET_HOOP_AT = { down: [0.05, 0.14, -1.0], side: [0, 0.945, -1.01], jump: [0.05, 1.95, -0.8] }; // (net-moves.json: the hoop at the hit, my own frame)
   /* (페이블 12-21 Fable Shared check/hoop.json: the new body (226 · 228) holds the net in both hands, the hoop 18-28 cm farther -- its own swings' hoop, my frame) */
-  const NET_HOOP_AT226 = { down: [0.049, 0.22, -1.162], side: [0.031, 0.959, -1.254], jump: [0.079, 2.147, -0.994] };
+  const NET_HOOP_AT226 = { down: [0.049, 0.25, -1.162] /* (페이블 12-21 옷 팔 고침: the bag lifted off the ground, hoop.json) */, side: [0.031, 0.959, -1.254], jump: [0.079, 2.147, -0.994] };
   const NET_CLIPS = { ready: 'netReady', sneak: 'netSneak', down: 'netSwingDown', side: 'netSwingSide', jump: 'netJumpSwing', twist: 'netTwist', miss: 'netMiss', cheer: 'netCheer', peek: 'netPeek' };
   const NET_HIT_R = 0.9; const NET_SWEEP_R = 0.5 + 0.3; /* (12-19 사용자 「잡는 코드 더 명확히」: the hoop a 0.5 m ball swept along its way, the insect a 0.3 m one (half its 0.6 m) -- met when they touch) */ const NET_TURN = Math.PI / 3; /* (turned toward the one aimed at, at most 60°) */ const SNEAK_SPEED = 0.444; const NET_TAP_MS = 200; const NET_TWIST_MS = 300; const NET_CLOSE_MS = 200;
   let netAim = null; let netBag = null; let netPoseUntil = 0; const fxs = []; let camNear = null; let poseHeld = 0; // (camNear, poseHeld: the tests' photos only)
