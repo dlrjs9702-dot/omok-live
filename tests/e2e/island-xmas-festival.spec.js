@@ -258,9 +258,10 @@ test('썰매 언덕·눈싸움: 썰매 타기(꼭대기에서 내려옴, 옆 사
     const admin = await adminToken(request); expect((await post(request, '/api/admin/switches', admin, { festHill: true })).status).toBe(200);
     const B = X.BIG(); for (const who of [a, b]) { await who.page.reload(); await expect.poll(() => who.page.evaluate(() => window.PlazaDebug?.()?.xmasPlay?.()?.festHill), { timeout: 60000 }).toBe(true); }
     const foot = B.at(B.len); await standAt(request, b, foot.x + B.uz * 5, foot.z - B.ux * 5); await standAt(request, a, B.door.x, B.door.z);
+    await b.page.evaluate(() => { window.__sawSled = false; const t = setInterval(() => { if (window.PlazaDebug().xmasPlay().others.some((o) => o.sledding)) { window.__sawSled = true; clearInterval(t); } }, 100); }); /* (CI 12-21 evening: a slow runner's polls came a second or more apart and missed a's 6 s ride -- b's own page watches the whole ride) */
     await expect.poll(() => spaceOn(a.page, 'fest:sledbig'), { timeout: 20000 }).toBe(true);
     await expect.poll(async () => (await P(a)).sled?.big, { timeout: 10000 }).toBe(true);
-    await expect.poll(async () => (await P(b)).others.some((o) => o.sledding), { timeout: 20000 }).toBe(true); /* (b sees a riding) */
+    await expect.poll(() => b.page.evaluate(() => window.__sawSled), { timeout: 20000 }).toBe(true); /* (b sees a riding) */
     if (process.env.SHOT_DIR) { await b.page.evaluate(([tx, tz]) => { const d = window.PlazaDebug(); d.setCamYaw(Math.atan2(-(tx - d.x), -(tz - d.z))); d.setCamPitch(0.15); }, [B.x, B.z]); await b.page.waitForTimeout(400); await shoot(b.page, 'fest-hill-ride'); }
     await expect.poll(async () => { const s = await P(a); return [s.sled, s.act]; }, { timeout: 30000 }).toEqual([null, null]);
     const top = B.y(0); expect((await P(a)).peak).toBeGreaterThan(top - 0.5); /* (from the top) */
