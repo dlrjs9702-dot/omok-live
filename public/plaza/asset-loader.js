@@ -1191,7 +1191,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     for (const slot of ['eyes', 'mouth']) { const on = Boolean(want?.[slot]) && (c.faceParts.get(want[slot]) || []).length > 0; for (const m of meshes.filter(own(slot))) { if (on) { m.userData.faceHidden = true; m.visible = false; } else if (m.userData.faceHidden) showOwn(m); } }
   }
   function face(c, want) {
-    if (c?.npcPerson) return npcFace(c, want && { eyes: want.eyes?.replace(/^wear\.eyes_x_/, '') || null, mouth: c.npcPerson === 'sea_grandpa' ? null /* (559 A: 아스트라's 해송 has the mouth in the eyes' mesh -- a mouth face alone would show two; back when the mouth is its own) */ : want.mouth?.replace(/^wear\.mouth_x_/, '') || null }); /* (v1.10.264: an islander's own pieces) */
+    if (c?.npcPerson) return npcFace(c, want && { eyes: want.eyes?.replace(/^wear\.eyes_x_/, '') || null, mouth: c.npcPerson === 'sea_grandpa' && !want.eyes ? null /* (559 A · 네온 786 #3: with an eyes face the eyes mesh -- and the mouth in it -- is hidden, so its mouth face shows then; 아스트라's 해송 has the mouth in the eyes' mesh -- a mouth face alone would show two; back when the mouth is its own) */ : want.mouth?.replace(/^wear\.mouth_x_/, '') || null }); /* (v1.10.264: an islander's own pieces) */
     if (!c?.wearRec || !c.assetRoot) return false;
     const ids = want ? [want.eyes, want.mouth].filter(Boolean) : []; c.faceOn = ids.length ? ids : null; c.faceWant = want || null;
     for (const [id, list] of c.faceParts) if (!ids.includes(id)) for (const m of list) m.visible = false;
@@ -1246,7 +1246,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     for (const rec of c.wearMats || []) dropMaterial(rec);
     for (const key of Object.keys(c.holding || {})) letGo(c, key);
     c.anim = null; c.assetRoot = null; c.assetPending = null; c.wardrobe = null; c.wearMats = null; c.fitted = null;
-    c.transformation = null; c.transformationMode = null; c.transformationRig = null; c.nativeRig = null; c.tuckTail = null; c.body.visible = true;
+    c.transformation = null; c.transformationMode = null; c.transformationRig = null; c.nativeRig = null; c.tuckTail = null; c.body.visible = true; c.heldOff = false; /* (네온 786 #1: a new model starts with its props shown) */
   }
 
   function setQuality(next) {
