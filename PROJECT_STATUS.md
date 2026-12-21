@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.616 — 페이블 공용 동작 92개(새 몸 226 · 228 전용, Hips 올림 없음) + 테 판정 · 왼손 채 · 물고기 · 곤충 · 곡괭이 쥠 · CarryIdle 손가락.
+
+- 새 몸에 맞춘 동작 92개로 바꿨어요. 낚시 · 잠자리채 · 자랑하기 · 자전거 등이 새 몸에서 자연스러워졌어요.
+
 ## v1.10.615 — Codex P2 서버 묶음(나): 599 코스 API 종류 확인, 577 #2 거미줄만 web, 600 #2 우승자 없는 대회 동상 끔, 569 늦은 놓아 주기는 제 낚시만, 596 #2 재시도 미션은 끝난 시각.
 
 - 낚시 놓아 주기 · 변신 코스 · 반응 게임 미션 등 작은 서버 오류를 고쳤어요.

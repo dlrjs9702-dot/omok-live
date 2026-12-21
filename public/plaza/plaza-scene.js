@@ -3047,6 +3047,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // bite, then FishBite with the bobber bobbing under a 「!」 for the bite's window; FishCatch (the rod let go at 0.42 s,
   // the fish in the hand at 0.68 s) or FishMiss. The line runs from the rod's tip (FISH_TIP in the rod's own space).
   const FISH_TIP = new THREE.Vector3(0.08, 1.38, 0); const lineFrom = new THREE.Vector3(); /* (1.10.353 ③: the line's start, kept) */
+  const FISH_226 = { at226: [0.0971, -0.0477, -0.0781], rot226: [-2.1906, -0.0667, 2.0976] }; /* (페이블 holds-shared226 fishDefault: 13 cm under the new body's fist, level -- every fish there for now) */
   const FISH_HOLD = { default: { at: [0, 0, -0.12], rot: [0, Math.PI / 2, 0] }, giant_tuna: { at: [0.18, -0.12, -0.14], rot: [0, Math.PI / 2, 0] },
     // v1.10.231 assets 85 (its manifest's hand: Hand.R, measured): the flank to the palm, the crab's shell upright, the sturgeon in both hands
     ...Object.fromEntries(Object.entries({ yellowtail: -0.1653, red_seabream: -0.1333, horse_mackerel: -0.1119, filefish: -0.1057, cod: -0.1538, squid: -0.1264, seahorse: -0.1073, crayfish: -0.1064, medaka: -0.0996, masu_salmon: -0.1247 }).map(([sp, z]) => [sp, { at: [0, 0, z], rot: [0, Math.PI / 2, 0] }])),
@@ -3249,6 +3250,8 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // dust, and the insect away (Alert, TakeOff, Flee -- landing where the server says; a snail hides in its shell)
   const NET_SW = { down: { clip: 'netSwingDown', hit: 180, ms: 400, fx: 'fx.net_swoosh_down' }, side: { clip: 'netSwingSide', hit: 160, ms: 400, fx: 'fx.net_swoosh_side' }, jump: { clip: 'netJumpSwing', hit: 250, ms: 550, fx: 'fx.net_swoosh_up' } };
   const NET_HOOP_AT = { down: [0.05, 0.14, -1.0], side: [0, 0.945, -1.01], jump: [0.05, 1.95, -0.8] }; // (net-moves.json: the hoop at the hit, my own frame)
+  /* (페이블 12-21 Fable Shared check/hoop.json: the new body (226 · 228) holds the net in both hands, the hoop 18-28 cm farther -- its own swings' hoop, my frame) */
+  const NET_HOOP_AT226 = { down: [0.049, 0.22, -1.162], side: [0.031, 0.959, -1.254], jump: [0.079, 2.147, -0.994] };
   const NET_CLIPS = { ready: 'netReady', sneak: 'netSneak', down: 'netSwingDown', side: 'netSwingSide', jump: 'netJumpSwing', twist: 'netTwist', miss: 'netMiss', cheer: 'netCheer', peek: 'netPeek' };
   const NET_HIT_R = 0.9; const NET_SWEEP_R = 0.5 + 0.3; /* (12-19 사용자 「잡는 코드 더 명확히」: the hoop a 0.5 m ball swept along its way, the insect a 0.3 m one (half its 0.6 m) -- met when they touch) */ const NET_TURN = Math.PI / 3; /* (turned toward the one aimed at, at most 60°) */ const SNEAK_SPEED = 0.444; const NET_TAP_MS = 200; const NET_TWIST_MS = 300; const NET_CLOSE_MS = 200;
   let netAim = null; let netBag = null; let netPoseUntil = 0; const fxs = []; let camNear = null; let poseHeld = 0; // (camNear, poseHeld: the tests' photos only)
@@ -3358,7 +3361,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     // (총괄 236 검토: big enough to tell from afar -- the 폭죽's stick and the 비눗방울 wand in the hand, the 풍선 at my side from the hand up over my head, always up)
     firework: ['good.firework', { key: 'good', size: 0.85 }], balloon: ['good.balloon', { key: 'good', bone: 'Root', proc: [0.8, 1.0, 0], size: 1.55 }] /* (총괄 236 뒤: beside the name tag, not over it) */, bubbles: ['good.bubbles', { key: 'good', size: 0.7 }],
     pickaxe: ['quarry.pickaxe', { key: 'pickaxe', at: [-0.06507324, -0.046534647, 0], rot: [-1.4839, 0.0794, -0.1154] }] /* (1.10.323 채석장, assets 130 PICK_CARRY; PICK_SWING while it swings) */ };
-  const PICK_SWING = [-2.2654, 0.0638, -1.0341];
+  const PICK_SWING = [-2.2654, 0.0638, -1.0341]; const PICK226 = { at226: [0.0598, -0.0303, -0.1788], rot226: [1.5708, 0.9273, 0.2967] }; /* (페이블 holds-shared226 pickaxe: the new body swings it with the rod's grip) */
   const HELD_GOODS = { firework: '폭죽', balloon: '풍선', bubbles: '비눗방울' };
   function holdLook(c, kind) { assets.letGo(c, 'held'); const t = TOOL_HOLD[kind]; if (t) assets.hold(c, t[0], 0, { ...t[1], key: 'held' }); } // (someone else's: what is in their hand)
   const netTurn = { carry: new THREE.Quaternion().setFromEuler(new THREE.Euler(...NET_CARRY)), swing: new THREE.Quaternion().setFromEuler(new THREE.Euler(...NET_SWING)) };
@@ -3500,7 +3503,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const path = []; let sweeping = true; const sweep = () => { if (!sweeping) return; const at = hoopNow(); if (at) path.push(at); requestAnimationFrame(sweep); }; sweep(); /* (12-19: the hoop's own way through the swing, frame by frame) */
     return new Promise((done) => setTimeout(() => {
       sweeping = false; const end = hoopNow(); if (end) path.push(end);
-      let best = null; let bd = Infinity; const hoop = mine(NET_HOOP_AT[kind]); let caught = null;
+      let best = null; let bd = Infinity; const hoop = mine((/\/player22[68]\//.test(me.bodyUrl || '') ? NET_HOOP_AT226 : NET_HOOP_AT)[kind]); let caught = null;
       for (const [, h] of insectShown) { if (h.flee || h.hide > performance.now() || wallBetween(h.c.root.position.x, h.c.root.position.z, 1.2)) continue; /* (Codex 541 A6: not through a wall, as an islander -- the plant it sits on not counted) */ const d = Math.min(h.c.root.position.distanceTo(hoop) - (NET_HIT_R - NET_SWEEP_R), pathDist(path, h.c.root.position)); if (d < NET_SWEEP_R && d < bd) { bd = d; best = { insect: h.b.id }; caught = h; } } // (260: the hoop within 0.9 m at the hit; 12-19: or anywhere on its way)
       if (kind === 'down') fxAt('fx.leaf_puff', new THREE.Vector3(hoop.x, heightAt(hoop.x, hoop.z), hoop.z), me.root.rotation.y, 500, 1.4);
       if (caught) { netIn(caught); setTimeout(() => netClose(), sw.ms - sw.hit); }
@@ -3826,7 +3829,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     else if (now === 'catch') {
       c.anim?.release?.(); c.anim?.play('fishCatch'); clearTimeout(o.fishTimer);
       o.fishTimer = setTimeout(() => { if (o.act !== 'fish:catch') return; assets.letGo(c, 'rod');
-        o.fishTimer = setTimeout(() => { if (o.act !== 'fish:catch' || !p.fish) return; const fit = FISH_HOLD[p.fish] || FISH_HOLD.default; assets.hold(c, `fish.${p.fish}`, 0, { key: 'catch', at: fit.at, rot: fit.rot }); }, 260); }, 420);
+        o.fishTimer = setTimeout(() => { if (o.act !== 'fish:catch' || !p.fish) return; const fit = FISH_HOLD[p.fish] || FISH_HOLD.default; assets.hold(c, `fish.${p.fish}`, 0, { key: 'catch', at: fit.at, rot: fit.rot, ...FISH_226 }); }, 260); }, 420);
     }
   }
   // 맞히기 나머지 (229 A, the 「낚시 찌 길」 switch -- off till the device check): the bobber's flight from the rod to the water (an arc
@@ -3890,7 +3893,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (f.phase === 'catch') {
       const t = f.t - f.t0;
       if (t >= 0.42 && !f.dropped) { f.dropped = true; assets.letGo(me, 'rod'); fishLine.visible = false; bobberHolder.visible = false; }
-      if (t >= 0.68 && !f.held) { f.held = true; const fit = FISH_HOLD[f.species] || FISH_HOLD.default; assets.hold(me, `fish.${f.species}`, 0, { key: 'catch', at: fit.at, rot: fit.rot }); }
+      if (t >= 0.68 && !f.held) { f.held = true; const fit = FISH_HOLD[f.species] || FISH_HOLD.default; assets.hold(me, `fish.${f.species}`, 0, { key: 'catch', at: fit.at, rot: fit.rot, ...FISH_226 }); }
       if (t >= 0.95 && showOff?.phase === 'wait' && showOff.kind === 'fish') showBegin(); // (v1.10.257: the fish in hand -- held out)
       if (t >= 2.4 && !showOff) fishStop();
     }
@@ -3933,14 +3936,14 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // casts nothing then). The first person comes out to the third for it only. Others see the move (act fish:/insect:show).
   const BIG_FISH = new Set(['giant_tuna', 'sturgeon', 'dotdom', 'giant_squid', 'sunfish', 'giant_octopus', 'snakehead', 'salmon', 'king_catfish', 'taimen', 'golden_carp']); // (the grade 「big」 ones -- their own measured two-hand fit; 259: all eleven)
   const SHOW_HIDE = { fish: 0.3025, big: 0.24, insect: 0.3025 }; const SHOW_NET_BACK = 0.385; const SHOW_NET_TO_L = 0.12;
-  const NET_L = { bone: 'Hand.L', at: [0.06507324, -0.046534647, 0], rot: [0, 0, 0.95] }; // (assets 97 show-moves.json events)
+  const NET_L = { bone: 'Hand.L', at: [0.06507324, -0.046534647, 0], rot: [0, 0, 0.95], at226: [-0.0433, -0.0556, -0.0736], rot226: [1.5708, -0.9273, -0.2967] }; // (assets 97 show-moves.json events; the new body: Fable Shared holds-shared226 netLeftHand)
   let showOff = null; let onShowSkip = null; const SHOW_DIST = 3.6;
   // (총괄 #408) the catch seen: at least this long while shown (a big one as it is); every fish in both hands (259)
   const SHOW_MIN = { fish: 0.5, insect: 0.22 }; const showBox = new THREE.Box3(); const showC = new THREE.Vector3();
   // (164 ⑧ holds.json, measured on body_core in ShowInsectHold 0.6 s) the insect's back to the camera, its head up, 0.10 m above the
   // hand -- was lying on its side; the wide-winged ten (butterflies, moths, dragonflies) a little bigger
   const INSECT_WIDE = new Set(['butterfly_blue', 'butterfly_cabbage', 'butterfly_swallowtail', 'butterfly_yellow', 'dragonfly_emperor', 'dragonfly_red', 'hawkmoth_hummingbird', 'moth_longtail', 'moth_silk', 'winter_moth']);
-  const insectHold = (sp) => ({ key: 'catch', at: [-0.0343, 0.0939, -0.03], rot: [1.5707, 0.35, -3.1415], size: (INSECT_WIDE.has(sp) ? 0.26 : SHOW_MIN.insect) * 1.5 }); /* (12-19: held as much bigger as they fly) */
+  const insectHold = (sp) => ({ key: 'catch', at: [-0.0343, 0.0939, -0.03], rot: [1.5707, 0.35, -3.1415], at226: [-0.0311, -0.0983, 0.003], rot226: [-1.684, -0.7142, 2.0372] /* (new body: holds-shared226 insect, on the fingers; turned as the old hold showed it in ShowInsectHold -- its back to the camera, head up, measured in the game) */, size: (INSECT_WIDE.has(sp) ? 0.26 : SHOW_MIN.insect) * 1.5 }); /* (12-19: held as much bigger as they fly) */
   function showCatch({ kind = 'fish', species = null, rare = false } = {}, onSkip = null) {
     if (showOff || overview || riding || sitting || !me.anim || (kind === 'fish' && fishing?.phase !== 'catch')) return false;
     showOff = { kind, species, rare, big: kind === 'fish' && BIG_FISH.has(species), phase: 'wait', since: performance.now() }; onShowSkip = onSkip;
@@ -5807,7 +5810,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const ok = startGather({ kind: 'mine', ms: spec.ms, anim: null, clock: true, onStep: plan ? (t) => stepMineGame(t * 1000) : null, onDone: (fin) => { const taps = mineGame?.taps || null; endMineGame(); me.anim?.release?.(); me.anim?.play('pickaxeEnd'); setTimeout(() => { if (!gather) showTool(); }, 500); done(fin, taps); } });
     if (!ok) return false;
     me.root.position.set(spec.stand.x, heightAt(spec.stand.x, spec.stand.z), spec.stand.z); correction = null; me.root.rotation.y = spec.stand.yaw; me.targetYaw = spec.stand.yaw;
-    assets.letGo(me, 'pickaxe'); assets.hold(me, 'quarry.pickaxe', 0, { ...TOOL_HOLD.pickaxe[1], rot: PICK_SWING }); me.anim?.loop?.('pickaxeSwing');
+    assets.letGo(me, 'pickaxe'); assets.hold(me, 'quarry.pickaxe', 0, { ...TOOL_HOLD.pickaxe[1], rot: PICK_SWING, ...PICK226 }); me.anim?.loop?.('pickaxeSwing');
     if (plan && q?.h) startMineGame(q, { ...spec, plan }); return true;
   }
   // v1.10.251 기록의 탑 트로피 (assets 98): its model's trophy_metal a gold, silver or bronze of its own, trophy_plate its words

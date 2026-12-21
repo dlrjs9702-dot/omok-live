@@ -19142,6 +19142,558 @@
       "sha256": "0b48b93778c2672829e3dd2f4e1bdfa3d4da071487f8452f6d77e7651b637d91"
     },
     {
+      "out": "characters/motions/P226_Angry.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Angry.glb",
+      "sha256": "4c077cbd11a019965f1ba50d443a86067100231aaea168ca35b38f7105ca54b0",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_ArmsCrossed.glb",
+      "src": "body226:12. Fable Shared/motions/P226_ArmsCrossed.glb",
+      "sha256": "8067aa143e8d45d26a7d0defc1468b7413f10808c5b2ff071178c6302bda2d05",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_BasketSit.glb",
+      "src": "body226:12. Fable Shared/motions/P226_BasketSit.glb",
+      "sha256": "458447378d9790a5e1e56ba355bc7b56e1e8c8046fefee8ad13abdf22e241524",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_BasketSitPaw.glb",
+      "src": "body226:12. Fable Shared/motions/P226_BasketSitPaw.glb",
+      "sha256": "87d581139de64dec1ae5695556e6e413f22cdb2ad76ae8bcde01198d7fe662c2",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_BikeIdle.glb",
+      "src": "body226:12. Fable Shared/motions/P226_BikeIdle.glb",
+      "sha256": "a77dc0d0dfd2944075eaf974cec6943cf6b667e46047d612bf6848148203949d",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_BikeRide.glb",
+      "src": "body226:12. Fable Shared/motions/P226_BikeRide.glb",
+      "sha256": "2a27820f5c570fee820caa2307d87d8348dd12da1f3013fe87c9f254b171e56a",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Bow.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Bow.glb",
+      "sha256": "56d5bd7d365a7e3a858f7ebdc5f145e0841d2ec3b8e8169984fbc02c5e17f25f",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_CarDrive.glb",
+      "src": "body226:12. Fable Shared/motions/P226_CarDrive.glb",
+      "sha256": "e3cc21949209fa472b196cfa8eb4fc5ed1fb6384a2471e0750cbe5aafbee3d27",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_CarryIdle.glb",
+      "src": "body226:12. Fable Shared/motions/P226_CarryIdle.glb",
+      "sha256": "70ea1c2fb16371e83c73bf2b445756b6fefe4b72700929b8528d5331ce848861",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Cheer.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Cheer.glb",
+      "sha256": "f4686436cf8784170eedf8f9d29b3e6a10f68b642a1d03daeeee88b594b9b1fd",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_ChipExchange.glb",
+      "src": "body226:12. Fable Shared/motions/P226_ChipExchange.glb",
+      "sha256": "613b86d7c5d0cb4d15f571e3d515a629baf650736f75681f73888992e03a85b2",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Clap.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Clap.glb",
+      "sha256": "676a75a252776f80617211e46acc960183f9a8263b5770fa035184f902cab329",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_ComeUp.glb",
+      "src": "body226:12. Fable Shared/motions/P226_ComeUp.glb",
+      "sha256": "85ef82b50960087da8a497033e697f646984bf7a49e0073209670e711dc74bb7",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Cry.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Cry.glb",
+      "sha256": "50295e76df7889ec4408b527656e42044148b1d8b651a2cc17c59a4c65482032",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Facepalm.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Facepalm.glb",
+      "sha256": "2d32a13a3574ef2de5c161ee7b414b7135fd1c195ee2cf9f6d78655603f9f76a",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FishBite.glb",
+      "src": "body226:12. Fable Shared/motions/P226_FishBite.glb",
+      "sha256": "eecf32a3eb2904cdb53a62c2c687c1bb0a1509c024d6502920ef4748c349c46e",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FishCatch.glb",
+      "src": "body226:12. Fable Shared/motions/P226_FishCatch.glb",
+      "sha256": "8c014bb50ea9727cf9b8e84402075314fc07f508fb9e0b59030fe43ee97b3d76",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FishMiss.glb",
+      "src": "body226:12. Fable Shared/motions/P226_FishMiss.glb",
+      "sha256": "4f54c2045864d1ad8ea47f661f7982c38c4c55f301bc178392df782b7b58a2e6",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FishReel.glb",
+      "src": "body226:12. Fable Shared/motions/P226_FishReel.glb",
+      "sha256": "a7e7b2c30bee06d354bc86c5ef04683d8b7fa5d60aac4be31bf3978cf457b5aa",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FishWait.glb",
+      "src": "body226:12. Fable Shared/motions/P226_FishWait.glb",
+      "sha256": "5df388eec86deda620e69d09ced0a5cbf517bbb3cf4ae0cb004a52fcd2b42eef",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FixGramophone.glb",
+      "src": "body226:12. Fable Shared/motions/P226_FixGramophone.glb",
+      "sha256": "5ecf90b621e26c713d22f7c627a297e7cb98ee055efecca0380f43aa68c4a0f8",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Fly.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Fly.glb",
+      "sha256": "9d55885c33f767e84cc82dd39bed069d64f4398746a7cc5ed73465c88ffa798c",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FlyCape.glb",
+      "src": "body226:12. Fable Shared/motions/P226_FlyCape.glb",
+      "sha256": "6310f95db405fcbd944f7efce7828724491229326abc9e5aa4a52773fcd26904",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FlyCapeHover.glb",
+      "src": "body226:12. Fable Shared/motions/P226_FlyCapeHover.glb",
+      "sha256": "6578db22ad98a145011a1e42f1d879fbfbdadf29742a1f03f13edd423a0195a0",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FlyJet.glb",
+      "src": "body226:12. Fable Shared/motions/P226_FlyJet.glb",
+      "sha256": "c847b5f6e9c11273c010ffe5d54cd3cf4e07ee54bb39030ecb93899f1b35f7b0",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FlyJetHover.glb",
+      "src": "body226:12. Fable Shared/motions/P226_FlyJetHover.glb",
+      "sha256": "e55230caa264fbd0b652afe837c4117f2d605bedf198a3f4bb232432728d7837",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FlyRepulsor.glb",
+      "src": "body226:12. Fable Shared/motions/P226_FlyRepulsor.glb",
+      "sha256": "d01afe3398cac90480330cdc75a81980c90475af4d2f7ba8f9c0f00961be3522",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FurnGrab.glb",
+      "src": "body226:12. Fable Shared/motions/P226_FurnGrab.glb",
+      "sha256": "68e79164a472a09b1ea03e09d1ec58fede8d52aa94c49128c54ba160ccb71889",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FurnPull.glb",
+      "src": "body226:12. Fable Shared/motions/P226_FurnPull.glb",
+      "sha256": "b8db9a56d2c433bfe49952f19ea04140562a7fae3d5e9e8f42d0b3382791ca81",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FurnPush.glb",
+      "src": "body226:12. Fable Shared/motions/P226_FurnPush.glb",
+      "sha256": "9ff93c32647a4d2c492f33e4fd40d6dabaf76d2bc99d9dfb4e3782294996e322",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FurnTurn.glb",
+      "src": "body226:12. Fable Shared/motions/P226_FurnTurn.glb",
+      "sha256": "27e94c804fdb8096886e66c2f005991bed3c53ef74b2301868d6576dacea8466",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_GatherWeed.glb",
+      "src": "body226:12. Fable Shared/motions/P226_GatherWeed.glb",
+      "sha256": "a75627485b77fabcb933833cd39df2cb9d35f0a6ec94510651c73d40ac0eedac",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Give.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Give.glb",
+      "sha256": "91fc9f5c27316053a1982a1dcba27693e74e5accb3277228ae20945d1a8430e3",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_GlanceGuest.glb",
+      "src": "body226:12. Fable Shared/motions/P226_GlanceGuest.glb",
+      "sha256": "50f56a32be9a93ec15de36ace8944c0da83c049ef1d5d16ddb7996a3c370149f",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Glide.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Glide.glb",
+      "sha256": "fc8d088f36f173f4f930c53d3d158173da0e765c6aaecd99360255a876bba5b9",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_GreetingSmall.glb",
+      "src": "body226:12. Fable Shared/motions/P226_GreetingSmall.glb",
+      "sha256": "67ab01300522ca9c2b343f8b00515897de4851013d8023dc8129efc1dba3f5ff",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_GuardIdle.glb",
+      "src": "body226:12. Fable Shared/motions/P226_GuardIdle.glb",
+      "sha256": "5533ac5d48e35c62636b26faf7afa03728cff82096da3b1d7c917e430d94ed88",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_HeadSit.glb",
+      "src": "body226:12. Fable Shared/motions/P226_HeadSit.glb",
+      "sha256": "57cd46c5827b7f5dab898c2fea87b08649c4de1011e9d713a3fd8f301b1b66cd",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_HideDown.glb",
+      "src": "body226:12. Fable Shared/motions/P226_HideDown.glb",
+      "sha256": "5d0584ee76bf4549dfa5173b4fbf578fbac918748cac5952e87064125434a4db",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_HitReact.glb",
+      "src": "body226:12. Fable Shared/motions/P226_HitReact.glb",
+      "sha256": "f820953a74c9d78bd45f84b4d1a994c8bff0441745b188b5422c2ed0dd7c23f1",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Hover.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Hover.glb",
+      "sha256": "96f8f6e7b86aafefd060718d9c3996fd5ad92c9f7ab40f4483b8a8973b1a26fb",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_IdleLookAround.glb",
+      "src": "body226:12. Fable Shared/motions/P226_IdleLookAround.glb",
+      "sha256": "8929d8de0cf438071c66dbc0f846f0f249fc22df5e7c4b4db708bc89b47c88e2",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Interact.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Interact.glb",
+      "sha256": "828d91adc2ec3ef6b2d39c079e04eb4bd3770cac591f569fa419cd595ac8bc11",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_JumpJoy.glb",
+      "src": "body226:12. Fable Shared/motions/P226_JumpJoy.glb",
+      "sha256": "fa77cdefba0e263eea76736ca15e644578c5cd5d04d26ae4cc3c4042ceea61d7",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_KiteHang.glb",
+      "src": "body226:12. Fable Shared/motions/P226_KiteHang.glb",
+      "sha256": "b5968ef0374f8ae3485c9ba55cae068ab4e2a4651c6910ca7db848ab1fbbfd43",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Laugh.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Laugh.glb",
+      "sha256": "d5ce8e94bf603f7f2df02c159eda88b3f7d2d72e4f62d1d3ffe990942a220a27",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_NetCheer.glb",
+      "src": "body226:12. Fable Shared/motions/P226_NetCheer.glb",
+      "sha256": "e330453a65bab7557ba9bc67127cf06338a5b6e23903ce2669edd00d92482575",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_NetJumpSwing.glb",
+      "src": "body226:12. Fable Shared/motions/P226_NetJumpSwing.glb",
+      "sha256": "8343b96d4d9ea919ad05d087448ff2590d31a79488c6221725ff1c392ab8ff03",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_NetMiss.glb",
+      "src": "body226:12. Fable Shared/motions/P226_NetMiss.glb",
+      "sha256": "06e49a3e6a533d76648e98828714f7c0c94a08cdad36036075dc567b219ac93d",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_NetPeek.glb",
+      "src": "body226:12. Fable Shared/motions/P226_NetPeek.glb",
+      "sha256": "5d87fed5a50354791a39fb8ed013d26cd0cc653e00cef0872889739be5c0cd1e",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_NetReady.glb",
+      "src": "body226:12. Fable Shared/motions/P226_NetReady.glb",
+      "sha256": "f12364bed6909a544eccccf13d9c663f270ef3cdcf9c5bce831a8bb2b1256e59",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_NetSneak.glb",
+      "src": "body226:12. Fable Shared/motions/P226_NetSneak.glb",
+      "sha256": "1727c12128b7dd8ab194db9f68b1821fd1bec9a35395c46235f1e55fec92934f",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_NetSwingDown.glb",
+      "src": "body226:12. Fable Shared/motions/P226_NetSwingDown.glb",
+      "sha256": "5732a21a9c339c342cfe7890533b8e9df236073c407261ac50eed3ffd5fec9f0",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_NetSwingSide.glb",
+      "src": "body226:12. Fable Shared/motions/P226_NetSwingSide.glb",
+      "sha256": "4cbbd9444536e695afcccf4dfeafeeb070eb19c976a4c4a77bfe68660061070c",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_NetTwist.glb",
+      "src": "body226:12. Fable Shared/motions/P226_NetTwist.glb",
+      "sha256": "316335a50127d7ac6a535f1241cb8b7eeb3d2b02baf2a5339da79ebbc5bd9100",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Nod.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Nod.glb",
+      "sha256": "6df9793f1b52c0745c1ffd797a95af33d3642903a66c49251b8dcfe8337e8f4b",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_NoticeNeighbor.glb",
+      "src": "body226:12. Fable Shared/motions/P226_NoticeNeighbor.glb",
+      "sha256": "9a413b0b3083d16822cdc5716858b7e2562a6d5cb353732cba6f660d6064c6eb",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_PhotoPose.glb",
+      "src": "body226:12. Fable Shared/motions/P226_PhotoPose.glb",
+      "sha256": "9f479c8a6f90df8fc86be53a59293ec210567a1af3e877316af11f18a2909cf3",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Photo_Shoot.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Photo_Shoot.glb",
+      "sha256": "3c0b3e78431503aa9878b843b3257e2a2b12be71557acf8009675161deccd457",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_PickFruit.glb",
+      "src": "body226:12. Fable Shared/motions/P226_PickFruit.glb",
+      "sha256": "4653c77e9bfed8cbd78abe3f87d4fe967bea3ac6a74834a5aa5567dd36403f92",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_PickaxeEnd.glb",
+      "src": "body226:12. Fable Shared/motions/P226_PickaxeEnd.glb",
+      "sha256": "9f5e3e4cb7db7a2083c6ed61ccb1413d193fef529363e06cc6fa2598dc5c08ee",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_PickaxeSwing.glb",
+      "src": "body226:12. Fable Shared/motions/P226_PickaxeSwing.glb",
+      "sha256": "16c1ab1c47843f08584ab7b9a5548fb4c644fa5c9fbf02be825324ae650480cc",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_PolishGlass.glb",
+      "src": "body226:12. Fable Shared/motions/P226_PolishGlass.glb",
+      "sha256": "ba2b7e0f2eefa99688c8958b9372b7006fc3faa26fb95ae56b9b025c88fbcee8",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Receive.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Receive.glb",
+      "sha256": "a48b6e9c1a52ec70ef5e588be153d69af8ee98f5ae4406f3e7bf3da8084cfc15",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_RideLookAround.glb",
+      "src": "body226:12. Fable Shared/motions/P226_RideLookAround.glb",
+      "sha256": "edde9ff278921bf3089024c16043768b7aec8acfc2cb975f34d55c7961e09b35",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_ShowCatch.glb",
+      "src": "body226:12. Fable Shared/motions/P226_ShowCatch.glb",
+      "sha256": "68355648c0452546fb8a469a697d4825d9babd25d72bdd703af9fa364a61a27d",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_ShowCatchBig.glb",
+      "src": "body226:12. Fable Shared/motions/P226_ShowCatchBig.glb",
+      "sha256": "078bf6708481e276f06fa4a34da2321a5eb8ea35f5cbd1c25783b0a8eca04f21",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_ShowCatchBigHold.glb",
+      "src": "body226:12. Fable Shared/motions/P226_ShowCatchBigHold.glb",
+      "sha256": "1a6d9cdf61c2c37e8e45672371ed0af08465f17f6c8c93a2c5c85e5f6b70574d",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_ShowCatchHold.glb",
+      "src": "body226:12. Fable Shared/motions/P226_ShowCatchHold.glb",
+      "sha256": "58398d3050000fa657ba66d4ae595074946b8293017fb8bec0273af6a229f097",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_ShowInsect.glb",
+      "src": "body226:12. Fable Shared/motions/P226_ShowInsect.glb",
+      "sha256": "f9a93d32f6978ef7de3271ef67a179c5a0029e89980f5844983aa0e8622615f8",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_ShowInsectHold.glb",
+      "src": "body226:12. Fable Shared/motions/P226_ShowInsectHold.glb",
+      "sha256": "7d9a7c241363ae779836355215bd4d112a4b579e276e15ae0c5fc45906debb11",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_ShowPutaway.glb",
+      "src": "body226:12. Fable Shared/motions/P226_ShowPutaway.glb",
+      "sha256": "19d3208f7867075cd8b11a3cb56deb2adb557532f44c03ad15a9e5687d688794",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_ShowPutawayBig.glb",
+      "src": "body226:12. Fable Shared/motions/P226_ShowPutawayBig.glb",
+      "sha256": "89d11acef7dc4f46afa91dc2580d4d70defce1da34b76f4fa41a06a17e2c7ec8",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_ShowPutawayInsect.glb",
+      "src": "body226:12. Fable Shared/motions/P226_ShowPutawayInsect.glb",
+      "sha256": "6e2fecbd3ada6f67b83c87bd64f50dccc16e12410042cdd5dba868984f36f203",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Shrug.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Shrug.glb",
+      "sha256": "da1ce351107414b32e302554aa2b38f64427fa0194334fd65eb0a3a737d27295",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Shy.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Shy.glb",
+      "sha256": "9168ad5175b29e4be49d525e2cedfc43bb64bed42affd26fa78b2019a0abaaa9",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_ShyFront.glb",
+      "src": "body226:12. Fable Shared/motions/P226_ShyFront.glb",
+      "sha256": "a5ab27d840ecb9c737df665e64f46241daf105f1a36484fcc9cac5963d5b84c7",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_SitDown.glb",
+      "src": "body226:12. Fable Shared/motions/P226_SitDown.glb",
+      "sha256": "d4d64d56278178c4a676e0b994c68eb02d083934abf9cf3b9d6a962eb4848180",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_SlowWalk.glb",
+      "src": "body226:12. Fable Shared/motions/P226_SlowWalk.glb",
+      "sha256": "f72b1a6cda40d4c5cb4faac6f5197c8e73b8c02fc96b30593b34f1e624953954",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Sprint.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Sprint.glb",
+      "sha256": "ce1894c57a579bf5706dd0ba0b70d94a2c5556a31c6009690fd5279a70ed1e66",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_StandUp.glb",
+      "src": "body226:12. Fable Shared/motions/P226_StandUp.glb",
+      "sha256": "eecccd790bdd44720561bed1b1887b4396368d6d78c4e0132e3e84510fbd3f70",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Surprise.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Surprise.glb",
+      "sha256": "f0f5f1b397c3db1eff5daf1296aa4be9bb1efd21cc502ad39799baf2c1977638",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_TaxiEnter.glb",
+      "src": "body226:12. Fable Shared/motions/P226_TaxiEnter.glb",
+      "sha256": "5e7b55e3d58c3e85ec154c9fd2d9e454a54218da42be61399dd8454787849a86",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_TaxiExit.glb",
+      "src": "body226:12. Fable Shared/motions/P226_TaxiExit.glb",
+      "sha256": "261ff4a25ed6d2472d1fd19382371913d5bfec2c2ccb3977088f754dd3bb3f4b",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_TaxiSit.glb",
+      "src": "body226:12. Fable Shared/motions/P226_TaxiSit.glb",
+      "sha256": "f1ab4fb99f44c532b471a2954ca3fa8726f35801b8605b78f50d0786312499f6",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Think.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Think.glb",
+      "sha256": "8b9cca941928874186c99ae67f37ed48d5a75a872e2b25ae0ed3740c484b8f45",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_ThumbsUp.glb",
+      "src": "body226:12. Fable Shared/motions/P226_ThumbsUp.glb",
+      "sha256": "248f988612efd2bb54536d17a7a299fd3ebc05edb40372f679446dd7903bb1a9",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Usher.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Usher.glb",
+      "sha256": "15bc9a9321f38c18304a2293d4a3d1a3bb72c8672b81f59b10e6ca66bdf6a7b0",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_WebHang.glb",
+      "src": "body226:12. Fable Shared/motions/P226_WebHang.glb",
+      "sha256": "5da2892eaccb1c1c8009d7ae82ab9fb80b0cf4873f1e5180cf38a70f9f437bd9",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_WebSki.glb",
+      "src": "body226:12. Fable Shared/motions/P226_WebSki.glb",
+      "sha256": "d93d5e9ff5e7b5069ccea52ab9605b0e2c5dd4a0cd77fd3643b0b6b358c5668c",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_WebSwing.glb",
+      "src": "body226:12. Fable Shared/motions/P226_WebSwing.glb",
+      "sha256": "e7b6624fd44ba54c02180c38a031c890ff249f149f96f05979da5cf7d377762a",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_Yawn.glb",
+      "src": "body226:12. Fable Shared/motions/P226_Yawn.glb",
+      "sha256": "d770a403809c885f82d7bc512ce66e78be5554aef453a7f3dac53d661302fb8b",
+      "args": ["-ac"]
+    },
+    {
       "out": "characters/motions/P226_Idle.glb",
       "src": "body226:11. Fable Motions542/motions/P226_Idle.glb",
       "sha256": "a95cbba2d41ac869ba2a899959450e499d35e8918756c7f684b62d744343dc36",
