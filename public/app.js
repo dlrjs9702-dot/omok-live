@@ -5440,7 +5440,7 @@
         fishId = data.fishId; fishSeq = Array.isArray(data.seq) ? data.seq : null; fishMode = data.mode === 'timing' && data.timing ? 'timing' : 'arrows'; fishPlan = data.timing || null;
         if (data.bait) showToast(`🪱 ${data.bait}를 썼어요.`); // v1.10.92
         document.body.classList.toggle('fishFeel', data.feel === true); /* (379 B: the let-go button with the bite's games) */
-        if (!plaza.controller?.fishBegin?.(data, () => { fishId = null; fishArrowsEnd(); fishTimingEnd(); document.body.classList.remove('fishFeel'); }, (n, ms) => (fishMode === 'timing' ? fishTimingStart(ms) : fishArrowsStart(n, ms)))) { fishId = null; api('/api/island/fish/cancel', { method: 'POST', body: '{}' }).catch(() => {}); }
+        if (!plaza.controller?.fishBegin?.(data, () => { fishId = null; fishArrowsEnd(); fishTimingEnd(); document.body.classList.remove('fishFeel'); }, (n, ms) => (fishMode === 'timing' ? fishTimingStart(ms) : fishArrowsStart(n, ms)))) { fishId = null; api('/api/island/fish/cancel', { method: 'POST', body: JSON.stringify({ fishId: data.fishId }) }).catch(() => {}); /* (네온 611-1 #3: its own cast only -- a late one never ends the next) */ }
       } else if (phase === 'cast' || phase === 'wait') await pullFish(); // (too early: it got away)
     } catch (error) { showToast(error.message); } finally { fishBusy = false; }
   }
