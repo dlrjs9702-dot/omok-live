@@ -1956,6 +1956,28 @@
   try { byId('newBodyToggle').checked = /[?&]body=old(&|$)/.test(location.search) || localStorage.getItem('gc.body226') === 'old'; } catch {} /* (545 「원래 몸으로 돌아가기」: the new body the default -- ticked, the old one on this device) */
   byId('newBodyToggle').addEventListener('change', (event) => { try { localStorage.setItem('gc.body226', event.target.checked ? 'old' : 'new'); const u = new URL(location.href); if (u.searchParams.has('body')) { u.searchParams.delete('body'); history.replaceState(history.state, '', u); } } catch {} /* (#770 review P3: the menu's choice wins -- an address's ?body= taken off) */ plaza.controller?.setNewBody?.(!event.target.checked); applyPlazaAvatar(); });
   byId('bugsDimToggle').addEventListener('change', (event) => { try { localStorage.setItem('gc.bugsDim', event.target.checked ? 'on' : 'off'); } catch {} plaza.controller?.setBugsDim?.(event.target.checked); });
+  /* 561 A: ?fps at the end of the address -- a small box with this device's frames (the last 10 s and everything since the page opened: average fps
+     and the 1 % low, the mean of the slowest 1 % of frames) and the memory the browser tells (Chrome: the page's JS heap; navigator.deviceMemory) --
+     the user's own phone measured by a screenshot. Gaps over 1 s (the tab hidden, the phone locked) are not frames */
+  let fpsOn = false; try { if (/[?&]fps(=|&|$)/.test(location.search)) sessionStorage.setItem('gc.fps', '1'); fpsOn = sessionStorage.getItem('gc.fps') === '1'; } catch {} /* (kept for the tab: the entry and its redirects keep it) */
+  if (fpsOn) {
+    const box = Object.assign(document.createElement('div'), { id: 'fpsBox' });
+    box.style.cssText = 'position:fixed;left:calc(6px + env(safe-area-inset-left));top:calc(6px + env(safe-area-inset-top));z-index:2147483647;pointer-events:none;background:rgba(0,0,0,.72);color:#fff;font:12px/1.35 ui-monospace,monospace;padding:6px 8px;border-radius:6px;white-space:pre';
+    document.body.appendChild(box);
+    const all = []; let last = 0; let shown = 0;
+    const sum = (a) => a.reduce((s, v) => s + v, 0);
+    const stat = (gaps) => { if (!gaps.length) return '-'; const slow = [...gaps].sort((a, b) => b - a).slice(0, Math.max(1, Math.ceil(gaps.length / 100))); return `${((gaps.length * 1000) / sum(gaps)).toFixed(1)} fps · 1% ${((slow.length * 1000) / sum(slow)).toFixed(1)}`; };
+    const tick = (t) => {
+      if (last && t - last < 1000) all.push(t - last); last = t;
+      if (t - shown > 1000) {
+        shown = t; let n = 0; let ms = 0; while (n < all.length && ms < 10000) { ms += all[all.length - 1 - n]; n += 1; }
+        const heap = performance.memory ? `${Math.round(performance.memory.usedJSHeapSize / 1048576)} MB 사용 / ${Math.round(performance.memory.jsHeapSizeLimit / 1048576)} MB` : '모름';
+        box.textContent = `최근 10초  ${stat(all.slice(all.length - n))}\n전체 ${Math.round(sum(all) / 1000)}초  ${stat(all)}\n메모리  ${heap}${navigator.deviceMemory ? ` · 기기 ${navigator.deviceMemory} GB` : ''}\n${innerWidth}×${innerHeight} @${devicePixelRatio}`;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
   try { byId('walkBobToggle').checked = localStorage.getItem('gc.walkBob') !== 'off'; } catch {}
   byId('walkBobToggle').addEventListener('change', (event) => { try { localStorage.setItem('gc.walkBob', event.target.checked ? 'on' : 'off'); } catch {} plaza.controller?.setWalkBob?.(event.target.checked); });
   byId('motionSelect').value = motionMode();
