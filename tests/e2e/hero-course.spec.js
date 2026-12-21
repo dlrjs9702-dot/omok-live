@@ -40,8 +40,9 @@ test('아이언맨 기록 코스: 끝낸 이야기의 백화점 → 채석장 �
     expect((await post(request, '/api/skins/buy', who.token, { skinId: 'avatar_tf_captainamerica' })).status).toBe(200);
     { const A = Q.MALL_FRONT; await warp(A.x, A.z, 1200); await takeOff(); await up(3000); }
     await expect(page.locator('#toast')).toContainText('🏁 출발', { timeout: 10000 });
+    const ended = page.waitForResponse(async (r) => r.url().includes('/api/plaza/state') && (await r.json().catch(() => ({}))).flight?.end === 'NOT_HERO', { timeout: 15000 }); /* (#784 2차 읽기 B: the run ended for the hero changed -- not for a fall or the pace) */
     expect((await post(request, '/api/skins/equip', who.token, { skinId: 'avatar_tf_captainamerica' })).status).toBe(200);
-    await expect(page.locator('#toast')).toContainText('다시 시작하는 곳에서', { timeout: 15000 });
+    await ended; await expect(page.locator('#toast')).toContainText('다시 시작하는 곳에서', { timeout: 15000 });
     expect((await post(request, '/api/skins/equip', who.token, { skinId: 'avatar_tf_ironman' })).status).toBe(200);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/course-pc.png` });
     await expectNoScriptError(page);
