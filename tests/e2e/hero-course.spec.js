@@ -38,7 +38,7 @@ test('아이언맨 기록 코스: 끝낸 이야기의 백화점 → 채석장 �
     await expect(page.locator('#toast'), `ends: ${JSON.stringify(ends)}`).toContainText(/🏁 [0-9.]+초! 이번 주 내 최고 [0-9.]+초 · [0-9]+등 \/ [0-9]+명/, { timeout: 15000 }); /* (any count: a retry on the same store sees the first try's record) */
     await expect.poll(async () => (await track())?.label || '', { timeout: 15000 }).toMatch(/^이번 주 내 최고 [0-9.]+초$/);
     /* (네온 601-1 P1: another hero put on on the way ends the run there -- not counted when changed back by the finish) */
-    { const A = Q.MALL_FRONT; await warp(A.x, A.z, 1200); await takeOff(); await up(3000); }
+    await ready(); /* (down from the first run's flight -- the takeoff door is the ground's) */ { const A = Q.MALL_FRONT; await warp(A.x, A.z, 1200); await takeOff(); await up(3000); }
     await expect(page.locator('#toast')).toContainText('🏁 출발', { timeout: 10000 });
     const ended = page.waitForResponse(async (r) => r.url().includes('/api/plaza/state') && (await r.json().catch(() => ({}))).flight?.end === 'NOT_HERO', { timeout: 15000 }); /* (#784 2차 읽기 B: the run ended for the hero changed -- not for a fall or the pace) */
     expect((await post(request, '/api/skins/equip', who.token, { game: 'avatar', slot: 'transform', skinId: null })).status).toBe(200); /* (out of the hero) */
