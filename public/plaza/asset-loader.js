@@ -622,7 +622,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   }
   function letGo(c, key) { const rec = c.holding?.[key]; if (!rec) return; unseat(rec.object); delete c.holding[key]; }
   // (v1.10.257) a thing held moved to another hand or spot (the net to the left hand while an insect is shown, and back)
-  function reseat(c, key, { bone = 'Hand.R', at = null, rot = null } = {}) { const rec = c.holding?.[key]; if (!rec?.object) return false; unseat(rec.object); Object.assign(rec, { bone, at, rot }); seat(c, rec); return true; }
+  function reseat(c, key, { bone = 'Hand.R', at = null, rot = null, at226 = null, rot226 = null } = {}) { const rec = c.holding?.[key]; if (!rec?.object) return false; unseat(rec.object); Object.assign(rec, { bone, at, rot, at226, rot226 }); seat(c, rec); return true; }
   function handOver(from, to, key) {
     const rec = from.holding?.[key]; if (!rec?.object) return false;
     delete from.holding[key]; letGo(to, key);
@@ -1087,7 +1087,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       // (Idle, Walk, Run): after the frame's pose the shoulders, arms and hands take that clip's (it holds still); the
       // next frame first puts back what they had, so the tuck and the mixer go on as if nothing had been laid over them
       const carryClip = clips.find((clip) => clip.name === base.entry.animations?.carry);
-      const carryArms = (carryClip?.tracks || []).filter((t) => /^(Shoulder|UpperArm|LowerArm|Hand)\.?[LR]\.quaternion$/.test(t.name))
+      const carryArms = (carryClip?.tracks || []).filter((t) => /^(Shoulder|UpperArm|LowerArm|LowerArmTwist|Hand|Fingers|(Index|Middle|Ring|Pinky)[123]|Thumb[23]?)\.?[LR]\.quaternion$/ /* (12-21: the new body's twist and fingers too) */.test(t.name))
         .map((t) => [bones.get(t.name.replace(/\.quaternion$/, '')), t.createInterpolant(), new THREE.Quaternion()]).filter(([bone]) => bone);
       // 옷 뚫림 B (2026-10-21): in a long skirt or robe (fit.skirtArms) the upper arms turn out a little about the body's
       // forward axis -- walking a swinging hand passed through the skirt, seated the hands on the knees sank into it
