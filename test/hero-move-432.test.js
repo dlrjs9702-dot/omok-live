@@ -100,3 +100,13 @@ test('변신 이동: 꺾거나 반대로 눌러도 속도 크기가 최고 속�
     for (let i = 0; i < 300; i += 1) { s = H.inertiaStep(s, wish, 1 / 60, P); assert.ok(Math.hypot(s.vx, s.vz) <= P.top + 1e-9, `${P.top} ${wish} ${Math.hypot(s.vx, s.vz)}`); }
   }
 });
+
+// 네온 785 #1: the speed kept with the cut -- a hard turn at the top, then let go: it coasts down from what is left along the heading
+test('변신 이동: 꺾어 자른 뒤 speed도 진행 방향 성분으로 줄어 놓으면 바로 감속', () => {
+  const H = require('../public/plaza/hero-move.js');
+  let s = { yaw: 0, speed: 16, vx: 0, vz: 16 };
+  for (let i = 0; i < 30; i += 1) s = H.inertiaStep(s, Math.PI / 2, 1 / 60, H.IRON);
+  const along = s.vx * Math.sin(s.yaw) + s.vz * Math.cos(s.yaw);
+  assert.ok(Math.abs(s.speed - along) < 1e-9, `speed ${s.speed} along ${along}`);
+  assert.ok(s.speed < 16, `cut below the top on the turn (${s.speed})`);
+});
