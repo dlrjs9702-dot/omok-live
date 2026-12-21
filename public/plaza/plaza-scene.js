@@ -1824,6 +1824,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     disposeCharacter(old); scene.add(me.root); assets.dress('character.player', me); dressUp(me, look);
     if (name) { me.tag = makeTag(name, delinquent ? null : title, champion, hoguking, delinquent); me.root.add(me.tag); fitTag(me); if (myName !== name) { myName = name; try { engineLoad(); } catch { /* (named before the engine's own line: it loads there) */ } } }
     me.look = look; me.title = title; me.champion = Boolean(champion); me.hoguking = Boolean(hoguking);
+    showTool(); if (fishing) assets.hold(me, 'fishing.rod', 0, { key: 'rod', rot: [0, 0, 0], at226: TOOL_HOLD.fishing_rod[1].at226, rot226: TOOL_HOLD.fishing_rod[1].rot226 }); /* (네온 611-1 #2: the old body switched on or off -- the tool back in the new character's hand) */
   }
 
   // v1.10.89 상점 미리보기 (사용자 2026-10-17): my character in a look (mine with one item changed) on its own small canvas
@@ -1958,6 +1959,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       let o = others.get(p.id);
       if (o && o.key !== key) { // a new look or title: rebuild in place
         const pos = o.c.root.position.clone(); const yaw = o.c.root.rotation.y; const tucked = o.c.tailTucked; const noTuck = o.c.noTuck; disposeCharacter(o.c);
+        o.held = null; o.snack = null; o.act = null; /* (네온 611-1 #2: the rebuilt character's hand empty -- their tool, snack and act put on again below) */
         o.c = makeCharacter({ ...OTHER_BASE, look: p.look || {} }); o.c.player = true; o.c.tailTucked = tucked; o.c.noTuck = noTuck; o.c.inTaxi = Boolean(o.taxi); /* (Codex 541 C4: rebuilt in a taxi -- its tag at the seat's height) */ o.c.root.position.copy(pos); o.c.root.rotation.y = yaw; o.key = key;
         o.c.tag = makeTag(p.name || '', p.title || null, p.champion, p.hoguking, p.delinquent, p.away || false); o.away = p.away || false; o.c.tag.material.fog = false; o.c.root.add(o.c.tag); fitTag(o.c); scene.add(o.c.root); assets.dress('character.player', o.c); dressUp(o.c, p.look || {});
       }
