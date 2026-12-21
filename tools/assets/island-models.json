@@ -19286,6 +19286,24 @@
       "args": ["-ac"]
     },
     {
+      "out": "characters/motions/P226_FlyJetBrake.glb",
+      "src": "body226:12. Fable Shared/motions/P226_FlyJetBrake.glb",
+      "sha256": "763550ca6f59954f2e4303eb9f5981256cef82c051d125c4674d232cf300c118",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_FlyCapeBrake.glb",
+      "src": "body226:12. Fable Shared/motions/P226_FlyCapeBrake.glb",
+      "sha256": "c08435713fe0e5618eeaae3a516381cb6dfaddf882c23c7bd5dc1347c80167ff",
+      "args": ["-ac"]
+    },
+    {
+      "out": "characters/motions/P226_CarBrake.glb",
+      "src": "body226:12. Fable Shared/motions/P226_CarBrake.glb",
+      "sha256": "a7bbdc37a8eee20170c722905c2e30cdd39e325bd123fe637d260a9ab6abde0a",
+      "args": ["-ac"]
+    },
+    {
       "out": "characters/motions/P226_FlyJet.glb",
       "src": "body226:12. Fable Shared/motions/P226_FlyJet.glb",
       "sha256": "c847b5f6e9c11273c010ffe5d54cd3cf4e07ee54bb39030ecb93899f1b35f7b0",
