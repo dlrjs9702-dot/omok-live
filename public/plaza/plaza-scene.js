@@ -1877,7 +1877,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         const TR = globalThis.IslandTree; for (let n = 0; n < TR.SLOTS; n += 1) { if (slots[n] || n === slot) continue; const q = TR.placeOf(n); const d = new THREE.Mesh(dot, free); d.position.set(q[0], q[1], q[2]); d.userData.treeSpot = n; g.add(d); }
         v.c = { root, model: 'winter.landmark_winter_tree', mats, orns: g, dot }; v.auto = false; /* (still while a dot is aimed at) */
       } else if (look?.model) { const root = new THREE.Group(); const stand = new THREE.Group(); mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), mat(0xcfc4b0), 0, 0.4, 0, stand); root.add(stand); root.position.set(p.x, 0, p.z); v.scene.add(root); assets.attach(look.model, root, stand); v.c = { root, model: look.model }; }
-      else { v.c = makeCharacter({ ...ME_BASE, look }); v.c.root.position.set(p.x, 0, p.z); v.scene.add(v.c.root); dressUp(v.c, look || {}); }
+      else { v.c = makeCharacter({ ...ME_BASE, look }); v.c.player = true; /* (네온 782 #1: the shop's try-on on the body I play -- the new one and its wear226) */ v.c.root.position.set(p.x, 0, p.z); v.scene.add(v.c.root); dressUp(v.c, look || {}); }
       v.camera.position.set(p.x, 1.3, p.z + 5.4); v.camera.lookAt(p.x, 1.05, p.z); v.sun.position.set(p.x + 2, 5, p.z + 4); v.sun.target.position.set(p.x, 1, p.z);
     }
     return true;
@@ -1907,7 +1907,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     }
     const v = shotView; const seq = ++v.seq;
     if (v.c) { v.scene.remove(v.c.root); disposeCharacter(v.c); } // (one look at a time on its little stage)
-    const c = v.c = makeCharacter({ ...ME_BASE, look }); c.root.position.set(0, 0, 0); v.scene.add(c.root); dressUp(c, look || {});
+    const c = v.c = makeCharacter({ ...ME_BASE, look }); c.player = true; /* (네온 782 #1) */ c.root.position.set(0, 0, 0); v.scene.add(c.root); dressUp(c, look || {});
     const take = () => { if (v.seq !== seq) return; v.renderer.render(v.scene, v.camera); done(v.canvas.toDataURL('image/png')); };
     take(); setTimeout(take, 1600);
     return true;
