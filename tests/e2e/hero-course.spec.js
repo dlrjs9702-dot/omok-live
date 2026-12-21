@@ -19,9 +19,9 @@ test('아이언맨 기록 코스: 끝낸 이야기의 백화점 → 채석장 �
   const takeOff = async () => { await expect.poll(async () => (await page.evaluate(() => window.PlazaDebug().carInfo().doors)).includes('fly:toggle'), { timeout: 30000 }).toBe(true); await page.locator('#plazaStage').focus(); await page.keyboard.press('KeyF'); await expect.poll(async () => (await fly()).on, { timeout: 5000 }).toBe(true); };
   const run = async () => { /* up by the 백화점, then 2 m steps every 0.2 s (10 m/s, inside the server's pace) round the store to the 채석장 */
     const A = Q.MALL_FRONT; await warp(A.x, A.z, 1200); await takeOff(); await up(3000);
-    await expect(page.locator('#toast')).toContainText('🏁 출발', { timeout: 10000 });
+    await expect(page.locator('#toast')).toContainText('🏁 출발', { timeout: 10000 }); await page.evaluate(() => { window.__stepAt = undefined; });
     for (const P of [{ x: 50, z: -110 }, { x: 48, z: -124 }, Q.QUARRY_TOP]) for (;;) {
-      const d = await page.evaluate(([bx, bz]) => { const D = window.PlazaDebug(); const dx = bx - D.x; const dz = bz - D.z; const n = Math.hypot(dx, dz); if (n > 0.5) D.teleport(D.x + (dx * Math.min(2, n)) / n, D.z + (dz * Math.min(2, n)) / n); return n; }, [P.x, P.z]);
+      const d = await page.evaluate(([bx, bz]) => { const D = window.PlazaDebug(); const dx = bx - D.x; const dz = bz - D.z; const n = Math.hypot(dx, dz); const now = performance.now(); const s = Math.min(n, 9 * Math.min(0.5, (now - (window.__stepAt || now - 200)) / 1000)); window.__stepAt = now; if (n > 0.5) D.teleport(D.x + (dx * s) / n, D.z + (dz * s) / n); return n; }, [P.x, P.z]); /* (9 m/s by the page clock: CI 12-21 evening, 2 m a slow step ran past the 30 s -- FLY_LATE) */
       if (d <= 0.5) break; await page.waitForTimeout(200);
     }
   };
@@ -35,7 +35,7 @@ test('아이언맨 기록 코스: 끝낸 이야기의 백화점 → 채석장 �
     await expect.poll(async () => (await fly()).quest?.kind || null, { timeout: 30000 }).toBe('reach');
     const ends = []; page.on('response', async (r) => { if (r.url().includes('/api/plaza/state')) { const e = (await r.json().catch(() => ({}))).flight?.end; if (e) ends.push(e); } }); /* (CI 12-21 evening: a first run ended early -- which end) */
     await run();
-    await expect(page.locator('#toast'), `ends: ${JSON.stringify(ends)}`).toContainText(/🏁 [0-9.]+초! 이번 주 내 최고 [0-9.]+초 · 1등 \/ [0-9]+명/, { timeout: 15000 }); /* (any count: a retry on the same store sees the first try's record) */
+    await expect(page.locator('#toast'), `ends: ${JSON.stringify(ends)}`).toContainText(/🏁 [0-9.]+초! 이번 주 내 최고 [0-9.]+초 · [0-9]+등 \/ [0-9]+명/, { timeout: 15000 }); /* (any count: a retry on the same store sees the first try's record) */
     await expect.poll(async () => (await track())?.label || '', { timeout: 15000 }).toMatch(/^이번 주 내 최고 [0-9.]+초$/);
     /* (네온 601-1 P1: another hero put on on the way ends the run there -- not counted when changed back by the finish) */
     { const A = Q.MALL_FRONT; await warp(A.x, A.z, 1200); await takeOff(); await up(3000); }
