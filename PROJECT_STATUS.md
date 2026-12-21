@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.619 — 1.10.619: 변신 속도 상한 · 손 소품 · 다른 사람 동작 복구
+
+- 아이언맨 · 배트모빌이 크게 꺾을 때 최고 속도를 넘지 않아요. 몸이나 옷을 바꿔도 손에 든 물건이 그대로 있고, 다른 사람 동작도 굳지 않아요.
+
 ## v1.10.618 — 1.10.618: 기록 코스 중 변신 바꾸면 끝(네온 601-1 P1)
 
 - 아이언맨 · 슈퍼맨 기록 코스 중에 다른 변신으로 바꾸면 그 판은 기록되지 않고 끝나요.

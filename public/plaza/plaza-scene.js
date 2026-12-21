@@ -1824,6 +1824,10 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     disposeCharacter(old); scene.add(me.root); assets.dress('character.player', me); dressUp(me, look);
     if (name) { me.tag = makeTag(name, delinquent ? null : title, champion, hoguking, delinquent); me.root.add(me.tag); fitTag(me); if (myName !== name) { myName = name; try { engineLoad(); } catch { /* (named before the engine's own line: it loads there) */ } } }
     me.look = look; me.title = title; me.champion = Boolean(champion); me.hoguking = Boolean(hoguking);
+    /* (네온 611-1 #2 · 785 #2: the old body switched on or off, a new look -- what was in my hand back in the new character's) */
+    showTool(); if (fishing && fishing.held) { const fit = FISH_HOLD[fishing.species] || FISH_HOLD.default; assets.hold(me, `fish.${fishing.species}`, 0, { key: 'catch', at: fit.at, rot: fit.rot, ...FISH_226 }); } else if (fishing) assets.hold(me, 'fishing.rod', 0, { key: 'rod', rot: [0, 0, 0], at226: TOOL_HOLD.fishing_rod[1].at226, rot226: TOOL_HOLD.fishing_rod[1].rot226 });
+    if (mySnack) snackLook(me, mySnack); if (old.carryId) setCarry(me, old.carryId); if (xmas?.gift) assets.hold(me, `xmas.gift_hand_${xmas.gift}`, 0, { key: 'gift', at: [0, -0.05, 0.12] });
+    if (escortMine) for (const [key, bone] of [['cuffR', 'Hand.R'], ['cuffL', 'Hand.L']]) assets.hold(me, 'den.handcuffs', 0, { key, bone }); if (taxiRide) { me.inTaxi = true; assets.hat?.(me, true); }
   }
 
   // v1.10.89 상점 미리보기 (사용자 2026-10-17): my character in a look (mine with one item changed) on its own small canvas
@@ -1958,8 +1962,10 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       let o = others.get(p.id);
       if (o && o.key !== key) { // a new look or title: rebuild in place
         const pos = o.c.root.position.clone(); const yaw = o.c.root.rotation.y; const tucked = o.c.tailTucked; const noTuck = o.c.noTuck; disposeCharacter(o.c);
+        o.held = null; o.snack = null; o.act = null; o.actN = 0; o.netAct = null; o.netN = 0; o.showAct = null; o.sledding = false; o.zipping = false; o.flyClip = false; o.ride = null; o.taxi = null; /* (네온 611-1 #2 · 785 #3: the rebuilt character bare -- their tool, snack, act, net, show, sled, zipline, flight clip, train and taxi seat put on again below) */ const boatAgain = o.boatSeat;
         o.c = makeCharacter({ ...OTHER_BASE, look: p.look || {} }); o.c.player = true; o.c.tailTucked = tucked; o.c.noTuck = noTuck; o.c.inTaxi = Boolean(o.taxi); /* (Codex 541 C4: rebuilt in a taxi -- its tag at the seat's height) */ o.c.root.position.copy(pos); o.c.root.rotation.y = yaw; o.key = key;
         o.c.tag = makeTag(p.name || '', p.title || null, p.champion, p.hoguking, p.delinquent, p.away || false); o.away = p.away || false; o.c.tag.material.fog = false; o.c.root.add(o.c.tag); fitTag(o.c); scene.add(o.c.root); assets.dress('character.player', o.c); dressUp(o.c, p.look || {});
+        if (boatAgain) seatOnBoat(o.c, false); /* (785 #3: back in their boat seat) */
       }
       if (!o) {
         const c = makeCharacter({ ...OTHER_BASE, look: p.look || {} }); c.player = true; // v1.10.37: seen from far (asset-loader wearMaterial)
