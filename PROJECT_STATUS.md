@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.618 — 1.10.618: 기록 코스 중 변신 바꾸면 끝(네온 601-1 P1)
+
+- 아이언맨 · 슈퍼맨 기록 코스 중에 다른 변신으로 바꾸면 그 판은 기록되지 않고 끝나요.
+
 ## v1.10.617 — 깊은 점검 12-21 작은 서버 고침 묶음
 
 - 축제 할 일 · 대회 시간 표시 · 영웅 날기를 바로잡았어요.
