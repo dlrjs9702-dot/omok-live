@@ -3898,6 +3898,8 @@ body:not(.roomPlaying) .players:has(#greenPlayer:not(.hidden)) .seatNum{display:
 @keyframes feelShake{0%,100%{translate:0 0}20%{translate:-4px 1px}40%{translate:3px -2px}60%{translate:-2px 2px}80%{translate:2px -1px}}
 .feelFly{position:fixed;z-index:61;transform:translate(-50%,-50%);font-size:34px;pointer-events:none;transition:transform .58s cubic-bezier(.45,-.25,.6,1),opacity .58s ease-in;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
 .feelFly img{width:44px;height:44px;object-fit:contain;display:block}
+/* (576: the garden's one tick for a whole bed) */
+.farmAll{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.farmAll input{flex:none;width:20px;height:20px;margin:0}
 .feelBump{animation:feelBump .3s ease-out}
 @keyframes feelBump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
 .feelEdge{position:fixed;inset:0;z-index:55;pointer-events:none;opacity:0;transition:opacity .25s linear;box-shadow:inset 0 0 90px 30px rgba(220,30,30,.55)}

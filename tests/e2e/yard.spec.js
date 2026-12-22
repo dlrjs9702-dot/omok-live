@@ -225,6 +225,15 @@ test('마당 농사·집 손보기: 텃밭 칸 SPACE → 심기 → 다 자라�
     await post(request, '/api/test/home/farm-time', token, { ms: 13 * 3600000 });
     await goTo(`bed:${bed.uid}:0`, '당근 · 거두기'); await press(); await dialog.locator('.farmActions button', { hasText: '거두기' }).click();
     await expect(page.locator('#toast')).toContainText('당근 3개를 거뒀어요'); expect(await bag('crop_carrot')).toBe(3);
+    // (576) the whole bed at once: four seeds for six empty cells, then all four reaped -- the same amounts a cell
+    await post(request, '/api/test/island/give', token, { itemId: 'seed_carrot', qty: 3 });
+    await goTo(`bed:${bed.uid}:0`, '빈 칸 · 씨앗 심기'); await press(); await dialog.locator('.farmAll input').check(); await shot('all');
+    await dialog.locator('.farmActions button', { hasText: '당근' }).click();
+    await expect(page.locator('#toast')).toContainText('당근 씨앗을 4칸에 심었어요. 씨앗이 떨어졌어요. 빈 칸이 2개 남았어요.'); expect(await bag('seed_carrot')).toBe(0);
+    await post(request, '/api/test/home/farm-time', token, { ms: 13 * 3600000 });
+    await goTo(`bed:${bed.uid}:0`, '당근 · 거두기'); await press(); await dialog.locator('.farmActions button', { hasText: '모두 거두기 (4칸)' }).click();
+    await expect(page.locator('#toast')).toContainText('4칸에서 당근 12개를 거뒀어요.'); expect(await bag('crop_carrot')).toBe(15);
+    expect(await page.evaluate(() => window.IslandFeel.shown().map((w) => w.text))).toContain('쏙!');
     // the 「손보기 상자」: weeds put in
     await post(request, '/api/test/island/give', token, { itemId: 'weed', qty: 12 });
     await goTo('upkeep:box', '손보기 상자'); await press(); await expect(dialog.locator('.upkeepCard')).toBeVisible();

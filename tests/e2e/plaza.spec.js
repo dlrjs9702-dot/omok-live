@@ -1385,6 +1385,7 @@ test('잡초 채집: 가장 가까운 한 포기만, Space 약 1초 뒤 가방 +
   await expect.poll(bagCount, { timeout: 10000 }).toBe(1); // and the pull went on to the end
   await expect.poll(() => page.evaluate((w) => window.PlazaDebug().weeds.at(w), pulledId)).toBe(null);
   expect((await get(request, '/api/island/weeds', a.token)).data.weeds.some(([w]) => w === pulledId)).toBe(false);
+  expect(await page.evaluate(() => window.IslandFeel.shown().map((w) => w.text))).toContain('쏙!'); // (576)
   void id;
   await expectNoScriptError(page);
   await a.context.close();
