@@ -340,6 +340,10 @@
     };
     REGISTRY[`character.transform.${c.id}`] = REGISTRY[`character.transform.${c.id}.${c.defaultVariant}`];
   }
+  /* (562, assets 231: the five heroes seven heads tall on the new body's 56 bones, +z ahead -- worn as the new body is (asset-loader wear), its motions,
+     holds and seat; made 1.61 m tall, `scale` to the player's) */
+  for (const id of ['superman', 'batman', 'ironman', 'spiderman', 'captainamerica']) REGISTRY[`character.transform.${id}`] = REGISTRY[`character.transform.${id}.current`] = {
+    url: `${CH}/heroes226/${id}.glb`, low: { url: `${CH}/heroes226/${id}_low.glb` }, near: 22, rotationY: 0, scale: 1.28, hero226: true, character: id, transformationMode: 'current' };
   const X2_FIT = (slot) => (slot === 'outfit' ? { dye: 'primary', replaces: ['top', 'bottom'] } : slot === 'hat' ? { dye: 'primary', cover: 1.95 } : slot === 'shoes' ? { dye: 'primary', replaces: ['shoes'] } : slot === 'necklace' ? {} : { dye: 'primary' });
   // v1.10.294 (문제 기록 「건」): a hat whose brim floated over the hair -- seated lower by its own sink (the hair's cut line with it)
   const X2_HAT_SEAT = Object.freeze({ coral_tiara: { sink: 0.03 } });

@@ -546,5 +546,5 @@
     return parts;
   }
 
-  return { tintMaterial, sampleRigidPoses, SEASONS, NEUTRAL_LOOK, entryOf, pick, enabledIds, createLoadCache, GAIT, nextGait, createAnimator, LOD_SCALE, LOD_FAR, SHADOW_FLOOR, lodDistance, FADE_MS, BAYER4, bayer, fadeStep, GOV, qualityGovernor, HIGH_BAND, highState, FIT, TAIL_TUCK, fitWardrobe, SEAT_DROP226, sitOps, drapeBody, drapeOver, fitWardrobe226, applyFit, roofShape, drapeSnow, createLazyAssets };
+  return { tintMaterial, sampleRigidPoses, SEASONS, NEUTRAL_LOOK, entryOf, pick, enabledIds, createLoadCache, GAIT, nextGait, createAnimator, LOD_SCALE, LOD_FAR, SHADOW_FLOOR, lodDistance, FADE_MS, BAYER4, bayer, fadeStep, GOV, qualityGovernor, HIGH_BAND, highState, FIT, TAIL_TUCK, fitWardrobe, SEAT_DROP226, SEAT_UNDER, sitOps, drapeBody, drapeOver, fitWardrobe226, applyFit, roofShape, drapeSnow, createLazyAssets };
 });

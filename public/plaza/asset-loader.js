@@ -607,9 +607,9 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
           at = rec.at ? rec.at.map((v, k) => (v - source[k]) * scale[k]) : [0, 0, 0];
         } else at = at.map((v, k) => v * scale[k]);
       }
-      const p226 = !rig && /\/player226\//.test(c.bodyUrl || '') && rec.at226; /* (545: holds226.json -- the tool on the hand as its motions were made with it, no turn) */
+      const new226 = c.hero226 || /\/player226\//.test(c.bodyUrl || ''); const p226 = !rig && new226 && rec.at226; /* (545: holds226.json -- the tool on the hand as its motions were made with it, no turn) */
       if (p226) at = rec.at226;
-      else if (!rig && /\/player2(11|26)\//.test(c.bodyUrl || '') && rec.bone !== 'Chest') { const turned = new THREE.Group(); turned.name = HOLD211; turned.rotation.y = Math.PI; parent.add(turned); parent = turned; } /* (226 faces +z as 211) */
+      else if (!rig && (new226 || /\/player211\//.test(c.bodyUrl || '')) && rec.bone !== 'Chest') { const turned = new THREE.Group(); turned.name = HOLD211; turned.rotation.y = Math.PI; parent.add(turned); parent = turned; } /* (226 faces +z as 211) */
       parent.add(rec.object); rec.object.position.set(...at); const rot = p226 ? rec.rot226 : rec.rot; if (rot) rec.object.rotation.set(...rot);
     } // v1.10.42 rot: a fish held side-on
     else if (rec.bone === 'Chest') { c.root.add(rec.object); rec.object.position.set(...(rec.proc || [0, 0.65, 0.38])); }
@@ -1044,11 +1044,16 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     lifted.set(k, b); return b;
   }
   function wear(c, plan) {
-    const base = P.pick(registry, plan?.body226 ? (plan.body226 === 'female' ? 'character.player228' : 'character.player226') : plan?.body211 ? 'character.player211' : 'character.base', off, null); if (!base || !plan) return; /* (211: the new body, my screen only; 545: 226 · 228 the new default, by gender) */
+    let base = P.pick(registry, plan?.body226 ? (plan.body226 === 'female' ? 'character.player228' : 'character.player226') : plan?.body211 ? 'character.player211' : 'character.base', off, null); if (!base || !plan) return; /* (211: the new body, my screen only; 545: 226 · 228 the new default, by gender) */
     const parts = plan.parts.map((id) => P.pick(registry, id, off, null));
     if (parts.some((p) => !p)) return; // a part switched off: the procedural character stays
     const native = plan.transformation && P.pick(registry, plan.transformation, off, null);
-    if (native && !off.includes(`character.transform.${native.entry.character}`)) { wearNative(c, plan, base, native); return; }
+    if (native && !off.includes(`character.transform.${native.entry.character}`)) {
+      if (!native.entry.hero226) { wearNative(c, plan, base, native); return; }
+      /* (562: a hero on the new body's bones -- the new body worn, its file the hero's; no clothes over the suit) */
+      const own = P.pick(registry, 'character.player226', off, null); if (!own) return;
+      base = { ...own, entry: { ...own.entry, url: native.entry.url, lowUrl: native.entry.lowUrl, scale: native.entry.scale } }; plan = { ...plan, parts: [], body226: 'male', hero: native.entry };
+    }
     const token = {}; c.assetPending = token; shown['character.base'] = 'loading';
     // v1.10.79: the body worn under this outfit -- its own (운동복·후드), the bare one with no clothes, else the common one
     const clothed = parts.some((p) => ['outfit', 'top', 'bottom'].includes(p.entry.fit?.slot));
@@ -1062,7 +1067,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       const lost = urls.filter((url) => !byUrl.get(url));
       if (lost.length) { // a file failed: procedural -- the new body in the clothes that came, its own where one did not (#782)
         console.warn('wear: missing', lost); const came = plan.parts.filter((id, i) => [parts[i].entry, parts[i].entry.body].every((e) => !lost.includes(e?.url) && !lost.includes(e?.lowUrl)));
-        if (plan.body226 && came.length < plan.parts.length) wear(c, { ...plan, parts: came, short: true /* (not all that is worn: tryOnShot) */ }); else shown['character.base'] = 'procedural'; return;
+        if (plan.body226 && came.length < plan.parts.length) wear(c, { ...plan, parts: came, short: true /* (not all that is worn: tryOnShot) */ }); else if (plan.hero) wear(c, { ...plan, hero: null, transformation: null }); else shown['character.base'] = 'procedural'; return;
       }
       const object = cloneObject(byUrl.get(body.url).scene);
       place(object, base.entry);
@@ -1121,7 +1126,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       c.wearMats = mats; c.wornColors = worn; c.sleeve = sleeve; c.fitted = Object.fromEntries(Object.entries(fits).filter(([, f]) => f.ops.length || f.hide.length).map(([id, f]) => [id, f.ops.map((op) => op.kind).concat(f.hide.length ? ['hide'] : [])]));
       /* (545: the new body's own ten are named inside as their files (P226_Walk) -- each clip named by its key, as dress does; and its hips 0.81 m up,
          not the old 0.62 -- a shared clip's Hips track lifted and its legs' sway by 1.40 (0.685 / 0.49 m hips to foot), else the feet 19 cm in the ground) */
-      const keyOf = new Map(Object.entries(base.entry.clips || {}).map(([name, url]) => [url, name])); const tall = /\/player226\//.test(base.entry.url);
+      const keyOf = new Map(Object.entries(base.entry.clips || {}).map(([name, url]) => [url, name])); const tall = Boolean(plan.body226);
       const clips = clipUrls.map((url) => { const a = byUrl.get(url)?.animations?.[0]; if (!a) return null; const name = keyOf.get(url) || a.name; const lift = tall && !/\/P226_/.test(url); return lift || a.name !== name ? lifted226(a, name, lift) : a; }).filter(Boolean);
       const anim = P.createAnimator(THREE, object, clips, { ...(base.entry.animations || {}), ...(c.animNames || {}) }, { walkSpeed, speeds: base.entry.speeds, rates: base.entry.rates }); // v1.10.41 c.animNames: a character's own idle (the mayor's GuardIdle)
       // (v1.10.79: the runtime arm tuck is gone -- the assets 36 clips hold the arms in themselves)
@@ -1150,11 +1155,12 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
           spread = true;
         }
       };
-      const drop = plan.body226 ? P.SEAT_DROP226[plan.body226] * object.scale.y : 0; let down = 0; // (seated: the new body down onto the seat)
+      const drop = plan.body226 ? P.SEAT_DROP226[plan.body226] * object.scale.y + P.SEAT_UNDER * (object.scale.y - 1) /* (562: a hero is made bigger -- sat on the same seat) */ : 0; let down = 0; // (seated: the new body down onto the seat)
       c.tuckTail = (on) => { c.tailTucked = Boolean(on); object.position.y += down; down = on ? drop : 0; object.position.y -= down; for (const m of tails) m.geometry = on ? m.userData.sit : m.userData.stand; };
       c.tuckTail(c.tailTucked); // dressed while seated: tucked from the start
       if (c.tailTucked) { if (!c.noTuck || !anim.loop('rideLook')) anim.loop('sitIdle'); }
-      c.assetRoot = object; c.anim = anim; c.root.add(object); c.body.visible = false; invalidateOcclusion(c.root); shown['character.base'] = 'model';
+      c.assetRoot = object; c.anim = anim; c.root.add(object); c.body.visible = false; invalidateOcclusion(c.root); shown[native ? native.id : 'character.base'] = 'model';
+      c.hero226 = Boolean(plan.hero); if (plan.hero) { c.transformation = plan.hero.character; c.transformationMode = plan.hero.transformationMode; }
       if (c.hatHidden) hat(c, true); /* (v1.10.285: dressed while in a taxi) */
       c.wardrobe = plan.parts.slice();
       // v1.10.35: how tall it stands with what it wears (the bind pose, a hat counted), for the name tag over its head
@@ -1289,7 +1295,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     for (const rec of c.wearMats || []) dropMaterial(rec);
     for (const key of Object.keys(c.holding || {})) letGo(c, key);
     c.anim = null; c.assetRoot = null; c.assetPending = null; c.wardrobe = null; c.wearMats = null; c.fitted = null;
-    c.transformation = null; c.transformationMode = null; c.transformationRig = null; c.nativeRig = null; c.tuckTail = null; c.body.visible = true;
+    c.transformation = null; c.transformationMode = null; c.transformationRig = null; c.nativeRig = null; c.hero226 = false; c.tuckTail = null; c.body.visible = true;
   }
 
   function setQuality(next) {

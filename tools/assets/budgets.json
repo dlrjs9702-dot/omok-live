@@ -589,6 +589,66 @@
     "additions-v1/facilities/faces.glb": {
       "materials": 15
     },
+    "characters/heroes226/superman.glb": {
+      "triangles": 73244,
+      "meshes": 32,
+      "sourceSha256": "1d45265efec364478fd6448585cde3463c99b434dc80c5e41c1d7461ec85bfa4",
+      "reason": "User-authorized transformation fidelity exception, decision 562: the heroes seven heads tall (assets 231)"
+    },
+    "characters/heroes226/superman_low.glb": {
+      "triangles": 17420,
+      "meshes": 31,
+      "sourceSha256": "f9b08408f44f6d139c43ecaf78369ec336db46d700da54f3ef357bb6e644880b",
+      "reason": "User-authorized transformation fidelity exception, decision 562: the heroes seven heads tall (assets 231)"
+    },
+    "characters/heroes226/batman.glb": {
+      "triangles": 63164,
+      "meshes": 34,
+      "sourceSha256": "2f2c782a6b9b341833df04902f1d26bca3c7cc9dd208c471e9f3e64ffe58171a",
+      "reason": "User-authorized transformation fidelity exception, decision 562: the heroes seven heads tall (assets 231)"
+    },
+    "characters/heroes226/batman_low.glb": {
+      "triangles": 16472,
+      "meshes": 34,
+      "sourceSha256": "7d8d977f0504651d870430e820514d92ae02116dc89cb3ae1b6367f3ead6755e",
+      "reason": "User-authorized transformation fidelity exception, decision 562: the heroes seven heads tall (assets 231)"
+    },
+    "characters/heroes226/ironman.glb": {
+      "triangles": 49352,
+      "meshes": 45,
+      "sourceSha256": "744294f6d6b7f5da784669fda76470abb02f74f5b07c42e4944cc4297112d443",
+      "reason": "User-authorized transformation fidelity exception, decision 562: the heroes seven heads tall (assets 231)"
+    },
+    "characters/heroes226/ironman_low.glb": {
+      "triangles": 13858,
+      "meshes": 45,
+      "sourceSha256": "4b30f734bf33596055311070da4a8afb1d144b6dcb7e58f321275e1fc08b3112",
+      "reason": "User-authorized transformation fidelity exception, decision 562: the heroes seven heads tall (assets 231)"
+    },
+    "characters/heroes226/spiderman.glb": {
+      "triangles": 63652,
+      "meshes": 26,
+      "sourceSha256": "92b0334a4e356942d0ca27d4b2fb14915f1e12bb345fb38548aafa233f6cb173",
+      "reason": "User-authorized transformation fidelity exception, decision 562: the heroes seven heads tall (assets 231)"
+    },
+    "characters/heroes226/spiderman_low.glb": {
+      "triangles": 19592,
+      "meshes": 26,
+      "sourceSha256": "275f9db4d90c6cc606fea5eb97d82d5b33b3428d75248469fbe0349f97d4d9b5",
+      "reason": "User-authorized transformation fidelity exception, decision 562: the heroes seven heads tall (assets 231)"
+    },
+    "characters/heroes226/captainamerica.glb": {
+      "triangles": 53732,
+      "meshes": 47,
+      "sourceSha256": "3251b7ad8a6f341338cec4265618633be29edc0140c3b50d554d4ea3677cd4cc",
+      "reason": "User-authorized transformation fidelity exception, decision 562: the heroes seven heads tall (assets 231)"
+    },
+    "characters/heroes226/captainamerica_low.glb": {
+      "triangles": 14812,
+      "meshes": 47,
+      "sourceSha256": "cedfbe7b5b2f3c38cf2e7b5dd6cb43245babea7190ff8fa891970ece24108f60",
+      "reason": "User-authorized transformation fidelity exception, decision 562: the heroes seven heads tall (assets 231)"
+    },
     "characters/ip-characters/ironman.glb": {
       "triangles": 76415,
       "sourceSha256": "a3ff7c9e7318d30da15ef61b559c5a3168e3c9168ad620eba929d6a9f73d52d1",

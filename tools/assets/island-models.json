@@ -3259,6 +3259,46 @@
       "precompressed": true
     },
     {
+      "out": "characters/heroes226/superman.glb",
+      "src": "heroes231:05. Models/superman.glb",
+      "sha256": "1d45265efec364478fd6448585cde3463c99b434dc80c5e41c1d7461ec85bfa4",
+      "lowSrc": "heroes231:05. Models/superman_low.glb",
+      "lowSha256": "f9b08408f44f6d139c43ecaf78369ec336db46d700da54f3ef357bb6e644880b",
+      "precompressed": true
+    },
+    {
+      "out": "characters/heroes226/batman.glb",
+      "src": "heroes231:05. Models/batman.glb",
+      "sha256": "2f2c782a6b9b341833df04902f1d26bca3c7cc9dd208c471e9f3e64ffe58171a",
+      "lowSrc": "heroes231:05. Models/batman_low.glb",
+      "lowSha256": "7d8d977f0504651d870430e820514d92ae02116dc89cb3ae1b6367f3ead6755e",
+      "precompressed": true
+    },
+    {
+      "out": "characters/heroes226/ironman.glb",
+      "src": "heroes231:05. Models/ironman.glb",
+      "sha256": "744294f6d6b7f5da784669fda76470abb02f74f5b07c42e4944cc4297112d443",
+      "lowSrc": "heroes231:05. Models/ironman_low.glb",
+      "lowSha256": "4b30f734bf33596055311070da4a8afb1d144b6dcb7e58f321275e1fc08b3112",
+      "precompressed": true
+    },
+    {
+      "out": "characters/heroes226/spiderman.glb",
+      "src": "heroes231:05. Models/spiderman.glb",
+      "sha256": "92b0334a4e356942d0ca27d4b2fb14915f1e12bb345fb38548aafa233f6cb173",
+      "lowSrc": "heroes231:05. Models/spiderman_low.glb",
+      "lowSha256": "275f9db4d90c6cc606fea5eb97d82d5b33b3428d75248469fbe0349f97d4d9b5",
+      "precompressed": true
+    },
+    {
+      "out": "characters/heroes226/captainamerica.glb",
+      "src": "heroes231:05. Models/captainamerica.glb",
+      "sha256": "3251b7ad8a6f341338cec4265618633be29edc0140c3b50d554d4ea3677cd4cc",
+      "lowSrc": "heroes231:05. Models/captainamerica_low.glb",
+      "lowSha256": "cedfbe7b5b2f3c38cf2e7b5dd6cb43245babea7190ff8fa891970ece24108f60",
+      "precompressed": true
+    },
+    {
       "out": "characters/ip-characters/superman.glb",
       "src": "transformationChoices:ip-characters/models/superman.current.high.glb",
       "sha256": "e188ac88e09cbbde248e436d39809de655ae47e800df5f8f002ac9496d99265a",
@@ -20158,6 +20198,7 @@
     "ferry134": "134. Game Island ferry 2026-11-15",
     "taxi163": "163. Game Island taxi gate and stop sign 2026-11-21",
     "review168": "168. Game Island review fixes 2026-11-21",
+    "heroes231": "231. Game Island hero transforms concepts 2026-12-21",
     "pets169": "169. Game Island pet poses 2026-11-22",
     "bikepets169b": "169b. Game Island bike pets 2026-11-22",
     "yunseul170": "170. Game Island yunseul bridge 2026-11-22",
