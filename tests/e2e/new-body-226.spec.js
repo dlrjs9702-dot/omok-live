@@ -5,35 +5,49 @@ quietContest(test);
 // 545 (사용자 12-21): the new body is everyone's by default -- a boy in 226, a girl in 228, others drawn in it too;
 // the menu's 「원래 몸으로 돌아가기」 brings the old one back on this device. PC and phone.
 test('새 몸 기본: 남자 226 · 여자 228, 서로에게도 새 몸, 메뉴로 원래 몸', async ({ browser, request }) => {
-  test.setTimeout(180000);
+  test.setTimeout(600000);
+  /* (#782 CI: `bodyUrl` is the body asked for -- the model itself is drawn 24-27 s after the island runs without a GPU, past 30 s on the CI box, and the
+     island's own start took 16-24 s there: every wait here gets the 90 s the other specs give a start) */
+  const DRAWN = { timeout: 90000 };
+  /* the island on, then the body drawn: how long that took is written down, never failed on (12-22: 24-27 s without a GPU, 6-10 with one) */
+  const arrive = async (p, who) => {
+    await expect.poll(() => p.evaluate(() => window.PlazaDebug()?.running), DRAWN).toBe(true); const t = Date.now();
+    await expect.poll(() => p.evaluate(() => window.PlazaDebug().body211()?.model), DRAWN).toBe(true);
+    const took = `${who} ${((Date.now() - t) / 1000).toFixed(1)}s`; test.info().annotations.push({ type: 'body drawn after', description: took }); console.log('body drawn after', took);
+  };
   const boy = await shopper(browser, request, '새몸남', 500000, 'male');
   const girl = await shopper(browser, request, '새몸여', 0, 'female');
   const url = (p) => p.evaluate(() => window.PlazaDebug()?.body211()?.url || '');
   expect((await post(request, '/api/skins/buy', boy.token, { skinId: 'avatar_outfit_6' })).status).toBe(200); /* (bought in the lobby: the island asks to stand at the shop) */
   for (const p of [boy.page, girl.page]) { await p.evaluate(() => localStorage.removeItem('gc.testClassic')); await p.reload(); }
-  for (const p of [boy.page, girl.page]) await expect.poll(() => p.evaluate(() => window.PlazaDebug()?.running), { timeout: 30000 }).toBe(true);
-  await expect.poll(() => url(boy.page), { timeout: 30000 }).toMatch(/\/player226\/player226\.glb$/);
-  await expect.poll(() => url(girl.page), { timeout: 30000 }).toMatch(/\/player226\/player228_girl\.glb$/);
+  await Promise.all([arrive(boy.page, 'boy'), arrive(girl.page, 'girl')]);
+  await expect.poll(() => url(boy.page), DRAWN).toMatch(/\/player226\/player226\.glb$/);
+  await expect.poll(() => url(girl.page), DRAWN).toMatch(/\/player226\/player228_girl\.glb$/);
   /* the other one, on my screen */
-  await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug().othersBody().map((o) => o.url).join(' ')), { timeout: 45000 }).toMatch(/player228_girl\.glb/);
+  await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug().othersBody().map((o) => o.url).join(' ')), DRAWN).toMatch(/player228_girl\.glb/);
   /* a clip plays on the new body: walk */
-  await expect.poll(() => boy.page.evaluate(() => JSON.stringify(window.PlazaDebug().body211('walk'))), { timeout: 30000 }).toMatch(/"model":true,.*"held":true/);
+  await expect.poll(() => boy.page.evaluate(() => JSON.stringify(window.PlazaDebug().body211('walk'))), DRAWN).toMatch(/"model":true,.*"held":true/);
   /* 545 next: an outfit on the new body -- its own file, the default top under it hidden; off again, the default clothes back; the other screen too */
   expect((await post(request, '/api/skins/equip', boy.token, { skinId: 'avatar_outfit_6' })).status).toBe(200);
-  await boy.page.reload(); await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug()?.running), { timeout: 30000 }).toBe(true);
-  await expect.poll(() => boy.page.evaluate(() => JSON.stringify(window.PlazaDebug().wardrobe)), { timeout: 30000 }).toContain('wear226.outfit_casual');
-  await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug().bodyPieces().join(' ')), { timeout: 30000 }).toMatch(/skin_head/);
-  expect(await boy.page.evaluate(() => window.PlazaDebug().bodyPieces())).not.toContain('default_top');
-  await expect.poll(() => girl.page.evaluate(() => window.PlazaDebug().othersBody().map((o) => o.outfit).join(' ')), { timeout: 60000 }).toContain('wear226.outfit_casual');
+  await boy.page.reload(); await arrive(boy.page, 'boy in an outfit');
+  await expect.poll(() => boy.page.evaluate(() => JSON.stringify(window.PlazaDebug().wardrobe)), DRAWN).toContain('wear226.outfit_casual');
+  await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug().bodyPieces().join(' ')), DRAWN).toMatch(/skin_head/);
+  expect(await boy.page.evaluate(() => window.PlazaDebug().bodyPieces().join(' '))).not.toMatch(/default_top/);
+  await expect.poll(() => girl.page.evaluate(() => window.PlazaDebug().othersBody().map((o) => o.outfit).join(' ')), DRAWN).toContain('wear226.outfit_casual');
+  /* the outfit's file does not come: the body stands all the same, in its own clothes */
+  await boy.page.addInitScript(() => { const real = window.fetch; window.fetch = (r, o) => (sessionStorage.getItem('test.lost') && String(r.url || r).includes('/wear226/outfit_casual') ? Promise.reject(new TypeError('lost')) : real(r, o)); }); /* (not a route: the worker holds the file already) */
+  await boy.page.evaluate(() => sessionStorage.setItem('test.lost', '1')); await boy.page.reload(); await arrive(boy.page, 'boy without the outfit file');
+  expect(await boy.page.evaluate(() => [window.PlazaDebug().wardrobe, window.PlazaDebug().bodyPieces().includes('default_top')])).toEqual([[], true]);
+  await boy.page.evaluate(() => sessionStorage.removeItem('test.lost'));
   expect((await post(request, '/api/skins/equip', boy.token, { game: 'avatar', slot: 'outfit', skinId: null })).status).toBe(200);
-  await boy.page.reload(); await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug()?.running), { timeout: 30000 }).toBe(true);
-  await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug().bodyPieces().join(' ')), { timeout: 30000 }).toMatch(/default_top/);
+  await boy.page.reload(); await arrive(boy.page, 'boy, the outfit off');
+  await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug().bodyPieces().join(' ')), DRAWN).toMatch(/default_top/);
   /* the menu: back to the old body */
   await boy.page.evaluate(() => { const t = document.getElementById('newBodyToggle'); t.checked = true; t.dispatchEvent(new Event('change')); });
-  await expect.poll(() => url(boy.page), { timeout: 30000 }).not.toMatch(/player22[68]/);
-  await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug().othersBody().map((o) => o.url || '').join(' ')), { timeout: 45000 }).not.toMatch(/player22[68]/);
+  await expect.poll(() => url(boy.page), DRAWN).not.toMatch(/player22[68]/);
+  await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug().othersBody().map((o) => o.url || '').join(' ')), DRAWN).not.toMatch(/player22[68]/);
   await boy.page.reload();
-  await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug()?.running), { timeout: 30000 }).toBe(true);
-  await expect.poll(() => url(boy.page), { timeout: 30000 }).not.toMatch(/player22[68]/);
+  await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug()?.running), DRAWN).toBe(true);
+  await expect.poll(() => url(boy.page), DRAWN).not.toMatch(/player22[68]/);
   expect(await boy.page.evaluate(() => document.getElementById('newBodyToggle').checked)).toBe(true);
 });

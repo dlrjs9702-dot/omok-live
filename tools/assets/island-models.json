@@ -19210,13 +19210,13 @@
       "out": "characters/player226/player226.glb",
       "src": "wardrobe228:05. Wardrobe/body/player226_low.glb",
       "sha256": "7c3dfe764edb26385d94212911160510c55b7672351daefcc20447de34d1ed41",
-      "precompressed": true
+      "args": ["-kn"]
     },
     {
       "out": "characters/player226/player228_girl.glb",
       "src": "wardrobe228:05. Wardrobe/body/player228_girl_low.glb",
       "sha256": "82df1ddf41288a8d077bba4c3f70cbaeb8eef18ace585326345d98afa33ef3a0",
-      "precompressed": true
+      "args": ["-kn"]
     },
     {
       "out": "characters/motions/P226_Angry.glb",
