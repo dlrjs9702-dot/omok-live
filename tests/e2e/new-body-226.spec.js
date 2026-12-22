@@ -55,8 +55,8 @@ test('새 몸 염색: 머리색 · 눈 색이 보이고 처음 색으로 돌아�
   }
 });
 
-// 581 A (assets 235): the new body's shut eyes and talking mouth -- its own hidden under them and back after, a feeling's piece not made yet
-// leaves its own; dressed again in the midst, its own eyes are there (never a face without eyes)
+// 581 A (assets 235): the new body's shut eyes and talking mouth -- its own hidden under them and back after, a sad, angry or
+// surprised eye with its brows; dressed again in the midst, its own eyes are there (never a face without eyes)
 test('새 몸 얼굴: 감은 눈 · 말하는 입으로 바뀌고 되돌아옴, 도중에 몸이 바뀌어도 눈이 있음 (남 · 여)', async ({ browser, request }) => {
   test.setTimeout(240000);
   const OWN = ['own.brows', 'own.eye_light', 'own.eyes', 'own.mouth'];
@@ -70,7 +70,10 @@ test('새 몸 얼굴: 감은 눈 · 말하는 입으로 바뀌고 되돌아옴, 
     await expect.poll(url, { timeout: 60000 }).toMatch(/\/player226\//); await expect.poll(face, { timeout: 30000 }).toEqual(OWN);
     await pose('bow'); await expect.poll(face, { timeout: 15000 }).toEqual(['own.brows', 'own.mouth', `wear.${kit}_eyes_x_blink`]);
     await pose('yawn'); await expect.poll(face, { timeout: 15000 }).toEqual(['own.brows', `wear.${kit}_eyes_x_blink`, `wear.${kit}_mouth_x_o`]);
-    await pose('laugh'); await expect.poll(face, { timeout: 15000 }).toEqual(OWN);
+    for (const [id, eyes, mouth, brows] of [['laugh', 'happy', 'laugh', true], ['shy', 'shy', 'wavy', true], ['heart', 'shy', 'grin', true], ['cry', 'sad', 'frown', false], ['angry', 'angry', 'grit', false], ['surprise', 'surprised', 'o', false]]) {
+      await pose(id); await expect.poll(face, { timeout: 15000, message: id }).toEqual([...(brows ? ['own.brows'] : []), `wear.${kit}_eyes_x_${eyes}`, `wear.${kit}_mouth_x_${mouth}`]);
+    }
+    await pose('think'); await expect.poll(face, { timeout: 15000 }).toEqual(['own.brows', 'own.eye_light', 'own.eyes', `wear.${kit}_mouth_x_frown`]);
     /* a real blink and a line said: both come, and its own face after */
     await pose(null); const seen = await page.evaluate(() => new Promise((ok) => { const D = window.PlazaDebug(); const got = new Set(); const t0 = Date.now(); D.sayAs(null, '오늘 바람이 참 시원하네요!'); const id = setInterval(() => { for (const x of D.feeling().shown) if (x.includes('_x_')) got.add(x); if (got.size > 1 || Date.now() - t0 > 30000) { clearInterval(id); ok([...got].sort()); } }, 15); }));
     expect(seen).toEqual([`wear.${kit}_eyes_x_blink`, `wear.${kit}_mouth_x_o`]); await expect.poll(face, { timeout: 15000 }).toEqual(OWN);
