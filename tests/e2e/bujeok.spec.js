@@ -35,3 +35,25 @@ test('부적록 들어가기: 섬 로그인 → 입장권을 들고 같은 창�
   // 「부적록으로 돌아가기」
   const third = await visit(); const p3 = await third.newPage(); await p3.goto(`/bujeok#state=${STATE}`); await p3.locator('#back').click(); expect(await back(p3, 'no')).toBe('cancel'); await third.close();
 });
+
+// 기획-229: 「부적록 접속」 on 내 계정, under 「게임 접속」 -- a browser: this window; the installed app (display-mode standalone): a new one. The sister
+// game sends them to /bujeok: no login in this tab or on a device kept logged in, once more in a new window without 자동 로그인.
+test('「부적록 접속」: 브라우저는 같은 창, 받아 둔 앱은 새 창 — 자동 로그인을 켠 기기는 그대로 이어짐', async ({ browser, request }, info) => {
+  const api = async (route, body, headers = {}) => { const o = { headers: { 'X-Forwarded-For': ip(), ...headers } }; return (body === undefined ? await request.get(route, o) : await request.post(route, { ...o, data: body })).json(); };
+  const admin = { 'X-Session-Token': (await api('/api/admin/login', { password: adminPassword })).sessionToken }; const loginId = `bl${Date.now().toString(36)}${info.project.name.length}`;
+  await api('/api/account/signup', { realName: '가나다', loginId, password: 'secret123', nickname: `접속${Date.now() % 100000}` }); const row = (await api('/api/admin/signups', undefined, admin)).signups.find((s) => s.loginId === loginId); await api(`/api/admin/signups/${row.id}/approve`, {}, admin);
+  for (const [app, keep] of [[false, false], [true, true], [true, false]]) {
+    const context = await browser.newContext({ ...(info.project.use || {}), extraHTTPHeaders: { 'X-Forwarded-For': ip() } }); await context.route(`${HOME}**`, (r) => r.fulfill({ contentType: 'text/html', body: '<h1>부적록</h1>' }));
+    if (app) await context.addInitScript(() => { const real = window.matchMedia.bind(window); window.matchMedia = (q) => (q === '(display-mode: standalone)' ? Object.assign(new EventTarget(), { matches: true, media: q, addListener() {}, removeListener() {} }) : real(q)); });
+    const page = await context.newPage(); await page.goto('/'); const link = page.locator('#accountBujeokLink'); await expect(page.locator('#accountLoginForm')).toBeVisible(); await expect(link).toBeHidden();
+    await page.locator('#loginIdInput').fill(loginId); await page.locator('#loginPasswordInput').fill('secret123'); if (keep) await page.locator('#loginKeep').check();
+    await page.locator('#accountLoginForm').getByRole('button', { name: '로그인' }).click(); await expect(link).toBeVisible(); await expect(link).toHaveText('부적록 접속');
+    const [play, box] = [await page.locator('#accountPlayBtn').boundingBox(), await link.boundingBox()]; expect(box.y).toBeGreaterThan(play.y); expect(box.height).toBeGreaterThanOrEqual(40); expect(box.height).toBeLessThanOrEqual(play.height); expect(Math.abs(box.width - play.width)).toBeLessThan(1);
+    if (process.env.SHOT_DIR && !app) await page.screenshot({ path: `${process.env.SHOT_DIR}/bujeok-link-${info.project.name}.png` });
+    const opened = app ? context.waitForEvent('page') : null; await link.click(); const there = app ? await opened : page;
+    await there.waitForURL(`${HOME}?from=island`); expect(context.pages().length).toBe(app ? 2 : 1); if (app) await expect(page.locator('#accountPanel')).toBeVisible();
+    await there.goto(`/bujeok#state=${STATE}`);
+    if (app && !keep) await expect(there.locator('#loginId')).toBeFocused(); else await there.waitForURL((u) => u.href.startsWith(`${HOME}#ticket=`));
+    await context.close();
+  }
+});
