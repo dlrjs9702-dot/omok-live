@@ -8812,7 +8812,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const chars = charsNow(); stepTalk(chars); stepLook(chars);
     const now = performance.now();
     for (const c of chars) { /* (v1.10.264: the islanders too) */
-      if (!c?.wearRec) continue;
+      if (!c?.wearRec || c.npcPerson === 'sea_grandpa') continue; /* (786 검토: 해송's mouth is in his eyes' mesh -- it went with them at every blink) */
       if (c.blinkUntil) { if (now >= c.blinkUntil) { c.blinkUntil = 0; if (!c.emoteFace) assets.face(c, null); } continue; }
       if (!c.blinkAt) c.blinkAt = now + 3000 + Math.random() * 3000;
       if (now < c.blinkAt) continue; c.blinkAt = now + (EM.BLINK.every[0] + Math.random() * (EM.BLINK.every[1] - EM.BLINK.every[0])) * 1000;
