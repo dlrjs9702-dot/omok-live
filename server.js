@@ -1114,9 +1114,11 @@ async function pushNew(room, from, fromLabel, text) {
   const live = new Map((await devicesNow()).map((d) => [d.id, d]));
   const awake = (d) => kindOf(d) === 'phone' || nowMs() - (d.seenAt || d.at || 0) < PC_AWAKE_MS; // (12절: a PC only within 12 hours of opening)
   const subs = ((await pointStore.worldValue('messengerPush')) || []).filter((s) => to.includes(s.keyId) && live.get(s.device)?.keyId === s.keyId && alertOf(live.get(s.device)) === 'push' && awake(live.get(s.device)) && !looking.has(s.device)); if (!subs.length) return;
+  /* (1.10.626: and of an account that may still open the messenger) */
+  const may = new Set(await messengerStore.allowedIds()); for (const id of new Set(subs.map((s) => s.keyId))) { const key = await accessStore.get(id); if (!key || key.revokedAt || key.pendingAt) may.delete(id); }
   const unread = new Map(await Promise.all(to.map(async (id) => [id, (await messengerStore.roomsOf(id)).reduce((n, r) => n + (r.muted.includes(id) ? 0 : Math.max(0, r.seq - (r.reads[id] || 0))), 0)])));
   const gone = [];
-  for (const s of subs) {
+  for (const s of subs.filter((x) => may.has(x.keyId))) {
     const out = { ...payload, unread: unread.get(s.keyId) || 0 }; const rule = pushRule(live.get(s.device), room.id);
     if (process.env.NODE_ENV === 'test') { testPushes.push({ to: s.keyId, endpoint: s.endpoint, payload: out, ...rule }); continue; }
     if (!vapid) return;
@@ -4758,10 +4760,11 @@ function invalidateGuestSessions(guestKeyId, message = '이 입장 파일의 권
   for (const [ticket, row] of setupTickets) if (row.keyId === guestKeyId) setupTickets.delete(ticket); // v1.10.63: a setup begun with the old file ends too (Codex)
 }
 
+const endLines = (id) => { for (const line of [...(messengerStreams.get(id) || [])]) { try { line.end(); } catch {} } };
 // all an account is open on, ended -- the kept logins first (one could still take a new token in between), the rest even if those could not be saved
-async function endLogins(id, message) {
+async function endLogins(id, message, keepToken = null, keepSession = '') {
   try { await dropDevices((d) => d.keyId !== id); } finally {
-    dropAccountTokens(id); invalidateGuestSessions(id, message); for (const line of [...(messengerStreams.get(id) || [])]) { try { line.end(); } catch {} }
+    dropAccountTokens(id, keepToken); invalidateGuestSessions(id, message, keepSession); endLines(id);
   }
 }
 
@@ -5853,9 +5856,8 @@ async function requestHandler(req, res) {
       if (!full || !await verifyPassword(String(body.current || ''), full.passwordHash)) return sendError(res, 403, 'BAD_PASSWORD', '현재 비밀번호가 올바르지 않습니다.');
       if (!passwordOk(body.next)) return sendError(res, 400, 'BAD_PASSWORD', `새 비밀번호는 ${PASSWORD_MIN}~${PASSWORD_MAX}자입니다.`);
       await accessStore.setPassword(key.id, await hashPassword(body.next));
-      dropAccountTokens(key.id, String(req.headers['x-account-token'])); // other logins of it end
-      invalidateGuestSessions(key.id, '비밀번호가 바뀌어 이 접속은 종료되었습니다.', String(req.headers['x-session-token'] || '')); /* (487 보안 고침 #15: and its games -- not the one asking) */
-      await dropDevices((d) => d.keyId !== key.id); // (메신저 ④: and every device kept logged in)
+      /* (메신저 ④ · 487 보안 고침 #15: every device kept logged in, its other logins, games and open messenger lines -- not the login and the game asking) */
+      await endLogins(key.id, '비밀번호가 바뀌어 이 접속은 종료되었습니다.', String(req.headers['x-account-token']), String(req.headers['x-session-token'] || ''));
       return sendJson(res, 200, { ok: true });
     }
     if (action === 'entry-file' && !entryKeysOn) return sendError(res, 404, 'NOT_FOUND', '입장 파일은 이제 쓰지 않아요.'); // (v1.10.268)
@@ -11738,7 +11740,7 @@ async function requestHandler(req, res) {
     const body = await parseJson(req);
     if (!await accessStore.get(messengerMatch[1])) return sendError(res, 404, 'KEY_NOT_FOUND', '입장 파일을 찾을 수 없어요.');
     await messengerStore.setAllowed(messengerMatch[1], body.allowed === true);
-    if (body.allowed !== true) await dropDevices((d) => d.keyId !== messengerMatch[1]); // (메신저 ④: 해제 ends its devices kept logged in -- the administrator's 끊기)
+    if (body.allowed !== true) { endLines(messengerMatch[1]); await dropDevices((d) => d.keyId !== messengerMatch[1]); } // (메신저 ④: 해제 ends its devices kept logged in -- the administrator's 끊기)
     return sendJson(res, 200, { ok: true, messenger: body.allowed === true });
   }
 
