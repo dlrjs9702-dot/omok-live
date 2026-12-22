@@ -272,6 +272,65 @@
     }
     return out;
   }
+  // 564 새 몸 꾸밈 (assets 232): the same for the new body (226 · 228: front +z, 2.1 m) -- its necklaces, capes and hats are made on
+  // its own shirt, so over an outfit each goes out by as much as the outfit stands out of that shirt there: `drape`, a height
+  // map (2 cm cells) of the outfit's front and back less the body's, spread two cells and smoothed (meshes: [{ pos, index }]
+  // in the rest space). Built-in pieces give way as above (hideWith: an outfit's shoes, its cape).
+  const TAIL_TUCK226 = { kind: 'tuck', z0: -0.15, k: 0.3, lift: 0.7, back: true };
+  // seated on the new body (assets 232 seat-fold.md): every seat is set for a body whose underside is 0.26 above its root (SitIdle, the old
+  // one's); the new man's is 0.34 and the woman's 0.28 -- lowered by the rest. What hangs under the seat's top then (a cape, a ribbon's ends)
+  // is laid back on it: the top in the rest space is as much higher as the hips go down to sit (0.81 -> 0.486)
+  const SEAT_UNDER = 0.26; const SEAT_DROP226 = { male: 0.08, female: 0.02 };
+  const FOLD226 = Object.fromEntries(Object.entries(SEAT_DROP226).map(([k, drop]) => [k, { kind: 'fold', y: SEAT_UNDER + drop + 0.324 + 0.02 }]));
+  /* a cape's lower half in close to the back, so it hangs inside a bench's or a chair's back, not 10 cm out through it */
+  const PRESS226 = { kind: 'press', z0: -0.21, k: 0.25, top: 1.1, low: 0.9 };
+  const sitOps = (slot, body, material = '') => (!body ? (slot === 'tail' ? [TAIL_TUCK] : null) : slot === 'tail' ? [TAIL_TUCK226, FOLD226[body]] : slot === 'cape' || /^cape_/.test(material) ? [FOLD226[body], PRESS226] : null);
+  const GRID226 = { step: 0.02, x0: -0.42, y0: 0.36, nx: 43, ny: 64, soft: 0.05 };
+  function depthMap(meshes, sign) { // the outermost z (along `sign`) in each cell; NaN where nothing is
+    const { step, x0, y0, nx, ny } = GRID226; const out = new Float32Array(nx * ny).fill(NaN); const fine = step * 0.9;
+    for (const { pos, index } of meshes) for (let t = 0, end = index ? index.length : pos.length / 3; t < end; t += 3) {
+      const a = (index ? index[t] : t) * 3; const b = (index ? index[t + 1] : t + 1) * 3; const c = (index ? index[t + 2] : t + 2) * 3;
+      const ax = pos[a]; const ay = pos[a + 1]; const az = pos[a + 2]; const ux = pos[b] - ax; const uy = pos[b + 1] - ay; const uz = pos[b + 2] - az; const vx = pos[c] - ax; const vy = pos[c + 1] - ay; const vz = pos[c + 2] - az;
+      if (ay + Math.max(0, uy, vy) < y0) continue;
+      const n = Math.max(1, Math.ceil(Math.sqrt(Math.max(ux * ux + uy * uy, vx * vx + vy * vy, (ux - vx) ** 2 + (uy - vy) ** 2)) / fine));
+      for (let i = 0; i <= n; i += 1) for (let h = 0; h <= n - i; h += 1) {
+        const u = i / n; const v = h / n; const gx = Math.round((ax + ux * u + vx * v - x0) / step); const gy = Math.round((ay + uy * u + vy * v - y0) / step); if (gx < 0 || gy < 0 || gx >= nx || gy >= ny) continue;
+        const z = (az + uz * u + vz * v) * sign; const k = gy * nx + gx; if (!(out[k] >= z)) out[k] = z;
+      }
+    }
+    return out;
+  }
+  function spread(g, most) { // each cell the most (or the mean) of itself and its eight neighbours that have something
+    const { nx, ny } = GRID226; const next = new Float32Array(g.length).fill(NaN);
+    for (let y = 0; y < ny; y += 1) for (let x = 0; x < nx; x += 1) {
+      let sum = 0; let n = 0; let top = 0;
+      for (let Y = Math.max(0, y - 1); Y <= Math.min(ny - 1, y + 1); Y += 1) for (let X = Math.max(0, x - 1); X <= Math.min(nx - 1, x + 1); X += 1) { const z = g[Y * nx + X]; if (z >= 0) { sum += z; n += 1; if (z > top) top = z; } }
+      if (n) next[y * nx + x] = most ? top : sum / n;
+    }
+    return next;
+  }
+  const drapeBody = (body) => ({ front: depthMap(body, 1), back: depthMap(body, -1) }); // (the body's own, once)
+  function drapeOver(under, clothes) { // -> { front, back, hang }: how far out the clothes stand of the body's own (drapeBody), metres
+    const side = (own, sign) => {
+      const g = depthMap(clothes, sign); for (let k = 0; k < g.length; k += 1) g[k] = g[k] >= own[k] ? g[k] - own[k] : g[k] < own[k] ? 0 : NaN;
+      const s = spread(spread(spread(spread(g, true), true), false), false); for (let k = 0; k < s.length; k += 1) if (!(s[k] > 0)) s[k] = 0; return s;
+    };
+    const front = side(under.front, 1); const back = side(under.back, -1);
+    // a cape's cloth hangs: each height goes out whole (the most across the middle of the back), never comes in again below, and
+    // comes out to its furthest straight from the shoulders (no step where a skirt or a coat's tail begins)
+    const { nx, ny, step, x0, y0 } = GRID226; const hang = new Float32Array(back.length); const need = new Float32Array(ny); const top = (1.34 - y0) / step; let out = 0;
+    for (let y = ny - 1; y >= 0; y -= 1) { for (let x = 0; x < nx; x += 1) if (Math.abs(x0 + x * step) < 0.15) out = Math.max(out, back[y * nx + x]); need[y] = out; }
+    for (let y = 0; y < ny; y += 1) { let h = need[y]; for (let low = 0; low < y && y < top; low += 1) h = Math.max(h, need[low] * (top - y) / (top - low)); hang.fill(h, y * nx, (y + 1) * nx); }
+    return { front, back, hang };
+  }
+  let drapes = 0; // (a field's name in the fitted geometry's key -- not its 5,500 numbers)
+  function fitWardrobe226(parts, drapeOf) { // drapeOf(hidden materials): the outfit's field over this body (drapeOver), kept by the caller
+    const slots = new Set(parts.map((p) => p.fit?.slot)); const out = Object.fromEntries(parts.map((p) => [p.id, { ops: [], hide: Object.entries(p.fit?.hideWith || {}).flatMap(([slot, mats]) => (slots.has(slot) ? mats : [])) }]));
+    const outfit = parts.find((p) => p.fit?.slot === 'outfit'); const over = parts.filter((p) => ['necklace', 'cape'].includes(p.fit?.slot)); if (!outfit || !over.length) return out;
+    const field = drapeOf(out[outfit.id].hide); if (!field.toJSON) { const key = `drape${drapes += 1}`; field.toJSON = () => key; }
+    for (const p of over) out[p.id].ops.push({ kind: 'drape', field, back: p.fit.slot === 'cape' ? 'hang' : 'back' });
+    return out;
+  }
   // The ops on one geometry: rest-space positions (flat array) and its triangle list (null: unindexed) ->
   // { pos: new positions or null (unchanged), index: new triangle list or null (unchanged) }
   function applyFit(pos, index, ops) {
@@ -303,7 +362,21 @@
         for (let i = 0; i < P.length; i += 3) { P[i] *= op.widen; P[i + 1] -= op.drop; P[i + 2] *= op.widen; }
       } else if (op.kind === 'tuck') { // v1.10.46: a tail swept up close to the back (z0 back), for sitting against a bench
         P ||= Float32Array.from(pos);
-        for (let i = 0; i < P.length; i += 3) { const d = P[i + 2] - op.z0; if (d <= 0) continue; P[i + 1] += d * op.lift; P[i + 2] = op.z0 + d * op.k; }
+        const s = op.back ? -1 : 1; /* (564: the new body's back is -z) */
+        for (let i = 0; i < P.length; i += 3) { const d = (P[i + 2] - op.z0) * s; if (d <= 0) continue; P[i + 1] += d * op.lift; P[i + 2] = op.z0 + d * op.k * s; }
+      } else if (op.kind === 'fold') { // (seated: the hem over the seat's top laid back along it)
+        P ||= Float32Array.from(pos);
+        for (let i = 0; i < P.length; i += 3) { const d = op.y - P[i + 1]; if (d <= 0) continue; P[i + 1] = op.y + d * 0.03; P[i + 2] -= d * 0.35; }
+      } else if (op.kind === 'press') {
+        P ||= Float32Array.from(pos);
+        for (let i = 0; i < P.length; i += 3) { const d = op.z0 - P[i + 2]; const w = Math.min(1, Math.max(0, (op.top - pos[i + 1]) / (op.top - op.low))); if (d > 0 && w > 0) P[i + 2] = op.z0 - d * (1 - w * (1 - op.k)); }
+      } else if (op.kind === 'drape') {
+        P ||= Float32Array.from(pos); const { step, x0, y0, nx, ny, soft } = GRID226; const { front } = op.field; const back = op.field[op.back];
+        for (let i = 0; i < P.length; i += 3) {
+          const gx = Math.min(nx - 1.001, Math.max(0, (P[i] - x0) / step)); const gy = Math.min(ny - 1.001, Math.max(0, (P[i + 1] - y0) / step)); const X = Math.floor(gx); const Y = Math.floor(gy); const u = gx - X; const v = gy - Y;
+          const z = P[i + 2]; const g = z >= 0 ? front : back; const k = Y * nx + X; const d = (g[k] * (1 - u) + g[k + 1] * u) * (1 - v) + (g[k + nx] * (1 - u) + g[k + nx + 1] * u) * v;
+          P[i + 2] += Math.sign(z) * d * Math.min(1, Math.abs(z) / soft);
+        }
       } else if (op.kind === 'slab') {
         P ||= Float32Array.from(pos);
         for (let i = 0; i < P.length; i += 3) {
@@ -473,5 +546,5 @@
     return parts;
   }
 
-  return { tintMaterial, sampleRigidPoses, SEASONS, NEUTRAL_LOOK, entryOf, pick, enabledIds, createLoadCache, GAIT, nextGait, createAnimator, LOD_SCALE, LOD_FAR, SHADOW_FLOOR, lodDistance, FADE_MS, BAYER4, bayer, fadeStep, GOV, qualityGovernor, HIGH_BAND, highState, FIT, TAIL_TUCK, fitWardrobe, applyFit, roofShape, drapeSnow, createLazyAssets };
+  return { tintMaterial, sampleRigidPoses, SEASONS, NEUTRAL_LOOK, entryOf, pick, enabledIds, createLoadCache, GAIT, nextGait, createAnimator, LOD_SCALE, LOD_FAR, SHADOW_FLOOR, lodDistance, FADE_MS, BAYER4, bayer, fadeStep, GOV, qualityGovernor, HIGH_BAND, highState, FIT, TAIL_TUCK, fitWardrobe, SEAT_DROP226, sitOps, drapeBody, drapeOver, fitWardrobe226, applyFit, roofShape, drapeSnow, createLazyAssets };
 });
