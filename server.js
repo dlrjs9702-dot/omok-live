@@ -5855,6 +5855,7 @@ async function requestHandler(req, res) {
       /* (메신저 ④ · 487 보안 고침 #15: every device kept logged in -- first: if that is not saved the password stays as it was, and it can be asked again --
          then its other logins, games and open messenger lines, not the login and the game asking) */
       const hash = await hashPassword(body.next); await dropDevices((d) => d.keyId !== key.id); await accessStore.setPassword(key.id, hash);
+      await dropDevices((d) => d.keyId !== key.id).catch((error) => console.error('기기 정리 실패:', error.message)); /* (again: one kept by the old password in between) */
       endOpen(key.id, '비밀번호가 바뀌어 이 접속은 종료되었습니다.', String(req.headers['x-account-token']), String(req.headers['x-session-token'] || ''));
       return sendJson(res, 200, { ok: true });
     }
@@ -9102,7 +9103,7 @@ async function requestHandler(req, res) {
     const result = await pointStore.islandSell({ userId: account, requestId: body.requestId, place, fish: Boolean(atStall), activeLost: islandEvents.activeLost(), ...(body.pick ? { pick: body.pick } : {}), ...(mults ? { mults } : {}) }, sellNow); // a lost thing whose owner has gone: lost and found
     /* (Codex 361~370 #14: the running sum kept with the event -- a restart mid-event no longer drops it; 383 Codex 371~380 #16: each sale's extra by its
        own request -- counted once, and a retry of one whose count was not saved (the sale's record keeps its extra) counts it then) */
-    if (result.applied || result.extraBy) { let paidMore = false; const soldAt = result.applied ? sellNow : (Date.parse(result.at) || sellNow); /* (1.10.395 Codex 381~390 #18: a retry counts to the event that ran when it sold, not the one on now) */ for (const [itemId, extra] of Object.entries(result.extraBy || {})) { const src = AdminEvents.sellSource(adminEvents, itemId, soldAt, gatherGroupOf); if (!src) continue; src.sales ||= {}; const k = `${body.requestId}:${itemId}`; if (src.sales[k] !== undefined) continue; src.sales[k] = extra; src.paid = (Number(src.paidBase) || 0) + Object.values(src.sales).reduce((n, v) => n + v, 0); adminEventExtra.set(src.id, src.paid); paidMore = true; } if (paidMore) saveAdminEvents().catch(() => {}); }
+    if (result.applied || result.extraBy) { let paidMore = false; const soldAt = result.applied ? sellNow : (Date.parse(result.at) || sellNow); /* (1.10.395 Codex 381~390 #18: a retry counts to the event that ran when it sold, not the one on now) */ for (const [itemId, extra] of Object.entries(result.extraBy || {})) { const src = AdminEvents.sellSource(adminEvents, itemId, soldAt, gatherGroupOf); if (!src) continue; src.sales ||= {}; const k = `${account}:${body.requestId}:${itemId}`; if (src.sales[k] !== undefined) continue; src.sales[k] = extra; src.paid = (Number(src.paidBase) || 0) + Object.values(src.sales).reduce((n, v) => n + v, 0); adminEventExtra.set(src.id, src.paid); paidMore = true; } if (paidMore) saveAdminEvents().catch(() => {}); }
     if (result.reason === 'used') return sendError(res, 409, 'ALREADY_DONE', '이미 처리한 요청이에요.');
     if (result.reason === 'nothing') return sendError(res, 409, 'NOTHING_TO_SELL', '맡길 물건이 없습니다.');
     if (result.reason === 'cap') return sendError(res, 409, 'DAILY_CAP', '오늘은 더 받을 수 없습니다.');
