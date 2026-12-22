@@ -72,6 +72,7 @@
         return byUrl.get(url);
       },
       status: () => Object.fromEntries(state),
+      ready: (url) => state.get(url) === 'loaded',
       pending: (since = 0) => { let n = 0; for (const [u, v] of state) if (v === 'loading' && asked.get(u) > since) n += 1; return n; }, // (368: asked every frame under the loading cover -- no object made; 387 P2: since a mark(), only what was asked after it)
       mark: () => seq,
       // frees what was loaded (the caller says how); later `get`s load again

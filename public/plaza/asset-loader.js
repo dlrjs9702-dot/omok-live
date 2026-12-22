@@ -1032,9 +1032,12 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     c.bodyUrl = body.url;
     const urls = [body.url, body.lowUrl, ...parts.flatMap((p) => [p.entry.url, p.entry.lowUrl])].filter(Boolean);
     const clipUrls = Object.values(base.entry.clips || {});
-    Promise.all([...urls, ...clipUrls].map((url) => cache.get(url))).then((loaded) => {
+    /* (일정 2-1: the body waited for all its hundred moves, 6~10 s the stand-in's -- it is there with the few it stands, walks and sits by, the rest after) */
+    const moves = { ...(base.entry.animations || {}), ...(c.animNames || {}) }; const early = clipUrls.some((url) => !cache.ready(url));
+    const first = early ? clipUrls.filter((url) => ['idle', 'walk', 'run', 'slow', 'sitIdle', 'carry'].some((k) => moves[k] && base.entry.clips[moves[k]] === url)) : clipUrls;
+    Promise.all([...urls, ...first].map((url) => cache.get(url))).then((loaded) => {
       if (disposed || c.assetPending !== token || !c.root.parent) return;
-      const byUrl = new Map([...urls, ...clipUrls].map((url, i) => [url, loaded[i]]));
+      const byUrl = new Map([...urls, ...first].map((url, i) => [url, loaded[i]]));
       if (urls.some((url) => !byUrl.get(url))) { console.warn('wear: missing', urls.filter((url) => !byUrl.get(url))); shown['character.base'] = 'procedural'; return; } // a file failed: procedural
       const object = cloneObject(byUrl.get(body.url).scene);
       place(object, base.entry);
@@ -1080,6 +1083,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       /* (545: the new body's own ten are named inside as their files (P226_Walk) -- each clip named by its key, as dress does; and its hips 0.81 m up,
          not the old 0.62 -- a shared clip's Hips track lifted and its legs' sway by 1.40 (0.685 / 0.49 m hips to foot), else the feet 19 cm in the ground) */
       const keyOf = new Map(Object.entries(base.entry.clips || {}).map(([name, url]) => [url, name])); const tall = /\/player226\//.test(base.entry.url);
+      const animate = () => {
       const clips = clipUrls.map((url) => { const a = byUrl.get(url)?.animations?.[0]; if (!a) return null; const name = keyOf.get(url) || a.name; const lift = tall && !/\/P226_/.test(url); return lift || a.name !== name ? lifted226(a, name, lift) : a; }).filter(Boolean);
       const anim = P.createAnimator(THREE, object, clips, { ...(base.entry.animations || {}), ...(c.animNames || {}) }, { walkSpeed, speeds: base.entry.speeds, rates: base.entry.rates }); // v1.10.41 c.animNames: a character's own idle (the mayor's GuardIdle)
       // (v1.10.79: the runtime arm tuck is gone -- the assets 36 clips hold the arms in themselves)
@@ -1108,10 +1112,18 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
           spread = true;
         }
       };
+      return anim;
+      };
+      let anim = animate(); let asked = null; /* (a move asked for that had not come yet: taken up when it has) */
+      if (early) { const loop = anim.loop.bind(anim); const release = anim.release.bind(anim); anim.loop = (...a) => { asked = a; return loop(...a); }; anim.release = () => { asked = null; release(); }; }
+      if (early) Promise.all(clipUrls.map((url) => cache.get(url))).then((all) => {
+        if (disposed || c.assetRoot !== object) return; clipUrls.forEach((url, i) => byUrl.set(url, all[i]));
+        c.anim.dispose(); anim = c.anim = animate(); if (asked) anim.loop(...asked); shown['character.base'] = 'model';
+      }).catch((error) => onError('character.base', error));
       c.tuckTail = (on) => { c.tailTucked = Boolean(on); for (const m of tails) m.geometry = on ? m.userData.sit : m.userData.stand; };
       c.tuckTail(c.tailTucked); // dressed while seated: tucked from the start
       if (c.tailTucked) { if (!c.noTuck || !anim.loop('rideLook')) anim.loop('sitIdle'); }
-      c.assetRoot = object; c.anim = anim; c.root.add(object); c.body.visible = false; invalidateOcclusion(c.root); shown['character.base'] = 'model';
+      c.assetRoot = object; c.anim = anim; c.root.add(object); c.body.visible = false; invalidateOcclusion(c.root); if (!early) shown['character.base'] = 'model';
       if (c.hatHidden) hat(c, true); /* (v1.10.285: dressed while in a taxi) */
       c.wardrobe = plan.parts.slice();
       // v1.10.35: how tall it stands with what it wears (the bind pose, a hat counted), for the name tag over its head
