@@ -99,7 +99,19 @@ test('가방 개편: 동그라미 칸·이름 줄·말풍선 메뉴, 내 순서(
   await post(request, '/api/test/points-credit', token, { amount: 1500000 });
   await intoMall(page, null, isMobile);
   const buy = page.locator('#boxGrowBtn-fish');
-  await expect.poll(async () => { if (await buy.isVisible()) return true; await page.evaluate(() => { const S = window.IslandStore; const s = S.SECTORS?.find((x) => x.id === 'store') || null; const d = window.PlazaDebug(); const k = d.doors['mall:store']; if (k) d.teleport(k.x, k.z); else if (s) { const w = S.world(...s.interact); d.teleport(w.x, w.z); } }); await page.waitForTimeout(400); await spaceOn(page, 'mall:store', isMobile); await page.waitForTimeout(800); return buy.isVisible(); }, { timeout: 30000, intervals: [500] }).toBe(true);
+  const atKeeper = () => expect.poll(async () => { if (await buy.isVisible()) return true; await page.evaluate(() => { const S = window.IslandStore; const s = S.SECTORS?.find((x) => x.id === 'store') || null; const d = window.PlazaDebug(); const k = d.doors['mall:store']; if (k) d.teleport(k.x, k.z); else if (s) { const w = S.world(...s.interact); d.teleport(w.x, w.z); } }); await page.waitForTimeout(400); await spaceOn(page, 'mall:store', isMobile); await page.waitForTimeout(800); return buy.isVisible(); }, { timeout: 30000, intervals: [500] }).toBe(true);
+  await atKeeper();
+  /* (12-22 검토 B: a note while a window is open -- inside the topmost one and on the screen; back to its own place as they shut, the next one too) */
+  const note = () => page.evaluate(() => { const t = document.getElementById('toast'); const r = t.getBoundingClientRect(); return { at: t.closest('dialog')?.id || t.parentElement.id, seen: t.checkVisibility() && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, bought: /샀어요/.test(t.textContent) }; });
+  const buyOre = () => page.evaluate(() => document.querySelector('.oreShopRow button.secondary').click());
+  await page.locator('#oreShopBtn').click(); await expect(page.locator('.oreShopRow').first()).toBeVisible();
+  await buyOre(); await expect.poll(note).toEqual({ at: 'plazaDialog', seen: true, bought: true });
+  if (process.env.ZZ_SHOT) await page.screenshot({ path: `${process.env.ZZ_SHOT}-note-${isMobile ? 'phone' : 'pc'}.png` });
+  await page.evaluate(() => document.getElementById('issueDialog').showModal()); await expect(page.locator('.oreShopRow button.secondary').first()).toBeEnabled();
+  await buyOre(); await expect.poll(note).toEqual({ at: 'issueDialog', seen: true, bought: true });
+  await page.evaluate(() => document.getElementById('issueDialog').close()); await expect.poll(async () => (await note()).at).toBe('plazaDialog');
+  await page.evaluate(() => document.getElementById('plazaDialog').close()); await expect.poll(async () => (await note()).at).toBe('islandNoteLine');
+  await atKeeper();
   await expect(page.locator('#oreShopBtn')).toBeVisible(); /* (362 광석 값: the keeper sells the ores too -- its list in the next window) */
   await expect(page.locator('#bagGrowBtn')).toBeHidden(); await expect(page.locator('#boxGrowBtn-gather')).toHaveText('채집 바구니 사기 · 50칸 300,000P'); await expect(page.locator('#boxGrowBtn-material')).toHaveText('재료 상자 사기 · 50칸 300,000P');
   await expect(buy).toHaveText('물고기 통 사기 · 50칸 300,000P'); await buy.click();

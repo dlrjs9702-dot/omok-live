@@ -35,6 +35,16 @@ test('모바일 아일랜드: 조이스틱으로 걷고, 근처 안내를 눌러
   await page.locator('#controlsHint').getByRole('button', { name: '조작 안내 띠 닫기' }).tap(); await expect(page.locator('#controlsHint')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('gc.hintClosed'))).toBe('1');
 
+  // (12-22) the page scrolled by a phone's keyboard stays while something is written, and goes back when the box is left -- or its
+  // keyboard shut with the box still picked (Android's back)
+  expect(await page.evaluate(async () => {
+    const wait = () => new Promise((r) => setTimeout(r, 250)); const out = []; const at = async () => { await wait(); out.push(Math.round(scrollY)); };
+    const tall = document.createElement('div'); tall.style.height = '3000px'; const box = document.createElement('input'); box.style.cssText = 'position:fixed;top:0;left:0'; document.body.append(tall, box);
+    scrollTo(0, 60); await at(); box.focus({ preventScroll: true }); scrollTo(0, 60); await at(); box.blur(); await at();
+    box.focus({ preventScroll: true }); scrollTo(0, 60); await at(); visualViewport.dispatchEvent(new Event('resize')); await at();
+    tall.remove(); box.remove(); return out;
+  })).toEqual([0, 60, 0, 60, 0]);
+
   // a thumb on the stick, pushed up: the character walks, and stops when it lets go
   const box = await page.locator('#islandStick').boundingBox();
   const cx = box.x + box.width / 2; const cy = box.y + box.height / 2;
