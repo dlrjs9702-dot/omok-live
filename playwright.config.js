@@ -69,6 +69,7 @@ module.exports = defineConfig({
       env: {
         NODE_ENV: 'test',
         ISLAND_QUEST_WEEK: '0', // the 정원사·어부 week whatever the date (lib/island-quests.js)
+        LIFE_WEEK_FROM: '2026-01-05', // 575 주간 생활활동's three kinds whatever the date (lib/missions.js)
         HOST: '127.0.0.1',
         PORT: String(port),
         ADMIN_PASSWORD: adminPassword,
