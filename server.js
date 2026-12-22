@@ -1067,13 +1067,13 @@ async function deviceOf(req) {
 // (v1.10.268 2절) a device's uses: the messenger's (as before -- one from before has none written) and, kept logged in from the
 // island's first screen, the game's too: only those log in again by POST /api/account/device-login. Never the administrator's
 const scopesOf = (d) => (Array.isArray(d?.scopes) && d.scopes.length ? d.scopes : ['messenger']);
-async function issueDevice(keyId, name, kind, scopes = ['messenger']) {
+async function issueDevice(keyId, name, kind, scopes = ['messenger'], was = null) { /* (`was`: this device's row for the same account, replaced by the new one -- its id and its notices' way go on) */
   const token = newSecret(32); const d = { name: String(name || '').slice(0, 40), ...(kind === 'phone' || kind === 'pc' ? { kind } : {}), scopes };
   await worldEdit(async () => {
-    const list = (await devicesNow()); const mine = list.filter((d) => d.keyId === keyId).sort((a, b) => a.at - b.at);
+    const now = (await devicesNow()); const old = now.find((d) => d.id === was?.id && d.keyId === keyId); const list = now.filter((d) => d !== old); const mine = list.filter((d) => d.keyId === keyId).sort((a, b) => a.at - b.at);
     const drop = new Set(mine.slice(0, Math.max(0, mine.length - DEVICES_MAX + 1)).map((d) => d.id));
-    const kept = list.filter((d) => !drop.has(d.id)); const ids = new Set(kept.map((d) => d.id));
-    await pointStore.setWorldValue('messengerDevices', [...kept, { id: crypto.randomUUID(), keyId, hash: deviceHash(token), ...d, at: nowMs(), exp: nowMs() + DEVICE_TTL_MS, alert: alertDefault(d) }]);
+    const kept = list.filter((d) => !drop.has(d.id)); const id = old?.id || crypto.randomUUID(); const ids = new Set([...kept.map((d) => d.id), id]);
+    await pointStore.setWorldValue('messengerDevices', [...kept, { id, keyId, hash: deviceHash(token), ...d, at: nowMs(), exp: nowMs() + DEVICE_TTL_MS, alert: old?.alert || alertDefault(d) }]);
     await pointStore.setWorldValue('messengerPush', ((await pointStore.worldValue('messengerPush')) || []).filter((s) => ids.has(s.device))); // (Codex 검토 2차 #1: the 11th's pushed-out and the run-out ones' notices go too)
   });
   return token;
@@ -5808,8 +5808,8 @@ async function requestHandler(req, res) {
     const old = String(req.headers['x-messenger-device'] || ''); const was = old && (await devicesNow()).find((d) => d.hash === deviceHash(old)); if (was && was.keyId !== key.id) await dropDevices((d) => d.id !== was.id);
     const account = await accountOut(key); // (메신저 ④: 「이 기기에서 로그인 유지」 on the messenger page -- a permitted account's device token too)
     // (v1.10.268 자동 로그인: from the island's first screen, keepGame -- a device token for the game, and the messenger's when permitted)
-    const device = body.keepGame === true ? await issueDevice(key.id, body.device, body.deviceKind, account.messenger ? ['messenger', 'game'] : ['game'])
-      : body.keep === true && account.messenger ? await issueDevice(key.id, body.device, body.deviceKind) : null;
+    const device = body.keepGame === true ? await issueDevice(key.id, body.device, body.deviceKind, account.messenger ? ['messenger', 'game'] : ['game'], was)
+      : body.keep === true && account.messenger ? await issueDevice(key.id, body.device, body.deviceKind, ['messenger'], was) : null;
     knownNets.add(clientIp(req)); res.usageWho = key.id; /* (475 Codex 461-470 a-18: the one who logged in, not the address -- two on one school network are two) */
     return sendJson(res, 200, { ok: true, accountToken: issueTicket(accountTokens, key.id, ACCOUNT_TTL_MS), account, deviceKept: was?.keyId === key.id, ...(device ? { deviceToken: device } : {}) });
   }

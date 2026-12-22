@@ -123,3 +123,24 @@ test('한 기기를 여럿이: 로그아웃하면 메신저 서랍이 비고, �
   await login('b', false); await expect.poll(kept).toBe(''); expect((await request.post('/api/account/device-login', { headers: { 'X-Forwarded-For': ip(), 'X-Messenger-Device': second }, data: {} })).status()).toBe(401);
   await page.locator('#accountMessengerBtn').click(); await expect(page.frameLocator('#messengerDrawer iframe').locator('#mApp')).toBeVisible();
 });
+
+test('서버가 다시 켜졌을 때: 지금 들어와 있는 사람이 이 기기에 이어 둔 사람이면 이어지고, 관리자가 들어와 있으면 첫 화면', async ({ browser, request }) => {
+  const admin = (await api(request, '/api/admin/login', null, { password: adminPassword })).data.sessionToken; const id = `re_${Date.now().toString(36)}`;
+  await api(request, '/api/account/signup', null, { realName: '가', loginId: id, password: 'secret123', nickname: `다시${Date.now() % 100000}` });
+  const row = (await api(request, '/api/admin/signups', admin)).data.signups.find((s) => s.loginId === id); await api(request, `/api/admin/signups/${row.id}/approve`, admin, {});
+  for (const who of ['same', 'renamed', 'admin']) {
+    const context = await browser.newContext(); const page = await context.newPage(); await page.setExtraHTTPHeaders({ 'X-Forwarded-For': ip() });
+    let restart; const when = new Promise((r) => { restart = r; }); // (the server going, as its lobby stream says it -- the server itself stays)
+    await page.route('**/api/lobby/events', async (route) => { await when; await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body: 'event: restart\ndata: {"at":1}\n\n' }).catch(() => {}); });
+    await page.goto('/'); await page.locator('#loginKeep').check(); await page.locator('#loginIdInput').fill(id); await page.locator('#loginPasswordInput').fill('secret123'); await page.locator('#accountLoginForm').getByRole('button', { name: '로그인' }).click();
+    await page.getByRole('button', { name: '게임 접속' }).click(); await expect(page.locator('#lobbyView')).toBeVisible();
+    if (who === 'renamed') await page.evaluate(() => { document.body.dataset.label = '바꾸기 전 이름'; }); // (작명소: the page's own data-label stays the old name)
+    if (who === 'admin') { // 접속 종료 (not 로그아웃), then the administrator on the same page
+      await page.evaluate(() => { document.getElementById('logoutBtn').click(); document.getElementById('logoutConfirmBtn').click(); }); await expect(page.locator('#gateView')).toBeVisible();
+      await page.locator('#adminLoginForm input').fill(adminPassword); await page.locator('#adminLoginForm button').click(); await expect(page.locator('#lobbyView')).toBeVisible();
+    }
+    let entered = 0; page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/guest-entry')) entered += 1; }); const loaded = page.waitForEvent('load', { timeout: 30000 });
+    restart(); await loaded; if (who === 'admin') { await expect(page.locator('#gateView')).toBeVisible(); await expect(page.locator('#accountPanel')).toBeVisible(); }
+    expect(entered > 0, who).toBe(who !== 'admin'); await context.close();
+  }
+});

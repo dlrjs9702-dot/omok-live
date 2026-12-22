@@ -15361,10 +15361,10 @@
   // the page again
   let restarting = false;
   async function serverRestarting() {
-    if (restarting) return; restarting = true;
+    if (restarting) return; restarting = true; const who = sessionRole === 'guest' ? sessionLabel : ''; /* (who is in here now -- kept before the wait: another request's 401 empties it; the page's own data-label stays the one it was served with) */
     stopStream(); stopLobbyStream(); showToast('새 판으로 바뀌는 중이에요. 잠시 뒤 저절로 이어져요', 20000);
     for (let k = 0; k < 100; k += 1) { await new Promise((r) => setTimeout(r, k ? 3000 : 2500)); try { if ((await fetch('/health', { cache: 'no-store' })).ok) break; } catch {} }
-    try { if (local(DEVICE_KEY)) { const d = await api('/api/account/device-login', { method: 'POST', headers: { 'X-Messenger-Device': local(DEVICE_KEY) }, body: '{}' }); if (d.account.label === document.body.dataset.label) { accountToken.set(d.accountToken); enterWithAccount(); return; } } /* (this device's kept login another's than who is in here -- the administrator, another tab's: the first screen instead) */ } catch {}
+    try { if (who && local(DEVICE_KEY)) { const d = await api('/api/account/device-login', { method: 'POST', headers: { 'X-Messenger-Device': local(DEVICE_KEY) }, body: '{}' }); if (d.account.label === who) { accountToken.set(d.accountToken); enterWithAccount(); return; } } /* (this device's kept login another's than who is in here -- the administrator, another tab's: the first screen instead) */ } catch {}
     location.reload();
   }
   byId('accountPlayBtn').addEventListener('click', () => { try { sessionStorage.setItem('gc.coverNext', '1'); } catch { /* (no storage: no cover) */ } }); /* (366: the next page -- the island's first entry -- shows the loading cover) */

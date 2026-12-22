@@ -6,6 +6,7 @@
 const rmAtExit = require('../test-support/rm-at-exit');
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
@@ -89,6 +90,11 @@ test('한 기기를 여럿이: 다른 사람이 로그인하면 앞사람의 이
   const a = await login('share_a', { keepGame: true }); assert.equal(await dev(a.deviceToken), 200); const elsewhere = await login('share_a', { keepGame: true });
   // the same person again, not kept this time: theirs stays; a wrong password ends nothing
   const again = await login('share_a', {}, a.deviceToken); assert.equal(again.deviceKept, true); assert.equal((await call('/api/account/login', { loginId: 'share_b', password: 'no' }, { 'X-Messenger-Device': a.deviceToken })).status, 403); assert.equal(await dev(a.deviceToken), 200);
+  // the same person, kept again: the device's one row goes on -- its notices with it --, not a second one left behind to ring for them
+  const rows = async (token) => (await call('/api/messenger/devices', undefined, { 'X-Messenger-Device': token })).data.devices; const before = await rows(a.deviceToken);
+  const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/share', p256dh: Buffer.concat([Buffer.from([4]), crypto.randomBytes(64)]).toString('base64url'), auth: crypto.randomBytes(16).toString('base64url') }; assert.equal((await call('/api/messenger/push', sub, { 'X-Messenger-Device': a.deviceToken })).status, 200);
+  const kept = await login('share_a', { keepGame: true }, a.deviceToken); assert.equal(await dev(a.deviceToken), 401); assert.equal(await dev(kept.deviceToken), 200); assert.deepEqual((await rows(kept.deviceToken)).map((d) => d.id).sort(), before.map((d) => d.id).sort());
+  assert.equal((await call('/api/messenger/push', undefined, { 'X-Messenger-Device': kept.deviceToken })).data.on, true); a.deviceToken = kept.deviceToken;
   // someone else here: it ends, on this device only
   const b = await login('share_b', {}, a.deviceToken); assert.ok(b.accountToken); assert.equal(b.deviceKept, false); assert.equal(b.deviceToken, undefined); assert.equal(await dev(a.deviceToken), 401); assert.equal(await dev(elsewhere.deviceToken), 200);
   const c = await login('share_b', { keepGame: true }, elsewhere.deviceToken); assert.equal(await dev(c.deviceToken), 200); assert.equal(await dev(elsewhere.deviceToken), 401);
