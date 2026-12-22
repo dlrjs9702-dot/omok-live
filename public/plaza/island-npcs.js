@@ -163,7 +163,7 @@
     for (const p of points) { const [i0, j0] = cellOf(p.x - reach, p.z - reach); const [i1, j1] = cellOf(p.x + reach, p.z + reach);
       for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j += 1) for (let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i += 1) { const id = j * N + i; if (mark[id]) continue; mark[id] = 1; n += 1; grid.blocked[id] = cellBad(i, j, ctx) ? 1 : 0; grid.cost[id] = fresh[id]; } }
     for (const curve of T.streamCurves) for (const [x, z] of curve) streamCells(x, z, grid.blocked, (i, j) => mark[j * N + i] === 1);
-    grid.comp = connect(grid.blocked); grid.main = null; stops = null; rounds.clear(); return n;
+    grid.comp = connect(grid.blocked); grid.main = null; stops = null; rounds.clear(); making.clear(); return n;
   }
   // -> false (and nothing changed) when the bytes are not this island's size (another map: the administrator's preview)
   function useGrid(bytes) {
@@ -326,12 +326,17 @@
   }
   // One islander's round: legs between stopping places and the time each part takes. Cached; the ten of a part of the day
   // made together (in order, whoever is asked first), so each sees which stops the ones before them took
-  const rounds = new Map();
+  const rounds = new Map(); const making = new Map(); /* phase -> { used, k }: how far its rounds are made -- one tally of the stops taken, so rounds made a few at a time (warmRounds) are the ones made at once */
+  function makeNext(phase) { let m = making.get(phase); if (!m) making.set(phase, m = { used: new Map(), k: 0 }); if (m.k >= count()) return false; makeRound(m.k, phase, m.used); m.k += 1; return true; }
+  /* the rounds made ahead, `ms` at a time -> true once made: every part of the day's, or only the one at the time `at` (28 at once hold the
+     server and the screen 0.2-0.8 s) */
+  function warmRounds(ms, at = null) { const end = Date.now() + ms; for (const phase of at == null ? ['day', 'morning', 'evening', 'night'] : [phaseOf(at)]) while (makeNext(phase)) if (Date.now() >= end) return false; return true; }
   function round(n, phase = 'day') {
     const key = phase === 'day' ? n : `${n}:${phase}`; if (rounds.has(key)) return rounds.get(key);
-    if (n < count()) { const used = new Map(); for (let k = 0; k < count(); k += 1) makeRound(k, phase, used); return rounds.get(key); }
+    if (n < count()) { while (!rounds.has(key) && makeNext(phase)); return rounds.get(key); }
     return makeRound(n, phase, null);
   }
+  const lookOf = (n) => { const [shirt, hair, skin, hat] = LOOKS[n % LOOKS.length]; return { shirt, hair, skin, hat }; }; /* (the clothes alone: no round made for them) */
   function makeRound(n, phase, used) {
     const key = phase === 'day' ? n : `${n}:${phase}`; if (rounds.has(key)) return rounds.get(key);
     const rnd = seeded(0x5eed1 + n * 7919 + ({ day: 0, morning: 101, evening: 202, night: 303 }[phase] || 0));
@@ -370,8 +375,7 @@
         parts.push({ t0: t, t1: t + len / speed, pts: [p, q], moving: true }); t += len / speed;
       }
     }
-    const look = LOOKS[n % LOOKS.length];
-    const r = { period: t, parts, speed, look: { shirt: look[0], hair: look[1], skin: look[2], hat: look[3] }, phase: rnd() * t };
+    const r = { period: t, parts, speed, look: lookOf(n), phase: rnd() * t };
     rounds.set(key, r);
     if (used) for (const p of route) used.set(p, (used.get(p) || 0) + 1);
     return r;
@@ -623,7 +627,7 @@
   // the islanders walking about the island now (X2 선물 배달 picks from these) -- all of them for now; 주민 근무표 changes
   // only this when some keep a shop part of the day
   const walking = () => Array.from({ length: count() }, (_, n) => n);
-  return { get COUNT() { return count(); }, WALKER, round, at, residentAt, walking, homeOf, hangout, setPhaseOf, findPath, stopPlaces, buildGrid, buildGridSlice, packGrid, useGrid, regridAround /* (442 L1) */, hasGrid: () => Boolean(grid), createWalkers, pointMemo /* (1.10.354; tests) */, free: (x, z) => { buildGrid(); const [i, j] = cellOf(x, z); return free(i, j); },
+  return { get COUNT() { return count(); }, WALKER, round, lookOf, warmRounds, at, residentAt, walking, homeOf, hangout, setPhaseOf, findPath, stopPlaces, buildGrid, buildGridSlice, packGrid, useGrid, regridAround /* (442 L1) */, hasGrid: () => Boolean(grid), createWalkers, pointMemo /* (1.10.354; tests) */, free: (x, z) => { buildGrid(); const [i, j] = cellOf(x, z); return free(i, j); },
     /* (369 검토 #7: the unstuck move's spot on the island's main connected part -- not a pocket walled in like the one it left) */
     open: (x, z) => { buildGrid(); const [i, j] = cellOf(x, z); if (!free(i, j)) return false; if (grid.main == null) { const n = new Map(); for (const c of grid.comp) if (c >= 0) n.set(c, (n.get(c) || 0) + 1); grid.main = [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? -1; } return grid.comp[j * N + i] === grid.main; } };
 }));
