@@ -1067,13 +1067,13 @@ async function deviceOf(req) {
 // (v1.10.268 2절) a device's uses: the messenger's (as before -- one from before has none written) and, kept logged in from the
 // island's first screen, the game's too: only those log in again by POST /api/account/device-login. Never the administrator's
 const scopesOf = (d) => (Array.isArray(d?.scopes) && d.scopes.length ? d.scopes : ['messenger']);
-async function issueDevice(keyId, name, kind, scopes = ['messenger']) {
+async function issueDevice(keyId, name, kind, scopes = ['messenger'], was = null) { /* (`was`: this device's row for the same account, replaced by the new one -- its id and its notices' way go on) */
   const token = newSecret(32); const d = { name: String(name || '').slice(0, 40), ...(kind === 'phone' || kind === 'pc' ? { kind } : {}), scopes };
   await worldEdit(async () => {
-    const list = (await devicesNow()); const mine = list.filter((d) => d.keyId === keyId).sort((a, b) => a.at - b.at);
+    const now = (await devicesNow()); const old = now.find((d) => d.id === was?.id && d.keyId === keyId); const list = now.filter((d) => d !== old); const mine = list.filter((d) => d.keyId === keyId).sort((a, b) => a.at - b.at);
     const drop = new Set(mine.slice(0, Math.max(0, mine.length - DEVICES_MAX + 1)).map((d) => d.id));
-    const kept = list.filter((d) => !drop.has(d.id)); const ids = new Set(kept.map((d) => d.id));
-    await pointStore.setWorldValue('messengerDevices', [...kept, { id: crypto.randomUUID(), keyId, hash: deviceHash(token), ...d, at: nowMs(), exp: nowMs() + DEVICE_TTL_MS, alert: alertDefault(d) }]);
+    const kept = list.filter((d) => !drop.has(d.id)); const id = old?.id || crypto.randomUUID(); const ids = new Set([...kept.map((d) => d.id), id]);
+    await pointStore.setWorldValue('messengerDevices', [...kept, { id, keyId, hash: deviceHash(token), ...d, at: nowMs(), exp: nowMs() + DEVICE_TTL_MS, alert: old?.alert || alertDefault(d) }]);
     await pointStore.setWorldValue('messengerPush', ((await pointStore.worldValue('messengerPush')) || []).filter((s) => ids.has(s.device))); // (Codex 검토 2차 #1: the 11th's pushed-out and the run-out ones' notices go too)
   });
   return token;
@@ -5757,7 +5757,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.625' });
+    return sendJson(res, 200, { ok: true, version: '1.10.626' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -5804,12 +5804,14 @@ async function requestHandler(req, res) {
     if (!key || !await verifyPassword(String(body.password || ''), key.passwordHash)) return sendError(res, 403, 'BAD_LOGIN', '아이디 또는 비밀번호가 올바르지 않습니다.');
     if (key.pendingAt) return sendError(res, 403, 'PENDING', '관리자 승인 대기 중입니다. 승인 후 로그인할 수 있습니다.');
     if (key.revokedAt) return sendError(res, 403, 'REVOKED', '사용이 중지된 계정입니다. 관리자에게 문의해 주세요.');
+    /* (한 기기를 여럿이: another account's login kept on this device ends as someone else logs in here -- its notices too; the page forgets it by `deviceKept`) */
+    const old = String(req.headers['x-messenger-device'] || ''); const was = old && (await devicesNow()).find((d) => d.hash === deviceHash(old)); if (was && was.keyId !== key.id) await dropDevices((d) => d.id !== was.id);
     const account = await accountOut(key); // (메신저 ④: 「이 기기에서 로그인 유지」 on the messenger page -- a permitted account's device token too)
     // (v1.10.268 자동 로그인: from the island's first screen, keepGame -- a device token for the game, and the messenger's when permitted)
-    const device = body.keepGame === true ? await issueDevice(key.id, body.device, body.deviceKind, account.messenger ? ['messenger', 'game'] : ['game'])
-      : body.keep === true && account.messenger ? await issueDevice(key.id, body.device, body.deviceKind) : null;
+    const device = body.keepGame === true ? await issueDevice(key.id, body.device, body.deviceKind, account.messenger ? ['messenger', 'game'] : ['game'], was)
+      : body.keep === true && account.messenger ? await issueDevice(key.id, body.device, body.deviceKind, ['messenger'], was) : null;
     knownNets.add(clientIp(req)); res.usageWho = key.id; /* (475 Codex 461-470 a-18: the one who logged in, not the address -- two on one school network are two) */
-    return sendJson(res, 200, { ok: true, accountToken: issueTicket(accountTokens, key.id, ACCOUNT_TTL_MS), account, ...(device ? { deviceToken: device } : {}) });
+    return sendJson(res, 200, { ok: true, accountToken: issueTicket(accountTokens, key.id, ACCOUNT_TTL_MS), account, deviceKept: was?.keyId === key.id, ...(device ? { deviceToken: device } : {}) });
   }
   // v1.10.268 자동 로그인: a device kept logged in for the game -- a new account token (내 계정; the island by its 「게임 접속」)
   if (pathname === '/api/account/device-login' && req.method === 'POST') {
@@ -12472,7 +12474,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.625 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.626 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

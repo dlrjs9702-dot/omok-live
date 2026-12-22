@@ -104,3 +104,43 @@ test('아이디 없는 입장 파일 계정: 아이디·비밀번호 설정 뒤�
   await expect(page2.locator('#accountPanel')).toBeHidden(); await expect(page2.locator('#lobbyView')).toBeHidden();  await context.close();
   await other.close();
 });
+
+test('한 기기를 여럿이: 로그아웃하면 메신저 서랍이 비고, 다른 사람이 로그인하면 앞사람의 자동 로그인이 남지 않음', async ({ page, request }) => {
+  const admin = (await api(request, '/api/admin/login', null, { password: adminPassword })).data.sessionToken; const stamp = Date.now().toString(36); await page.setExtraHTTPHeaders({ 'X-Forwarded-For': ip() });
+  for (const [k, id] of ['a', 'b'].entries()) {
+    await api(request, '/api/account/signup', null, { realName: id, loginId: `sh${id}_${stamp}`, password: 'secret123', nickname: `같이${(Date.now() + k) % 100000}` });
+    const row = (await api(request, '/api/admin/signups', admin)).data.signups.find((s) => s.loginId === `sh${id}_${stamp}`); await api(request, `/api/admin/signups/${row.id}/approve`, admin, {});
+    const key = (await api(request, '/api/admin/keys', admin)).data.keys.find((x) => x.loginId === `sh${id}_${stamp}`); await api(request, `/api/admin/keys/${key.id}/messenger`, admin, { allowed: true });
+  }
+  const kept = () => page.evaluate(() => localStorage.getItem('gc.messengerDevice') || ''); const frame = () => page.locator('#messengerDrawer iframe').evaluate((f) => [f.getAttribute('src'), f.contentWindow.location.href]);
+  const login = async (id, keep) => { await page.locator('#loginKeep').setChecked(keep); await page.locator('#loginIdInput').fill(`sh${id}_${stamp}`); await page.locator('#loginPasswordInput').fill('secret123'); await page.locator('#accountLoginForm').getByRole('button', { name: '로그인' }).click(); await expect(page.locator('#accountSub')).toContainText(`sh${id}_${stamp}`); };
+  await page.goto('/'); await login('a', true); await expect.poll(kept).not.toBe(''); const first = await kept();
+  await page.locator('#accountMessengerBtn').click(); await expect(page.frameLocator('#messengerDrawer iframe').locator('#mApp')).toBeVisible(); await page.frameLocator('#messengerDrawer iframe').locator('#mCloseEmbed').click();
+  await page.locator('#accountLogoutBtn').click(); await expect(page.locator('#accountLoginForm')).toBeVisible(); await expect.poll(frame).toEqual([null, 'about:blank']); expect(await kept()).toBe('');
+  // left without logging out: someone else logs in here, not kept -- the first one's kept login is gone, on the device and the server; the 서랍 theirs
+  await login('a', true); await expect.poll(kept).not.toBe(''); const second = await kept(); expect(second).not.toBe(first);
+  await page.evaluate(() => { sessionStorage.removeItem('gc.account'); localStorage.setItem('gc.autoLogin', ''); }); await page.reload(); await expect(page.locator('#accountLoginForm')).toBeVisible(); expect(await kept()).toBe(second);
+  await login('b', false); await expect.poll(kept).toBe(''); expect((await request.post('/api/account/device-login', { headers: { 'X-Forwarded-For': ip(), 'X-Messenger-Device': second }, data: {} })).status()).toBe(401);
+  await page.locator('#accountMessengerBtn').click(); await expect(page.frameLocator('#messengerDrawer iframe').locator('#mApp')).toBeVisible();
+});
+
+test('서버가 다시 켜졌을 때: 지금 들어와 있는 사람이 이 기기에 이어 둔 사람이면 이어지고, 관리자가 들어와 있으면 첫 화면', async ({ browser, request }) => {
+  const admin = (await api(request, '/api/admin/login', null, { password: adminPassword })).data.sessionToken; const id = `re_${Date.now().toString(36)}`;
+  await api(request, '/api/account/signup', null, { realName: '가', loginId: id, password: 'secret123', nickname: `다시${Date.now() % 100000}` });
+  const row = (await api(request, '/api/admin/signups', admin)).data.signups.find((s) => s.loginId === id); await api(request, `/api/admin/signups/${row.id}/approve`, admin, {});
+  for (const who of ['same', 'renamed', 'admin']) {
+    const context = await browser.newContext(); const page = await context.newPage(); await page.setExtraHTTPHeaders({ 'X-Forwarded-For': ip() });
+    let restart; const when = new Promise((r) => { restart = r; }); // (the server going, as its lobby stream says it -- the server itself stays)
+    await page.route('**/api/lobby/events', async (route) => { await when; await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body: 'event: restart\ndata: {"at":1}\n\n' }).catch(() => {}); });
+    await page.goto('/'); await page.locator('#loginKeep').check(); await page.locator('#loginIdInput').fill(id); await page.locator('#loginPasswordInput').fill('secret123'); await page.locator('#accountLoginForm').getByRole('button', { name: '로그인' }).click();
+    await page.getByRole('button', { name: '게임 접속' }).click(); await expect(page.locator('#lobbyView')).toBeVisible();
+    if (who === 'renamed') await page.evaluate(() => { document.body.dataset.label = '바꾸기 전 이름'; }); // (작명소: the page's own data-label stays the old name)
+    if (who === 'admin') { // 접속 종료 (not 로그아웃), then the administrator on the same page
+      await page.evaluate(() => { document.getElementById('logoutBtn').click(); document.getElementById('logoutConfirmBtn').click(); }); await expect(page.locator('#gateView')).toBeVisible();
+      await page.locator('#adminLoginForm input').fill(adminPassword); await page.locator('#adminLoginForm button').click(); await expect(page.locator('#lobbyView')).toBeVisible();
+    }
+    let entered = 0; page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/guest-entry')) entered += 1; }); const loaded = page.waitForEvent('load', { timeout: 30000 });
+    restart(); await loaded; if (who === 'admin') { await expect(page.locator('#gateView')).toBeVisible(); await expect(page.locator('#accountPanel')).toBeVisible(); }
+    expect(entered > 0, who).toBe(who !== 'admin'); await context.close();
+  }
+});
