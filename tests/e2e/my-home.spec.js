@@ -241,7 +241,7 @@ test('내 집 방문 허용: 안 받음·친구만은 문이 닫히고, 플레�
   await press(b.page);
   await b.page.locator('#plazaDialog button', { hasText: '친구 신청' }).click();
   await expect.poll(async () => (await get(request, '/api/friends', a.token)).data.incoming.length, { timeout: 10000 }).toBe(1);
-  await openMenu(); await page.locator('#myInfoBtn').click();
+  await openMenu(); await page.locator('#myInfoBtn').click(); await expect(page.locator('#myInfoTabs .asked')).toContainText('신청 1'); await page.locator('#myInfoTabs .asked').click();
   await page.locator('#myFriends .friendAsk button', { hasText: '수락' }).click();
   await expect(page.locator('#myFriends .friendRow')).toHaveCount(1, { timeout: 10000 });
   await expect(page.locator('#myFriends .friendRow')).toContainText('섬');
@@ -250,7 +250,7 @@ test('내 집 방문 허용: 안 받음·친구만은 문이 닫히고, 플레�
   await through(b.page, `home:${lot}`, '집 구경하기', 'home'); // (a friend: in)
   await through(b.page, 'home:exit', '나가기', 'island');
   // friends no more (끊기 in 내 정보): shut again
-  await openMenu(); await page.locator('#myInfoBtn').click();
+  await openMenu(); await page.locator('#myInfoBtn').click(); await page.locator('#myInfoTabs [data-tab="friends"]').click();
   await page.locator('#myFriends .friendRow button', { hasText: '끊기' }).click();
   await page.locator('#askYesOk').click(); /* (449: the island's paper) */
   await expect(page.locator('#myFriends .friendRow')).toHaveCount(0, { timeout: 10000 });

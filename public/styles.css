@@ -392,7 +392,7 @@ body.resultLossActive .cityControls{filter:saturate(.6) brightness(.62);box-shad
 /* v1.7.32: the shop entry is one blue button (same colour as 방 입장), no card or title around it */
 
 .recordsDialog.myInfoDialog{width:min(94vw,980px);max-height:90vh}
-.myInfoSection{padding:12px 0;border-bottom:1px solid #263246}.myInfoSection:last-child{border-bottom:0;padding-bottom:0}.myInfoSectionHead{display:flex;align-items:center;justify-content:space-between;gap:8px}.myInfoSectionHead h3{font-size:1rem;margin:0 0 8px}.myInfoTabs{margin-top:12px}.myInfoSkinBody>.skinTabs:not(.skinSlotTabs):has(>:only-child){display:none}.myInfoWallet{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:10px}.myInfoLabel{font-size:.76rem;color:#94a3b8;font-weight:800}.myInfoWallet .pointBalance{font-size:1.2rem;font-weight:900;color:#fde68a}.myInfoDialog .pointHistoryPanel{grid-column:1/-1;margin-top:2px;padding:10px 0 0;border-top:1px solid #263246}.myInfoSkinBody{margin-top:4px}
+.myInfoSection{padding:12px 0;border-bottom:1px solid #263246}.myInfoSection:last-child{border-bottom:0;padding-bottom:0}.myInfoSectionHead{display:flex;align-items:center;justify-content:space-between;gap:8px}.myInfoSectionHead h3{font-size:1rem;margin:0 0 8px}.myInfoTabs{margin-top:12px}.myInfoTabs .asked::after{content:"";display:inline-block;width:9px;height:9px;margin-left:6px;border-radius:50%;background:#ef4444;vertical-align:middle}.recordsDialog.myInfoDialog>.recordsDialogHead{z-index:6}.myInfoSkinBody>.skinTabs:not(.skinSlotTabs):has(>:only-child){display:none}.myInfoWallet{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:10px}.myInfoLabel{font-size:.76rem;color:#94a3b8;font-weight:800}.myInfoWallet .pointBalance{font-size:1.2rem;font-weight:900;color:#fde68a}.myInfoDialog .pointHistoryPanel{grid-column:1/-1;margin-top:2px;padding:10px 0 0;border-top:1px solid #263246}.myInfoSkinBody{margin-top:4px}
 .skinShopCard{min-width:0;display:grid}
 .skinShopCard .skinShopEnter{width:100%;padding:16px;font-size:1.1rem;font-weight:850;border-radius:12px}
 /* v1.7.30 skin shop: a large modal like the player lookup */
@@ -2959,6 +2959,7 @@ body>.dressRoom{display:none} /* (bugs 10: the 성형외과·염색사 card wait
   .dressBar button{flex:1 1 0;min-width:0;padding:0 6px}
   .skinShopDialog .dressBar .dressClose{display:none}
   .skinShopDialog.dressing>.skinShopBody,.myInfoSection.dressing>.skinShopBody{max-height:none;overflow:visible}
+  .myInfoSection.dressing>.skinShopBody .skinFilterBar{top:64px} /* (under the window's own head, which stays) */
   .skinShopDialog.dressing>.skinTryOn,.skinShopDialog.dressing>.dressDetail{margin:0 12px}
   .skinShopDialog.dressing>.dressBar,.myInfoSection.dressing>.dressBar{position:sticky;bottom:0;margin:0;z-index:4;border-radius:12px 12px 0 0}
   .dressStage .dressCanvas{aspect-ratio:auto;height:34vh;max-height:none}

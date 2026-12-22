@@ -4835,7 +4835,7 @@
   async function renderFriends() {
     let f; try { f = await api('/api/friends'); } catch { return; }
     const head = document.createElement('div'); head.className = 'myInfoSectionHead'; const h3 = document.createElement('h3'); h3.textContent = `친구 ${f.friends.length}/${f.max}`; head.append(h3);
-    const asks = f.incoming?.length || 0; byId('myInfoTabs').querySelector('[data-tab="friends"]').textContent = asks ? `친구 ${f.friends.length} · 신청 ${asks}` : `친구 ${f.friends.length}`;
+    const asks = f.incoming?.length || 0; const tab = byId('myInfoTabs').querySelector('[data-tab="friends"]'); tab.textContent = asks ? `친구 ${f.friends.length} · 신청 ${asks}` : `친구 ${f.friends.length}`; tab.classList.toggle('asked', asks > 0);
     const nodes = [head];
     if (!f.allowed) nodes.push(line('아이디로 로그인한 계정만 친구를 맺을 수 있어요.', 'smallMuted'));
     const act = async (path, body, done) => { try { await api(path, { method: 'POST', body: JSON.stringify(body) }); if (done) showToast(done); } catch (error) { showToast(error.message, 4000); } renderFriends(); };
@@ -9419,12 +9419,13 @@
   myInfoDialog.addEventListener('close', () => hideTryOn('mine'));
   skinShopDialog.addEventListener('close', () => hideTryOn('shop'));
   byId('myStocksBtn')?.addEventListener('click', () => { myInfoDialog.close(); openStocks('mine'); }); // v1.10.320 내 정보 「주식」: the trade window, my holdings first
-  myInfoBtn.addEventListener('click', () => {
-    setPointHistoryOpen(false); showMyInfoTab('skins');
-    myInfoDialog.showModal(); refreshBirthday(); renderFriends(); // B 47 생일, 묶음 4 친구
+  myInfoBtn.addEventListener('click', () => openMyInfo());
+  function openMyInfo(name = 'skins') {
+    showMyInfoTab(name); if (myInfoDialog.open) return;
+    setPointHistoryOpen(false); myInfoDialog.showModal(); refreshBirthday(); renderFriends(); // B 47 생일, 묶음 4 친구
     loadPoints();
     loadMyInfoSkins();
-  });
+  }
   myInfoCloseBtn.addEventListener('click', () => myInfoDialog.close());
   const showMyInfoTab = (name) => { for (const tab of byId('myInfoTabs').children) { const on = tab.dataset.tab === name; tab.setAttribute('aria-selected', String(on)); byId(tab.getAttribute('aria-controls')).classList.toggle('hidden', !on); } };
   byId('myInfoTabs').addEventListener('click', (event) => { const tab = event.target.closest('.skinTab'); if (tab) showMyInfoTab(tab.dataset.tab); });
@@ -9988,7 +9989,7 @@
     if (event === 'quarry') { plaza.controller?.setQuarry?.(parsed.rocks); return; } // (1.10.323 채석장: a rock mined out or grown back)
     if (event === 'gemFound') { if (document.body.classList.contains('plazaMode') && Date.now() - lastGemCardAt > 8000 && parsed.text) showToast(`💎 ${parsed.text}`, 5000); return; } // (366: someone's first of a gem -- the island told; mine has its card)
     if (event === 'homeInside') { if (homeInside && homeInside.home?.lot === parsed.lot && !homeInside.mine) api('/api/home/inside').then((r) => { if (homeInside?.home?.lot === parsed.lot) showHome(r, true); }).catch(() => {}); return; } // v1.10.226: the house I visit changed (a piece placed, a colour)
-    if (event === 'friends') { showToast(parsed.kind === 'request' ? `${parsed.name || '이웃'}님이 친구 신청을 했어요 · 내 정보 「친구」에서 수락할 수 있어요` : '친구 신청이 받아들여졌어요', 5000); if (myInfoDialog.open) renderFriends(); return; } // 묶음 4 친구
+    if (event === 'friends') { showToast(parsed.kind === 'request' ? `${parsed.name || '이웃'}님이 친구 신청을 했어요 · 내 정보 「친구」에서 수락할 수 있어요` : '친구 신청이 받아들여졌어요', 5000, () => openMyInfo('friends')); if (myInfoDialog.open) renderFriends(); return; } // 묶음 4 친구
     if (event === 'furniture') { if (plaza.controller?.space?.() === 'furniture') refreshFurniture(); else furnitureState = null; return; } // 묶음 2: a piece sold somewhere
     if (event === 'museum') { if (plaza.controller?.space?.() === 'museum') refreshMuseum(); else museumState = null; return; } // v1.10.231: given somewhere (it pops in its tank)
     if (event === 'birthdayCheer') { plaza.controller?.birthdayCheer?.(parsed.to === plazaMyId ? 'me' : parsed.to); return; }
