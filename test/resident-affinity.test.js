@@ -166,7 +166,7 @@ test('친한 사이 선물 가구는 한 사람에게 하나: 벼룩시장에 �
   const close = (n, delta) => req('/api/test/affinity', a, { n, delta });
   const mine = (n) => req('/api/island/furniture/mine', a).then((r) => (r.data.pieces || []).filter((p) => p.id === A.CLOSE_GIFT[n]));
   const putUp = async (n) => { const [piece] = await mine(n); const s = (await req('/api/island/flea/stock', a)).data.pieces.find((p) => p.uid === piece.uid); assert.ok(s, `팔 수 있는 가구: ${piece.id}`); const r = await req('/api/island/flea/list', a, { requestId: require('node:crypto').randomUUID(), uid: piece.uid, price: s.worth }); assert.equal(r.status, 200, JSON.stringify(r.data)); };
-  for (const n of [2, 3]) { assert.match((await close(n, 15)).data.stages.join(), /선물 「/); assert.equal((await mine(n)).length, 1); }
+  for (const n of [2, 3]) { await close(n, 10); assert.match((await close(n, 5)).data.stages.join(), /선물 「/); assert.equal((await mine(n)).length, 1); }
   // (3: given before what was given was written apart -- taken out of the saved file)
   await server.stop(); { const f = path.join(dir, 'points.json'); const raw = JSON.parse(await fs.readFile(f, 'utf8')); const k = Object.keys(raw.island.world).find((x) => x.startsWith('trophyClaims:')); assert.equal(raw.island.world[k].length, 2); raw.island.world[k] = raw.island.world[k].filter((c) => !c.startsWith('affinity:3:')); await fs.writeFile(f, JSON.stringify(raw)); }
   server = await boot(t, dir, CLOCK); ({ req } = server); a = await server.enter(key);
