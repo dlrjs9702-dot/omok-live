@@ -228,7 +228,7 @@ const FishTug = require('./public/fish-tug.js'); // v1.10.259 대어 줄다리�
 const fishModes = new Map(); // account -> its last two bite games (never three alike)
 const fishModeForced = new Map(); // (tests) session token -> the bite game asked
 const fishStillThere = (session, c) => { const at = plazaPresence.get(session.token) || plazaLastPos.get(session.token); return Boolean(at) && Math.hypot(at.x - c.at.x, at.z - c.at.z) <= IslandFishing.MOVE_R; };
-const { skinById, familyOf, catalogView, badgesOf, avatarLookOf, FAMILY_NAMES, SLOTS: SKIN_SLOTS, SURGERY_FEE, DYE_FEE, FACE_PARTS, FACE_LABELS, DYE_PALETTE, DYEABLE, BODY_DYES, SKIN_TONES, bodyDyeColor, faceDesign, dyeColor, transformationById, transformationModeAllowed } = require('./lib/skins');
+const { skinById, familyOf, catalogView, badgesOf, avatarLookOf, FAMILY_NAMES, SLOTS: SKIN_SLOTS, SURGERY_OPEN, SURGERY_FEE, DYE_FEE, FACE_PARTS, FACE_LABELS, DYE_PALETTE, DYEABLE, BODY_DYES, SKIN_TONES, bodyDyeColor, faceDesign, dyeColor, transformationById, transformationModeAllowed } = require('./lib/skins');
 const ClimbSim = require('./public/climb/climb-sim.js');
 const PageChunks = require('./lib/page-chunks'); // (1.10.363 메모리: the entry page in shared pieces)
 const IslandTerrain = require('./public/plaza/island-terrain.js');
@@ -6500,6 +6500,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res);
     if (!session) return;
     if (!session.guestKeyId) return sendError(res, 403, 'GUEST_ONLY', '관리자는 외형을 바꿀 수 없습니다.');
+    if (pathname === '/api/avatar/surgery' && !SURGERY_OPEN) return sendError(res, 409, 'SURGERY_CLOSED', '새 얼굴에 맞는 성형을 준비하는 중이라 잠시 쉬어요.'); /* (565 A: before anything is charged) */
     const account = pointAccountForSession(session);
     if (!checkRateLimit(`look:${account}`, 30, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req);
