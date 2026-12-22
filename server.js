@@ -2051,8 +2051,8 @@ function tankPutsWith(puts, claim, now = nowMs()) { const kept = Object.entries(
 const tankPendingClear = (account, id) => pointStore.questApply(account, 'hometank', (d) => (d.pending?.id === id ? { doc: { ...d, pending: null } } : null)).catch(() => null);
 async function tankPendingFinish(account, h) {
   const p = (await pointStore.questDoc(account, 'hometank').catch(() => null))?.doc?.pending; if (!p?.id || !h) return h;
-  const claim = `home_tank_${p.id}`; const use = await pointStore.settlementOf(`island_use:hometank-${p.id}`);
-  const done = !use || use.userId !== account || Object.values(h.tanks || {}).some((l) => l.some((f) => f.claim === claim)) || h.tankPuts?.[claim] || await pointStore.settlementOf(`home_tank_done:${account}:${claim}`) || await pointStore.settlementOf(`island_give:hometank-back-${p.id}`);
+  const claim = `home_tank_${p.id}`; const use = await PointStore.ownUse(pointStore, account, `hometank-${p.id}`);
+  const done = !use || Object.values(h.tanks || {}).some((l) => l.some((f) => f.claim === claim)) || h.tankPuts?.[claim] || await pointStore.settlementOf(`home_tank_done:${account}:${claim}`) || await pointStore.settlementOf(`island_give:hometank-back-${p.id}`);
   if (done) { await tankPendingClear(account, p.id); return h; }
   const itemId = use.itemId || p.itemId; const tank = (h.pieces || []).find((x) => x.uid === p.tank); const shape = tank && IslandHome.shapeOf(tank.id); const T = shape && IslandHome.TANKS[shape];
   const fishes = (tank && h.tanks?.[tank.uid]) || []; const total = Object.values(h.tanks || {}).reduce((n, l) => n + l.length, 0);
@@ -4758,6 +4758,13 @@ function invalidateGuestSessions(guestKeyId, message = '이 입장 파일의 권
   for (const [ticket, row] of setupTickets) if (row.keyId === guestKeyId) setupTickets.delete(ticket); // v1.10.63: a setup begun with the old file ends too (Codex)
 }
 
+// all an account is open on, ended -- the kept logins first (one could still take a new token in between), the rest even if those could not be saved
+async function endLogins(id, message) {
+  try { await dropDevices((d) => d.keyId !== id); } finally {
+    dropAccountTokens(id); invalidateGuestSessions(id, message); for (const line of [...(messengerStreams.get(id) || [])]) { try { line.end(); } catch {} }
+  }
+}
+
 function guestPresence(guestKeyId) {
   if (!guestKeyInUse(guestKeyId)) return { online: false, inRoom: false };
   const token = activeGuestSessions.get(guestKeyId);
@@ -6538,7 +6545,7 @@ async function requestHandler(req, res) {
     }
     const result = await pointStore.chargeLook({ userId: account, requestId: body.requestId, ...plan });
     if (result.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '가진 포인트가 부족해요.');
-    if (!result.applied && (result.userId !== account || result.slot !== plan.slot)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
+    if (result.reason === 'used') return sendError(res, 409, 'ALREADY_DONE', '이미 처리한 요청이에요.');
     const equipped = result.equipped || (await pointStore.skinState(account)).equipped;
     equippedSkinCache.set(account, equipped);
     if (result.applied) notifyPointsChanged([account]);
@@ -7800,6 +7807,7 @@ async function requestHandler(req, res) {
     if (route === 'note') { const t = await denToday(now); if (!at || !t.note || (at.space && at.space !== 'island') || Math.hypot(at.x - t.note.x, at.z - t.note.z) > 2.5) return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.'); return sendJson(res, 200, { ok: true, word: t.word }); }
     if (route === 'word') {
       if (!nearEx(IslandExchange.TALK.lx, IslandExchange.TALK.lz, 2.5)) return sendError(res, 409, 'TOO_FAR', '테드 앞에서 말해 주세요.');
+      if (!checkRateLimit(`den-word:${account}`, 5, 60 * 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
       const t = await denToday(now); if (!IslandDen.sameWord(body.word, t.word)) return sendJson(res, 200, { ok: true, open: false, say: '…무슨 말씀이신지.' });
       await pointStore.questApply(account, 'den', (doc) => (doc.pass === t.day ? null : { doc: { ...doc, pass: t.day } }));
       return sendJson(res, 200, { ok: true, open: true, say: '…책장 쪽으로 가 보세요. 조용히.' });
@@ -8453,7 +8461,7 @@ async function requestHandler(req, res) {
         /* (475 Codex 461-470 a-1: an earlier put still waiting for room in the bag -- kept, not overwritten by this one, or its fish is lost) */
         const waiting = (await pointStore.questDoc(account, 'hometank'))?.doc?.pending; if (waiting?.id && waiting.id !== body.requestId) return bagFull(res, waiting.itemId);
         await pointStore.questApply(account, 'hometank', (d) => ({ doc: { ...d, pending: { id: body.requestId, tank: tank.uid, itemId } } })); /* (461 P1-5) */
-        const out = await pointStore.islandUse({ userId: account, requestId: `hometank-${body.requestId}`, itemId, keep: true });
+        const out = await pointStore.islandUse({ userId: account, own: `hometank-${body.requestId}`, itemId, keep: true });
         if (!out.applied && !out.already) { await tankPendingClear(account, body.requestId); return sendError(res, 409, 'NOT_IN_BAG', '가방에 없는 물고기예요.'); }
         /* (1.10.395 Codex #1 · 1.10.433 Codex P1-5: a rolled-back put, another account's claim, or an ancient pre-433 evicted put can never add a fresh fish) */
         if (out.already) {
@@ -8914,8 +8922,9 @@ async function requestHandler(req, res) {
     const giveBack = () => pointStore.questApply(from, 'mailSent', (d) => (d.day === reserved.doc.day && d.n > 0 ? { doc: { ...d, n: d.n - 1 } } : null)).catch(() => {});
     const itemId = body.itemId ? String(body.itemId) : null;
     if (itemId) { // the parcel: the gift wrap's rule (one thing, a wrap used), straight into their bag
-      let out; try { out = await pointStore.islandGift({ userId: from, to, itemId, requestId }); } catch { await giveBack(); return sendError(res, 400, 'BAD_GIFT', '선물할 수 없는 물건입니다.'); }
+      let out; try { out = await pointStore.islandGift({ userId: from, to, itemId, requestId, mail: true }); } catch { await giveBack(); return sendError(res, 400, 'BAD_GIFT', '선물할 수 없는 물건입니다.'); }
       if (out.reason) await giveBack();
+      if (out.reason === 'used') return sendError(res, 409, 'ALREADY_DONE', '이미 처리한 요청이에요.');
       if (out.reason === 'no-wrap') return sendError(res, 409, 'NO_GIFT_WRAP', '소포에는 선물 포장지가 필요합니다. 잡화점에서 살 수 있어요.');
       if (out.reason === 'missing') return sendError(res, 409, 'NOT_IN_BAG', '가방에 없어요.');
       if (out.reason === 'full') return sendError(res, 409, 'THEIR_BAG_FULL', '상대의 가방이 가득 찼습니다.');
@@ -8946,6 +8955,7 @@ async function requestHandler(req, res) {
     if (out.reason === 'no-wrap') return sendError(res, 409, 'NO_GIFT_WRAP', '선물 포장지가 필요합니다. 잡화점에서 살 수 있어요.');
     if (out.reason === 'missing') return sendError(res, 409, 'NOT_IN_BAG', '가방에 없어요.');
     if (out.reason === 'full') return sendError(res, 409, 'THEIR_BAG_FULL', '상대의 가방이 가득 찼습니다.');
+    if (out.reason === 'used') return sendError(res, 409, 'ALREADY_DONE', '이미 처리한 요청이에요.');
     return sendJson(res, 200, { ok: true, to: them.name || '상대', bag: out.bag || null });
   }
   if (pathname === '/api/island/goods/use' && req.method === 'POST') { // v1.10.92: a show good from the bag (on the island)
@@ -8956,7 +8966,8 @@ async function requestHandler(req, res) {
     const account = pointAccountForSession(session);
     let out; try { out = await pointStore.islandUse({ userId: account, requestId: String(body.requestId || ''), itemId: body.itemId }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
     if (out.reason === 'missing') return sendError(res, 409, 'NOT_IN_BAG', '가방에 없어요.');
-    showUsed.set(session.token, { kind: body.itemId, until: nowMs() + 10000 }); // (the show is 6 s; a slow page posts it late -- the page ends it itself)
+    if (out.reason === 'used') return sendError(res, 409, 'ALREADY_DONE', '이미 처리한 요청이에요.');
+    if (out.applied) showUsed.set(session.token, { kind: body.itemId, until: nowMs() + 10000 }); // (the show is 6 s; a slow page posts it late -- the page ends it itself)
     return sendJson(res, 200, { ok: true, kind: body.itemId, bag: out.bag || null });
   }
   if (pathname === '/api/island/store/buy' && req.method === 'POST') {
@@ -9092,6 +9103,7 @@ async function requestHandler(req, res) {
     /* (Codex 361~370 #14: the running sum kept with the event -- a restart mid-event no longer drops it; 383 Codex 371~380 #16: each sale's extra by its
        own request -- counted once, and a retry of one whose count was not saved (the sale's record keeps its extra) counts it then) */
     if (result.applied || result.extraBy) { let paidMore = false; const soldAt = result.applied ? sellNow : (Date.parse(result.at) || sellNow); /* (1.10.395 Codex 381~390 #18: a retry counts to the event that ran when it sold, not the one on now) */ for (const [itemId, extra] of Object.entries(result.extraBy || {})) { const src = AdminEvents.sellSource(adminEvents, itemId, soldAt, gatherGroupOf); if (!src) continue; src.sales ||= {}; const k = `${body.requestId}:${itemId}`; if (src.sales[k] !== undefined) continue; src.sales[k] = extra; src.paid = (Number(src.paidBase) || 0) + Object.values(src.sales).reduce((n, v) => n + v, 0); adminEventExtra.set(src.id, src.paid); paidMore = true; } if (paidMore) saveAdminEvents().catch(() => {}); }
+    if (result.reason === 'used') return sendError(res, 409, 'ALREADY_DONE', '이미 처리한 요청이에요.');
     if (result.reason === 'nothing') return sendError(res, 409, 'NOTHING_TO_SELL', '맡길 물건이 없습니다.');
     if (result.reason === 'cap') return sendError(res, 409, 'DAILY_CAP', '오늘은 더 받을 수 없습니다.');
     if (result.applied) notifyPointsChanged([account]);
@@ -9490,6 +9502,7 @@ async function requestHandler(req, res) {
     if (weed && !near(weed)) { weedPulls.delete(session.token); return sendError(res, 409, 'TOO_FAR', '가까이 가서 다시 시도해 주세요.'); }
     const account = pointAccountForSession(session);
     const outcome = await pointStore.islandPullWeed({ userId: account, requestId: body.requestId, weedId }, now);
+    if (outcome.reason === 'used') return sendError(res, 409, 'ALREADY_DONE', '이미 처리한 요청이에요.');
     if (outcome.reason === 'full') { weedPulls.delete(session.token); return bagFull(res, 'weed'); }
     if (outcome.reason === 'gone' || !weed) { weedPulls.delete(session.token); broadcastIsland('islandWeed', { gone: [weedId] }); return sendError(res, 409, 'WEED_GONE', '이미 사라졌어요.'); }
     const result = { ok: true, weedId, bag: outcome.bag, bonus: outcome.bonus || 0, balance: outcome.balance ?? null };
@@ -9517,7 +9530,7 @@ async function requestHandler(req, res) {
     const account = pointAccountForSession(session); const bag = (await pointStore.islandBag(account)).items || [];
     if (!IslandItems.toolCount(bag, 'fishing_rod')) return sendError(res, 409, 'NO_ROD', '낚싯대가 필요해요. 잡화점에서 살 수 있어요.'); // (사용자 2026-10-18)
     let bait = ['bait_premium', 'bait'].find((b) => bag.some((e) => e.itemId === b)) || null;
-    if (bait && !(await pointStore.islandUse({ userId: account, requestId: `bait-${id}`, itemId: bait })).applied) bait = null;
+    if (bait && !(await pointStore.islandUse({ userId: account, own: `bait-${id}`, itemId: bait })).applied) bait = null;
     const rain = IslandWeather.weatherAt(now, (await pointStore.worldValue('weather'))?.mode).kind === 'rain'; // (A4: rain helps the catch)
     const c = IslandFishing.cast(now, Math.random, { water, season, bait, rain, hot: IslandFishing.isHot(kstDate(now), water), rareMult: catchMultNow('fish_rare'), isle2: IslandFishing.isle2Water(water, at.x, at.z) }); /* (v1.10.266 오늘의 물때; 364 섬 이벤트; 378 별마루섬's own fish) */
     const seq = IslandFishing.arrowSeq(); // (Codex 검토 #1: the arrows are the server's, checked at the pull)
@@ -10199,6 +10212,7 @@ async function requestHandler(req, res) {
     if (!Number.isSafeInteger(amount) || amount < 1 || amount > DONATION_MAX) return sendError(res, 400, 'BAD_AMOUNT', '보탤 포인트를 입력해 주세요.');
     if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const name = String(session.label || '섬 사람'); const result = await pointStore.donate({ userId: account, requestId: body.requestId, amount, name }, nowMs());
+    if (result.reason === 'used') return sendError(res, 409, 'ALREADY_DONE', '이미 처리한 요청이에요.');
     if (result.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '가진 포인트가 부족해요.');
     notifyPointsChanged([account]);
     if (result.applied || nowMs() - Date.parse(result.at || 0) < 3600000) await projectGive(account, name, result.amount || amount, body.requestId).catch((error) => console.error('섬 가꾸기 기부 반영 실패:', error.message)); // (asked again within the hour: put in only if the first time failed)
@@ -10236,6 +10250,7 @@ async function requestHandler(req, res) {
     if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId)) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     const now = nowMs();
     const result = await pointStore.donate({ userId: account, requestId: body.requestId, amount, name: String(session.label || (session.role === 'admin' ? '관리자' : '게스트')) }, now);
+    if (result.reason === 'used') return sendError(res, 409, 'ALREADY_DONE', '이미 처리한 요청이에요.');
     if (result.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '가진 포인트가 부족해요.');
     notifyPointsChanged([account]);
     if (result.applied || nowMs() - Date.parse(result.at || 0) < 3600000) await projectGive(account, String(session.label || '섬 사람'), result.amount || amount, body.requestId).catch((error) => console.error('섬 가꾸기 기부 반영 실패:', error.message)); // (v1.10.222: the game name only; asked again: put in only if the first time failed)
@@ -11019,8 +11034,8 @@ async function requestHandler(req, res) {
       let used; let after; let taken = Boolean(owed);
       try {
         if (!owed) {
-          used = await pointStore.islandUse({ userId: account, requestId: `resgift-${n}-${day}-${account.slice(-12)}`.replace(/[^A-Za-z0-9-]/g, '-').slice(0, 64), itemId: item.itemId, resident: true });
-          if (used && used.applied === false && used.reason) { await unmarkResmem(account, 'gifted', n, day); return sendError(res, 409, 'NOT_IN_BAG', '가방에 없어요.'); }
+          used = await pointStore.islandUse({ userId: account, own: `resgift-${n}-${day}-${account.slice(-12)}`.replace(/[^A-Za-z0-9-]/g, '-').slice(0, 64), itemId: item.itemId, resident: true });
+          if (!used.applied && used.itemId !== item.itemId) { await unmarkResmem(account, 'gifted', n, day); return sendError(res, 409, 'NOT_IN_BAG', '가방에 없어요.'); }
           taken = true;
         }
         if (giftAffinityFails) { giftAffinityFails = false; throw new Error('test: 호감도 저장 실패'); }
@@ -11049,7 +11064,7 @@ async function requestHandler(req, res) {
     // (Codex review: the bought thing is handed over before the reward is kept -- a thing already handed over for an
     // unpaid errand counts as carried, so the next talk pays it; its hand-over id is the same, so it is never taken twice)
     const useId = (id) => `errand-${id}-${account.slice(-12)}`.replace(/[^A-Za-z0-9-]/g, '-').slice(0, 64);
-    for (const e of errands) if (e.kind === 'buy' && !done.has(e.id) && await pointStore.settlementOf(`island_use:${useId(e.id)}`)) goods.set(e.good, Math.max(1, goods.get(e.good) || 0));
+    for (const e of errands) if (e.kind === 'buy' && !done.has(e.id) && (await PointStore.ownUse(pointStore, account, useId(e.id)))?.itemId === e.good) goods.set(e.good, Math.max(1, goods.get(e.good) || 0));
     // (366 재료 부탁: the materials taken all at once with a note of it -- handed over and not yet paid, the next talk pays)
     const mDay = errandDay(); let matDoc = (await pointStore.questDoc(account, 'errandmat')).doc || {};
     /* (383 Codex 371~380 #4: materials handed over on a day gone by (23:59, its pay not kept) -- paid now, by the errand kept with them (its pay's own
@@ -11073,7 +11088,7 @@ async function requestHandler(req, res) {
     for (const e of errands) if (e.kind === 'material' && !done.has(e.id) && matGiven(e.id)) goods.set(e.good, Math.max(e.count, goods.get(e.good) || 0));
     let r = IslandErrands.talk(errands, errandStages.get(key) || {}, done, n, goods); if (r?.take || r?.pay) moved = true;
     if (r?.take && r.pay.kind === 'material') { if (!matGiven(r.pay.id)) { const e = r.pay; const out = await pointStore.questApply(account, 'errandmat', (d, bag) => (d.day === mDay && d.given?.[e.id] ? null : bagCount(bag, e.good) < e.count ? { error: 'MISSING' } : { doc: { day: mDay, owed: owedOf(d) /* (395 #4: a day gone by's unpaid kept) */, given: { ...(d.day === mDay ? d.given : {}), [e.id]: { at: nowMs(), e: { id: e.id, kind: e.kind, from: e.from, to: e.to, good: e.good, count: e.count, far: e.far || 0 }, pay: errandPay(e, before), title: IslandErrands.title(e) } } }, take: { itemId: e.good, qty: e.count } })).catch(() => null); /* (1.10.403 Codex 391~400 #17: the pay as it was at the hand-over kept with it) */ /* (383 #4: the errand kept with them -- paid on a later day if not today) */ if (!out?.doc?.given?.[e.id]) r = null; } }
-    else if (r?.take) { const used = await pointStore.islandUse({ userId: account, requestId: useId(r.pay.id), itemId: r.take }); if (!used.applied && !used.already) r = null; } // (gone meanwhile)
+    else if (r?.take) { const used = await pointStore.islandUse({ userId: account, own: useId(r.pay.id), itemId: r.take }); if (!used.applied && used.itemId !== r.take) r = null; } // (gone meanwhile)
     let reward = 0; const gains = [{ n, delta: IslandCast.GAIN.talk, daily: true }]; // v1.10.91 호감도
     if (r) {
       /* (Codex 361~370 #3: the errand's step moved on only once its pay is kept -- a pay that failed (the materials already handed over and noted,
@@ -11669,7 +11684,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/admin/keys/revoke-no-id' && req.method === 'POST') {
     if (!requireAdmin(req, res)) return;
     const rows = (await accessStore.list()).filter((k) => !k.loginId && !k.revokedAt && !k.pendingAt); let done = 0;
-    for (const k of rows) { const row = await accessStore.revoke(k.id, { noLogin: true }); if (row) { invalidateGuestSessions(row.id); done += 1; } }
+    for (const k of rows) { const row = await accessStore.revoke(k.id, { noLogin: true }); if (row) { await endLogins(row.id); done += 1; } }
     return sendJson(res, 200, { ok: true, revoked: done });
   }
 
@@ -11700,9 +11715,7 @@ async function requestHandler(req, res) {
     const temporary = crypto.randomBytes(9).toString('base64url').slice(0, 10);
     const row = await accessStore.setPassword(resetMatch[1], await hashPassword(temporary));
     if (!row) return sendError(res, 404, 'NO_LOGIN', '아이디가 설정된 계정만 초기화할 수 있습니다.');
-    /* (all it was open on ends, as when its owner changes it -- the kept logins first, or one could still take a new token in between) */
-    await dropDevices((d) => d.keyId !== row.id); dropAccountTokens(row.id); invalidateGuestSessions(row.id, '비밀번호가 초기화되어 이 접속은 종료되었습니다.');
-    for (const line of [...(messengerStreams.get(row.id) || [])]) { try { line.end(); } catch {} }
+    await endLogins(row.id, '비밀번호가 초기화되어 이 접속은 종료되었습니다.');
     return sendJson(res, 200, { ok: true, loginId: row.loginId, password: temporary });
   }
 
@@ -11835,13 +11848,14 @@ async function requestHandler(req, res) {
     if (!requireAdmin(req, res)) return;
     const row = await accessStore.revoke(match[1]);
     if (!row) return sendError(res, 404, 'KEY_NOT_FOUND', '입장 파일을 찾을 수 없어요.');
-    invalidateGuestSessions(row.id);
+    await endLogins(row.id);
     return sendJson(res, 200, { ok: true, key: row });
   }
 
   match = pathname.match(/^\/api\/admin\/keys\/([0-9a-f-]{36})\/restore$/i);
   if (match && req.method === 'POST') {
     if (!requireAdmin(req, res)) return;
+    if ((await accessStore.get(match[1]))?.revokedAt) await endLogins(match[1]); /* (one stopped before 1.10.626 kept its devices: gone before it opens again) */
     const row = await accessStore.restore(match[1]);
     if (!row) return sendError(res, 404, 'KEY_NOT_FOUND', '취소된 입장 파일을 찾을 수 없습니다.');
     return sendJson(res, 200, { ok: true, key: row });
@@ -11852,7 +11866,7 @@ async function requestHandler(req, res) {
     if (!requireAdmin(req, res)) return;
     const row = await accessStore.remove(match[1]);
     if (!row) return sendError(res, 404, 'KEY_NOT_FOUND', '입장 파일을 찾을 수 없어요.');
-    invalidateGuestSessions(row.id);
+    await endLogins(row.id);
     return sendJson(res, 200, { ok: true, key: row });
   }
 
