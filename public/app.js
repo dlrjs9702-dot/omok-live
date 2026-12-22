@@ -8356,7 +8356,7 @@
     box.replaceChildren(head, basic, island, group('분류', toggles, memo), group('권한', sw('메신저', 'messenger'), sw('개선 제안', 'issues'), sw('관리자 취급', 'issueOwner')), group('할 일', acts), bottom);
   }
   async function resetPassword(k) { // v1.10.63 비밀번호 분실: a temporary password, shown once to tell the player
-    if (!window.confirm(`${k.label}(${k.loginId})의 비밀번호를 임시 비밀번호로 바꿀까요?`)) return;
+    if (!window.confirm(`${k.label}(${k.loginId})의 비밀번호를 임시 비밀번호로 바꿀까요? 지금 접속과 자동 로그인도 모두 끝나요.`)) return;
     try { const data = await api(`/api/admin/keys/${k.id}/password-reset`, { method: 'POST', body: '{}' }); window.alert(`아이디 ${data.loginId}\n임시 비밀번호 ${data.password}\n\n본인에게 전달하고, 로그인 뒤 비밀번호를 바꾸게 해 주세요.`); }
     catch (err) { showToast(err.message, 4000); }
   }
