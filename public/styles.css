@@ -1972,6 +1972,7 @@ body.islandFishing.fishFeel .fishLetGo{display:block} /* (379 B: only while a bi
 .accountIdRow{display:flex;gap:8px}.accountIdRow input{flex:1;min-width:0}.accountIdRow button{flex:0 0 auto;white-space:nowrap}
 .accountPanel{display:grid;gap:12px;margin-top:22px}
 .accountPanel h2{margin:0}
+.linkBtn{display:block;border-radius:12px;padding:11px 15px;font-weight:850;text-align:center;text-decoration:none} /* (a link drawn as a button) */
 .accountActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #installAppBtn{width:100%;margin-top:12px} /* (v1.10.258: the island's own 「앱으로 설치」, under the account's buttons) */
 .accountMessage{min-height:1.2em;margin:12px 0 0;font-size:.86rem;color:#bbf7d0;line-height:1.5}

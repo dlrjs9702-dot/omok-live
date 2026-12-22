@@ -420,6 +420,7 @@ function eventsForAccount(userId) { const done = process.env.NODE_ENV !== 'test'
 let indexTemplate = '';
 let herosurvTemplate = '';
 let messengerTemplate = ''; // 메신저 단독 창 (public/messenger.html)
+let bujeokTemplate = ''; // 583 부적록 들어가기 (lib/bujeok.html)
 const HEROSURV_ASSETS = (process.env.HEROSURV_ASSETS ?? 'https://gamecenter-games.dlrjs9702.workers.dev').replace(/\/$/, '');
 // v1.10.24 (lib/code-manifest.js): the code files' content hashes and the page's import map CSP hash source
 let codeRevs = new Map();
@@ -520,12 +521,12 @@ function escapeAttr(value) {
 
 // 1.10.363 메모리: the page cut once per manifest switch (on/off) into shared bytes (lib/page-chunks.js) -- only the
 // session's few values are made per load (was ~2.3 MB of copies a load: eight .replace() over the ~550 KB page)
-const INDEX_KEYS = ['__SESSION_TOKEN__', '__SESSION_ROLE__', '__SESSION_LABEL__', '__SETUP_TICKET__', '__ACCOUNT_TOKEN__', '__ENTRY_NOTICE__', '__BROWSERS__', '__ASSET_MANIFEST__'];
+const INDEX_KEYS = ['__SESSION_TOKEN__', '__SESSION_ROLE__', '__SESSION_LABEL__', '__SETUP_TICKET__', '__ACCOUNT_TOKEN__', '__ENTRY_NOTICE__', '__BROWSERS__', '__BUJEOK_HOME__', '__ASSET_MANIFEST__'];
 const indexParts = { on: null, off: null, of: null };
 function indexPartsFor(on) {
   if (indexParts.of !== indexTemplate) Object.assign(indexParts, { on: null, off: null, of: indexTemplate });
   const k = on ? 'on' : 'off';
-  return (indexParts[k] ??= PageChunks.split(indexTemplate, INDEX_KEYS, { __ASSET_MANIFEST__: assetManifestJson[k] }));
+  return (indexParts[k] ??= PageChunks.split(indexTemplate, INDEX_KEYS, { __ASSET_MANIFEST__: assetManifestJson[k], __BUJEOK_HOME__: escapeAttr(BUJEOK_HOME) }));
 }
 function sendIndex(res, bootstrap = {}) {
   const { chunks, length } = PageChunks.fill(indexPartsFor(assetCacheEnabled), {
@@ -953,6 +954,37 @@ function ticketOf(map, token) {
   return row;
 }
 const accountOf = (req) => ticketOf(accountTokens, req.headers['x-account-token']);
+/* 583 부적록 입장권 (lib/bujeok.js; the sister game's 입장권.md): BUJEOK_HOME the one address a ticket goes back to, BUJEOK_LOGOUT where a notice goes --
+   each unset, that part is off. The signing keys and the secret behind the account numbers are the database's: made once, only where there is none
+   (worldValueOnce) -- a read that failed throws, and makes nothing. Neither a secret nor a ticket is ever written to the log. */
+const Bujeok = require('./lib/bujeok'); const BUJEOK_HOME = String(process.env.BUJEOK_HOME || '').trim(); const BUJEOK_LOGOUT = String(process.env.BUJEOK_LOGOUT || '').trim();
+let bujeokKept = null; let bujeokSub = null;
+const bujeokValue = async (key, make) => { const has = await pointStore.worldValue(key); if (has != null) return has; const made = await pointStore.worldValueOnce(key, make()); console.log(`[bujeok] ${key}: none yet, made now`); /* (its name only -- seen on any day but the first: a restore lost it, tools/backup/README.md) */ return made; };
+async function bujeokKeys() { if (!bujeokKept || nowMs() - bujeokKept.at > 60 * 1000) bujeokKept = { keys: await bujeokValue('bujeokKeys', () => [Bujeok.newKey(nowMs())]), at: nowMs() }; return bujeokKept.keys; }
+const bujeokSecret = async () => bujeokSub ||= await bujeokValue('bujeokSub', Bujeok.newSecret);
+// 나가기 알림: a password changed or an account stopped or gone (called once that is saved) -- kept in the database till it is taken, sent again
+// after a minute, ten, an hour, then daily for thirty days; never in the way of the change itself (a list not saved now is saved at the next look)
+let bujeokNext = 0; let bujeokRun = Promise.resolve(); const bujeokLate = [];
+const bujeokList = (fn) => worldEdit(async () => { const list = (await pointStore.worldValue('bujeokOut')) || []; const next = fn(list); if (next) await pointStore.setWorldValue('bujeokOut', next); return next || list; });
+const bujeokPut = (row) => bujeokList((list) => (list.some((x) => x.id === row.id && x.iat > row.iat) ? null : [...list.filter((x) => x.id !== row.id), row]));
+async function bujeokOut(id) {
+  if (!BUJEOK_LOGOUT) return; const row = { id, iat: Math.floor(nowMs() / 1000), n: 0, at: nowMs() };
+  await bujeokPut(row).catch((error) => { bujeokLate.push(row); console.error('[bujeok] notice not saved yet:', error.message); }); bujeokRun = bujeokRun.then(bujeokSend);
+}
+async function bujeokSend() {
+  bujeokNext = Infinity;
+  try {
+    while (bujeokLate.length) { await bujeokPut(bujeokLate[0]); bujeokLate.shift(); }
+    for (const row of (await bujeokList(() => null)).filter((x) => x.at <= nowMs())) {
+      const body = JSON.stringify({ notice: Bujeok.notice((await bujeokKeys())[0], { sub: Bujeok.subOf(await bujeokSecret(), row.id), iat: row.iat }) });
+      const status = await fetch(BUJEOK_LOGOUT, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10_000), headers: { 'Content-Type': 'application/json' }, body }).then(async (r) => { await r.body?.cancel(); return r.status; }, () => 0);
+      const wait = status === 200 ? undefined : Bujeok.WAITS[row.n]; if (status !== 200) console.log(`[bujeok] notice not taken (${status || 'no answer'}), try ${row.n + 1}${wait ? '' : ' -- the last'}`);
+      await bujeokList((list) => list.flatMap((x) => (x.id !== row.id || x.iat !== row.iat ? [x] : wait ? [{ ...x, n: x.n + 1, at: nowMs() + wait }] : []))); /* (a later one of the same account: left as it is) */
+    }
+    bujeokNext = Math.min(bujeokNext, ...(await bujeokList(() => null)).map((x) => x.at));
+  } catch (error) { bujeokNext = nowMs() + 60 * 1000; console.error('[bujeok] notices later:', error.message); }
+}
+if (BUJEOK_LOGOUT) setInterval(() => { if (pointStore && nowMs() >= bujeokNext) bujeokRun = bujeokRun.then(bujeokSend); }, process.env.NODE_ENV === 'test' ? 200 : 15 * 1000).unref();
 function dropAccountTokens(keyId, keep = null) { for (const [t, row] of accountTokens) if (row.keyId === keyId && t !== keep) accountTokens.delete(t); }
 const PASSWORD_MIN = 8; const PASSWORD_MAX = 64;
 const passwordOk = (p) => typeof p === 'string' && p.length >= PASSWORD_MIN && p.length <= PASSWORD_MAX;
@@ -4763,7 +4795,7 @@ function invalidateGuestSessions(guestKeyId, message = '이 입장 파일의 권
 const endLines = (id) => { for (const line of [...(messengerStreams.get(id) || [])]) { try { line.end(); } catch {} } };
 // all an account is open on, ended -- the kept logins first (one could still take a new token in between), the rest even if those could not be saved
 const endOpen = (id, message, keepToken = null, keepSession = '') => { dropAccountTokens(id, keepToken); invalidateGuestSessions(id, message, keepSession); endLines(id); };
-async function endLogins(id, message) { try { await dropDevices((d) => d.keyId !== id); } finally { endOpen(id, message); } }
+async function endLogins(id, message) { try { await dropDevices((d) => d.keyId !== id); } finally { endOpen(id, message); await bujeokOut(id); /* (in the finally: told even if the devices were not saved) */ } }
 
 function guestPresence(guestKeyId) {
   if (!guestKeyInUse(guestKeyId)) return { online: false, inRoom: false };
@@ -5757,7 +5789,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.626' });
+    return sendJson(res, 200, { ok: true, version: '1.10.627' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -5837,6 +5869,25 @@ async function requestHandler(req, res) {
     setupTickets.delete(String(body.ticket));
     return sendJson(res, 200, { ok: true, accountToken: issueTicket(accountTokens, row.id, ACCOUNT_TTL_MS), account: await accountOut(row) });
   }
+  // 583 부적록 입장권 (lib/bujeok.js): asked by the page with the account's token in a header (no cookie, so no other site can ask) -- never an
+  // administrator, an entry file alone, or an account stopped or not yet let in, looked up in the database each time. No game session is made
+  // or ended. The time is taken before the account is looked up: one stopped or its password changed meanwhile, and its notice is the later.
+  if (BUJEOK_HOME && pathname === '/api/bujeok/ticket' && req.method === 'POST') {
+    const { state } = await parseJson(req); const at = nowMs(); const acct = accountOf(req);
+    if (!acct) return sendError(res, 401, 'ACCOUNT_AUTH', '로그인이 필요합니다.');
+    if (typeof state !== 'string' || !Bujeok.STATE.test(state)) return sendError(res, 400, 'BAD_STATE', '부적록에서 다시 눌러 주세요.');
+    if (!checkRateLimit(`bujeok:${acct.keyId}`, 10, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
+    try {
+      const key = await accessStore.get(acct.keyId);
+      if (!key || key.revokedAt || key.pendingAt) return sendError(res, 403, 'ACCOUNT_CLOSED', '지금은 들어갈 수 없는 계정이에요.');
+      if (!key.loginId) return sendError(res, 403, 'NO_LOGIN_ID', '아이디가 있는 계정만 들어갈 수 있어요.');
+      return sendJson(res, 200, { ok: true, to: `${BUJEOK_HOME}#ticket=${Bujeok.ticket((await bujeokKeys())[0], { sub: Bujeok.subOf(await bujeokSecret(), key.id), name: key.label, state, at })}` });
+    } catch (error) { console.error('[bujeok] no ticket:', error.message); return sendError(res, 503, 'BUJEOK_LATER', '잠시 후 다시 시도해 주세요.'); }
+  }
+  if (BUJEOK_HOME && pathname === '/api/admin/bujeok-key' && req.method === 'POST') { /* (a new signing key: the old one's public half shown ten minutes more -- or gone at once, `leaked`) */
+    if (!requireAdmin(req, res)) return; const { leaked } = await parseJson(req);
+    return worldEdit(async () => { await bujeokKeys(); const keys = Bujeok.turned(await pointStore.worldValue('bujeokKeys'), nowMs(), leaked === true); await pointStore.setWorldValue('bujeokKeys', keys); bujeokKept = { keys, at: nowMs() }; console.log(`[bujeok] new key ${keys[0].kid}`); return sendJson(res, 200, { ok: true, keys: Bujeok.publicKeys(keys, nowMs()) }); });
+  }
   if (pathname.startsWith('/api/account/') && ['me', 'password', 'entry-file', 'logout'].includes(pathname.slice(13))) {
     const acct = accountOf(req);
     const key = acct && await accessStore.get(acct.keyId);
@@ -5859,6 +5910,7 @@ async function requestHandler(req, res) {
       const hash = await hashPassword(body.next); await dropDevices((d) => d.keyId !== key.id); await accessStore.setPassword(key.id, hash);
       await dropDevices((d) => d.keyId !== key.id).catch((error) => console.error('기기 정리 실패:', error.message)); /* (again: one kept by the old password in between) */
       endOpen(key.id, '비밀번호가 바뀌어 이 접속은 종료되었습니다.', String(req.headers['x-account-token']), String(req.headers['x-session-token'] || ''));
+      await bujeokOut(key.id);
       return sendJson(res, 200, { ok: true });
     }
     if (action === 'entry-file' && !entryKeysOn) return sendError(res, 404, 'NOT_FOUND', '입장 파일은 이제 쓰지 않아요.'); // (v1.10.268)
@@ -12258,6 +12310,13 @@ async function requestHandler(req, res) {
       res.writeHead(200, securityHeaders({ 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(messengerTemplate), 'Cache-Control': 'no-store', 'Content-Security-Policy': embed ? csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'") : csp, ...(embed ? { 'X-Frame-Options': 'SAMEORIGIN' } : {}) }));
       return res.end(messengerTemplate);
     }
+    // 583 부적록 들어가기: its own small page outside /island/ (the installed island app would take that over), the same browsers as the island (585)
+    if (BUJEOK_HOME && pathname === '/bujeok') {
+      if (browserBlocked(req)) return sendChromeOnly(res, req);
+      res.writeHead(200, securityHeaders({ 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(bujeokTemplate), 'Cache-Control': 'no-store' }));
+      return res.end(bujeokTemplate);
+    }
+    if (BUJEOK_HOME && pathname === '/bujeok/keys.json') return sendJson(res, 200, { keys: Bujeok.publicKeys(await bujeokKeys(), nowMs()) });
     // 달마루섬 5단계: the server's own island, told before the island's scripts load (island-map.js) -- a page on it never
     // loads twice to learn the map; on 지금 섬 nothing (the administrator's preview keeps its own way)
     if (pathname === '/plaza/island-live.js') { res.writeHead(200, securityHeaders({ 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' })); return res.end("self.GC_ISLAND_MAP = 'dalmaru'; self.GC_ISLAND_LIVE = true;\n"); }
@@ -12307,6 +12366,7 @@ async function main() {
   herosurvTemplate = (await fsp.readFile(path.join(PUBLIC_DIR, 'herosurv', 'index.html'), 'utf8'))
     .replace(/(src|href)="(\/[^"?#]+\.(?:js|css))"/g, (_, attr, url) => `${attr}="${hashedUrl(codeRevs, url)}"`)
     .replace('__HEROSURV_ASSETS__', escapeAttr(HEROSURV_ASSETS));
+  bujeokTemplate = (await fsp.readFile(path.join(__dirname, 'lib', 'bujeok.html'), 'utf8')).replace(/(src|href)="(\/[^"?#]+\.(?:js|css))"/g, (_, attr, url) => `${attr}="${hashedUrl(codeRevs, url)}"`).replace('__BUJEOK_HOME__', () => escapeAttr(BUJEOK_HOME));
   messengerTemplate = (await fsp.readFile(path.join(PUBLIC_DIR, 'messenger.html'), 'utf8')).replace(/(src|href)="(\/[^"?#]+\.(?:js|css))"/g, (_, attr, url) => `${attr}="${hashedUrl(codeRevs, url)}"`);
   const packStats = {}; const pack = buildAssetManifest(PUBLIC_DIR, ext => Boolean(MIME[ext]), { cacheFile: process.env.NODE_ENV === 'test' ? null : path.join(__dirname, '.cache', 'asset-manifest.json'), stats: packStats }); /* (364: sizes·mtimes kept -- npm install warms it) */
   bootMark(`assets(${packStats.hashed} hashed/${packStats.reused} kept, cache ${packStats.cache || '-'}${packStats.sameCommit ? ' same commit' : ''})`); /* (385: none = the build's file not here) */
@@ -12474,7 +12534,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.626 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.627 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
