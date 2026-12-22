@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.628 — 부적록 접속 안내
+
+- 로그인한 뒤 「내 계정」에서 「부적록 접속」을 누르면 섬 아이디 그대로 부적록에 들어가요.
+
 ## v1.10.627 — 계정 화면 준비 (꺼 둠)
 
 - 계정 화면에 새 기능을 넣을 준비를 했어요. 아직 꺼져 있어요.
