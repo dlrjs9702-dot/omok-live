@@ -5968,8 +5968,8 @@
   function guideTargetOf(kind) {
     const T = globalThis.IslandTerrain; if (!T) return null;
     if (kind === 'attend') return T.facilityDoor('attendance'); /* (1103 9: the guide's work at the attendance desk) */
-    if (kind === 'rod') return T.facilityDoor('store'); /* (458: the 백화점) */
-    if (kind === 'fish') { const me = plaza.controller?.debug?.(); const s = (typeof T.shoreSpots === 'function' ? T.shoreSpots() : []).filter((p) => Number.isFinite(p.x)); if (!me || !s.length) return null; return s.reduce((b, p) => (Math.hypot(p.x - me.x, p.z - me.z) < Math.hypot(b.x - me.x, b.z - me.z) ? p : b)); } /* (458: the nearest shore to fish from) */
+    if (kind === 'rod') { const r = globalThis.IslandStore?.standFor?.('fishing_rod'); return { ...T.facilityDoor('store'), ...(r ? { room: { space: 'store', x: r.x, z: r.z } } : {}) }; } /* (458: the 백화점; inside, the rod itself) */
+    if (kind === 'fish') return (me) => { const s = (typeof T.shoreSpots === 'function' ? T.shoreSpots() : []).filter((p) => Number.isFinite(p.x)); return s.length ? s.reduce((b, p) => (Math.hypot(p.x - me.x, p.z - me.z) < Math.hypot(b.x - me.x, b.z - me.z) ? p : b)) : null; }; /* (458: the nearest shore to fish from -- once out of the 백화점) */
     if (kind === 'games') return T.facilityDoor('games');
     return null;
   }
@@ -7301,7 +7301,7 @@
         plaza.controller?.setTaxiStops?.(data.taxiStops); /* (294 7: one car a stop -- every screen draws it there and back) */
         plaza.controller?.setTaxiRide?.(data.taxi); /* (317: my car's road clock and wait, as the server moves them) */
         if (data.boats) plaza.controller?.setBoats?.(data.boats);
-        { const before = plaza.controller?.myBoat?.(); plaza.controller?.setMyBoat?.(data.boat || null); /* (1.10.390 탐방선: my seat -- or off at the other side) */
+        { const before = plaza.controller?.myBoat?.(); plaza.controller?.setMyBoat?.(data.boat || null, data); /* (1.10.390 탐방선: my seat -- or off at the other side) */
           if (!data.boat && data.boatOut && before !== undefined) showToast(`⛴ ${window.IslandBoat?.DOCKS?.[data.boatOut.dock]?.label || ''}에 내렸어요`, 2600); if (data.boat) plaza.controller?.setBoatPlace?.('dal', 0); if (data.boat) plaza.controller?.setBoatPlace?.('byeol', 0); }
         if (data.escort && !data.jail) startEscort(); /* (D4) */
         if (data.sebae) showToast(`🧧 ${data.sebae.name}: ${data.sebae.say}${data.sebae.added ? ` · 도장 +${data.sebae.added}` : ''}`, 3500); /* (344 A 설날 세배) */

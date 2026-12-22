@@ -30,9 +30,9 @@ test('곤충 동시 잡기: 두 계정이 같은 곤충을 동시에 잡으면 �
   // (Codex 검토 #8) running up to one (faster than a walk, by the server's own poses): it flies off, for everyone
   const left = (await req('/api/island/insects', first)).data.list; const bug = left[0]; assert.ok(bug);
   const runner = await server.enter(await server.issue('달리는손')); await req('/api/test/island/give', runner, { itemId: 'bugnet', qty: 1 });
-  await req('/api/plaza/state', runner, { x: bug.x - 0.9, z: bug.z, yaw: 0, moving: true });
+  await req('/api/plaza/state', runner, { x: bug.x - 1.6, z: bug.z, yaw: 0, moving: true });
   await new Promise((r) => setTimeout(r, 120));
-  await req('/api/plaza/state', runner, { x: bug.x, z: bug.z, yaw: 0, moving: true }); // (0.9 m in about 0.12 s: a run)
+  await req('/api/plaza/state', runner, { x: bug.x, z: bug.z, yaw: 0, moving: true }); // (1.6 m in about 0.12 s: a run -- up to 0.3 s on a busy runner; 0.9 m was one only within 0.17 s)
   const ran = await req('/api/island/insect/catch', runner, { id: bug.id });
   assert.deepEqual([ran.status, ran.data.error], [409, 'BUG_SCARED']);
   assert.equal(((await req('/api/island/bag', runner)).data.items || []).find((e) => e.tool === 'bugnet').uses, 30, 'v1.10.221: a miss wears nothing');
