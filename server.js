@@ -521,12 +521,12 @@ function escapeAttr(value) {
 
 // 1.10.363 메모리: the page cut once per manifest switch (on/off) into shared bytes (lib/page-chunks.js) -- only the
 // session's few values are made per load (was ~2.3 MB of copies a load: eight .replace() over the ~550 KB page)
-const INDEX_KEYS = ['__SESSION_TOKEN__', '__SESSION_ROLE__', '__SESSION_LABEL__', '__SETUP_TICKET__', '__ACCOUNT_TOKEN__', '__ENTRY_NOTICE__', '__BROWSERS__', '__ASSET_MANIFEST__'];
+const INDEX_KEYS = ['__SESSION_TOKEN__', '__SESSION_ROLE__', '__SESSION_LABEL__', '__SETUP_TICKET__', '__ACCOUNT_TOKEN__', '__ENTRY_NOTICE__', '__BROWSERS__', '__BUJEOK_HOME__', '__ASSET_MANIFEST__'];
 const indexParts = { on: null, off: null, of: null };
 function indexPartsFor(on) {
   if (indexParts.of !== indexTemplate) Object.assign(indexParts, { on: null, off: null, of: indexTemplate });
   const k = on ? 'on' : 'off';
-  return (indexParts[k] ??= PageChunks.split(indexTemplate, INDEX_KEYS, { __ASSET_MANIFEST__: assetManifestJson[k] }));
+  return (indexParts[k] ??= PageChunks.split(indexTemplate, INDEX_KEYS, { __ASSET_MANIFEST__: assetManifestJson[k], __BUJEOK_HOME__: escapeAttr(BUJEOK_HOME) }));
 }
 function sendIndex(res, bootstrap = {}) {
   const { chunks, length } = PageChunks.fill(indexPartsFor(assetCacheEnabled), {

@@ -15447,6 +15447,10 @@
     let installPrompt = null; const offered = [byId('installAppBtn')]; const always = [byId('accountInstallBtn'), byId('menuInstallBtn')];
     const standalone = () => Boolean(window.matchMedia?.('(display-mode: standalone)').matches || window.matchMedia?.('(display-mode: fullscreen)').matches || navigator.standalone);
     const show = () => { for (const b of offered) b?.classList.toggle('hidden', !installPrompt || standalone()); for (const b of always) b?.classList.toggle('hidden', standalone()); };
+    { // 기획-229: 「부적록 접속」 -- in the installed app a new window (its own has no address bar to come back with), else this one; no address set: not shown
+      const link = byId('accountBujeokLink'); const home = document.body.dataset.bujeok;
+      if (link && home) { link.href = `${home}?from=island`; if (standalone()) { link.target = '_blank'; link.rel = 'noopener'; } link.classList.remove('hidden'); }
+    }
     const ua = navigator.userAgent || ''; const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
     const WAYS = [
       ['android', '안드로이드 Chrome', ['오른쪽 위 ⋮ 메뉴를 눌러요.', '「앱 설치」 또는 「홈 화면에 추가」를 눌러요.']],
