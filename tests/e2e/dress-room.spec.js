@@ -18,7 +18,10 @@ test('꾸미기 창: 열자마자 내 모습, 항목을 가리키면 바로 입�
   // (bugs 11·12) one line an item beside my 3D look, no pictures; the island under the window drawn twice a second, not
   // every frame; the list to its end
   await expect(page.locator('#skinShopBody .skinCard').first()).toBeVisible();
-  await expect(page.locator('#skinShopBody .newBodyNote')).toHaveText(/산 옷과 꾸밈이 아직 안 보여요/); // (12-22: goes with the new body's clothes)
+  // (12-22: the line and the tag only for what the new body does not show yet)
+  const waits = await page.evaluate(() => { const A = window.IslandAssets; return [...document.querySelectorAll('#skinShopBody .skinCard')].map((c) => { const part = A.WARDROBE[c.querySelector('button').dataset.skin]; return [Boolean(part && !A.REGISTRY[`wear226.${part.slice(5)}`]), c.textContent.includes('새 몸 준비 중')]; }); });
+  expect(waits.length).toBeGreaterThan(5); expect(waits.filter(([want, has]) => want !== has)).toEqual([]);
+  await expect(page.locator('#skinShopBody .newBodyNote')).toHaveCount(waits.some(([want]) => want) ? 1 : 0);
   await expect(page.locator('#skinShopBody .skinCard canvas')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().covered)).toBe(true);
   const drawn = await page.evaluate(() => window.PlazaDebug().draws); await page.waitForTimeout(2000);
