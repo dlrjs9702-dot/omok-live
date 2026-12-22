@@ -49,7 +49,7 @@ test('「부적록 접속」: 브라우저는 같은 창, 받아 둔 앱은 새 
     await page.locator('#loginIdInput').fill(loginId); await page.locator('#loginPasswordInput').fill('secret123'); if (keep) await page.locator('#loginKeep').check();
     await page.locator('#accountLoginForm').getByRole('button', { name: '로그인' }).click(); await expect(link).toBeVisible(); await expect(link).toHaveText('부적록 접속');
     const [play, box] = [await page.locator('#accountPlayBtn').boundingBox(), await link.boundingBox()]; expect(box.y).toBeGreaterThan(play.y); expect(box.height).toBeGreaterThanOrEqual(40); expect(box.height).toBeLessThanOrEqual(play.height); expect(Math.abs(box.width - play.width)).toBeLessThan(1);
-    if (process.env.SHOT_DIR && !app) await page.screenshot({ path: `${process.env.SHOT_DIR}/bujeok-link-${info.project.name}.png` });
+    if (process.env.SHOT_DIR && !app) { await expect(page.locator('#bootView')).toBeHidden({ timeout: 120000 }); await page.screenshot({ path: `${process.env.SHOT_DIR}/bujeok-link-${info.project.name}.png` }); }
     const opened = app ? context.waitForEvent('page') : null; await link.click(); const there = app ? await opened : page;
     await there.waitForURL(`${HOME}?from=island`); expect(context.pages().length).toBe(app ? 2 : 1); if (app) await expect(page.locator('#accountPanel')).toBeVisible();
     await there.goto(`/bujeok#state=${STATE}`);
