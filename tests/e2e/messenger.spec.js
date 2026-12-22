@@ -76,7 +76,8 @@ test('메신저 단독 창: 로그인 유지(새로고침해도), 내 계정에�
   await expect(home.locator('#accountMessengerBtn')).toHaveText('메신저', { timeout: 5000 }); // (read in the 서랍: the button's number at once, 총괄 #402)
   // ✕ closes it; the button again: the same 서랍, the room still open (no window)
   await d.locator('#mCloseEmbed').click(); await expect(home.locator('#messengerDrawer')).toBeHidden();
-  await home.locator('#accountMessengerBtn').click(); await expect(home.locator('#messengerDrawer')).toBeVisible();
+  const held = home.waitForRequest((r) => r.url().endsWith('/api/messenger/stream') && r.frame() !== home.mainFrame(), { timeout: 10000 }); // (12-22: shut, it holds no stream -- this device gets its push -- and opened, a new one)
+  await home.locator('#accountMessengerBtn').click(); await held; await expect(home.locator('#messengerDrawer')).toBeVisible();
   expect(home.context().pages()).toHaveLength(pagesBefore); await expect(d.locator('#messengerRoomName')).toHaveText('우리집');
   await d.locator('#messengerInput').fill('김치찌개');
   await send(d);
@@ -85,6 +86,7 @@ test('메신저 단독 창: 로그인 유지(새로고침해도), 내 계정에�
   // (Codex 검토 2차 #6) a line unsent after the other side got it shows as deleted there too
   await m.locator('#messengerInput').fill('잘못 보냄'); await send(m);
   await expect(d.locator('#messengerMessages .chatMessage', { hasText: '잘못 보냄' })).toHaveCount(1);
+  await expect(m.locator('#messengerMessages .chatMessage.mine', { hasText: '잘못 보냄' }).locator('.messengerReadCount')).toHaveCount(0, { timeout: 2500 }); // (12-22: read, no answer written: the 「1」 goes all the same)
   // v1.10.190 말풍선 메뉴: no 「삭제」 word; PC a right click, a phone a 0.5 s press -- Esc or outside closes it, 삭제 asks once
   const wrong = m.locator('#messengerMessages .chatMessage.mine .chatMessageText', { hasText: '잘못 보냄' });
   await expect(m.locator('#messengerMessages .chatMessage.mine', { hasText: '잘못 보냄' })).not.toContainText('삭제');
@@ -108,7 +110,7 @@ test('메신저 단독 창: 로그인 유지(새로고침해도), 내 계정에�
   await d.locator('#messengerMoreBtn').click();
   await expect(d.locator('#messengerLeaveBtn')).toHaveText('방 나가기');
   await d.locator('#messengerLeaveBtn').click();
-  await expect(d.locator('#mAskText')).toContainText('나가면 대화 내용이 모두 사라지고 다시 초대받아야 들어올 수 있습니다'); await d.locator('#mAsk').getByRole('button', { name: '취소' }).click(); await expect(d.locator('#mAsk')).toBeHidden();
+  await expect(d.locator('#mAskText')).toContainText('대화 내용이 모두 사라져요. 새 메시지가 오면 방이 다시 생겨요.'); await d.locator('#mAsk').getByRole('button', { name: '취소' }).click(); await expect(d.locator('#mAsk')).toBeHidden();
   await expect(d.locator('#messengerRoomName')).toHaveText(mom.nickname); // dismissed: still in
   { const box = await m.locator('#mApp').boundingBox(); const vw = m.viewportSize().width; expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(vw); } // fits a phone too
   { const box = await d.locator('#mApp').boundingBox(); const out = await home.locator('#messengerDrawer').boundingBox(); expect(box.x).toBeGreaterThanOrEqual(out.x - 1); expect(box.x + box.width).toBeLessThanOrEqual(out.x + out.width + 1); } // (the 서랍's page inside the 서랍)
@@ -445,6 +447,22 @@ test('메신저 창을 안 보고 있으면 읽음 처리 안 함: 보낸 쪽 �
   await api(request, `/api/messenger/rooms/${room.id}/messages`, { account: dad.account, body: { text: '마지막 줄' } });
   await expect.poll(() => asked.length, { timeout: 15000 }).toBeGreaterThanOrEqual(2);
   expect(asked[0]).not.toContain('peek=1'); expect(asked[1]).toContain('peek=1');
+  await m.unroute(/\/api\/messenger\/rooms\/[^/]+\/messages\?/); await m.evaluate(() => { window.__away = false; });
+  // (12-22) 이름 바꾸기 asked, a new line came meanwhile, then answered: done at the first press
+  await m.locator('#messengerMoreBtn').click(); await m.locator('#messengerRenameBtn').click(); await expect(m.locator('#mAsk')).toBeVisible();
+  await api(request, `/api/messenger/rooms/${room.id}/messages`, { account: dad.account, body: { text: '이름 바꿔?' } }); await expect(m.locator('#messengerMessages')).toContainText('이름 바꿔?');
+  await m.locator('#mAskInput').fill('우리 식구'); await m.locator('#mAsk').getByRole('button', { name: '바꾸기' }).click(); await expect(m.locator('#messengerRoomName')).toHaveText('우리 식구');
+  // a 1:1 dad has left: mum's words not sent yet stay with their own room; her new line brings dad back in, from that line on
+  const dm = (await api(request, '/api/messenger/dm', { account: dad.account, body: { with: mom.id } })).data.room;
+  await api(request, `/api/messenger/rooms/${dm.id}/messages`, { account: dad.account, body: { text: '첫 줄' } }); await api(request, `/api/messenger/rooms/${dm.id}/leave`, { account: dad.account, body: {} });
+  await m.locator('#messengerInput').fill('쓰던 말');
+  await m.locator('#messengerRoomList button', { hasText: dad.nickname }).click(); await expect(m.locator('#messengerMessages')).toContainText('나갔습니다'); await expect(m.locator('#messengerInput')).toHaveValue('');
+  await m.locator('#messengerInput').fill('돌아와'); await m.locator('#messengerForm').getByRole('button', { name: '보내기' }).click();
+  await expect(m.locator('#messengerMessages .chatMessage.mine', { hasText: '돌아와' }).locator('.messengerReadCount')).toHaveText('1'); // (dad is in the room again, and has not read it)
+  const back = (await api(request, `/api/messenger/rooms/${dm.id}/messages`, { account: dad.account })).data;
+  expect(back.messages.map((x) => x.text)).toEqual(['돌아와']);
+  await expect(m.locator('#messengerMessages .messengerReadCount')).toHaveCount(0, { timeout: 2500 });
+  await m.locator('#messengerRoomList button', { hasText: '우리 식구' }).click(); await expect(m.locator('#messengerInput')).toHaveValue('쓰던 말');
   await context.close();
 });
 

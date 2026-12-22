@@ -44,7 +44,7 @@ self.addEventListener('notificationclick', event => {
   event.notification.close(); const room = event.notification.data?.room;
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const open = wins.find(w => ['/messenger', '/messenger.html'].includes(new URL(w.url).pathname)); // (10절: the messenger app's own start_url too)
+    const open = wins.find(w => ['/messenger', '/messenger.html'].includes(new URL(w.url).pathname) && !new URL(w.url).searchParams.has('embed')); // (10절: the messenger app's own start_url too)
     if (open) { await open.focus(); open.postMessage({ room }); return; }
     await self.clients.openWindow(`/messenger.html${room ? `?room=${encodeURIComponent(room)}` : ''}`);
   })());

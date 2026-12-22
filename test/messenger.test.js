@@ -50,6 +50,9 @@ async function storeBehaves(store) {
   const back = await store.dmRoom('a', 'b');
   assert.deepEqual([back.room.id, back.joined, back.room.members.sort().join()], [d1.room.id, ['b'], 'a,b']);
   assert.equal((await store.messages(back.room.id)).length, 1);
+  assert.deepEqual([back.room.since, back.room.reads.b], [{ b: 1 }, 1]); // back in from here on: what was before is neither shown nor unread
+  const late = await store.createRoom('늦게', 'a', []); await store.post(late.id, 'a', '하나'); await store.post(late.id, 'a', '둘');
+  const let2 = await store.addMembers(late.id, ['b']); assert.deepEqual([let2.reads.b, let2.since], [2, { b: 2 }]); /* (and not shown: from the line they came in on) */ await store.leave(late.id, 'a'); await store.leave(late.id, 'b'); // (a group: the lines from before are not unread)
   // v1.10.90: pin (mine), unsend (the text gone, the line kept), a system line never
   await store.setPinned(back.room.id, 'a', true); await store.setPinned(back.room.id, 'a', true);
   assert.deepEqual((await store.room(back.room.id)).pinned, ['a']);
@@ -201,7 +204,25 @@ test('메신저 API: 관리자 허용 계정만(서버 확인), 방 만들기·�
   assert.equal(kidSees.messages.at(-1).text, '아빠님이 아이님을 초대했습니다.');
   assert.equal((await call(`/api/messenger/rooms/${room.id}/members`, { members: [kid.id] }, dad.token)).data.error, 'BAD_MEMBERS'); // already in
 
+  // 1:1 the other has left (12-22): a new line brings them back in, from that line on; the same line sent again goes once;
+  // reading alone tells the room's open pages how far (`read`), once a step
+  await call(`/api/messenger/rooms/${dm.id}/leave`, {}, dad.token);
+  assert.equal((await call('/api/messenger', undefined, dad.token)).data.rooms.some((r) => r.id === dm.id), false);
+  const ctl = new AbortController(); const stream = await fetch(`${base}/api/messenger/stream`, { headers: { 'X-Account-Token': mom.token }, signal: ctl.signal });
+  let told = ''; (async () => { const dec = new TextDecoder(); for await (const chunk of stream.body) told += dec.decode(chunk, { stream: true }); })().catch(() => {});
+  const twice = await Promise.all([1, 2].map(() => call(`/api/messenger/rooms/${dm.id}/messages`, { text: '아직 있어?', pid: 'tab-mark-1' }, mom.token)));
+  assert.deepEqual(twice.map((r) => r.data.message.seq), [twice[0].data.message.seq, twice[0].data.message.seq]);
+  const seq = twice[0].data.message.seq;
+  const dadRoom = (await call('/api/messenger', undefined, dad.token)).data.rooms.find((r) => r.id === dm.id);
+  assert.deepEqual([dadRoom.unread, dadRoom.last.text, dadRoom.from], [1, '아직 있어?', seq - 1]);
+  for (const from of ['after=0', `after=1`, `before=${seq + 1}`]) assert.deepEqual((await call(`/api/messenger/rooms/${dm.id}/messages?${from}`, undefined, dad.token)).data.messages.map((x) => x.text), ['아직 있어?']);
+  assert.ok((await call(`/api/messenger/rooms/${dm.id}/messages`, undefined, mom.token)).data.messages.length > 3); // mom's own lines stay
+  await call(`/api/messenger/rooms/${dm.id}/messages`, undefined, dad.token); await new Promise((r) => setTimeout(r, 200)); ctl.abort();
+  const reads = [...told.matchAll(/^event: read\ndata: (.*)$/gm)].map((x) => JSON.parse(x[1])).filter((x) => x.by === dad.id);
+  assert.deepEqual(reads, [{ room: dm.id, by: dad.id, seq }]);
+
   // 허용 해제: every call stops at once, the room stays for the others
+  await call(`/api/messenger/rooms/${dm.id}/leave`, {}, dad.token);
   await req(`/api/admin/keys/${dad.id}/messenger`, admin, { allowed: false });
   assert.equal((await call(`/api/messenger/rooms/${room.id}/messages`, undefined, dad.token)).data.error, 'MESSENGER_DENIED');
   assert.equal((await call(`/api/messenger/rooms/${room.id}/leave`, {}, kid.token)).status, 200);
@@ -209,6 +230,7 @@ test('메신저 API: 관리자 허용 계정만(서버 확인), 방 만들기·�
   const momRoom = (await call('/api/messenger', undefined, mom.token)).data.rooms.find((r) => r.id === room.id);
   assert.equal(momRoom.last.text, '아이님이 나갔습니다.');
   assert.equal(momRoom.members.find((m) => m.id === dad.id).active, false); // shut out: not waited for
+  assert.equal((await call(`/api/messenger/rooms/${dm.id}/messages`, { text: '갈까?' }, mom.token)).data.error, 'DM_GONE'); // nor brought back in, and mom is told
 });
 
 // Codex review (v1.10.79): after a number, the next ones from it (no gap past 100 unread); the room cap holds with two
