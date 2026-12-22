@@ -82,6 +82,9 @@ test('성형외과는 쉬는 중(565 A: 차감 없이 거절)·염색사: 미보
   const before = await balance();
   assert.equal((await dye('avatar_outfit_999', 'c12')).status, 400); // no such owned outfit
   assert.equal((await dye('avatar_hair_1', 'c99')).status, 400);
+  for (const id of ['avatar_winter_outfit_santa', 'avatar_winter_outfit_xmas_sweater', 'avatar_hat_15']) { // (582: a dye changes nothing on these -- an old page asking is refused before anything is taken)
+    assert.ok(!shop.dyeable.includes(id), id); const no = await dye(id, 'c12'); assert.equal(no.status, 400); assert.equal(no.data.error, 'NOT_DYEABLE');
+  }
   assert.equal(await balance(), before);
   const dyed = await dye('avatar_hair_1', 'c12');
   assert.equal(dyed.status, 200);

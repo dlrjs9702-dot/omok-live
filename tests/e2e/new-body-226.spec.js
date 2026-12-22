@@ -18,6 +18,13 @@ test('새 몸 기본: 남자 226 · 여자 228, 서로에게도 새 몸, 메뉴�
   await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug().othersBody().map((o) => o.url).join(' ')), { timeout: 45000 }).toMatch(/player228_girl\.glb/);
   /* a clip plays on the new body: walk */
   await expect.poll(() => boy.page.evaluate(() => JSON.stringify(window.PlazaDebug().body211('walk'))), { timeout: 30000 }).toMatch(/"model":true,.*"held":true/);
+  /* a blink: the old body's shut eyes never drawn (they came in the air behind the new head) */
+  expect(await boy.page.evaluate(() => new Promise((ok) => { const D = window.PlazaDebug(); const was = D.feeling().blinks || 0; const t0 = Date.now(); const id = setInterval(() => { const f = D.feeling(); if (f.shown.some((x) => x.includes('_x_')) || (f.blinks || 0) > was + 1 || Date.now() - t0 > 20000) { clearInterval(id); ok({ blinked: (f.blinks || 0) > was, old: f.shown.filter((x) => x.includes('_x_')) }); } }, 15); }))).toEqual({ blinked: true, old: [] });
+  /* a lost thing picked up: on the chest, before me -- it hung on the back (the new body's file faces the other way) */
+  const lost = (await post(request, '/api/test/island/lost', boy.token, {})).data.event; const carry = () => boy.page.evaluate(() => window.PlazaDebug().carry);
+  await boy.page.evaluate(([x, z]) => window.PlazaWarp(x, z), [lost.x, lost.z]); await boy.page.locator('#plazaStage').focus();
+  await expect.poll(async () => { if ((await carry()).mine !== lost.id) await boy.page.keyboard.press('Space'); await boy.page.waitForTimeout(1000); return (await carry()).mine; }, { timeout: 30000 }).toBe(lost.id);
+  await expect.poll(carry, { timeout: 60000 }).toMatchObject({ arms: true, held: true, on: 'Chest', front: true });
   /* the menu: back to the old body */
   await boy.page.evaluate(() => { const t = document.getElementById('newBodyToggle'); t.checked = true; t.dispatchEvent(new Event('change')); });
   await expect.poll(() => url(boy.page), { timeout: 30000 }).not.toMatch(/player22[68]/);

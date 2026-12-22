@@ -188,8 +188,8 @@ market: Object.freeze([['cocoa', '핫초코', 27], ['sweetpotato', '군고구마
   }
   // the next festival from `ms` on (for 「곧」 notes), or null
   function nextFestival(ms, override = {}) {
-    const day = dayOf(ms); let best = null;
-    for (const f of FESTIVALS) { const d = festivalDays(f, override); if (!d.off && d.start > day && (!best || d.start < best.start)) best = { ...f, start: d.start, end: d.end }; }
+    let best = null; /* (검토 C 12-22: by its hour -- on 12-31 before 18:00 the countdown is still the next) */
+    for (const f of FESTIVALS) { const d = festivalDays(f, override); if (!d.off && kstAt(d.start, f.fromHour ?? 0) > ms && (!best || d.start < best.start)) best = { ...f, start: d.start, end: d.end }; }
     return best;
   }
   // the contest of `ms`'s day (kind, its day, open now or not), or null; `override.contest` { day: kind } puts one on a day (tests, admin)

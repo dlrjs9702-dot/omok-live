@@ -3616,7 +3616,7 @@ async function settleEventContests() {
 async function noticeEvents() {
   const now = festivalNow(); const override = await calendarOverride(); const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
   const f = IslandCalendar.festivalAt(now, override); const c = IslandCalendar.contestAt(now, override); const notes = [];
-  if (f) notes.push([`festival:${f.id}`, `[행사] ${f.name} (${md(f.start)}~${md(f.end)})`, `${f.name} 기간이에요! 대청마당 남쪽 행사 주민에게서 할 일을 보고 도장을 모아, 옆 가판대에서 한정 물건·칭호로 바꿔요. 남은 도장은 행사가 끝나면 사라져요.`]);
+  if (f) notes.push([`festival:${f.id}`, `[행사] ${f.name} (${md(f.start)}~${md(f.end)})`, f.shop.length ? `${f.name} 기간이에요! 대청마당 남쪽 행사 주민에게서 할 일을 보고 도장을 모아, 옆 가판대에서 한정 물건·칭호로 바꿔요. 남은 도장은 행사가 끝나면 사라져요.` : f.say]);
   if (IslandTerrain.STREET_Z) notes.push(['village:230', '[섬 소식] 울타리 마을이 생겼어요', '툇마루섬 남쪽, 기차 고리 너머에 새 땅이 생겼어요. 집들이 모두 울타리 마을로 이사했어요 — 울타리 안이 내 마당이에요. 새 집터 신청도 관공서에서 할 수 있어요.']); // (v1.10.230)
   if (weeklyOn()) { const w = newWeek(); const clothes = SkinCatalog.weeklySkins(w).map((id) => skinById(id)?.name).filter(Boolean); const pieces = IslandFurniture.weeklyOf(w).map((id) => IslandFurniture.good(id).name); notes.push([`weeklynew:${w}`, '[이번 주 신상] 옷 10 · 가구 6', `월요일마다 바뀌어요. 백화점 2층 옷가게: ${clothes.join(', ')}. 3층 가구 「이번 주 신상」: ${pieces.join(', ')}. 다음 월요일 0시까지만 팔아요(이미 산 건 그대로).`]); } // (v1.10.227 주간 신상)
   if (c && c.day === IslandCalendar.CONTEST.first) notes.push(['weekly:first', '[대회] 매주 대회 시작', `토요일은 낚시 대회, 일요일은 곤충 대회(${c.from}~${c.to}시)! 대청마당 남쪽 행사 주민 곁에서 3분 판을 시작해요. 그날 최고 기록 1~3등에게 트로피·칭호·포인트, 토요일 낚시 1등은 영웅마루에 서요.`]);
@@ -5760,7 +5760,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.622' });
+    return sendJson(res, 200, { ok: true, version: '1.10.624' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -10089,10 +10089,10 @@ async function requestHandler(req, res) {
     if (body.bigCatch) bigCatchAt.set(pointAccountForSession(session), nowMs()); else if (body.bigCatch === false) bigCatchAt.delete(pointAccountForSession(session));
     return sendJson(res, 200, { ok: true, always: dailyAlways });
   }
-  if (process.env.NODE_ENV === 'test' && pathname === '/api/test/contest/clock' && req.method === 'POST') { // move the contest's clock: 'live' (1 min in), 'end' (just after), 'after' (its tent down: none on), 'reset'
+  if (process.env.NODE_ENV === 'test' && pathname === '/api/test/contest/clock' && req.method === 'POST') { // move the contest's clock: 'soon' (1 min before), 'live' (1 min in), 'end' (just after), 'after' (its tent down: none on), 'reset'
     const body = await parseJson(req); const cfg = (await pointStore.worldValue('contest'))?.config; const k = IslandContest.dayContest(nowMs(), cfg); /* (today's) */
     if (body.forget) contestBoard = { id: null, rows: new Map() }; /* (485 Codex A1: as after a restart -- the board in memory gone) */
-    contestShiftMs = body.to === 'live' ? k.start + 60000 - nowMs() : body.to === 'end' ? k.end + 1000 - nowMs() : body.to === 'after' ? k.end + IslandContest.TENT_AFTER_MS + 60000 - nowMs() : 0;
+    contestShiftMs = body.to === 'soon' ? k.start - 60000 - nowMs() : body.to === 'live' ? k.start + 60000 - nowMs() : body.to === 'end' ? k.end + 1000 - nowMs() : body.to === 'after' ? k.end + IslandContest.TENT_AFTER_MS + 60000 - nowMs() : 0;
     if (body.to === 'live') { if ((await pointStore.worldValue('soloContestResult'))?.id === k.id) await pointStore.setWorldValue('soloContestResult', null); await pointStore.setWorldValue('contestHistory', ((await pointStore.worldValue('contestHistory')) || []).filter((h) => h.id !== k.id)); contestBoard = { id: null, rows: new Map() }; await pointStore.setWorldValue(`contestBoard:${k.id}`, null); } // (the real clock may have closed today's contest already, empty; 대회 순위: a fresh board each time -- the PC and phone runs on one local server left the PC's rows when the real clock had settled another day's in between)
     contestKindTest = body.to === 'reset' ? null : IslandContest.KINDS[body.kind] ? body.kind : contestKindTest;
     const c = await contestState(); if (c.phase === 'done') await settleContest(c); contestKeeperDuty(c); contestPhase = c.phase; broadcastIsland('contest', { phase: c.phase, id: c.id });
@@ -12474,7 +12474,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.622 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.624 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had
