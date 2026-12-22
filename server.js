@@ -1721,11 +1721,13 @@ async function soloBoard() {
 // once by its claim, the record last -- a failed run gives nothing twice and is tried again the next minute.
 const SOLO_FIRST_WEEK = '2026-11-02'; // (v1.10.250: the week the weekly records began)
 let soloSettling = null;
+/* (serverperf: every minute asked the store again for every week since the first, one query each and 7 more a week -- a week closed stays closed) */
+const closedWeeks = new Set(); const weekClosed = async (key) => { if (!closedWeeks.has(key) && await pointStore.settlementOf(key)) closedWeeks.add(key); return closedWeeks.has(key); };
 async function settleSoloWeeks(now = nowMs()) {
   if (soloSettling) return soloSettling;
   soloSettling = (async () => {
     for (let week = SOLO_FIRST_WEEK, last = previousWeek(climbWeekOf(now)); week <= last; week = nextWeekOf(week)) {
-      const key = `solo_week:${week}`; if (await pointStore.settlementOf(key)) continue;
+      const key = `solo_week:${week}`; if (await weekClosed(key)) continue;
       const nameOf = await soloNames(); const games = {}; const firsts = new Map();
       for (const g of SoloRanking.GAMES) {
         const top = SoloRanking.rank(g.id, await pointStore.soloLeaders({ game: g.id, level: g.board, week })).slice(0, 3).map((r) => ({ rank: r.rank, userId: r.userId, name: nameOf(r.userId), best: r.best }));
@@ -1846,7 +1848,7 @@ async function settleWeeklyTitles(now = nowMs()) {
       // every week from the first, oldest first; a closed one is skipped, so a failed run leaves no week out (Codex review)
       for (let week = WEEKLY_FIRST_WEEK, last = previousWeek(climbWeekOf(now)); week <= last; week = nextWeekOf(week)) {
         const key = `${id}_week:${week}`;
-        if (await pointStore.settlementOf(key)) continue;
+        if (await weekClosed(key)) continue;
         const rows = (await def.rows(new Date(weekStartMs(week)).toISOString(), new Date(weekStartMs(nextWeekOf(week))).toISOString()))
           .sort((a, b) => (def.asc ? (a.ms ?? a.total) - (b.ms ?? b.total) : b.total - a.total) || String(a.lastAt).localeCompare(String(b.lastAt)) || a.userId.localeCompare(b.userId)); /* (497 A: a course's time, lower first) */
         const labels = new Map((await accessStore.list()).map((k) => [`guest:${k.id}`, k.label]));
@@ -1861,8 +1863,9 @@ async function settleWeeklyTitles(now = nowMs()) {
 let soloTitleWeekPin = null; // (NODE_ENV=test only: /api/test/solo/settle asCurrent)
 async function refreshWeeklyTitles(now = nowMs()) {
   const week = previousWeek(climbWeekOf(now)); let changed = false;
+  const solo = await pointStore.settlementOf(`solo_week:${soloTitleWeekPin || week}`); /* (a test's settled week held as the current one; read once for its 22 titles) */
   for (const id of Object.keys(WEEKLY_TITLES)) {
-    const def = WEEKLY_TITLES[id]; const solo = def.solo ? await pointStore.settlementOf(`solo_week:${soloTitleWeekPin || week}`) : null; /* (a test's settled week held as the current one) */
+    const def = WEEKLY_TITLES[id];
     const r = def.solo ? null : await pointStore.settlementOf(`${id}_week:${week}`); const holder = def.solo ? (def.solo === 'star' ? solo?.star || [] : solo?.games?.[def.solo]?.[0]?.userId || null) : r?.holder ?? r?.fishking ?? null;
     if (weeklyCache[id].week === week && JSON.stringify(weeklyCache[id].holder) === JSON.stringify(holder)) continue;
     weeklyCache[id] = { week, holder, statue: def.solo || def.noStatue ? null : await kingStatue(holder, r) }; changed = true; /* (the solo titles and 이번 주 큰손: no statue) */
