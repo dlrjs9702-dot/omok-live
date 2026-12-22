@@ -34,8 +34,13 @@ test('487 #5 · #14: a house style change charged once each, a request again cha
   const stand = (who, x, z) => req('/api/plaza/state', who, { x, z, yaw: 0, moving: false });
   const bal = async () => (await req('/api/points', a)).data.balance;
   const lot = Y.lotById('lot6'); const door = T.facilityDoor('townhall'); await stand(a, door.x, door.z); assert.equal((await req('/api/island/townhall/enter', a, {})).status, 200);
-  assert.equal((await req('/api/home/apply', a, { lot: lot.id, roof: 'red' })).status, 200);
+  /* (7-3 #2) the store down while paying: nothing paid, no house; its answer lost: paid once, the house there -- asked again, told so */
+  { const b0 = await bal(); const fail = (body) => req('/api/test/store/fail', null, { method: 'charge', ...body }); const ask = () => req('/api/home/apply', a, { lot: lot.id, roof: 'red' });
+    await fail({}); assert.equal((await ask()).status, 500); assert.equal(await bal(), b0); assert.equal((await req('/api/home', a)).data.mine, null);
+    await fail({ after: true }); assert.equal((await ask()).status, 500); const paid = b0 - await bal(); assert.ok(paid > 0); assert.equal((await ask()).data.error, 'HAS_HOME'); assert.equal(b0 - await bal(), paid); assert.equal((await req('/api/home', a)).data.mine.lot, lot.id); }
   const ex = T.roomWorld(T.TOWNHALL_ROOM.exit.lx, T.TOWNHALL_ROOM.exit.lz); await stand(a, ex.x, ex.z); await req('/api/island/townhall/leave', a, {});
+  { const fail = { method: 'charge', after: true }; const b1 = await bal(); const look = { floor: H.FLOORS[4], requestId: crypto.randomUUID() }; await req('/api/test/store/fail', null, fail);
+    assert.equal((await req('/api/home/style', a, look)).status, 500); const b2 = await bal(); assert.ok(b2 < b1); const again = await req('/api/home/style', a, look); assert.equal(again.status, 200); assert.equal(again.data.home.floor, H.FLOORS[4], '7-3 #2: paid, its answer lost -- the floor kept'); assert.equal(await bal(), b2); }
   let b0 = await bal(); const one = await req('/api/home/style', a, { floor: H.FLOORS[1], requestId: crypto.randomUUID() }); assert.equal(one.status, 200, JSON.stringify(one.data)); const price = b0 - await bal(); assert.ok(price > 0);
   b0 = await bal(); const rid = crypto.randomUUID(); assert.equal((await req('/api/home/style', a, { floor: H.FLOORS[2], wall: H.WALLS[1], requestId: rid })).status, 200);
   assert.equal(b0 - await bal(), 2 * price, '#5: two changes, two charges');

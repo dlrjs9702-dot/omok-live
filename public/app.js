@@ -4081,7 +4081,7 @@
       if (furnitureBusy) return; furnitureBusy = true; buy.disabled = true;
       try {
         const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
-        const r = await api('/api/island/furniture/buy', { method: 'POST', body: JSON.stringify({ slot, requestId: crypto.randomUUID() }) });
+        const r = await orderOnce('/api/island/furniture/buy', { slot });
         plazaDialog.close(); showToast(`${r.name} — 가구 창고에 넣었어요`, 4000); await refreshFurniture(); /* (the points: the server tells, notifyPointsChanged) */
       } catch (error) { showToast(error.message, 4000); await refreshFurniture(); } finally { furnitureBusy = false; buy.disabled = false; }
     });

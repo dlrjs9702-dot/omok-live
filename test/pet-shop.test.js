@@ -65,6 +65,11 @@ test('펫샵: 승강기 3층, 곁에서만·먼저 온 한 명만·하루 한 �
   assert.deepEqual((await req('/api/island/pet', won.token, { uid: adopted.uid })).data.pet, { kind: pet.kind, coat: pet.coat, name: adopted.name });
   assert.equal((await req('/api/island/pet', won.token, { uid: 'not-mine-0000' })).data.error, 'NOT_MINE');
   assert.equal((await req('/api/island/pet', won.token, { kind: null })).data.pet, null);
+  // (7-3 #2) paid, its answer lost: the pet is theirs, sold for everyone, paid once
+  { const third = shop.pets[2]; const at = P.petAt(shop.day, third.slot, Date.now()); await req('/api/plaza/state', lost.token, { x: at.x + 0.6, z: at.z, yaw: 0, moving: false }); const purse = async () => (await req('/api/skins', lost.token)).data.balance;
+    const had = await purse(); await req('/api/test/store/fail', null, { method: 'charge', after: true }); const adopt = () => req('/api/island/petshop/adopt', lost.token, { slot: third.slot, name: '셋째' });
+    assert.equal((await adopt()).status, 500); assert.equal(had - await purse(), third.price); assert.deepEqual((await req('/api/island/pets', lost.token)).data.pets.map((p) => p.name), ['셋째']);
+    assert.equal((await req('/api/island/petshop', won.token)).data.pets[2].sold, true); assert.equal((await adopt()).data.error, 'ALREADY_OWNED', '데려간 사람에게는 「이미 함께 살아요」'); assert.equal(had - await purse(), third.price); }
   // the 잡화점 sells pets no more
   assert.ok(!S.SHELF.some((s) => s.id.startsWith('pet_')));
 });

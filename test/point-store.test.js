@@ -43,6 +43,13 @@ async function exercise(t, makeStore) {
     const refused = await store.charge({ userId: U, claimId: 'resident_bet:claimtest02:stake', price: 10 ** 9, title: '내기' }).catch((e) => e);
     assert.equal(await store.hasClaim('resident_bet:claimtest02:stake'), false, String(refused?.reason || refused?.message || ''));
   });
+  await t.test('결제와 물건은 한 번에: 모자라면 물건도 없음, 같은 번호는 물건을 다시 쓰지 않음 (7-3 #2)', async () => {
+    const U = 'guest:0e0e0e0e-0e0e-4e0e-8e0e-0e0e0e0e0e0e'; await store.ensureAccount(U); const claimId = 'furniture:base:world:paytest01'; const key = `furniture:${U}`;
+    assert.equal((await store.charge({ userId: U, claimId, price: 10 ** 8, title: '의자', world: { [key]: ['a'] } })).reason, 'insufficient'); assert.equal(await store.worldValue(key), null);
+    assert.equal((await store.charge({ userId: U, claimId, price: 1000, title: '의자', world: { [key]: ['a'], paytest: { n: 1 } } })).applied, true);
+    assert.deepEqual([await store.worldValue(key), await store.worldValue('paytest')], [['a'], { n: 1 }]);
+    await store.setWorldValue(key, []); assert.equal((await store.charge({ userId: U, claimId, price: 1000, title: '의자', world: { [key]: ['b'] } })).applied, false); assert.deepEqual(await store.worldValue(key), []);
+  });
   await t.test('신규 계정은 100,000P를 한 번만 받는다', async () => {
     const first = await store.ensureAccount(A);
     const again = await store.ensureAccount(A);
