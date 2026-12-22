@@ -64,3 +64,4 @@
 :root[data-theme="light"] #twentyPanel :is(.twentyEmpty, .twentyOlderLog summary) { color: rgba(244, 245, 252, .7); }
 :root[data-theme="light"] .gamePanelHead :is(#oldmaidStatus, #gostopMeta, #yutLastThrow), :root[data-theme="light"] .halliPanel #halliStatus.gamePanelHead { color: var(--l-text); }
 :root[data-theme="light"] body.roomPlaying.partyGame #twentyCategory { color: #fff; }
+:root[data-theme="light"] .resultTitle { color: #f8fafc; } /* (화려한 승리! · +포인트: on its dark card in either theme) */
