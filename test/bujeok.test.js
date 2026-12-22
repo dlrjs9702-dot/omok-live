@@ -104,8 +104,12 @@ test('부적록 나가기 알림: 비밀번호 바꾸기 · 초기화 · 막기 
   const gone = await fetch(`${on.server.base}/api/admin/keys/${id}`, { method: 'DELETE', headers: { 'X-Session-Token': on.server.admin } }); assert.equal(gone.status, 200); const left = list(); assert.equal(left.length, 1); assert.equal(left[0].id, id);
 });
 
-test('부적록 입장권: 설정이 비면 화면도 API도 없음', async (t) => {
+test('부적록 입장권: 설정이 비면 화면도 API도 없고, 첫 쪽에 단추의 주소도 없음', async (t) => {
   const on = await setup(t, { BUJEOK_HOME: '' }); const one = await on.join('bj_off', '꺼짐');
   assert.equal((await fetch(`${on.server.base}/bujeok`)).status, 404); assert.equal((await on.call('/bujeok/keys.json')).status, 404); assert.equal((await on.ask(one)).status, 404); assert.equal((await on.admin('/api/admin/bujeok-key', {})).status, 404);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(on.dir, 'points.json'), 'utf8')).island?.world?.bujeokSub, undefined);
+  const first = async () => { const html = await (await fetch(`${on.server.base}/`)).text(); return [/ data-bujeok="([^"]*)"/.exec(html)?.[1], /<a id="accountBujeokLink" class="([^"]*)">/.exec(html)?.[1].split(' ').includes('hidden')]; };
+  assert.deepEqual(await first(), ['', true]); /* (「부적록 접속」: hidden in the page, no address to show it with) */
+  assert.equal((await on.call('/api/account/password', { current: 'secret123', next: 'secret456' }, { 'X-Account-Token': one })).status, 200); /* (BUJEOK_LOGOUT not set: a password changed keeps no notice) */
+  const world = JSON.parse(fs.readFileSync(path.join(on.dir, 'points.json'), 'utf8')).island?.world; assert.deepEqual([world?.bujeokSub, world?.bujeokKeys, world?.bujeokOut], [undefined, undefined, undefined]);
+  await on.server.stop(); await on.start({ BUJEOK_HOME: HOME }); assert.deepEqual(await first(), [HOME, true]); /* (set: the address in the page; app.js shows the link) */
 });

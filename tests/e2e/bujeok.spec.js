@@ -42,6 +42,12 @@ test('「부적록 접속」: 브라우저는 같은 창, 받아 둔 앱은 새 
   const api = async (route, body, headers = {}) => { const o = { headers: { 'X-Forwarded-For': ip(), ...headers } }; return (body === undefined ? await request.get(route, o) : await request.post(route, { ...o, data: body })).json(); };
   const admin = { 'X-Session-Token': (await api('/api/admin/login', { password: adminPassword })).sessionToken }; const loginId = `bl${Date.now().toString(36)}${info.project.name.length}`;
   await api('/api/account/signup', { realName: '가나다', loginId, password: 'secret123', nickname: `접속${Date.now() % 100000}` }); const row = (await api('/api/admin/signups', undefined, admin)).signups.find((s) => s.loginId === loginId); await api(`/api/admin/signups/${row.id}/approve`, {}, admin);
+  { // the address not set (as the live server until it is switched on: the page with none): 「게임 접속」 there, no link to the sister game
+    const context = await browser.newContext({ ...(info.project.use || {}), extraHTTPHeaders: { 'X-Forwarded-For': ip() } }); const page = await context.newPage();
+    await page.route((u) => u.pathname === '/', async (r) => { const got = await r.fetch(); const html = await got.text(); expect(html).toContain(`data-bujeok="${HOME}"`); await r.fulfill({ response: got, body: html.replace(`data-bujeok="${HOME}"`, 'data-bujeok=""') }); });
+    await page.goto('/'); await page.locator('#loginIdInput').fill(loginId); await page.locator('#loginPasswordInput').fill('secret123'); await page.locator('#accountLoginForm').getByRole('button', { name: '로그인' }).click();
+    await expect(page.locator('#accountPlayBtn')).toBeVisible(); await expect(page.locator('#accountBujeokLink')).toBeHidden(); await context.close();
+  }
   for (const [app, keep] of [[false, false], [true, true], [true, false]]) {
     const context = await browser.newContext({ ...(info.project.use || {}), extraHTTPHeaders: { 'X-Forwarded-For': ip() } }); await context.route(`${HOME}**`, (r) => r.fulfill({ contentType: 'text/html', body: '<h1>부적록</h1>' }));
     if (app) await context.addInitScript(() => { const real = window.matchMedia.bind(window); window.matchMedia = (q) => (q === '(display-mode: standalone)' ? Object.assign(new EventTarget(), { matches: true, media: q, addListener() {}, removeListener() {} }) : real(q)); });
