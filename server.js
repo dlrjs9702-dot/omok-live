@@ -1681,11 +1681,15 @@ async function soloNames() { const labels = new Map((await accessStore.list()).m
 const soloFirsts = new Map();
 /* improve 12 · 네온 G2: a solo game finished (its record kept, not a too-fast one) is a game played for the daily and weekly missions -- 「draw」:
    a played game, never a win (the 1승 · 3승 ones stay the rooms'); its own id once. Achievements still read the rooms' match records */
-function soloMission(account, game, id, kept, at = nowMs()) { /* (at: Codex 561~600 P2 · 596 -- the game's own end, its weekly record's day and week) */
+function soloMission(account, game, id, kept, at = nowMs(), room = null) { /* (at: Codex 561~600 P2 · 596 -- the game's own end, its weekly record's day and week) */
   if (!kept || !account || !rewardsEnabled(account)) return;
   pointStore.recordMissionMatch({ userId: account, matchId: `solo:${id}`, gameType: String(game).toLowerCase().replace(/[^a-z0-9]/g, '') || 'solo', result: 'draw', clean: true, opponents: [], friendly: false }, at)
-    .then((done) => { const lines = done.applied ? [...toastLines(done), ...weeklyToastLines(done)] : []; if (lines.length) notifyAccount(account, 'missionUpdate', { lines, doneCount: done.view.doneCount, total: done.view.total }); if (done.rewards.length) notifyPointsChanged([account]); })
+    .then((done) => missionNews(account, done, done.applied ? [...toastLines(done), ...weeklyToastLines(done)] : [], room))
     .catch((error) => console.error('[solo] 미션 실패:', error.message));
+}
+function missionNews(account, done, lines, room = null) { // (`room`: whoever is in a room has its stream only, no lobby one)
+  if (lines.length) { const news = { lines, doneCount: done.view.doneCount, total: done.view.total }; notifyAccount(account, 'missionUpdate', news); if (room) notifyRoomAccount(room, account, 'missionUpdate', news); }
+  if (done.rewards.length) notifyPointsChanged([account]);
 }
 async function soloWeekRank(account, game, level, at = nowMs()) { /* (443 Codex 433~440 #9: the week of the round's end, as its record's) */
   soloBoardCache = null; /* (a clear: the board reads it at once) */ const g = SoloRanking.BY_ID[game]; if (!g) return null; const week = climbWeekOf(at);
@@ -4263,7 +4267,7 @@ function settleRoomBet(room) {
 const PARTY_MISSIONS = new Set(['pictionary', 'twentyquestions', 'liar', 'pandemic']);
 function partyMissions(room) {
   if (!PARTY_MISSIONS.has(room.gameType) || !['finished', 'draw'].includes(room.game.status) || ['resign', 'disconnect'].includes(room.game.endReason)) return;
-  for (const seat of recordSeats(room)) soloMission(pointAccountForParticipant(holderOf(room, seat)), room.gameType, `${room.id}:${room.game.round}`, true);
+  for (const seat of recordSeats(room)) soloMission(pointAccountForParticipant(holderOf(room, seat)), room.gameType, `${room.id}:${room.game.round}`, true, nowMs(), room);
 }
 const usageGames = new WeakMap(); /* (1.10.469: room -> the game last counted -- recordFinishedMatch runs again on a retry) */
 async function recordFinishedMatch(room) {

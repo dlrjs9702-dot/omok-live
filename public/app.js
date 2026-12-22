@@ -8744,6 +8744,7 @@
     if (item.reason === 'daily_mission') return `오늘의 미션 · ${item.memo || '완료'}`;
     if (item.reason === 'achievement') return `업적 · ${item.memo || '달성'}`;
     if (item.reason === 'weekly_mission') return `주간 미션 · ${item.memo || '완료'}`;
+    if (item.reason === 'island_week_bonus') return '주간 생활활동';
     if (item.reason === 'climb_daily') return `등반 도전 · ${item.memo || '기록'}`; // v1.9.4
     if (item.reason === 'donation') return `기부 · ${item.memo || '소각'}`; // v1.10.5
     if (item.reason === 'nickname') return `개명소 · ${item.memo || '이름 변경'}`; // v1.10.9
@@ -9980,6 +9981,12 @@
   const islandSellEventNote = () => { const run = islandEventsRunning().filter((e) => e.kind === 'sell'); return run.length ? `🎉 ${run.map((e) => e.label).join(' · ')} 적용 중 (잡화점에서 산 것은 원래 값)` : ''; };
   const tigerShown = new Set(); /* (tiger review #4: the catches this page has shown) */
   const tigerLostText = (p) => (p.unsaved ? '가방은 그대로예요.' : Array.isArray(p.lost) && p.lost.length ? `호랑이에게 ${p.lost.join(', ')}을(를) 잃었어요.` : '다행히 잃은 물건은 없어요.');
+  // v1.7.16: the server counted this for my missions; a few short lines, one after another (`after`: on the island, behind the catch's or
+  // the game's own note, which comes with the answer a moment later and would take the one place)
+  function missionNews(news, after = 0) {
+    if (Number.isInteger(news.doneCount)) missionBtn.textContent = `미션 ${news.doneCount}/${news.total}`;
+    (Array.isArray(news.lines) ? news.lines : []).slice(0, 6).forEach((line, index) => setTimeout(() => showToast(String(line), 2200), after + index * 2300));
+  }
   function handleLobbySseBlock(block) {
     if (!block || block.startsWith(':')) return;
     let event = 'message';
@@ -9992,6 +9999,7 @@
     let parsed;
     try { parsed = JSON.parse(data); } catch { return; }
     if (event === 'restart') { serverRestarting(); return; } // 300 (나)
+    if (event === 'missionUpdate') { missionNews(parsed, 3300); return; }
     if (event === 'tigers') { plaza.controller?.setTigers?.(Array.isArray(parsed.list) ? parsed.list : []); return; } /* (383 Codex #15: their own frame, only near 별마루섬) */
     if (event === 'plaza') { plaza.controller?.setTrainService?.(parsed.trainService); if (parsed.taxiStops) plaza.controller?.setTaxiStops?.(parsed.taxiStops); /* (1.10.376 별마루섬 호랑이: 383 Codex #15 in their own 'tigers' frame) */ /* (Codex 311-320 #7: the empty cars going back) */ plazaPlayers = Array.isArray(parsed.players) ? parsed.players : []; showPlazaPlayers(); return; }
     if (event === 'islandEvent') { forgetIslandEvents(parsed.removed); return; } // v1.10.11: solved by someone: gone everywhere at once
@@ -10137,9 +10145,7 @@
     } else if (event === 'rpgTick') {
       if (isRpgGame()) rpgBridge.controller?.tick(parsed);
     } else if (event === 'missionUpdate') {
-      // v1.7.16: the server counted this match for my missions; a few short lines, one after another.
-      if (Number.isInteger(parsed.doneCount)) missionBtn.textContent = `미션 ${parsed.doneCount}/${parsed.total}`;
-      (Array.isArray(parsed.lines) ? parsed.lines : []).slice(0, 6).forEach((line, index) => setTimeout(() => showToast(String(line), 2200), index * 2300));
+      missionNews(parsed);
     } else if (event === 'sessionExpired') {
       expireSession(parsed.message);
     }
