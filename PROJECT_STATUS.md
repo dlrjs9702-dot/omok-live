@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.620 — 프레임 상자(?fps, 561 A) · 흔들리는 시험 둘(스파이더맨 그네 · 설날 세배)
+
+- 주소 끝에 ?fps를 붙이면 화면 왼쪽 위에 이 기기의 프레임 수와 메모리가 보여요.
+
 ## v1.10.619 — 1.10.619: 변신 속도 상한 · 손 소품 · 다른 사람 동작 복구
 
 - 아이언맨 · 배트모빌이 크게 꺾을 때 최고 속도를 넘지 않아요. 몸이나 옷을 바꿔도 손에 든 물건이 그대로 있고, 다른 사람 동작도 굳지 않아요.
