@@ -2396,7 +2396,9 @@ function collectTaxes(now = nowMs(), forced = null) {
   taxRunning = (async () => {
     // the days since the last one collected, oldest first (a server asleep through days takes each of them -- Codex
     // review), at most the last 30; the very first run takes today only
-    const last = forced ? null : (await pointStore.worldValue('taxDone')) || await pointStore.taxLastDay(); /* (7-3 #6: the last day every account was asked -- a run stopped half way is run again) */
+    let last = forced ? null : await pointStore.worldValue('taxDone'); /* (7-3 #6: the last day every account was asked -- a run stopped half way is run again) */
+    if (!forced && !last) { last = (await pointStore.taxLastDay()) || 'none'; await pointStore.setWorldValue('taxDone', last); } /* (kept before the first one's: stopped half way, taxLastDay is today already) */
+    if (last === 'none') last = null;
     const days = [];
     for (let d = day, n = 0; n < 30 && (!last || d > last); n += 1) { days.unshift(d); if (!last) break; d = kstDate(Date.parse(`${d}T12:00:00+09:00`) - 86400000); }
     const changed = new Set();
@@ -7923,7 +7925,7 @@ async function requestHandler(req, res) {
     if (!/^[A-Za-z0-9_-]{8,64}$/.test(requestId)) return sendError(res, 400, 'BAD_REQUEST', '주문 번호가 올바르지 않아요.');
     if (inArrears(account)) return sendError(res, 409, 'IN_ARREARS', ARREARS_WORD); /* (1.10.350 체납: no buying or selling -- what one holds stays) */
     const payKey = `stock:${crypto.createHash('sha1').update(account).digest('hex').slice(0, 16)}:${requestId}`; if (await pointStore.hasKey(payKey)) return sendError(res, 409, 'PAID', STOCK_ERRORS.PAID || '주문하지 못했어요.'); /* (흔들림: the same order told PAID first -- not the order's own error of the moment) */ const stockMarket = await stocksMarket();
-    const out = await pointStore.questApply(account, 'stocks', (doc) => { const r = IslandStocks.order(stockMarket, doc, { code: String(body.code || ''), side: body.side, qty: body.qty }, now); return r.error ? { error: r.error } : { doc: r.doc, cost: r.cost || 0, reward: r.reward || 0, payKey, reason: r.cost ? 'stock_buy' : 'stock_sell', price: r.price, fee: r.fee, name: r.name, side: body.side, qty: Number(body.qty) }; });
+    const out = await pointStore.questApply(account, 'stocks', (doc) => { if ((doc.reqs || []).includes(requestId)) return { error: 'PAID' }; const r = IslandStocks.order(stockMarket, doc, { code: String(body.code || ''), side: body.side, qty: body.qty }, now); return r.error ? { error: r.error } : { doc: r.cost || r.reward ? r.doc : { ...r.doc, reqs: [...(doc.reqs || []).slice(-19), requestId] } /* (a 1P share less its fee: no points, so no key kept -- the request itself) */, cost: r.cost || 0, reward: r.reward || 0, payKey, reason: r.cost ? 'stock_buy' : 'stock_sell', price: r.price, fee: r.fee, name: r.name, side: body.side, qty: Number(body.qty) }; });
     if (out?.error) return sendError(res, out.error === 'PAID' ? 409 : 400, out.error, STOCK_ERRORS[out.error] || '주문하지 못했어요.');
     const { doc } = await pointStore.questDoc(account, 'stocks');
     return sendJson(res, 200, { ok: true, name: out.name, side: out.side, qty: out.qty, price: out.price, fee: out.fee, balance: out.balance, mine: IslandStocks.mine(stockMarket, doc, now) });
@@ -9020,13 +9022,13 @@ async function requestHandler(req, res) {
     const qty = Number(body.qty); if (![1, 5, 10].includes(qty)) return sendError(res, 400, 'BAD_QTY', '수량을 확인해 주세요.');
     const account = pointAccountForSession(session);
     // (문제 기록 5회차 10-①: a tool -- 낚싯대, 잠자리채, a bike -- is bought once: one, and not while one is in the bag)
-    // ponytail: checked before the buy, two requests at the same instant could both pass; a store-side guard if it matters
     if (IslandItems.ONCE_USES.includes(IslandItems.ITEMS[s.id].use)) {
       if (qty !== 1) return sendError(res, 400, 'BAD_QTY', '하나만 살 수 있어요.');
-      // (v1.10.221 도구 닳기: a rod or a net -- up to three of a kind, counted inside the buy itself (two at once: one); a bike once)
-      if (!IslandItems.TOOL_KIND[s.id] && ((await pointStore.islandBag(account, [])).items || []).some((e) => e.itemId === s.id && e.qty > 0)) return sendError(res, 409, 'ALREADY_HAVE', '이미 가지고 있어요.');
     }
-    let out; try { out = await pointStore.islandBuy({ userId: account, requestId: String(body.requestId || ''), itemId: s.id, qty, unit: Economy.value(`good:${s.id}`), now: nowMs() }); } catch (error) { if (!(error instanceof TypeError || error instanceof RangeError)) throw error; /* (7-3 #4: the store down is no bad request -- the page keeps the id) */ return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
+    // (v1.10.221 도구 닳기: a rod or a net -- up to three of a kind, counted inside the buy itself (two at once: one); a bike once: looked for and bought in one turn of worldEdit)
+    const buy = () => pointStore.islandBuy({ userId: account, requestId: String(body.requestId || ''), itemId: s.id, qty, unit: Economy.value(`good:${s.id}`), now: nowMs() }); const once = IslandItems.ONCE_USES.includes(IslandItems.ITEMS[s.id].use) && !IslandItems.TOOL_KIND[s.id];
+    let out; try { out = await (once ? worldEdit(async () => (((await pointStore.islandBag(account, [])).items || []).some((e) => e.itemId === s.id && e.qty > 0) ? { reason: 'have' } : buy())) : buy()); } catch (error) { if (!(error instanceof TypeError || error instanceof RangeError)) throw error; /* (7-3 #4: the store down is no bad request -- the page keeps the id) */ return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
+    if (out.reason === 'have') return sendError(res, 409, 'ALREADY_HAVE', '이미 가지고 있어요.');
     if (out.reason === 'mismatch') return sendError(res, 409, 'REQUEST_REUSED', '이미 다른 물건에 쓴 요청이에요. 다시 시도해 주세요.'); /* (465 #4) */
     if (out.reason === 'max') return sendError(res, 409, 'TOOL_MAX', `${{ bugnet: '잠자리채', pickaxe: '곡괭이', fishing_rod: '낚싯대' }[IslandItems.TOOL_KIND[s.id]] || '도구'}는 ${IslandItems.TOOL_MAX}개까지 가질 수 있어요.`); /* (379 「결정 6 A」: 곡괭이는 곡괭이로) */
     if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
@@ -9592,8 +9594,9 @@ async function requestHandler(req, res) {
     const account = pointAccountForSession(session);
     const itemId = `fish_${c.species}`;
     c.size ??= IslandFishing.rollSize(c.species); // v1.10.231 물고기 크기: the server's, at the catch (a test may set it)
-    const outcome = await pointStore.islandGive({ userId: account, claimId: `fish:${c.id}`, itemId, qty: 1, meta: { size: c.size }, dexEntry: itemId, wear: 'fishing_rod' }, nowMs()); // (v1.10.221: the rod worn by a real catch only)
+    const outcome = await pointStore.islandGive({ userId: account, claimId: `fish:${c.id}`, itemId, qty: 1, meta: { size: c.size }, dexEntry: itemId, wear: 'fishing_rod', requireTool: true }, nowMs()); // (v1.10.221: the rod worn by a real catch only)
     if (outcome.reason === 'full') { fishCasts.delete(session.token); return bagFull(res, itemId); }
+    if (outcome.reason === 'no-tool') { fishCasts.delete(session.token); return sendError(res, 409, 'NO_ROD', '낚싯대가 필요해요. 잡화점에서 살 수 있어요.'); } /* (the rod sold with the fish on the line) */
     const dex = outcome.dex;
     const f = IslandFishing.SPECIES[c.species];
     let seen = null; // (my best of that fish: the 도감's, its day -- the same answer to this cast asked twice at once: its id kept)
@@ -9635,8 +9638,9 @@ async function requestHandler(req, res) {
     insectGone.add(id); let given = false;
     try {
       const itemId = `insect_${b.species}`;
-      const outcome = await pointStore.islandGive({ userId: account, claimId: `insect:${id}`, itemId, qty: 1, meta: null, dexEntry: itemId, wear: 'bugnet' }, nowMs()); // (v1.10.221: the net worn by a catch)
+      const outcome = await pointStore.islandGive({ userId: account, claimId: `insect:${id}`, itemId, qty: 1, meta: null, dexEntry: itemId, wear: 'bugnet', requireTool: true }, nowMs()); // (v1.10.221: the net worn by a catch)
       if (outcome.reason === 'full') return bagFull(res, itemId);
+      if (outcome.reason === 'no-tool') return sendError(res, 409, 'NO_BUGNET', '잠자리채가 필요해요. 잡화점에서 살 수 있어요.');
       const s = IslandInsects.SPECIES[b.species];
       const result = { ok: true, id, species: b.species, name: s.name, grade: s.grade, price: s.price, firstTime: outcome.dex?.first || false, bag: outcome.bag, tool: outcome.worn || null };
       given = true; insectCaught.set(id, { account, result }); for (const [k, v] of insectShown) if (nowMs() - v.at > 10000) insectShown.delete(k); /* (Codex 251-260 #6: the old ones go) */ insectShown.set(session.token, { species: b.species, at: nowMs() }); broadcastIsland('insects', { gone: [id] }); questBagNow(account, outcome.bag); // (257: its 자랑 may follow)
@@ -12086,6 +12090,7 @@ async function requestHandler(req, res) {
         return sendError(res, 400, 'BAD_DIGIT_COUNT', '숫자야구는 3자리 또는 4자리로 선택해 주세요.');
       }
     }
+    if (!checkRateLimit(`room-new:${pointAccountForSession(session)}`, 40, 5 * 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '방을 너무 자주 만들고 있어요. 잠시 후 다시 시도해 주세요.');
     const previous = getCurrentRoom(session);
     if (previous && previous.participants[session.token]) {
       previous.participants[session.token].connected = false;
