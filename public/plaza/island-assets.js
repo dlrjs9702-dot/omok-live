@@ -214,7 +214,7 @@
   // v1.10.36 할로윈 (2026-10-06 Halloween pack): the same rig and fitting; each its own dye material (outfits never dyed)
   const HW = { hair: ['pumpkin_bob', 'moon_buns', 'witch_waves', 'vampire_sweep', 'ghost_curls'], outfit: ['pumpkin', 'witch', 'vampire', 'mummy', 'ghost'],
     hat: ['witch', 'pumpkin', 'bat', 'mummy', 'ghost'], cape: ['bat', 'moon', 'ghost'], tail: ['devil', 'wisp', 'vine'], shoes: ['witch', 'mummy', 'pumpkin'], necklace: ['pumpkin', 'bat', 'moon_key'] };
-  const HW_FIT = { 'hair': { dye: 'hair' }, 'outfit': { dye: 'main', replaces: ['top', 'bottom'] }, 'hat_witch': { dye: 'main', cover: 2.04, sink: 0.12, widen: 1.18 }, 'hat_pumpkin': { dye: 'accent', cover: 1.98 }, 'hat_bat': { dye: 'main' },
+  const HW_FIT = { 'hair': { dye: 'hair' }, 'outfit': { dye: 'main', replaces: ['top', 'bottom'] }, 'hat_witch': { dye: 'main', cover: 2.04, sink: 0.12, widen: 1.18 }, 'hat_pumpkin': { dye: 'accent', cover: 1.98 }, 'hat_bat': {},
     'hat_mummy': { dye: 'trim', cover: 1.87 }, 'hat_ghost': { dye: 'main', cover: 2.03 }, 'cape': { dye: 'main' }, 'tail_devil': { dye: 'rose' }, 'tail_wisp': { dye: 'main' }, 'tail_vine': { dye: 'leaf' },
     'shoes': { dye: 'main', replaces: ['shoes'] }, 'necklace_pumpkin': { dye: 'accent' }, 'necklace_bat': { dye: 'trim' }, 'necklace_moon_key': { dye: 'accent' } };
   for (const [slot, designs] of Object.entries(HW)) for (const d of designs) REGISTRY[`wear.${slot}_hw_${d}`] = part(`${slot}_hw_${d}`, slot, HW_FIT[`${slot}_${d}`] || HW_FIT[slot]);
@@ -895,6 +895,8 @@
   const MORE226 = [
     'winter_hat_santa', 'winter_hat_reindeer', 'winter_hat_earmuffs', 'winter_necklace_fur', 'winter_shoes_fur', 'winter_cape_snowflake',
     'hat_halo', 'hat_wizard', 'hat_bunny', 'x2_hat_comet_visor', 'x2_hat_noodle_nest', 'x2_hat_rice_sheaf',
+    'hat_straw', 'hat_flower', 'hat_crown', 'hat_beanie', 'hat_beret', 'hat_cap', 'hat_fedora', 'hat_headphones', 'hat_hw_witch', 'hat_hw_pumpkin', 'hat_hw_bat', 'hat_hw_mummy', 'hat_hw_ghost',
+    'x2_hat_tide_compass', 'x2_hat_coral_tiara', 'x2_hat_moon_dial', 'x2_hat_orchard_basket', 'x2_hat_snow_beacon', 'x2_hat_pottery_bowl', 'x2_hat_kite_fold', 'x2_hat_lantern_cage', 'x2_hat_harbor_light', 'x2_hat_mushroom_gills', 'x2_hat_planet_ring',
     'cape_leaf', 'cape_royal', 'cape_star', 'cape_wing', 'x2_cape_snow_quilt',
     'shoes_armor', 'shoes_fur', 'shoes_slippers', 'x2_shoes_comet_toe', 'x2_shoes_kite_tab', 'x2_shoes_snow_cleat',
     'necklace_moon', 'necklace_gem', 'necklace_key', 'necklace_lock', 'x2_necklace_comet_arc', 'x2_necklace_kite_diamond', 'x2_necklace_orbit_instrument', 'x2_necklace_snow_crystal',

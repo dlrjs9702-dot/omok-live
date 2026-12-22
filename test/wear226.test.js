@@ -5,17 +5,22 @@ const fs = require('node:fs');
 const path = require('node:path');
 const P = require('../public/plaza/asset-pipeline.js');
 const { REGISTRY, WARDROBE } = require('../public/plaza/island-assets.js');
+const { DYEABLE } = require('../lib/skins.js');
 
 // 564 새 몸 꾸밈 (assets 228 · 232): a piece for the new body is an old item's, in its slot, dyed through the same materials
 const materials = (url) => { const b = fs.readFileSync(path.join(__dirname, '..', 'public', url)); return JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))).materials.map((m) => m.name); };
 test('새 몸 꾸밈: 옛 아이템마다 하나, 같은 자리, 물들이는 재질이 새 파일에도 있음', () => {
-  const ids = Object.keys(REGISTRY).filter((id) => id.startsWith('wear226.')); assert.ok(ids.length >= 53, `${ids.length}`);
+  const ids = Object.keys(REGISTRY).filter((id) => id.startsWith('wear226.')); assert.ok(ids.length >= 77, `${ids.length}`);
   const items = new Set(Object.values(WARDROBE));
   for (const id of ids) {
     const old = `wear.${id.slice(8)}`; const e = REGISTRY[id]; assert.ok(items.has(old), `${id}: 아이템 있음`);
     assert.equal(e.fit.slot, REGISTRY[old].fit.slot, id); assert.deepEqual(e.dye, REGISTRY[old].dye, id); assert.equal(e.baked, true, id);
     for (const url of [e.url, e.low?.url].filter(Boolean)) for (const name of [].concat(e.dye || [])) assert.ok(materials(url).includes(name), `${url}: 염색 재질 ${name}`);
   }
+});
+
+test('염색 목록의 물건은 모두 물들일 재질이 모델에 있음(돈만 내고 색이 그대로인 일 없음)', () => {
+  for (const id of DYEABLE) { const e = REGISTRY[WARDROBE[id]]; const names = materials(e.url); assert.ok([].concat(e.dye || []).some((name) => names.includes(name)), `${id}: ${e.dye} / ${names}`); }
 });
 
 // a box from (-x, y0, -z) to (x, y1, z), the front +z

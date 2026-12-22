@@ -306,9 +306,11 @@
       const s = spread(spread(spread(spread(g, true), true), false), false); for (let k = 0; k < s.length; k += 1) if (!(s[k] > 0)) s[k] = 0; return s;
     };
     const front = side(under.front, 1); const back = side(under.back, -1);
-    // a cape's cloth hangs: each height goes out whole (the most across the middle of the back), and never comes in again below
-    const { nx, ny, step, x0 } = GRID226; const hang = new Float32Array(back.length); let out = 0;
-    for (let y = ny - 1; y >= 0; y -= 1) { for (let x = 0; x < nx; x += 1) if (Math.abs(x0 + x * step) < 0.15) out = Math.max(out, back[y * nx + x]); hang.fill(out, y * nx, (y + 1) * nx); }
+    // a cape's cloth hangs: each height goes out whole (the most across the middle of the back), never comes in again below, and
+    // comes out to its furthest straight from the shoulders (no step where a skirt or a coat's tail begins)
+    const { nx, ny, step, x0, y0 } = GRID226; const hang = new Float32Array(back.length); const need = new Float32Array(ny); const top = (1.34 - y0) / step; let out = 0;
+    for (let y = ny - 1; y >= 0; y -= 1) { for (let x = 0; x < nx; x += 1) if (Math.abs(x0 + x * step) < 0.15) out = Math.max(out, back[y * nx + x]); need[y] = out; }
+    for (let y = 0; y < ny; y += 1) { let h = need[y]; for (let low = 0; low < y && y < top; low += 1) h = Math.max(h, need[low] * (top - y) / (top - low)); hang.fill(h, y * nx, (y + 1) * nx); }
     return { front, back, hang };
   }
   let drapes = 0; // (a field's name in the fitted geometry's key -- not its 5,500 numbers)

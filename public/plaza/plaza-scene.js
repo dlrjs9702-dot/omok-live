@@ -1908,8 +1908,10 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     const v = shotView; const seq = ++v.seq;
     if (v.c) { v.scene.remove(v.c.root); disposeCharacter(v.c); } // (one look at a time on its little stage)
     const c = v.c = makeCharacter({ ...ME_BASE, look }); c.player = true; /* (네온 782 #1) */ c.root.position.set(0, 0, 0); v.scene.add(c.root); dressUp(c, look || {});
-    const take = () => { if (v.seq !== seq) return; v.renderer.render(v.scene, v.camera); done(v.canvas.toDataURL('image/png')); };
-    take(); setTimeout(take, 1600);
+    const take = (ready) => { if (v.seq !== seq) return; v.renderer.render(v.scene, v.camera); done(v.canvas.toDataURL('image/png'), ready); };
+    /* (검토 A 12-22: the second one once the model stands in all its clothes, not 1.6 s on -- a slow phone kept a picture without the outfit; `ready` false after 10 s) */
+    take(false); const until = performance.now() + 10000;
+    const wait = () => { const ready = Boolean(c.assetRoot && !c.wearPlan?.short); if (v.seq === seq && !ready && performance.now() < until) setTimeout(wait, 100); else take(ready); }; setTimeout(wait, 100);
     return true;
   }
   /* 1.10.437 문제 기록 22f4502e 「인벤토리 가구도 다른 인벤토리처럼 동그라미 안에 그림」: a furniture model's still (it has no picture of its own --

@@ -9097,7 +9097,7 @@
   const DRESS_VIEWS = [['정면', 0, false], ['옆', Math.PI / 2, false], ['뒤', Math.PI, false], ['걷기', 0, true]];
   const dressShots = new Map(); let dressShotChain = Promise.resolve();
   const dressShot = (look) => { const key = JSON.stringify(look || {}); if (dressShots.has(key)) return Promise.resolve(dressShots.get(key));
-    return (dressShotChain = dressShotChain.then(() => new Promise((done) => { let n = 0; if (!plaza.controller?.tryOnShot?.(look, (url) => { n += 1; if (n === 2) { dressShots.set(key, url); done(url); } })) done(null); }))); };
+    return (dressShotChain = dressShotChain.then(() => new Promise((done) => { let n = 0; if (!plaza.controller?.tryOnShot?.(look, (url, ready) => { n += 1; if (n === 2) { if (ready) dressShots.set(key, url); done(ready ? url : null); } })) done(null); }))); };
   function dressView(box, look, label, base = null) {
     if (!box || typeof plaza.controller?.tryOn !== 'function') return false;
     let room = dressRooms.get(box);

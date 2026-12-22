@@ -1062,7 +1062,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       const lost = urls.filter((url) => !byUrl.get(url));
       if (lost.length) { // a file failed: procedural -- the new body in the clothes that came, its own where one did not (#782)
         console.warn('wear: missing', lost); const came = plan.parts.filter((id, i) => [parts[i].entry, parts[i].entry.body].every((e) => !lost.includes(e?.url) && !lost.includes(e?.lowUrl)));
-        if (plan.body226 && came.length < plan.parts.length) wear(c, { ...plan, parts: came }); else shown['character.base'] = 'procedural'; return;
+        if (plan.body226 && came.length < plan.parts.length) wear(c, { ...plan, parts: came, short: true /* (not all that is worn: tryOnShot) */ }); else shown['character.base'] = 'procedural'; return;
       }
       const object = cloneObject(byUrl.get(body.url).scene);
       place(object, base.entry);
