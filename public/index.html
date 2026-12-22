@@ -1239,8 +1239,13 @@
         <button id="pointHistoryMore" type="button" class="ghost tiny hidden">더 보기</button>
       </section>
     </section>
-    <section id="myFriends" class="myInfoSection myFriends" role="list" aria-label="친구"></section><!-- 묶음 4 친구 -->
-    <section class="myInfoSection" aria-labelledby="myInfoBirthdayTitle"><!-- B 47 생일 -->
+    <div id="myInfoTabs" class="skinTabs myInfoTabs" role="tablist" aria-label="내 정보"><!-- 564 ②: one part at a time -- my clothes first -->
+      <button type="button" class="skinTab" role="tab" data-tab="skins" aria-selected="true" aria-controls="myInfoSkins">내 옷장</button>
+      <button type="button" class="skinTab" role="tab" data-tab="friends" aria-selected="false" aria-controls="myFriends">친구</button>
+      <button type="button" class="skinTab" role="tab" data-tab="birthday" aria-selected="false" aria-controls="myInfoBirthday">생일</button>
+    </div>
+    <section id="myFriends" class="myInfoSection myFriends hidden" role="list" aria-label="친구"></section><!-- 묶음 4 친구 -->
+    <section id="myInfoBirthday" class="myInfoSection hidden" aria-labelledby="myInfoBirthdayTitle"><!-- B 47 생일 -->
       <div class="myInfoSectionHead"><h3 id="myInfoBirthdayTitle">생일</h3></div>
       <form id="birthdayForm" class="joinForm birthdayForm">
         <label class="birthdayField"><select id="birthdayMonth" aria-label="생일 월"><option value="">월</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select> 월</label>
@@ -1250,8 +1255,7 @@
       </form>
       <p id="birthdayStatus" class="smallMuted" role="status"></p>
     </section>
-    <section class="myInfoSection" aria-labelledby="myInfoSkinsTitle">
-      <div class="myInfoSectionHead"><h3 id="myInfoSkinsTitle">보유 스킨</h3></div>
+    <section id="myInfoSkins" class="myInfoSection" aria-label="내 옷장">
       <p id="myInfoSkinStatus" class="skinShopStatus" role="status" aria-live="polite"></p>
       <div id="myInfoTryOn" class="skinTryOn hidden" aria-live="polite"></div>
       <div id="myInfoSkinBody" class="skinShopBody myInfoSkinBody"></div>

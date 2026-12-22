@@ -4835,6 +4835,7 @@
   async function renderFriends() {
     let f; try { f = await api('/api/friends'); } catch { return; }
     const head = document.createElement('div'); head.className = 'myInfoSectionHead'; const h3 = document.createElement('h3'); h3.textContent = `친구 ${f.friends.length}/${f.max}`; head.append(h3);
+    const asks = f.incoming?.length || 0; byId('myInfoTabs').querySelector('[data-tab="friends"]').textContent = asks ? `친구 ${f.friends.length} · 신청 ${asks}` : `친구 ${f.friends.length}`;
     const nodes = [head];
     if (!f.allowed) nodes.push(line('아이디로 로그인한 계정만 친구를 맺을 수 있어요.', 'smallMuted'));
     const act = async (path, body, done) => { try { await api(path, { method: 'POST', body: JSON.stringify(body) }); if (done) showToast(done); } catch (error) { showToast(error.message, 4000); } renderFriends(); };
@@ -9419,12 +9420,14 @@
   skinShopDialog.addEventListener('close', () => hideTryOn('shop'));
   byId('myStocksBtn')?.addEventListener('click', () => { myInfoDialog.close(); openStocks('mine'); }); // v1.10.320 내 정보 「주식」: the trade window, my holdings first
   myInfoBtn.addEventListener('click', () => {
-    setPointHistoryOpen(false);
+    setPointHistoryOpen(false); showMyInfoTab('skins');
     myInfoDialog.showModal(); refreshBirthday(); renderFriends(); // B 47 생일, 묶음 4 친구
     loadPoints();
     loadMyInfoSkins();
   });
   myInfoCloseBtn.addEventListener('click', () => myInfoDialog.close());
+  const showMyInfoTab = (name) => { for (const tab of byId('myInfoTabs').children) { const on = tab.dataset.tab === name; tab.setAttribute('aria-selected', String(on)); byId(tab.getAttribute('aria-controls')).classList.toggle('hidden', !on); } };
+  byId('myInfoTabs').addEventListener('click', (event) => { const tab = event.target.closest('.skinTab'); if (tab) showMyInfoTab(tab.dataset.tab); });
   myInfoDialog.addEventListener('close', () => setPointHistoryOpen(false));
   const skinShopBody = document.getElementById('skinShopBody');
   const skinShopBalance = document.getElementById('skinShopBalance');
