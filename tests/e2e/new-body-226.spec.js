@@ -43,6 +43,12 @@ test('새 몸 기본: 남자 226 · 여자 228, 서로에게도 새 몸, 메뉴�
   expect((await post(request, '/api/skins/equip', boy.token, { game: 'avatar', slot: 'outfit', skinId: null })).status).toBe(200);
   await boy.page.reload(); await arrive(boy.page, 'boy, the outfit off');
   await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug().bodyPieces().join(' ')), DRAWN).toMatch(/default_top/);
+  /* a lost thing picked up: on the chest, before me -- it hung on the back (its file faces the other way from the old body's) */
+  const lost = (await post(request, '/api/test/island/lost', boy.token, {})).data.event; const carry = () => boy.page.evaluate(() => window.PlazaDebug().carry);
+  await boy.page.evaluate(([x, z]) => window.PlazaWarp(x, z), [lost.x, lost.z]); await boy.page.locator('#plazaStage').focus();
+  await expect.poll(async () => { if ((await carry()).mine !== lost.id) await boy.page.keyboard.press('Space'); await boy.page.waitForTimeout(1000); return (await carry()).mine; }, { timeout: 30000 }).toBe(lost.id);
+  await expect.poll(carry, DRAWN).toMatchObject({ arms: true, held: true, on: 'Chest', front: true });
+  if (process.env.SHOT_DIR) for (const [n, at] of [['front', [1.6, 1.6, 2.6]], ['side', [2.8, 1.5, 0.2]]]) { await boy.page.evaluate((v) => window.PlazaDebug().camNear(v, [0, 1.1, 0]), at); await boy.page.waitForTimeout(700); await boy.page.screenshot({ path: `${process.env.SHOT_DIR}/carry-${n}.png` }); await boy.page.evaluate(() => window.PlazaDebug().camNear(null)); }
   /* the menu: back to the old body */
   await boy.page.evaluate(() => { const t = document.getElementById('newBodyToggle'); t.checked = true; t.dispatchEvent(new Event('change')); });
   await expect.poll(() => url(boy.page), DRAWN).not.toMatch(/player22[68]/);
