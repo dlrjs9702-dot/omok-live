@@ -47,7 +47,7 @@ const { createMessengerStore } = require('./lib/messenger-store');
 const WebPush = require('./lib/web-push'); // 메신저 단독 창 ③
 const { createMatchStore } = require('./lib/match-records');
 const { buildMatchResult, matchSeats, recordSeats, holderOf, winningSeats } = require('./lib/match-result');
-const { toastLines, weeklyToastLines, weekStart } = require('./lib/missions');
+const { LIFE_WEEK, toastLines, weeklyToastLines, weekStart } = require('./lib/missions');
 const Minesweeper = require('./lib/minesweeper'); // v1.10.37 혼자 하는 게임
 const Reflex = require('./lib/reflex'); // v1.10.68 순발력 게임
 const DexNotes = require('./lib/island-dex-notes'); // v1.10.257 잡기 카드·설명
@@ -1681,11 +1681,25 @@ async function soloNames() { const labels = new Map((await accessStore.list()).m
 const soloFirsts = new Map();
 /* improve 12 · 네온 G2: a solo game finished (its record kept, not a too-fast one) is a game played for the daily and weekly missions -- 「draw」:
    a played game, never a win (the 1승 · 3승 ones stay the rooms'); its own id once. Achievements still read the rooms' match records */
-function soloMission(account, game, id, kept, at = nowMs()) { /* (at: Codex 561~600 P2 · 596 -- the game's own end, its weekly record's day and week) */
+function soloMission(account, game, id, kept, at = nowMs(), room = null, opponents = []) { /* (at: Codex 561~600 P2 · 596 -- the game's own end, its weekly record's day and week) */
   if (!kept || !account || !rewardsEnabled(account)) return;
-  pointStore.recordMissionMatch({ userId: account, matchId: `solo:${id}`, gameType: String(game).toLowerCase().replace(/[^a-z0-9]/g, '') || 'solo', result: 'draw', clean: true, opponents: [], friendly: false }, at)
-    .then((done) => { const lines = done.applied ? [...toastLines(done), ...weeklyToastLines(done)] : []; if (lines.length) notifyAccount(account, 'missionUpdate', { lines, doneCount: done.view.doneCount, total: done.view.total }); if (done.rewards.length) notifyPointsChanged([account]); })
+  pointStore.recordMissionMatch({ userId: account, matchId: `solo:${id}`, gameType: String(game).toLowerCase().replace(/[^a-z0-9]/g, '') || 'solo', result: 'draw', clean: true, opponents, friendly: true /* (nobody else: no cap; two people: their two games a day, as any friendly one) */ }, at)
+    .then((done) => missionNews(account, done, done.applied ? [...toastLines(done), ...weeklyToastLines(done)] : [], room))
     .catch((error) => console.error('[solo] 미션 실패:', error.message));
+}
+function missionNews(account, done, lines, room = null) { // (`room`: whoever is in a room has its stream only, no lobby one)
+  if (lines.length) { const news = { lines, doneCount: done.view.doneCount, total: done.view.total }; notifyAccount(account, 'missionUpdate', news); if (room) notifyRoomAccount(room, account, 'missionUpdate', news); }
+  if (done.rewards.length) notifyPointsChanged([account]);
+}
+/* 574 · 575: an island activity done (`kind`: LIFE_WEEK.kinds) -- the day's island mission and the week's three kinds. Called once for each
+   claim newly given (its own settlement keeps a resent one out), so it keeps no id; told only as something is finished (a catch has its own line) */
+function lifeMission(account, kind) {
+  if (!account || !rewardsEnabled(account)) return;
+  pointStore.recordMissionMatch({ userId: account, life: kind }, nowMs()).then((done) => {
+    const life = done.weekly.life; const lines = [...toastLines({ progress: done.progress.filter((p) => p.completed), rewards: [] }), ...weeklyToastLines(done)];
+    if (life && !life.done && life.counts[kind] === LIFE_WEEK.times) lines.push(`이번 주 생활활동 ${life.progress}/${life.target}`);
+    missionNews(account, done, lines);
+  }).catch((error) => console.error('[life] 미션 실패:', error.message));
 }
 async function soloWeekRank(account, game, level, at = nowMs()) { /* (443 Codex 433~440 #9: the week of the round's end, as its record's) */
   soloBoardCache = null; /* (a clear: the board reads it at once) */ const g = SoloRanking.BY_ID[game]; if (!g) return null; const week = climbWeekOf(at);
@@ -2523,6 +2537,7 @@ async function shieldPickTree(run, e, now) {
   if (outcome.reason) { islandEvents.settle(claimed, false, account); notifyAccount(account, 'shieldFruit', { who: session.plazaId, fail: outcome.reason }); return; }
   const done = islandEvents.settle(claimed, true, account); if (done?.removed) broadcastIslandRemoved([done.removed]);
   if (outcome.applied && IslandGather.KINDS[claimed.event?.type] && gatherRestored) await pointStore.setWorldValue('gatherGrowing', islandEvents.gatherGrowing()).catch(() => {});
+  if (outcome.applied) lifeMission(account, 'pick');
   if (outcome.applied && claimed.event?.type) islandProgress(claimed.event.type, account, 1);
   const def = IslandItems.itemDef(claimed.item); notifyAccount(account, 'shieldFruit', { who: session.plazaId, name: def?.name || '', icon: def?.icon || '', qty: claimed.qty, at: { x: e.tree.x, z: e.tree.z } }); console.log('[shield] tree fruit');
 }
@@ -4218,7 +4233,7 @@ function maybeStart(room) {
 
 function prepareNextRound(room) {
   const gameEngine = getGame(room.gameType) || getGame('omok');
-  gameEngine.reset(room.game);
+  gameEngine.reset(room.game); room.partyEnd = null;
   // A prior round's disconnect-forced ending must not leak into the fresh round (no engine's own
   // reset() knows about these connection-drop fields, so they're cleared here in one place).
   room.game.paused = false;
@@ -4258,6 +4273,16 @@ function settleRoomBet(room) {
   const w = room.game?.winner; const seat = Object.keys(room.players).find((s) => room.players[s] && room.players[s] !== room.ai.token); const label = seat ? room.participants[room.players[seat]]?.label || '' : '';
   settleBet(b, !w ? 'draw' : w === room.ai.seat ? 'lose' : 'win', label).catch((error) => console.error('주민 내기 대국 정산 실패:', error.message));
 }
+// 그림 맞히기 · 스무고개 · 라이어 · 팬데믹 keep no win or loss (points: 'none') -- but one of them played to its end is a game played for the
+// missions, as a solo game is (「draw」, its own id once), for everyone seated. 기권 and a game ended over a dropped player: none
+const PARTY_MISSIONS = new Set(['pictionary', 'twentyquestions', 'liar', 'pandemic']);
+function partyMissions(room) {
+  if (!PARTY_MISSIONS.has(room.gameType) || !['finished', 'draw'].includes(room.game.status) || ['resign', 'disconnect'].includes(room.game.endReason)) return;
+  if (room.gameType === 'twentyquestions' && room.game.roundResults.every((r) => r.voided)) return; // (every round void: nobody asked or answered)
+  const end = (room.partyEnd ||= { id: `${room.id}:${crypto.randomUUID()}`, at: nowMs() }); // (called again by 다음 판, past midnight maybe: the same game, on the day it ended; the next one has its own -- 스무고개 keeps no game.round)
+  const accounts = recordSeats(room).map((seat) => pointAccountForParticipant(holderOf(room, seat)));
+  accounts.forEach((account, i) => soloMission(account, room.gameType, end.id, true, end.at, room, accounts.filter((other, j) => j !== i && other)));
+}
 const usageGames = new WeakMap(); /* (1.10.469: room -> the game last counted -- recordFinishedMatch runs again on a retry) */
 async function recordFinishedMatch(room) {
   if (room.gameType === 'yut' && usageGames.get(room) !== room.game) for (const seat of recordSeats(room)) { const account = pointAccountForParticipant(holderOf(room, seat)); if (account && !room.participants[room.players[seat]]?.ai) festivalStamp(account, 'yut').then((n) => { if (n) notifyAccount(account, 'festStamp', { task: 'yut', added: n }); }); } /* (344 A 설날 윷놀이: won or lost, an AI game too -- once a day by the stamp's own count) */
@@ -4266,7 +4291,7 @@ async function recordFinishedMatch(room) {
   if (isGostop(room)) await settleGostopBonuses(room);
   if (room.bots && (room.game.humanStart || 0) < 2) return false; /* (윷놀이 C: one person with AIs -- practice, like 「AI와 하기」) */
   const result = buildMatchResult(room, nowIso());
-  if (!result) return false;
+  if (!result) { partyMissions(room); return false; }
   // v1.7.20: who played each seat, taken now (the room may change before the awaits below finish).
   const seats = recordSeats(room); /* (윷놀이 C: no AI seat; a leaver's seat is theirs) */
   const accounts = seats.map(seat => pointAccountForParticipant(holderOf(room, seat)));
@@ -6668,7 +6693,9 @@ async function requestHandler(req, res) {
     if (!session) return;
     const body = await parseJson(req);
     if (!pointStore.faults) {
-      pointStore.faults = { chargeAfterCommit: 0, refundFail: 0, settleFail: 0 };
+      pointStore.faults = { chargeAfterCommit: 0, refundFail: 0, settleFail: 0, soloFail: 0 };
+      const clear = pointStore.soloClear.bind(pointStore);
+      pointStore.soloClear = async (raw) => { if (pointStore.faults.soloFail > 0) { pointStore.faults.soloFail -= 1; throw new Error('injected: solo record failure'); } return clear(raw); };
       const settle = pointStore.settle.bind(pointStore);
       pointStore.settle = async (raw) => {
         if (pointStore.faults.settleFail > 0) { pointStore.faults.settleFail -= 1; throw new Error('injected: settlement failure'); }
@@ -6686,7 +6713,7 @@ async function requestHandler(req, res) {
         return refund(raw);
       };
     }
-    Object.assign(pointStore.faults, { chargeAfterCommit: Number(body.chargeAfterCommit) || 0, refundFail: Number(body.refundFail) || 0, settleFail: Number(body.settleFail) || 0 });
+    Object.assign(pointStore.faults, { chargeAfterCommit: Number(body.chargeAfterCommit) || 0, refundFail: Number(body.refundFail) || 0, settleFail: Number(body.settleFail) || 0, soloFail: Number(body.soloFail) || 0 });
     return sendJson(res, 200, { ok: true, faults: pointStore.faults });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/expire-room' && req.method === 'POST') {
@@ -8133,6 +8160,7 @@ async function requestHandler(req, res) {
     if (wall) { /* (1.10.350 화강암 벽: granite only, its own claim a mining; 434 P2-12: pickaxe required at commit) */
       const given = await pointStore.islandGive({ userId: account, claimId: `quarry-wall:${account}:${pull.at}`, itemId: 'ore_granite', qty: 1, wear: 'pickaxe', requireTool: true, quiet: true }, nowMs()).catch(() => null);
       if (!given || !given.applied) { quarryPulls.delete(t); collectionPose(t); return given?.reason === 'full' ? bagFull(res, 'ore_granite') : given?.reason === 'no-tool' ? sendError(res, 409, 'NO_PICKAXE', '곡괭이가 있어야 캘 수 있어요. 잡화점에서 살 수 있어요.') : sendError(res, 409, 'COLLECT_NOT_STARTED', '다시 시도해 주세요.'); }
+      lifeMission(account, 'ore');
       const { doc } = await pointStore.questDoc(account, 'quarry');
       const result = { ok: true, ore: 1, itemId: 'ore_granite', name: IslandItems.ITEMS.ore_granite?.name || '화강암', icon: IslandItems.ITEMS.ore_granite?.icon || '🪨', hits: judged.hits, bonus: judged.bonus, rounds: IslandQuarry.ROUNDS, left: null, stage: 'full', wall: true, bag: given.bag, worn: given.worn || null, daily: { n: doc?.day === today ? doc.n || 0 : 0, max: null /* (379) */ } };
       quarryPulls.set(t, { ...pull, requestId: body.requestId, result }); collectionPose(t); return sendJson(res, 200, result);
@@ -8143,6 +8171,7 @@ async function requestHandler(req, res) {
     const oreId = gem ? `gem_${gem}` : `ore_${IslandOres.drawOre(rock.ore, quarryTestDraw ?? crypto.randomInt(0, 1e9) / 1e9, judged.bonus > 0, catchMultNow('quarry_up'))}`; /* (364 섬 이벤트) */ quarryTestDraw = null;
     const given = await pointStore.islandGive({ userId: account, claimId: `quarry:${rock.id}:${account}:${pull.at}`, itemId: oreId, qty: 1, wear: 'pickaxe', requireTool: true, quiet: true }, nowMs()).catch(() => null); /* (379: this mining's own claim; 434 P2-12: pickaxe required at commit) */
     if (!given || !given.applied) { quarryPulls.delete(t); collectionPose(t); return given?.reason === 'full' ? bagFull(res, oreId) : given?.reason === 'no-tool' ? sendError(res, 409, 'NO_PICKAXE', '곡괭이가 있어야 캘 수 있어요. 잡화점에서 살 수 있어요.') : sendError(res, 409, 'COLLECT_NOT_STARTED', '다시 시도해 주세요.'); }
+    lifeMission(account, 'ore');
     const counted = await pointStore.questApply(account, 'quarry', (d) => ({ doc: { day: today, n: (d.day === today ? d.n || 0 : 0) + 1 } })).catch(() => null);
     // (366 user 2A: an account's first of each gem -- its card here, and the island told once, by the name it shows)
     const stamp = nowMs(); const firstOf = gem ? await pointStore.questApply(account, 'gems', (d) => (d[gem] ? null : { doc: { ...d, [gem]: stamp } })).catch(() => null) : null;
@@ -9246,7 +9275,7 @@ async function requestHandler(req, res) {
     let out;
     try {
       out = await pointStore.soloClear({ userId: account, gameId: runId, game: run.game, level: run.level, ms: score, higher: G.higher, points: 0,
-        title: G.levels ? `${G.name} ${Reflex.LEVELS[run.level]}` : G.name, week: climbWeekOf(endAt) /* (443 Codex #9: the week it ended in -- a retry past Monday 00:00 not on the new week's board) */ }); soloStarsSync(account).catch(() => {}); /* (457) */ soloMission(account, run.game, runId, true /* (Codex P1 · 596) */, endAt);
+        title: G.levels ? `${G.name} ${Reflex.LEVELS[run.level]}` : G.name, week: climbWeekOf(endAt) /* (443 Codex #9: the week it ended in -- a retry past Monday 00:00 not on the new week's board) */ }); soloStarsSync(account).catch(() => {}); /* (457) */ soloMission(account, run.game, runId, verdict === 'ok' /* (Codex P1 · 596; too little played: no mission) */, endAt);
     } catch (error) {
       run.saving = false;
       console.error('혼자 게임 기록 저장 실패:', error.message);
@@ -9304,9 +9333,9 @@ async function requestHandler(req, res) {
     const fast = score < PuzzleDaily.MIN_MS[level] || (startedAt !== undefined && now - startedAt < PuzzleDaily.MIN_MS[level]);
     const claim = puzzleClaim(account, game, level, date);
     const out = await pointStore.soloClear({ userId: account, gameId: `pz-${claim}`, game, level, ms: score, points: 0,
-      title: `${PuzzleDaily.GAMES[game]} ${PuzzleDaily.LEVELS[level]} 오늘의 문제`, week: climbWeekOf(nowMs()) }); if (out.applied && !fast) await soloFairNote(account, game, level, score); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */ soloMission(account, game, `pz-${claim}`, !fast && (out.applied || date === kstDate(now)) /* (Codex P1 · 596: a retry of a kept one again -- today's only: yesterday's is not in today's mission day, 2nd read) */);
+      title: `${PuzzleDaily.GAMES[game]} ${PuzzleDaily.LEVELS[level]} 오늘의 문제`, week: fast ? null : climbWeekOf(Math.min(now, Date.parse(`${date}T23:59:59+09:00`))) /* (too fast: on no week's board; Sunday's sent on Monday: Sunday's week) */ }); if (out.applied && !fast) await soloFairNote(account, game, level, score); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */ soloMission(account, game, `pz-${claim}`, !fast && (out.applied || date === kstDate(now)) /* (Codex P1 · 596: a retry of a kept one again -- today's only: yesterday's is not in today's mission day, 2nd read) */);
     islandProgress(`minigame:${game}`, account, 1, { level }); /* (2a043d7e: the level solved) */ // A2b 마을 주민 부탁: a right answer of the day counts
-    return sendJson(res, 200, { ok: true, already: !out.applied, fast, best: out.best, newBest: Boolean(out.applied && out.newBest), weekRank: await soloWeekRank(account, game, level) });
+    return sendJson(res, 200, { ok: true, already: !out.applied, fast, best: out.best, newBest: Boolean(out.applied && out.newBest), weekRank: await soloWeekRank(account, game, level, Math.min(now, Date.parse(`${date}T23:59:59+09:00`))) });
   }
   // v1.10.70 카드 게임 (lib/cards.js): the server deals (the round's seed) and pays a clear only after playing its action
   // log again with the page's own game code; a time record is the server's own (from the deal to the report -- the page's
@@ -9343,18 +9372,23 @@ async function requestHandler(req, res) {
       return sendError(res, 409, 'NO_GAME', tooOld && run.account === account ? '시간이 너무 지나 이 판은 기록할 수 없어요.' : '서버가 다시 켜져서 이 판은 기록할 수 없어요.');
     }
     if (typeof body.log !== 'string' || body.log.length > 46000) return sendError(res, 400, 'BAD_LOG', '잘못된 기록이에요.');
-    let out;
-    try { out = await Cards.replay({ game: run.game, level: run.level, seed: run.seed, log: body.log }); }
-    catch { return sendError(res, 503, 'TRY_LATER', '잠시 후 다시 시도해 주세요.'); } // the round stays open: the page may send it again
-    cardRuns.delete(body.id); // one report a round (a resend after: its saved result, above)
-    if (!out.won) return sendError(res, 400, 'NOT_CLEARED', '기록을 확인하지 못했어요.');
-    const G = Cards.GAMES[run.game]; const elapsed = now - run.at;
-    const score = G.higher ? out.score : elapsed; // spider: the replay's own score; the others: the server's clock
-    if (!Number.isSafeInteger(score) || score < 0) return sendError(res, 400, 'BAD_SCORE', '잘못된 기록이에요.');
-    const fast = elapsed < Cards.MIN_MS;
-    const kept = await pointStore.soloClear({ userId: account, gameId: body.id, game: run.game, level: run.level, ms: score, higher: G.higher, points: 0, title: `${G.name} ${G.levels[run.level]}`, week: climbWeekOf(nowMs()) }); soloMission(account, run.game, body.id, !fast /* (Codex P1 · 596) */); if (kept.applied && !fast) await soloFairNote(account, run.game, run.level, score, G.higher); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */
-    const contest = run.contest && !fast ? await contestNote(account, session, run.contest, run.game, score) : null; // (A4: a deal opened at the tent)
-    return sendJson(res, 200, { ok: true, fast, score, best: kept.best, newBest: kept.newBest, contest, weekRank: await soloWeekRank(account, run.game, run.level) });
+    if (run.saving) return sendError(res, 503, 'TRY_LATER', '기록을 저장하는 중이에요. 잠시 후 다시 시도해 주세요.');
+    run.saving = true; const endAt = run.endedAt || now;
+    try {
+      let out;
+      try { out = await Cards.replay({ game: run.game, level: run.level, seed: run.seed, log: body.log }); }
+      catch { return sendError(res, 503, 'TRY_LATER', '잠시 후 다시 시도해 주세요.'); } // the round stays open: the page may send it again
+      if (!out.won) { cardRuns.delete(body.id); return sendError(res, 400, 'NOT_CLEARED', '기록을 확인하지 못했어요.'); }
+      const G = Cards.GAMES[run.game]; const elapsed = endAt - run.at;
+      const score = G.higher ? out.score : elapsed; // spider: the replay's own score; the others: the server's clock
+      if (!Number.isSafeInteger(score) || score < 0) return sendError(res, 400, 'BAD_SCORE', '잘못된 기록이에요.');
+      run.endedAt = endAt; // (cleared: over at this report -- sent again after a failed save, no time is added; not before the replay, or a broken log would stop the clock early)
+      const fast = elapsed < Cards.MIN_MS; // (too fast: kept, on no week's board)
+      const kept = await pointStore.soloClear({ userId: account, gameId: body.id, game: run.game, level: run.level, ms: score, higher: G.higher, points: 0, title: `${G.name} ${G.levels[run.level]}`, week: fast ? null : climbWeekOf(endAt) }); soloMission(account, run.game, body.id, !fast /* (Codex P1 · 596) */, endAt); if (kept.applied && !fast) await soloFairNote(account, run.game, run.level, score, G.higher); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */
+      const contest = run.contest && !fast ? await contestNote(account, session, run.contest, run.game, score) : null; // (A4: a deal opened at the tent)
+      cardRuns.delete(body.id); // one report a round, gone once it is kept (the DB failed: the page sends it again; a resend after: its saved result, above)
+      return sendJson(res, 200, { ok: true, fast, score, best: kept.best, newBest: kept.newBest, contest, weekRank: await soloWeekRank(account, run.game, run.level, endAt) });
+    } finally { run.saving = false; }
   }
   // v1.10.61 두 세계 영웅전 (/herosurv/, a Godot build we host as is): the game's own online leaderboard API, answered
   // here so its 명예의 전당 lists game-center accounts by nickname. The page adds the session header to the game's calls;
@@ -9562,6 +9596,7 @@ async function requestHandler(req, res) {
     c.size ??= IslandFishing.rollSize(c.species); // v1.10.231 물고기 크기: the server's, at the catch (a test may set it)
     const outcome = await pointStore.islandGive({ userId: account, claimId: `fish:${c.id}`, itemId, qty: 1, meta: { size: c.size }, dexEntry: itemId, wear: 'fishing_rod' }, nowMs()); // (v1.10.221: the rod worn by a real catch only)
     if (outcome.reason === 'full') { fishCasts.delete(session.token); return bagFull(res, itemId); }
+    if (outcome.applied) lifeMission(account, 'fish');
     const dex = outcome.dex;
     const f = IslandFishing.SPECIES[c.species];
     let seen = null; // (my best of that fish: the 도감's, its day -- the same answer to this cast asked twice at once: its id kept)
@@ -9569,7 +9604,8 @@ async function requestHandler(req, res) {
     const best = Boolean(wrote?.doc) || seen?.cast === c.id;
     // (v1.10.257 잡기 카드) the best before this one (the card's 「지난 최고 → +n cm」) and the museum's on show (「박물관보다 커요」)
     const prevBest = seen && seen.cast !== c.id ? seen.size : null; const museumSize = ((await pointStore.worldValue('museum')) || {})[itemId]?.size ?? null;
-    c.done = { ok: true, species: c.species, name: f.name, grade: f.grade, price: IslandItems.fishPrice(itemId, c.size), size: c.size, best, prevBest, museumSize, firstTime: dex.first, bag: outcome.bag, tool: outcome.worn || null };
+    c.done = { ok: true, species: c.species, name: f.name, grade: f.grade, price: IslandItems.fishPrice(itemId, c.size), size: c.size, best, prevBest, museumSize, firstTime: dex.first, bag: outcome.bag, tool: outcome.worn || null, bonus: outcome.applied && outcome.bonus || 0 };
+    if (c.done.bonus) notifyPointsChanged([account]); // (the week's tenth activity, as a weed)
     if (outcome.applied) { islandProgress('fish', account, 1); islandProgress(`fish:${c.species}`, account, 1); /* (481 give_big: a try) */ eventContestScore(account, 'fish', Math.round(f.price / 100)); } // (E1: a round's)
     if (outcome.applied && (f.grade === 'rare' || f.grade === 'big')) bigCatchAt.set(account, nowMs()); // (v1.10.242: the islanders hear of it for 10 minutes)
     questBagNow(account, outcome.bag);
@@ -9605,8 +9641,10 @@ async function requestHandler(req, res) {
       const itemId = `insect_${b.species}`;
       const outcome = await pointStore.islandGive({ userId: account, claimId: `insect:${id}`, itemId, qty: 1, meta: null, dexEntry: itemId, wear: 'bugnet' }, nowMs()); // (v1.10.221: the net worn by a catch)
       if (outcome.reason === 'full') return bagFull(res, itemId);
+      if (outcome.applied) lifeMission(account, 'bug');
       const s = IslandInsects.SPECIES[b.species];
-      const result = { ok: true, id, species: b.species, name: s.name, grade: s.grade, price: s.price, firstTime: outcome.dex?.first || false, bag: outcome.bag, tool: outcome.worn || null };
+      const result = { ok: true, id, species: b.species, name: s.name, grade: s.grade, price: s.price, firstTime: outcome.dex?.first || false, bag: outcome.bag, tool: outcome.worn || null, bonus: outcome.applied && outcome.bonus || 0 };
+      if (result.bonus) notifyPointsChanged([account]); // (the week's tenth activity, as a weed)
       given = true; insectCaught.set(id, { account, result }); for (const [k, v] of insectShown) if (nowMs() - v.at > 10000) insectShown.delete(k); /* (Codex 251-260 #6: the old ones go) */ insectShown.set(session.token, { species: b.species, at: nowMs() }); broadcastIsland('insects', { gone: [id] }); questBagNow(account, outcome.bag); // (257: its 자랑 may follow)
       if (outcome.applied !== false) eventContestScore(account, 'bug', Math.round(s.price / 100)); // (E1: a round's catch)
       return sendJson(res, 200, result);
@@ -10030,6 +10068,7 @@ async function requestHandler(req, res) {
       return sendError(res, 409, 'EVENT_GONE', '이미 사라졌어요.');
     }
     const done = islandEvents.settle(claimed, true, account);
+    if (outcome.applied && (claimed.action === 'item' || claimed.event?.type === 'coin')) lifeMission(account, 'pick'); /* (a coin is picked up too, paid at once) */
     if (done?.removed) broadcastIslandRemoved([done.removed]);
     if (gather && outcome.applied && gatherRestored) await pointStore.setWorldValue('gatherGrowing', islandEvents.gatherGrowing()).catch(() => {}); /* (G4b: what grows back kept over a restart -- Codex #2: never over a list not read yet) */
     let photoThanks = null; // (v1.10.274 사진 부탁: the islander +1 호감도 -- one request a day from each, apart from the talks' cap -- and the album's line)
@@ -11060,7 +11099,7 @@ async function requestHandler(req, res) {
       for (const [id, v] of Object.entries(owedOf(matDoc))) {
         const e = v?.e || errandOfId(id); if (!e) { console.log(`[errand] owed ${id}: its errand not found -- kept`); continue; }
         /* (1.10.403 Codex 391~400 #17: what it was worth when handed over -- a price or a friendship's tier changed since does not change it) */
-        const out = await pointStore.claimEvent({ eventId: id, userId: account, amount: Number.isFinite(v?.pay) ? v.pay : errandPay(e, before), title: `주민 심부름 · ${typeof v?.title === 'string' ? v.title : IslandErrands.title(e)}` }).then((o) => { paidIds.push(id); return o; }, () => null); if (out?.applied) notifyPointsChanged([account]);
+        const out = await pointStore.claimEvent({ eventId: id, userId: account, amount: Number.isFinite(v?.pay) ? v.pay : errandPay(e, before), title: `주민 심부름 · ${typeof v?.title === 'string' ? v.title : IslandErrands.title(e)}` }).then((o) => { paidIds.push(id); return o; }, () => null); if (out?.applied) { notifyPointsChanged([account]); lifeMission(account, 'errand'); }
       }
       await pointStore.questApply(account, 'errandmat', (d) => { const owed = owedOf(d); for (const id of paidIds) delete owed[id]; return { doc: { day: mDay, given: d.day === mDay ? (d.given || {}) : {}, owed } }; }).catch(() => {});
       matDoc = (await pointStore.questDoc(account, 'errandmat')).doc || {};
@@ -11079,7 +11118,7 @@ async function requestHandler(req, res) {
         // (R2: an errand for a 친한 asker pays a little more, a 단짝's more again -- the day's three errands are the cap)
         const out = await pointStore.claimEvent({ eventId: r.pay.id, userId: account, amount: errandPay(r.pay, before), title: `주민 심부름 · ${IslandErrands.title(r.pay)}` });
         if (out.applied) {
-          reward = out.amount; notifyPointsChanged([account]); gains.push({ n: r.pay.from, delta: IslandCast.GAIN.errandFrom }, ...(r.pay.to !== r.pay.from ? [{ n: r.pay.to, delta: IslandCast.GAIN.errandTo }] : []));
+          lifeMission(account, 'errand'); reward = out.amount; notifyPointsChanged([account]); gains.push({ n: r.pay.from, delta: IslandCast.GAIN.errandFrom }, ...(r.pay.to !== r.pay.from ? [{ n: r.pay.to, delta: IslandCast.GAIN.errandTo }] : []));
           // (R3 ⑤ 관계: an errand between two at odds patches it up -- both a little warmer to me; between friends, a word more)
           const rel = r.pay.to !== r.pay.from ? IslandCast.relationOf(r.pay.from, r.pay.to) : null;
           if (rel === 'rival') { gains.push({ n: r.pay.from, delta: 1 }, { n: r.pay.to, delta: 1 }); r = { ...r, say: [...IslandCast.untail(r.say, n), ...IslandCast.say(n, 'relRival', { a: IslandCast.callOf(r.pay.from), b: IslandCast.callOf(r.pay.to) })] }; }

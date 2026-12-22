@@ -11,6 +11,7 @@ const crypto = require('node:crypto');
 // v1.10.11 서버 공용 랜덤 이벤트: everyone shares the same events; a player is told only of those near; one solve
 // each (the second gets 「이미 사라졌습니다」); v1.10.50 resources have separate slots and cooldowns.
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const { lifeOptIn, lifeCount } = require('../test-support/life-count');
 const PASSWORD = 'island-events-test';
 
 async function boot(t, dir) {
@@ -98,13 +99,13 @@ test('생활 서버: 완료시점·고정위치·선점·동일요청·취소·�
   const coin=(await all()).find(e=>e.type==='coin');const before=(await req('/api/donation',a)).data.balance;
   let dig=null; // (a random coin, like the tree: its own spot may not be stood on -- then beside it)
   for(const [dx,dz] of AROUND){await standFresh(a,{x:coin.x+dx,z:coin.z+dz});dig=await req('/api/island/resource/start',a,{id:coin.id});if(dig.status===200)break;}assert.equal(dig.status,200,JSON.stringify(dig.data));
-  await sleep(1050);const paid=await req('/api/island/resource/finish',a,{id:coin.id,requestId:crypto.randomUUID()});assert.equal(paid.data.points,2000);assert.equal((await req('/api/donation',a)).data.balance,before+2000);
+  await sleep(1050);await lifeOptIn(req,a);const paid=await req('/api/island/resource/finish',a,{id:coin.id,requestId:crypto.randomUUID()});assert.equal(paid.data.points,2000);assert.equal((await req('/api/donation',a)).data.balance,before+2000);
   // G4b 채집: no daily cap (사용자 「추천대로」, v1.10.35 -- the blue mushroom a third time too), and what grows back kept over a restart
   const near=async(s,e)=>{for(const [dx,dz] of AROUND){await standFresh(s,{x:e.x+dx,z:e.z+dz});const r=await req('/api/island/resource/start',s,{id:e.id});if(r.status===200)return r;}return null;};
   const pick=async(e)=>{assert.ok(await near(a,e),e.type);await sleep(1050);return req('/api/island/resource/finish',a,{id:e.id,requestId:crypto.randomUUID()});};
   const blue=(await all()).find(e=>e.type==='mushroom_blue');
   for(let k=0;k<3;k+=1){assert.equal((await pick(blue)).status,200);await req('/api/test/island/events',a,{grow:blue.id});}
-  assert.equal((await bag(a)).find(e=>e.itemId==='mushroom_blue').qty,3);await req('/api/island/resource/cancel',a,{});
+  assert.equal((await bag(a)).find(e=>e.itemId==='mushroom_blue').qty,3);assert.equal(await lifeCount(req,a,'pick',4),4,'575: 줍기 (동전 하나, 버섯 셋)');await req('/api/island/resource/cancel',a,{});
   const stick=(await all()).find(e=>e.type==='twig_branch');const got=await pick(stick);assert.equal(got.status,200);const nb=(await bag(a)).find(e=>e.itemId==='branch').qty;assert.ok(nb>=1&&nb<=3,String(nb));assert.equal(got.data.item.qty,nb); /* (362: a twig pick 1~3, the toast's count) */
   const previousIds=(await all()).map(e=>e.id);await server.stop();server=await boot(t,dir);req=server.req;a=await server.enter(ka);
   assert.equal((await bag(a)).find(e=>e.itemId==='berry').qty,1);

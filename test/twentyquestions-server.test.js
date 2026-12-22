@@ -58,6 +58,7 @@ test('Twenty Questions HTTP: host starts, secret stays private, turns and two-ro
   const watcher = await login();
   const health = await req('/health', null, undefined, 'GET');
   assert.equal(health.data.version, '1.10.624');
+  assert.equal((await req('/api/test/missions', host, { ids: ['twentyquestions_play'] })).status, 200);
   const created = await req('/api/rooms', host, { gameType: 'twentyquestions', visibility: 'public' });
   assert.equal(created.status, 201);
   const listing = await req('/api/rooms/public', guest, undefined, 'GET');
@@ -114,14 +115,38 @@ test('Twenty Questions HTTP: host starts, secret stays private, turns and two-ro
   assert.equal((await req('/api/room/chat', guest, { text: '둘째 출제자 채팅' })).status, 409);
   assert.equal((await req('/api/room/twenty-secret', guest, { secret: '둘째정답' })).status, 200);
   assert.equal((await req('/api/room/twenty-guess', host, { guess: '둘째정답' })).status, 200);
+  const ear = new AbortController(); t.after(() => ear.abort()); let heard = ''; // (the host's room stream: whoever is in a room has no other)
+  const stream = await fetch(`${base}/api/room/events`, { headers: { 'X-Session-Token': host, Accept: 'text/event-stream' }, signal: ear.signal });
+  (async () => { const words = new TextDecoder(); try { for await (const chunk of stream.body) heard += words.decode(chunk, { stream: true }); } catch {} })();
   const finished = await req('/api/room/twenty-judge', guest, { correct: true });
   assert.equal(finished.status, 200);
   assert.equal(finished.data.state.game.status, 'finished');
+  // (12-22) no win or loss kept, but played to its end: 「스무고개 1판 완료」 is done, once
+  const done = async () => { const d = (await req('/api/missions', host, undefined, 'GET')).data; return d.missions.find(m => m.id === 'twentyquestions_play').done; };
+  for (let i = 0; i < 50 && !(await done()); i += 1) await new Promise(r => setTimeout(r, 40));
+  assert.equal(await done(), true);
+  for (let i = 0; i < 50 && !heard.includes('event: missionUpdate'); i += 1) await new Promise(r => setTimeout(r, 40));
+  assert.match(heard, /event: missionUpdate\ndata: .*미션 완료 \+2,500P/);
   assert.deepEqual(finished.data.state.game.winner, ['1', '2']);
   assert.deepEqual(finished.data.state.game.winners, ['1', '2']);
   assert.deepEqual(finished.data.state.game.scores, { '1': 1, '2': 1 });
   assert.equal(finished.data.state.game.roundResults.length, 2);
   assert.equal((await req('/api/room/twenty-guess', host, { guess: '셋째' })).status, 409);
+  // each game in the same room is a game of its own, counted once (both seats are the admin's here: no pair, no two-a-day cap)
+  const week = async () => (await req('/api/missions', host, undefined, 'GET')).data.weekly.missions.find(m => m.id === 'weekly_play20').progress;
+  const played = await week(); assert.equal(played, 1);
+  for (const total of [2, 3]) {
+    assert.equal((await req('/api/room/rematch', host, {})).status, 200);
+    assert.equal((await req('/api/room/twenty-start', host, { mode: 'individual', totalRounds: 2 })).status, 200);
+    for (const [drawer, other] of [[host, guest], [guest, host]]) {
+      assert.equal((await req('/api/room/twenty-secret', drawer, { secret: '우산' })).status, 200);
+      assert.equal((await req('/api/room/twenty-guess', other, { guess: '우산' })).status, 200);
+      assert.equal((await req('/api/room/twenty-judge', drawer, { correct: true })).status, 200);
+      if (drawer === host) assert.equal((await req('/api/room/twenty-next', host, {})).status, 200);
+    }
+    for (let i = 0; i < 25 && await week() < total; i += 1) await new Promise(r => setTimeout(r, 40));
+    assert.equal(await week(), total);
+  }
 
   const appSource = await fs.readFile(path.join(__dirname, '..', 'public/app.js'), 'utf8');
   assert.match(appSource, /function chatLockedForTwentyDrawer\(\)/);

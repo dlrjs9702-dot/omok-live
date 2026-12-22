@@ -33,8 +33,11 @@ test('전적으로 판정: 첫 완료·첫 승리·10승·50판, 서로 다른 �
 test('화면용 요약과 방 안 토스트 문구', () => {
   const items = evaluate({ byGame: { othello: { played: 1, wins: 1 } } });
   const view = achievementView(items, []);
-  assert.deepEqual([view.total, view.doneCount, view.earned], [DEFS.length, 2, 3_000]);
-  assert.equal(view.maxReward, DEFS.reduce((sum, def) => sum + def.reward, 0));
+  // (573: the four that keep no win or loss any more are out of the list -- one earned in 10월 stays)
+  const closed = DEFS.filter(def => ['pictionary', 'twentyquestions', 'liar', 'pandemic'].includes(def.group)); assert.equal(closed.length, 16);
+  assert.deepEqual([view.total, view.doneCount, view.earned], [DEFS.length - 16, 2, 3_000]);
+  assert.equal(view.maxReward, DEFS.filter(def => !closed.includes(def)).reduce((sum, def) => sum + def.reward, 0));
+  const kept = achievementView(items, ['liar_first_win']); assert.deepEqual([kept.total, kept.doneCount, kept.earned], [DEFS.length - 15, 3, 5_000]);
   assert.equal(achievementView(items, ['omok_first_win']).doneCount, 3, '이미 지급된 업적은 달성으로 본다');
   assert.equal(achievementById('othello_first_win').reward, 2_000);
   assert.deepEqual(achievementToasts([{ title: '오델로 첫 정상 완료', amount: 1_000 }, { title: '오델로 첫 승리', amount: 2_000 }, { title: 'A', amount: 5_000 }, { title: 'B', amount: 1_000 }]),

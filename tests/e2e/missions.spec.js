@@ -109,15 +109,15 @@ test('게임방: 판이 끝나면 짧은 토스트(진행도·미션 완료·첫
   await context.close();
 });
 
-test('주간 탭: 초기화 안내, 미션 3개(20판·10승·5종)와 모두 완료 보너스, 오늘 탭으로 돌아올 수 있다', async ({ browser, request }) => {
+test('주간 탭: 초기화 안내, 미션 3개(20판·10승·5종)와 모두 완료 보너스 · 생활활동(575), 오늘 탭으로 돌아올 수 있다', async ({ browser, request }) => {
   const { context, page } = await guestInBrowser(browser, request, '주간탭');
   await page.evaluate(() => document.getElementById('missionBtn').click());
   await page.getByRole('tab', { name: '주간' }).click();
   await expect(page.getByRole('tab', { name: '주간' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#missionPanelToday')).toBeHidden();
-  await expect(page.locator('#weeklySummary')).toHaveText(/^\d+월 \d+일\(월\) 0시에 새로 시작 · 이번 주 더 받을 수 있는 포인트 30,000P$/);
+  await expect(page.locator('#weeklySummary')).toHaveText(/^\d+월 \d+일\(월\) 0시에 새로 시작 · 이번 주 더 받을 수 있는 포인트 80,000P$/);
   const rows = page.locator('#weeklyList .missionRow');
-  await expect(rows).toHaveCount(4);
+  await expect(rows).toHaveCount(5);
   await expect(rows.nth(0)).toContainText('주간 20판 정상 완료');
   await expect(rows.nth(0).locator('.count')).toHaveText('0/20');
   await expect(rows.nth(0).locator('.reward')).toHaveText('+9,000P');
@@ -127,10 +127,32 @@ test('주간 탭: 초기화 안내, 미션 3개(20판·10승·5종)와 모두 �
   await expect(rows.nth(3)).toContainText('주간 미션 모두 완료');
   await expect(rows.nth(3).locator('.reward')).toHaveText('+5,000P');
   await expect(rows.nth(3).locator('.count')).toHaveText('0/3');
-  await expect(page.locator('#weeklyList [role="progressbar"]')).toHaveCount(4);
+  await expect(rows.nth(4)).toContainText('생활활동 세 가지를 세 번씩');
+  await expect(rows.nth(4).locator('.reward')).toHaveText('+50,000P');
+  await expect(rows.nth(4).locator('.count')).toHaveText(['0/3', '낚시 0/3 · 곤충 0/3 · 채석 0/3 · 줍기 0/3 · 심부름 0/3']);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/575-week-${test.info().project.name}.png` });
+  await expect(page.locator('#weeklyList [role="progressbar"]')).toHaveCount(5);
 
   await page.getByRole('tab', { name: '오늘' }).click();
   await expect(page.locator('#missionPanelToday')).toBeVisible();
   await expect(page.locator('#missionPanelWeekly')).toBeHidden();
   await context.close();
+});
+
+// 574 · 575: an island activity counted -- told on the island, by its lobby stream (a catch asked by the page's own login)
+test('섬 생활활동: 곤충 세 마리에 「이번 주 생활활동 1/3」, 미션 창에 한 칸', async ({ browser, request }) => {
+  test.setTimeout(150000);
+  const { shopper, get, post } = require('./skin-support'); const a = await shopper(browser, request, '생활미션'); const { page } = a;
+  await page.evaluate(() => localStorage.removeItem('gc.testClassic')); await page.reload();
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
+  expect((await post(request, '/api/test/missions', a.token, { ids: ['fish3', 'play3', 'win1'] })).status).toBe(200);
+  await post(request, '/api/test/island/give', a.token, { itemId: 'bugnet', qty: 1 }); let caught = 0;
+  await page.evaluate(() => { window.__notes = []; new MutationObserver(() => window.__notes.push(document.getElementById('toast').textContent)).observe(document.getElementById('toast'), { childList: true, subtree: true, characterData: true }); });
+  await expect.poll(async () => {
+    const bug = (await get(request, '/api/island/insects', a.token)).data.list?.[0]; if (!bug) return caught;
+    await page.evaluate(([x, z]) => window.PlazaDebug().teleport(x, z), [bug.x, bug.z]); await page.waitForTimeout(700);
+    if ((await post(request, '/api/island/insect/catch', a.token, { id: bug.id })).status === 200) caught += 1; return caught;
+  }, { timeout: 60000, intervals: [2200] }).toBe(3);
+  await expect.poll(() => page.evaluate(() => window.__notes.join('|')), { timeout: 15000 }).toContain('이번 주 생활활동 1/3');
+  await a.context.close();
 });

@@ -260,6 +260,22 @@ async function exercise(t, makeStore) {
     const newWeekOut = await store.recordMissionMatch({ ...input, matchId: 'week-room:3' }, monday);
     assert.equal(newWeekOut.rewards.filter(item => item.reason === 'weekly_mission').length, 4, '새 주에는 다시 받을 수 있다');
   });
+  await t.test('575 주간 생활활동: 월요일 0시부터 세 가지 세 번씩에 50,000P 한 번(동시에도), 그 전 주는 열 번에 한 번 · 574 섬 일 미션', async () => {
+    const { LIFE_WEEK } = require('../lib/missions');
+    const L = 'guest:00000000-0000-4000-8000-000000000022'; const monday = Date.parse(`${LIFE_WEEK.from}T00:00:00+09:00`); const sunday = monday - 1000;
+    const give = (i, now) => store.islandGive({ userId: L, claimId: `life-week-test:${i}`, itemId: 'clover_four', qty: 1 }, now);
+    const start = await balance(L); const old = []; for (let i = 0; i < 11; i += 1) old.push((await give(i, sunday)).bonus);
+    assert.deepEqual(old, [0, 0, 0, 0, 0, 0, 0, 0, 0, 50_000, 0], '옛 주: 열 번째에 한 번'); assert.equal((await store.missions(L, sunday)).weekly.life, undefined);
+    for (let i = 20; i < 31; i += 1) assert.equal((await give(i, monday)).bonus, 0, '새 주: 열 번으로는 받지 않음');
+    await store.testSetMissions(L, ['errand1', 'play3', 'win1'], monday);
+    await assert.rejects(store.recordMissionMatch({ userId: L, life: 'weed' }, monday), TypeError);
+    const outs = []; for (const life of ['fish', 'fish', 'fish', 'ore', 'ore', 'ore', 'errand', 'errand']) outs.push(await store.recordMissionMatch({ userId: L, life }, monday));
+    assert.deepEqual(outs.flatMap(o => o.rewards.map(r => [r.id, r.amount])), [['errand1', 3_000]]); assert.equal(outs.at(-1).weekly.life.progress, 2);
+    const last = await Promise.all([1, 2, 3].map(() => store.recordMissionMatch({ userId: L, life: 'errand' }, monday)));
+    assert.deepEqual(last.flatMap(o => o.rewards.map(r => [r.reason, r.amount])), [['island_week_bonus', 50_000]]);
+    const life = (await store.missions(L, monday)).weekly.life; assert.deepEqual([life.progress, life.target, life.done], [3, 3, true]);
+    assert.equal(await balance(L), start + 50_000 + 3_000 + 50_000);
+  });
   return store;
 }
 

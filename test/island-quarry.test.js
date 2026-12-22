@@ -14,6 +14,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const rmAtExit = require('../test-support/rm-at-exit');
 const { boot } = require('../test-support/test-server');
+const { lifeOptIn, lifeCount } = require('../test-support/life-count');
 const Q = require('../public/plaza/island-quarry.js');
 const T = require('../public/plaza/island-terrain.js');
 const Farm = require('../public/plaza/island-farm.js');
@@ -104,7 +105,7 @@ test('채석장 서버: 곡괭이·자리·캐기 → 주 광석 · 곡괭이 �
   const v0 = (await req('/api/island/quarry', a)).data; assert.equal(v0.rocks.length, 40); assert.ok(v0.rocks.every((r) => r.left === Q.ORE_PER_ROCK && r.stage === 'full')); assert.deepEqual(v0.daily, { n: 0, max: null }); /* (379: no cap) */ assert.equal(v0.rocks[0].ore, 'granite');
   await req('/api/plaza/state', a, { x: stand.x, z: stand.z, yaw: stand.yaw, moving: false });
   assert.equal((await req('/api/island/quarry/start', a, { rock: rock.id, spot: 0 })).data.error, 'NO_PICKAXE');
-  await req('/api/test/island/give', a, { itemId: 'pickaxe', qty: 1 });
+  await req('/api/test/island/give', a, { itemId: 'pickaxe', qty: 1 }); await lifeOptIn(req, a);
   await req('/api/plaza/state', a, { x: stand.x + 5, z: stand.z, yaw: 0, moving: false });
   assert.equal((await req('/api/island/quarry/start', a, { rock: rock.id, spot: 0 })).data.error, 'TOO_FAR');
   const mine = async (press, draw = null, gem = null) => {
@@ -125,6 +126,7 @@ test('채석장 서버: 곡괭이·자리·캐기 → 주 광석 · 곡괭이 �
   const f1 = await mine(true, 0.1); assert.equal(f1.ore, 1); assert.equal(f1.itemId, 'ore_granite'); assert.equal(f1.name, '화강암'); assert.equal(f1.hits, 3); assert.equal(f1.left, Q.ORE_PER_ROCK, '379: 바위는 줄지 않음'); assert.equal(f1.worn.uses, Items.TOOL_USES.pickaxe - 2); assert.equal(f1.daily.n, 2);
   /* (379 사용자 「이것도 없애」: a rock never empties -- mined again and again, always full, its state never kept) */
   const f2 = await mine(true, 0.82); assert.equal(f2.itemId, `ore_${Ores.drawOre(rock.ore, 0.82, f2.bonus > 0)}`, '379: 그 바위의 고른 표대로'); assert.notEqual(f2.itemId, `ore_${rock.ore}`, '0.82: 제 광석 몫 밖'); assert.deepEqual([f2.left, f2.stage], [Q.ORE_PER_ROCK, 'full']);
+  assert.equal(await lifeCount(req, a, 'ore', 2), 2, '575: 광석이 나온 두 번만');
   const bag = (await req('/api/island/bag', a)).data; const items = bag.bag?.items || bag.items || []; const count = (id) => items.filter((e) => e.itemId === id).reduce((n, e) => n + e.qty, 0);
   assert.equal(count('ore_granite'), 1); assert.equal(count(f2.itemId), 1); assert.equal(count('stone'), 1);
   assert.ok((await req('/api/island/quarry', a)).data.rocks.every((r) => r.stage === 'full' && r.left === Q.ORE_PER_ROCK), '모든 바위 늘 가득');
@@ -162,7 +164,9 @@ test('채석장 서버: 곡괭이·자리·캐기 → 주 광석 · 곡괭이 �
     if (how === 'press') await pressTimed(s.data.plan, t0); await new Promise((r) => setTimeout(r, Math.max(0, t0 + Q.MINE_MS - Date.now())));
     if (how === 'late') for (const [k, p] of s.data.plan.entries()) await req('/api/island/quarry/tap', a, { round: k, spot: p.spot, ms: 200 }); /* (the plan's taps all sent at the end, as Codex's forge) */
     const f = await req('/api/island/quarry/finish', a, { rock: 'wall', spot: 1, taps, requestId: crypto.randomUUID() }); assert.equal(f.status, 200, JSON.stringify(f.data)); return f.data; };
+  const oresBefore = await lifeCount(req, a, 'ore');
   const w1 = await wallMine(); assert.equal(w1.itemId, 'ore_granite', '벽은 화강암만 (확률 0.99에도)'); assert.equal(w1.wall, true); assert.equal(w1.left, null); assert.equal(w1.daily.n, nRocks, '벽은 셈에 안 들어감');
+  assert.equal(await lifeCount(req, a, 'ore', oresBefore + 1), oresBefore + 1, '575: 화강암 벽도 하나');
   const w2 = await wallMine(); assert.equal(w2.itemId, 'ore_granite', '비지 않음');
   // 1.10.351 Codex 341-350: the plan's taps made up and sent at the end -- a miss (P1); a miss at the wall gives nothing (#5)
   const bagOf = async () => { const b = (await req('/api/island/bag', a)).data; return (b.bag?.items || b.items || []).filter((e) => e.itemId === 'stone').reduce((n, e) => n + e.qty, 0); };

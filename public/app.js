@@ -3132,7 +3132,7 @@
     try {
       const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const r = await api('/api/island/insect/catch', { method: 'POST', body: JSON.stringify({ id }) });
-      plaza.controller?.insectSwing?.(id); plaza.controller?.catchSay?.(r.name); /* (12-19: 「… 잡았다!」 and a bell) */ catchShow(`insect_${r.species}`, r, `${r.grade === 'rare' ? '🎉 ' : ''}${r.name} +1${r.firstTime ? ' · 도감 등록' : ''}`); /* (257 잡기 카드) */ if (r.bag) drawIslandBag(r.bag); toolWorn(r.tool, r.bag);
+      plaza.controller?.insectSwing?.(id); plaza.controller?.catchSay?.(r.name); /* (12-19: 「… 잡았다!」 and a bell) */ catchShow(`insect_${r.species}`, r, `${r.grade === 'rare' ? '🎉 ' : ''}${r.name} +1${r.firstTime ? ' · 도감 등록' : ''}`); weekBonus(r.bonus); /* (257 잡기 카드) */ if (r.bag) drawIslandBag(r.bag); toolWorn(r.tool, r.bag);
     } catch (error) { showToast(error.message); plaza.controller?.netFail?.(id); /* (v1.10.260: out of the bag, away) */ if (error.status === 409) plaza.controller?.insectsGone?.([id]); }
   }
   // B 45 꽃·나무 심기: a seed or the sapling into the ground where I stand; fertilizer onto the plant nearest me
@@ -5491,12 +5491,13 @@
       fishLanded(data);
     } catch (error) { plaza.controller?.fishResult?.(null); showToast(error.message); console.info('fish', error.data?.error); }
   }
+  const weekBonus = (n) => { if (n) { showToast(`주간 생활활동 +${Number(n).toLocaleString('ko-KR')}P`, 4000); loadPoints(); } }; // (the week's tenth activity was a catch)
   function fishLanded(data) { // (the catch: the scene, the card or the note -- a big one after its tug)
     guideDone('fish'); /* (458) */
     { /* (1.10.355 잡았을 때: the fish leaps out of the water first -- 「찰방!」, a big one's splash bigger) */ const p = plaza.controller?.fishFeel?.('catch', data.grade === 'big' ? 1.8 : 1); if (p) window.IslandFeel?.word('찰방!', p.x, p.y - 20, 'splash'); window.IslandFeel?.sound('splash'); }
     plaza.controller?.fishResult?.(data.species);
     if (data.firstTime && document.body.classList.contains('fishFeel')) plaza.controller?.fishFirst?.(`처음 잡았다! ${data.name}`); /* (379 B: a fish new to my book -- said over my head) */
-    catchShow(`fish_${data.species}`, data, `${data.grade === 'big' ? '🎉 대어! ' : ''}🐟 ${data.name}${Number.isFinite(data.size) ? ` ${data.size} cm` : ''} +1${data.best ? ' · 내 최고!' : ''}${data.firstTime ? ' · 도감 등록' : ''}`); toolWorn(data.tool, data.bag); // (v1.10.231 물고기 크기 · 257 잡기 카드)
+    catchShow(`fish_${data.species}`, data, `${data.grade === 'big' ? '🎉 대어! ' : ''}🐟 ${data.name}${Number.isFinite(data.size) ? ` ${data.size} cm` : ''} +1${data.best ? ' · 내 최고!' : ''}${data.firstTime ? ' · 도감 등록' : ''}`); weekBonus(data.bonus); toolWorn(data.tool, data.bag); // (v1.10.231 물고기 크기 · 257 잡기 카드)
   }
   // (문제 기록 3회차 4 「낚시 미니게임: 입질 때 화살표」) at the bite, arrows to press in order (4~12, more the rarer the
   // fish) before the bar runs out: the arrow keys on a PC, the four buttons on a phone; a wrong one shakes the row red and
@@ -7623,7 +7624,7 @@
     "halligalli": "2~6명이 순서대로 카드를 공개합니다. 공개된 카드 맨 위의 한 과일 합이 정확히 5개면 종을 먼저 치세요. 맞히면 공개 카드를 전부 가져오고, 틀리면 다른 참가자에게 카드 한 장씩 줍니다. 카드가 없어도 자기 차례 전 종으로 카드를 얻으면 생존합니다. 방장이 정한 5분 또는 10분이 끝나면 뒷면 카드가 가장 많은 사람이 승리하며 공동 승리할 수 있습니다.",
     "pandemic": "2~4명이 힘을 모으는 협력 게임입니다. 모두 함께 승리하거나 함께 패배합니다. 파랑·노랑·검정·빨강 네 가지 질병의 치료제를 모두 개발하면 승리하고, 확산이 8번 일어나거나 질병 큐브가 부족하거나 플레이어 카드 2장을 뽑을 수 없으면 패배합니다. 각자 서로 다른 직업(비상 대책 설계자·운항관리자·위생병·건축 전문가·검역 전문가·연구자·과학자)을 받습니다. 차례마다 행동을 최대 4번 하고(이동·연구소 건설·질병 치료·정보 공유·치료제 개발), 플레이어 카드 2장을 뽑은 뒤(전염 카드가 나오면 즉시 처리), 감염률만큼 도시를 감염시킵니다. 손패는 7장까지이며 이벤트 카드는 행동을 쓰지 않고 누구의 차례에도 쓸 수 있습니다. 난이도는 전염 카드 4·5·6장입니다. 원작: 팬데믹(Pandemic, Z-Man Games).",
     "davinci": "2~4명 개인전. 타일 색은 모두 볼 수 있고 숫자는 본인 것만 볼 수 있습니다. 0~11의 흑·백 타일을 숫자 오름차순, 같은 숫자는 흑·백 순으로 정렬합니다. 차례마다 한 장을 뽑고 상대 타일 숫자를 추측합니다. 맞히면 계속 추측하거나 멈추고, 틀리면 뽑은 타일을 공개합니다. 더미가 비면 틀렸을 때 자기 타일을 공개합니다. 마지막 생존자가 승리합니다.",
-    "gostop": "2명은 맞고(각 10장·바닥 8장), 3명은 고스톱(각 7장·바닥 6장)입니다. 넷마블 대박맞고 계열 대박모드로 맞고 7점·고스톱 3점부터 고/스톱을 고르며 1고 +1점 ×2, 2고 +2점 ×4 … 7고 ×128입니다. 광·열끗·고도리·띠·홍단·청단·초단·피 점수와 9월 국진(열끗/쌍피 선택), 쪽·따닥·판쓸이·뻑·자뻑·흔들기·폭탄·콩알탄·보너스피, 총통·3뻑 10점 승리, 피박·광박·멍박·고박, 나가리(다음 판 ×2)를 적용합니다. 방장이 정한 점당 10/50/100P로 아일랜드 포인트만 정산하며 실제 돈과는 관계없습니다. 화투 그림: Louie Mantia Jr.·Marcus Richert·Spenĉjo(Wikimedia Commons, CC BY-SA 4.0).",
+    "gostop": "2명은 맞고(각 10장·바닥 8장), 3명은 고스톱(각 7장·바닥 6장)입니다. 넷마블 대박맞고 계열 대박모드로 맞고 7점·고스톱 3점부터 고/스톱을 고르며 1고 +1점 ×2, 2고 +2점 ×4 … 7고 ×128입니다. 광·열끗·고도리·띠·홍단·청단·초단·피 점수와 9월 국진(열끗/쌍피 선택), 쪽·따닥·판쓸이·뻑·자뻑·흔들기·폭탄·콩알탄·보너스피, 총통·3뻑 10점 승리, 피박·광박·멍박·고박, 나가리(다음 판 ×2)를 적용합니다. 자기 마지막 패로 한 쪽·따닥·판쓸이는 피를 뺏지 않습니다. 방장이 정한 점당 10/50/100P로 아일랜드 포인트만 정산하며 실제 돈과는 관계없습니다. 화투 그림: Louie Mantia Jr.·Marcus Richert·Spenĉjo(Wikimedia Commons, CC BY-SA 4.0).",
     "rpg": "1~4인 협동 3D 로그라이크 액션 RPG입니다. 수호자·사냥꾼·비술사 중 하나를 골라 방향키로 직접 움직이고 Space로 기본 공격, Q/W/E/R로 스킬, Shift로 대시합니다. 방의 몬스터를 모두 물리치면 레벨업 스킬·능력치·아이템을 고르고 다음 방으로 갑니다. 여덟 번째 방의 보스를 쓰러뜨리면 원정 성공이며, 한 판이 끝나면 성장은 초기화됩니다."
 });
   function showGameRule(type) {
@@ -8762,6 +8763,7 @@
     if (item.reason === 'daily_mission') return `오늘의 미션 · ${item.memo || '완료'}`;
     if (item.reason === 'achievement') return `업적 · ${item.memo || '달성'}`;
     if (item.reason === 'weekly_mission') return `주간 미션 · ${item.memo || '완료'}`;
+    if (item.reason === 'island_week_bonus') return '주간 생활활동';
     if (item.reason === 'climb_daily') return `등반 도전 · ${item.memo || '기록'}`; // v1.9.4
     if (item.reason === 'donation') return `기부 · ${item.memo || '소각'}`; // v1.10.5
     if (item.reason === 'nickname') return `개명소 · ${item.memo || '이름 변경'}`; // v1.10.9
@@ -8877,6 +8879,7 @@
       count.className = 'count';
       count.textContent = `${item.progress}/${item.target}`;
       row.append(bar, count);
+      if (item.note) { const note = document.createElement('span'); note.className = 'count'; note.textContent = item.note; row.append(note); } // (575: the week's five kinds)
     } else {
       const note = document.createElement('span');
       note.className = 'count';
@@ -8901,7 +8904,7 @@
   function renderWeekly(data) {
     const [, month, day] = data.resetsOn.split('-').map(Number);
     weeklySummary.textContent = `${month}월 ${day}일(월) 0시에 새로 시작 · 이번 주 더 받을 수 있는 포인트 ${Number(data.remainingReward).toLocaleString('ko-KR')}P`;
-    weeklyList.replaceChildren(...data.missions.map(item => missionRow(item)), missionRow({ title: data.bonus.title, reward: data.bonus.reward, done: data.bonus.done, progress: data.doneCount, target: data.total }));
+    weeklyList.replaceChildren(...data.missions.map(item => missionRow(item)), missionRow({ title: data.bonus.title, reward: data.bonus.reward, done: data.bonus.done, progress: data.doneCount, target: data.total }), ...(data.life ? [missionRow(data.life)] : []));
   }
 
   async function loadMissions() {
@@ -9999,6 +10002,12 @@
   const islandSellEventNote = () => { const run = islandEventsRunning().filter((e) => e.kind === 'sell'); return run.length ? `🎉 ${run.map((e) => e.label).join(' · ')} 적용 중 (잡화점에서 산 것은 원래 값)` : ''; };
   const tigerShown = new Set(); /* (tiger review #4: the catches this page has shown) */
   const tigerLostText = (p) => (p.unsaved ? '가방은 그대로예요.' : Array.isArray(p.lost) && p.lost.length ? `호랑이에게 ${p.lost.join(', ')}을(를) 잃었어요.` : '다행히 잃은 물건은 없어요.');
+  // v1.7.16: the server counted this for my missions; a few short lines, one after another (`after`: on the island, behind the catch's or
+  // the game's own note, which comes with the answer a moment later and would take the one place)
+  function missionNews(news, after = 0) {
+    if (Number.isInteger(news.doneCount)) missionBtn.textContent = `미션 ${news.doneCount}/${news.total}`;
+    (Array.isArray(news.lines) ? news.lines : []).slice(0, 6).forEach((line, index) => setTimeout(() => showToast(String(line), 2200), after + index * 2300));
+  }
   function handleLobbySseBlock(block) {
     if (!block || block.startsWith(':')) return;
     let event = 'message';
@@ -10011,6 +10020,7 @@
     let parsed;
     try { parsed = JSON.parse(data); } catch { return; }
     if (event === 'restart') { serverRestarting(); return; } // 300 (나)
+    if (event === 'missionUpdate') { missionNews(parsed, 3300); return; }
     if (event === 'tigers') { plaza.controller?.setTigers?.(Array.isArray(parsed.list) ? parsed.list : []); return; } /* (383 Codex #15: their own frame, only near 별마루섬) */
     if (event === 'plaza') { plaza.controller?.setTrainService?.(parsed.trainService); if (parsed.taxiStops) plaza.controller?.setTaxiStops?.(parsed.taxiStops); /* (1.10.376 별마루섬 호랑이: 383 Codex #15 in their own 'tigers' frame) */ /* (Codex 311-320 #7: the empty cars going back) */ plazaPlayers = Array.isArray(parsed.players) ? parsed.players : []; showPlazaPlayers(); return; }
     if (event === 'islandEvent') { forgetIslandEvents(parsed.removed); return; } // v1.10.11: solved by someone: gone everywhere at once
@@ -10156,9 +10166,7 @@
     } else if (event === 'rpgTick') {
       if (isRpgGame()) rpgBridge.controller?.tick(parsed);
     } else if (event === 'missionUpdate') {
-      // v1.7.16: the server counted this match for my missions; a few short lines, one after another.
-      if (Number.isInteger(parsed.doneCount)) missionBtn.textContent = `미션 ${parsed.doneCount}/${parsed.total}`;
-      (Array.isArray(parsed.lines) ? parsed.lines : []).slice(0, 6).forEach((line, index) => setTimeout(() => showToast(String(line), 2200), index * 2300));
+      missionNews(parsed);
     } else if (event === 'sessionExpired') {
       expireSession(parsed.message);
     }
