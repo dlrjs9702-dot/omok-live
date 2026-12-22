@@ -609,7 +609,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       }
       const p226 = !rig && /\/player226\//.test(c.bodyUrl || '') && rec.at226; /* (545: holds226.json -- the tool on the hand as its motions were made with it, no turn) */
       if (p226) at = rec.at226;
-      else if (!rig && /\/player2(11|26)\//.test(c.bodyUrl || '') && rec.bone !== 'Chest') { const turned = new THREE.Group(); turned.name = HOLD211; turned.rotation.y = Math.PI; parent.add(turned); parent = turned; } /* (226 faces +z as 211) */
+      else if (!rig && /\/player226\//.test(c.bodyUrl || '') && rec.bone !== 'Chest') { const turned = new THREE.Group(); turned.name = HOLD211; turned.rotation.y = Math.PI; parent.add(turned); parent = turned; } /* (226 faces +z as 211) */
       parent.add(rec.object); rec.object.position.set(...at); const rot = p226 ? rec.rot226 : rec.rot; if (rot) rec.object.rotation.set(...rot);
     } // v1.10.42 rot: a fish held side-on
     else if (rec.bone === 'Chest') { c.root.add(rec.object); rec.object.position.set(...(rec.proc || [0, 0.65, 0.38])); }
@@ -1032,19 +1032,13 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     }
     return out;
   }
-  const lifted = new Map(); /* (545: a shared clip for the new body -- one copy per clip and name) */
-  function lifted226(a, name, lift) { /* (#777 review P3: kept by the file's own clip -- its uuid -- so a new wear finds the copy made before) */
-    const k = `${a.uuid}|${name}|${lift}`; if (lifted.has(k)) return lifted.get(k);
-    /* (총괄 12-21 급함: the shared clips were made for the old body -- front -z, L -x; the new one faces +z, L +x -- each turned 180 degrees round Y:
-       a turn (x, y, z, w) to (-x, y, -z, w), a place's x and z the other way) */
-    const b = a.clone(); b.name = name; if (lift) for (const t of b.tracks) { const v = t.values;
-      if (t.name.endsWith('.quaternion')) for (let i = 0; i < v.length; i += 4) { v[i] = -v[i]; v[i + 2] = -v[i + 2]; }
-      else if (t.name === 'Hips.position') for (let i = 0; i < v.length; i += 3) { v[i] *= -1.4; v[i + 1] = 0.81 + (v[i + 1] - 0.62) * 1.4; v[i + 2] *= -1.4; }
-      else if (t.name.endsWith('.position')) for (let i = 0; i < v.length; i += 3) { v[i] = -v[i]; v[i + 2] = -v[i + 2]; } }
-    lifted.set(k, b); return b;
+  const named = new Map(); /* (545: a clip's file under the game's own name for it -- one copy per clip and name) */
+  function namedClip(a, name) { /* (#777 review P3: kept by the file's own clip -- its uuid -- so a new wear finds the copy made before) */
+    if (a.name === name) return a; const k = `${a.uuid}|${name}`; if (!named.has(k)) { const b = a.clone(); b.name = name; named.set(k, b); }
+    return named.get(k);
   }
   function wear(c, plan) {
-    const base = P.pick(registry, plan?.body226 ? (plan.body226 === 'female' ? 'character.player228' : 'character.player226') : plan?.body211 ? 'character.player211' : 'character.base', off, null); if (!base || !plan) return; /* (211: the new body, my screen only; 545: 226 · 228 the new default, by gender) */
+    const base = P.pick(registry, plan?.body226 ? (plan.body226 === 'female' ? 'character.player228' : 'character.player226') : 'character.base', off, null); if (!base || !plan) return; /* (545: 226 · 228 a player's body, by gender) */
     const parts = plan.parts.map((id) => P.pick(registry, id, off, null));
     if (parts.some((p) => !p)) return; // a part switched off: the procedural character stays
     const native = plan.transformation && P.pick(registry, plan.transformation, off, null);
@@ -1105,7 +1099,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       /* (545 next: an outfit on the new body hides the body's pieces under it -- the default clothes and the skin there; three.js drops the dots of
          the names, a packed piece is a mesh under its named node, one of two materials a group under it) */
       const show226 = parts.flatMap((p) => p.entry.shows226 || []); /* (564: worn shoes take the outfit's own off -- the feet in them back) */
-      const hide226 = new Set(parts.flatMap((p) => p.entry.hides226 || []).filter((n) => !show226.includes(n)).map((n) => n.replace(/\./g, '')));
+      const hide226 = new Set(parts.flatMap((p) => p.entry.hides226 || []).concat(plan.hides226 || []).filter((n) => !show226.includes(n)).map((n) => n.replace(/\./g, '')));
       const kept = pieces.filter((o) => { if (hide226.has(o.userData.pieces[0])) { o.removeFromParent(); return false; } return true; });
       for (const o of base.entry.pieces ? joinPieces(kept, body.url) : kept) { o.frustumCulled = false; o.castShadow = true; depthOf(o); own(o, null); own1.push(o); }
       if (lowBody) adopt(lowBody, null, low, null, null, body.baked);
@@ -1119,10 +1113,9 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
         if (p.entry.lowUrl) { adopt(byUrl.get(p.entry.lowUrl), colors, low, fit, slot, p.entry.baked, plan.parts[i]); for (const m of low.slice(fromLow)) m.userData.wearSlot = p.entry.fit?.slot || null; }
       });
       c.wearMats = mats; c.wornColors = worn; c.sleeve = sleeve; c.fitted = Object.fromEntries(Object.entries(fits).filter(([, f]) => f.ops.length || f.hide.length).map(([id, f]) => [id, f.ops.map((op) => op.kind).concat(f.hide.length ? ['hide'] : [])]));
-      /* (545: the new body's own ten are named inside as their files (P226_Walk) -- each clip named by its key, as dress does; and its hips 0.81 m up,
-         not the old 0.62 -- a shared clip's Hips track lifted and its legs' sway by 1.40 (0.685 / 0.49 m hips to foot), else the feet 19 cm in the ground) */
-      const keyOf = new Map(Object.entries(base.entry.clips || {}).map(([name, url]) => [url, name])); const tall = /\/player226\//.test(base.entry.url);
-      const clips = clipUrls.map((url) => { const a = byUrl.get(url)?.animations?.[0]; if (!a) return null; const name = keyOf.get(url) || a.name; const lift = tall && !/\/P226_/.test(url); return lift || a.name !== name ? lifted226(a, name, lift) : a; }).filter(Boolean);
+      /* (545: the new body's clips are named inside as their files (P226_Walk) -- each named by its key, as dress does) */
+      const keyOf = new Map(Object.entries(base.entry.clips || {}).map(([name, url]) => [url, name]));
+      const clips = clipUrls.map((url) => { const a = byUrl.get(url)?.animations?.[0]; if (!a) return null; return namedClip(a, keyOf.get(url) || a.name); }).filter(Boolean);
       const anim = P.createAnimator(THREE, object, clips, { ...(base.entry.animations || {}), ...(c.animNames || {}) }, { walkSpeed, speeds: base.entry.speeds, rates: base.entry.rates }); // v1.10.41 c.animNames: a character's own idle (the mayor's GuardIdle)
       // (v1.10.79: the runtime arm tuck is gone -- the assets 36 clips hold the arms in themselves)
       // v1.10.32 운반: while `c.carrying`, the arms hold the thing in front -- CarryIdle's arms over whatever the legs do

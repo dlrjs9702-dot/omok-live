@@ -19780,71 +19780,6 @@
       "sha256": "0c4fea90411e2cdd71c76600a3c0e8c1c2de464a0a59d0d3aec7b5de09e6cd01",
       "args": ["-ac"]
     },
-    {
-      "out": "characters/player211/player_base.glb",
-      "src": "player211:01. High/player_base.glb",
-      "sha256": "ab4b5c3cb61862a5c327a24c6cb43b027a72440879d4903cb8097d7c033ff81e"
-    },
-    {
-      "out": "characters/motions/P211_Idle.glb",
-      "src": "player211:05. Source/work/motions-player/Idle.glb",
-      "sha256": "04120407df3c1ebca0d15e235eb2321ca7b22bef6ffa216da75b1e62c489e43c",
-      "args": ["-ac"]
-    },
-    {
-      "out": "characters/motions/P211_Walk.glb",
-      "src": "player211:05. Source/work/motions-player-before516/Walk.glb",
-      "sha256": "3efd96f8057860d306f32d4acb5f88ae1dcb78ad6e0606922eaa1f114b8f2af1",
-      "args": ["-ac"]
-    },
-    {
-      "out": "characters/motions/P211_Run.glb",
-      "src": "player211:05. Source/work/motions-player-before516/Run.glb",
-      "sha256": "fd50c50bd075f5a026fceca017fa337a5f13a0bf051aa8f612989d00b09a33a6",
-      "args": ["-ac"]
-    },
-    {
-      "out": "characters/motions/P211_SitIdle.glb",
-      "src": "player211:05. Source/work/motions-player-before516/SitIdle.glb",
-      "sha256": "75ca6699043b2777df2fa5fc72bdd06c1ed95594ce47302f9827d485a09cccfe",
-      "args": ["-ac"]
-    },
-    {
-      "out": "characters/motions/P211_Pickup.glb",
-      "src": "player211:05. Source/work/motions-player/Pickup.glb",
-      "sha256": "cb835841db640c68c29917ded3a9e9614f7842dbc82ef0dbeb56e220e8f5915f",
-      "args": ["-ac"]
-    },
-    {
-      "out": "characters/motions/P211_FishCast.glb",
-      "src": "player211:05. Source/work/motions-player-before516/FishCast.glb",
-      "sha256": "ea87038503d35e12f5c749293b9625b4b4de1b507dec0644c90837c4663bc7e5",
-      "args": ["-ac"]
-    },
-    {
-      "out": "characters/motions/P211_NetSwing.glb",
-      "src": "player211:05. Source/work/motions-player-before516/NetSwing.glb",
-      "sha256": "8034468b3f44a953f842760e631aecb7c9856c19bf6ba924c068784ad69bc0e2",
-      "args": ["-ac"]
-    },
-    {
-      "out": "characters/motions/P211_Wave.glb",
-      "src": "player211:05. Source/work/motions-player/Wave.glb",
-      "sha256": "9b092e69f634e6eed59a643ea47a53d8c2a372e260c9ad8dc7390f803ee79b3e",
-      "args": ["-ac"]
-    },
-    {
-      "out": "characters/motions/P211_HeartHands.glb",
-      "src": "player211:05. Source/work/motions-player-before516/HeartHands.glb",
-      "sha256": "3a1995106b2d965199b7e340e90743f1db686169fa4cc1b61190b6d9be560eaa",
-      "args": ["-ac"]
-    },
-    {
-      "out": "characters/motions/P211_Dance.glb",
-      "src": "player211:05. Source/work/motions-player-before516/Dance.glb",
-      "sha256": "a72e6ecd0efc8f9fb578fe8e8dfc593e897bb46f56728189d4cdbafc12529ac3",
-      "args": ["-ac"]
-    },
     { "out": "characters/wear226/cape_leaf.glb", "src": "wear232:01. High/cape_leaf.glb", "sha256": "832cd1447f86fea37552d583a4e0b0632d9d8b4ad45a609c92569a4c4de7dc37", "lowSrc": "wear232:02. Low/cape_leaf_low.glb", "lowSha256": "38d2be2e8491563ab8c0d8d4e64db47e73a7543ed5660ab833b5b2644b789268", "precompressed": true },
     { "out": "characters/wear226/cape_royal.glb", "src": "wear232:01. High/cape_royal.glb", "sha256": "788841bbee7b3bb0b4d9d40c6c6d470190a55c16d2508da81f6eef9cfa69e3d1", "lowSrc": "wear232:02. Low/cape_royal_low.glb", "lowSha256": "36462ce2c9aa7b51122274a509b2893632ded24d9586ea2f141221aa5713421c", "precompressed": true },
     { "out": "characters/wear226/cape_star.glb", "src": "wear232:01. High/cape_star.glb", "sha256": "1d219f63444fbd96f9f7421cae09ae99a1e4081b8f752915058f65ad5ab38bd9", "lowSrc": "wear232:02. Low/cape_star_low.glb", "lowSha256": "203fbd00cbe00eb0968ddf4e9ce12528cf3e41e8736dfb50f807733058c30be6", "precompressed": true },
@@ -20171,7 +20106,6 @@
     "den188": "188. Game Island den room v2 2026-11-30",
     "den189": "189. Game Island den bartender 2026-11-30",
     "group2c201": "201. Game Island residents group2 concepts 2026-12-13",
-    "player211": "211. Game Island player remake concepts 2026-12-17",
     "insect220": "220. Game Island insects and hand items models 2026-12-19",
     "plaza216": "216. Game Island plaza buildings models 2026-12-19",
     "props217": "217. Game Island plaza props models 2026-12-19",

@@ -18,6 +18,10 @@ test('새 몸 꾸밈: 옛 아이템마다 하나, 같은 자리, 물들이는 �
   }
 });
 
+test('새 몸의 동작은 모두 새 몸의 파일(옛 몸의 동작이면 말없이 뒤로 돌아 나옴)', () => {
+  for (const id of ['character.player226', 'character.player228']) { const clips = Object.entries(REGISTRY[id].clips); assert.ok(clips.length > 100, id); for (const [name, url] of clips) assert.match(url, /\/motions\/P226_/, `${id} ${name}`); }
+});
+
 // a box from (-x, y0, -z) to (x, y1, z), the front +z
 const box = (x, y0, y1, z) => { const c = [[-x, y0], [x, y0], [x, y1], [-x, y1]]; return [{ pos: Float32Array.from([...c.flatMap(([a, b]) => [a, b, z]), ...c.flatMap(([a, b]) => [a, b, -z])]), index: [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6] }]; };
 test('새 몸 꾸밈 맞춤: 목걸이 · 망토는 옷 두께만큼 앞뒤로, 꼬리 · 모자 · 옷 없는 몸은 그대로, 옷 신발은 신발 꾸밈에 자리를 내줌', () => {

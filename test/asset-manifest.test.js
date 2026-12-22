@@ -67,7 +67,8 @@ test('리소스 매니페스트 그룹: 아일랜드 등록 모델 파일은 4�
     assert.equal(byUrl.get(url)?.group, 'island.transformations', url);
     assert.equal([...REQUIRED_GROUPS, ...AFTER_GROUPS].includes(byUrl.get(url)?.group), false, 'unused complete models are not an entry download (nor after it)');
   }
-  assert.equal(groupOf('/assets/island/characters/body_core.glb'), 'island');
+  assert.equal(groupOf('/assets/island/characters/player226/player226.glb'), 'island');
+  for (const old of ['body_core', 'wear/hat_straw']) assert.equal(groupOf(`/assets/island/characters/${old}.glb`), 'island.later'); // (564: the old body and its wear)
   assert.equal(groupOf('/assets/island/characters/wear-ip/kuromi_hat.glb'), 'island');
   assert.ok(manifest.assets.filter(a => a.url.startsWith('/hwatu/')).every(a => a.group === 'game.gostop'));
   assert.equal(groupOf('/assets/halli/banana.svg'), 'game.halligalli');

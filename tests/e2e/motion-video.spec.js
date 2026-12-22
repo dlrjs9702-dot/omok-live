@@ -3,7 +3,7 @@ const fs = require('node:fs'); const path = require('node:path'); const { execFi
 const { shopper } = require('./skin-support');
 /* 501 A: a motion's video for review -- each one held on my character, the camera in front of him 45 degrees round, the game's clock slowed
    (SCALE, 0.25 = four times slower), one webm a motion trimmed to start where it does. Run by tools/motion-video.sh only (MOTION_VIDEO set);
-   MOTIONS a list of clips (`stand` = no clip held, the idle as the game plays it), QUERY added to the page's address (body=211), GAME_S the
+   MOTIONS a list of clips (`stand` = no clip held, the idle as the game plays it), QUERY added to the page's address, GAME_S the
    game seconds each, OUT the folder */
 const ON = Boolean(process.env.MOTION_VIDEO);
 const MOTIONS = (process.env.MOTIONS || 'idle,walk,run,sitIdle,pickup,fishCast,netSwing,wave,heartHands,dance,stand').split(',').filter(Boolean);
@@ -18,7 +18,6 @@ test('motion video', async ({ browser, request }, info) => {
     const t0 = Date.now(); const { page, context: ctx } = await shopper(browser, request, `동작${m}`.slice(0, 20), 0, 'male'); await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); }); /* (the third person: in the first he faces where the camera looks) */
     const url = new URL(page.url()); for (const kv of (process.env.QUERY || '').split('&').filter(Boolean)) { const [k, v = ''] = kv.split('='); url.searchParams.set(k, v); } await page.goto(url.toString());
     await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
-    if (/body=211/.test(process.env.QUERY || '')) await expect.poll(() => page.evaluate(() => window.PlazaDebug().body211().url || ''), { timeout: 40000 }).toContain('player211'); /* (the new body in before the camera starts) */
     await page.waitForTimeout(4000);
     /* (총괄 12-19: weather off, the HUD hidden, the body over half the screen, a nose on the game's front; 45 degrees in front and the side) */
     await page.evaluate(() => { const cv = [...document.querySelectorAll('canvas')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0]; /* (the scene's canvas: every sibling on its way up to the page hidden) */

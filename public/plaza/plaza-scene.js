@@ -2111,10 +2111,14 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // a player by their look (gender, the items worn, face, dyes), a keeper, visitor or islander in its own colours
   // (`spec`: the procedural colours it is made with) and a gender. Without a part for something worn (or without the
   // models) the procedural character stays as it is.
+  function on226(plan, gender) { // (545 next · 564: what is worn in its new-body file, its colours with it; the parts not made for the new body yet not shown)
+    const reg = globalThis.IslandAssets?.REGISTRY || {}; const name = (id) => `wear226.${id.slice(5)}`; const worn = plan.parts.filter((id) => reg[name(id)]);
+    return { ...plan, parts: worn.map(name), colors: Object.fromEntries(worn.filter((id) => plan.colors?.[id]).map((id) => [name(id), plan.colors[id]])), transformation: null, body226: gender === 'female' ? 'female' : 'male' };
+  }
   function dressUp(c, look = {}, spec = null) {
     const hexOf = (n) => `#${Number(n).toString(16).padStart(6, '0')}`; // (called while the scene is still being built)
     const plan = globalThis.IslandAssets?.wardrobeOf?.(look, spec ? { tint: { shirt: hexOf(spec.shirt), hair: hexOf(spec.hair) }, hat: spec.hat ? hexOf(spec.hat) : null } : {});
-    if (plan && !plan.transformation && !spec && !OLD_BODY_TEST) { const dyed = { ...(look.hairColor ? { hair: look.hairColor } : {}), ...(look.eyeColor ? { eyes: look.eyeColor } : {}) }; /* (565: the base hair and eye dyes on the new body too -- its materials are named so; undyed = the file's own colours) */ const reg = globalThis.IslandAssets?.REGISTRY || {}; const worn = plan.parts.filter((id) => reg[`wear226.${id.slice(5)}`]); const on226 = (id) => `wear226.${id.slice(5)}`; /* (545 next · 564: what is worn in its new-body file, its colours with it; the parts not made for the new body yet not shown) */ assets.wear(c, { ...plan, tint: { ...plan.tint, ...dyed }, parts: worn.map(on226), colors: Object.fromEntries(worn.filter((id) => plan.colors?.[id]).map((id) => [on226(id), plan.colors[id]])), transformation: null, body226: look.gender === 'female' ? 'female' : 'male' }); return; } /* (564: a player's look -- no spec: me, the others, the try-ons, the statues -- in the new body by gender; a keeper or visitor has its spec. A transformation in the old rig as it was) */
+    if (plan && !plan.transformation && !spec && !OLD_BODY_TEST) { const dyed = { ...(look.hairColor ? { hair: look.hairColor } : {}), ...(look.eyeColor ? { eyes: look.eyeColor } : {}) }; /* (565: the base hair and eye dyes on the new body too -- its materials are named so; undyed = the file's own colours) */ assets.wear(c, on226({ ...plan, tint: { ...plan.tint, ...dyed } }, look.gender)); return; } /* (564: a player's look -- no spec: me, the others, the try-ons, the statues -- in the new body by gender; a keeper or visitor has its spec. A transformation in the old rig as it was) */
     if (plan) assets.wear(c, plan);
   }
   // v1.10.213 주민 근무표 A: a post's islander in their own model (assets 84·83·88 -- no wardrobe over it, as the warden's), their
@@ -5225,7 +5229,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     for (const [n, [lx, lz]] of [[-5.55, -8.9], [-4.45, -8.9], [4.45, -8.9], [5.55, -8.9]].entries()) {
       const m = makeCharacter({ shirt: 0xeee4d4, hair: 0xeee4d4, skin: 0xeee4d4 }); m.root.position.set(lx, 0.15, lz); m.root.rotation.y = 0; g.add(m.root); /* (facing into the room) */
       const plan = globalThis.IslandAssets?.wardrobeOf?.({ gender: n % 2 ? 'female' : 'male', outfit: OUTFITS[n], skinColor: '#eee4d4' });
-      if (plan) assets.wear(m, { ...plan, parts: plan.parts.filter((id) => !/^wear\.(hair|face)/.test(id)) });
+      if (plan) assets.wear(m, { ...on226(plan, n % 2 ? 'female' : 'male'), tint: { skin: '#eee4d4', shoes: '#eee4d4', sole: '#eee4d4' }, hides226: ['hair', 'eyes', 'eye_light', 'cheeks', 'brows', 'mouth'] }); /* (564: the new body) */
       mannequins.push(m);
     }
     const lid = roomLid(g, FASH.ROOM, 0xf4dcd4);
