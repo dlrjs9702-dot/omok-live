@@ -10094,8 +10094,8 @@ async function requestHandler(req, res) {
     return sendJson(res, 200, { ok: true, phase: c.phase, kind: c.kind, id: c.id });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/store/fail' && req.method === 'POST') { // (Codex 검토 5차 P3-4: a save failing half way -- the store's `method` throws once, after `skip` calls)
-    const { method, skip = 0, key = null } = await parseJson(req); const real = pointStore[method]; if (typeof real !== 'function') return sendError(res, 400, 'BAD_REQUEST', '없는 저장소 함수예요.');
-    let left = Number(skip) || 0; pointStore[method] = async (...args) => { if (key !== null && args[0] !== key && args[1] !== key) return real.apply(pointStore, args); /* (1.10.345: `key` -- only that save; a background one passes) */ if (left > 0) { left -= 1; return real.apply(pointStore, args); } pointStore[method] = real; throw new Error('test store failure'); };
+    const { method, skip = 0, key = null, after = false /* (saved, then its answer lost) */ } = await parseJson(req); const real = pointStore[method]; if (typeof real !== 'function') return sendError(res, 400, 'BAD_REQUEST', '없는 저장소 함수예요.');
+    let left = Number(skip) || 0; pointStore[method] = async (...args) => { if (key !== null && args[0] !== key && args[1] !== key) return real.apply(pointStore, args); /* (1.10.345: `key` -- only that save; a background one passes) */ if (left > 0) { left -= 1; return real.apply(pointStore, args); } pointStore[method] = real; if (after) await real.apply(pointStore, args); throw new Error('test store failure'); };
     return sendJson(res, 200, { ok: true });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/island/free-residents' && req.method === 'POST') {
@@ -11022,7 +11022,8 @@ async function requestHandler(req, res) {
       if (mem?.gifted?.[n] === day) return sendTalk(view(already));
       // (Codex 검토 2차 #7) a gift whose item was taken but whose 호감도 failed: the retry finishes that gift -- that item, no
       // second one taken -- whatever is chosen this time (the same request id must never pay for another item)
-      const owed = mem?.giftUsed?.[n]?.day === day ? mem.giftUsed[n] : null;
+      const giftId = `resgift-${n}-${day}-${account.slice(-12)}`.replace(/[^A-Za-z0-9-]/g, '-').slice(0, 64); const took = mem?.giftUsed?.[n]?.day === day ? mem.giftUsed[n] : await PointStore.ownUse(pointStore, account, giftId); /* (or the store's own record: taken, and its answer never came back) */
+      const owed = took && IslandAffinity.GIFTABLE(took.itemId) ? took : null;
       const items = ((await pointStore.islandBag(account)).items || []).filter((e) => IslandAffinity.GIFTABLE(e.itemId)).map((e) => ({ itemId: e.itemId, name: IslandItems.ITEMS[e.itemId]?.name || e.itemId }));
       if (body.itemId == null && !owed) return sendTalk(view(IslandCast.say(n, items.length ? 'giftAsk' : 'giftNone'), { gifts: [...new Map(items.map((e) => [e.itemId, e])).values()].slice(0, 8) }));
       const item = owed ? { itemId: owed.itemId, name: IslandItems.ITEMS[owed.itemId]?.name || owed.itemId } : items.find((e) => e.itemId === String(body.itemId)); if (!item) return sendError(res, 409, 'NOT_IN_BAG', '가방에 없어요.');
@@ -11035,7 +11036,7 @@ async function requestHandler(req, res) {
       let used; let after; let taken = Boolean(owed);
       try {
         if (!owed) {
-          used = await pointStore.islandUse({ userId: account, own: `resgift-${n}-${day}-${account.slice(-12)}`.replace(/[^A-Za-z0-9-]/g, '-').slice(0, 64), itemId: item.itemId, resident: true });
+          used = await pointStore.islandUse({ userId: account, own: giftId, itemId: item.itemId, resident: true });
           if (!used.applied && used.itemId !== item.itemId) { await unmarkResmem(account, 'gifted', n, day); return sendError(res, 409, 'NOT_IN_BAG', '가방에 없어요.'); }
           taken = true;
         }
@@ -11251,6 +11252,7 @@ async function requestHandler(req, res) {
         out = await pointStore.islandFertilize({ userId: account, requestId: String(body.requestId || ''), plantId: plant.id, at: nowMs() });
       }
     } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
+    if (out.reason === 'used') return sendError(res, 409, 'ALREADY_DONE', '이미 처리한 요청이에요.');
     if (out.reason) return sendError(res, 409, out.reason === 'spot' ? 'BAD_SPOT' : 'NOT_DONE', out.reason === 'spot' ? '바로 옆에 이미 심겨 있어요.' : SAY[out.reason] || '할 수 없어요.');
     if (out.applied) broadcastIsland('plants', {});
     return sendJson(res, 200, { ok: true, already: Boolean(out.already), plant: out.plant ? { id: out.plant.id, stage: IslandPlants.stageOf(out.plant, nowMs()) } : null, bag: out.bag || null });

@@ -109,6 +109,11 @@ test('R3: 선물 하루 한 번(좋아함 +3·싫어함 0·보통 +1, 가방에�
   assert.equal(await qty('fish_mackerel'), 1, '다른 물건은 그대로');
   assert.equal(retried.data.affinity.points, pointsBefore + A.giftReact(m, 'fish_goby', '망둥어').delta, '그 선물(망둥어)의 호감도');
   assert.match((await talk2({ topic: 'gift', itemId: 'fish_mackerel' })).data.say[0], /벌써/);
+  // the taking saved but its answer lost (the store's own record alone says so): the next try, whatever is chosen, finishes that gift
+  { const k = 3; const talk3 = async (body) => { for (let i = 0; i < 6; i += 1) { const w = await serverAt(req, a, k); const [dx, dz] = SIDES[i % SIDES.length]; await req('/api/plaza/state', a, { x: w.x + dx, z: w.z + dz, yaw: 0, moving: false }); const r = await req('/api/island/resident/talk', a, { n: k, ...body }); if (r.status !== 409 || r.data.error !== 'TOO_FAR') return r; } throw new Error('never by them'); };
+    await req('/api/test/island/give', a, { itemId: 'fish_goby', qty: 1 }); const had = (await talk3({})).data.affinity.points; await req('/api/test/store/fail', null, { method: 'islandUse', after: true });
+    assert.equal((await talk3({ topic: 'gift', itemId: 'fish_goby' })).status, 500); assert.equal(await qty('fish_goby'), 0, '가방에서는 나갔고 답만 못 받음');
+    const again = await talk3({ topic: 'gift', itemId: 'fish_mackerel' }); assert.equal(again.status, 200, JSON.stringify(again.data)); assert.equal(await qty('fish_mackerel'), 1); assert.equal(again.data.affinity.points, had + A.giftReact(k, 'fish_goby', '망둥어').delta); }
 });
 
 // Q 부탁 받기 (gamecenter-notes docs/quest-accept-complete-20261026.md): talking to today's asker only offers the errand (its
