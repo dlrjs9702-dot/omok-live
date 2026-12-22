@@ -19997,7 +19997,10 @@
     { "out": "characters/wear226/x2_tail_gear_link.glb", "src": "wear232:01. High/x2_tail_gear_link.glb", "sha256": "e102b25a674b07ed95a2e3956057557efdaabd245e2e1f73a6f720f525e8d7c7", "lowSrc": "wear232:02. Low/x2_tail_gear_link_low.glb", "lowSha256": "6e9e8de69e7edba322639ac5ea255e2f2bdbae75e0beba9028f7eaa392693402", "precompressed": true },
     { "out": "characters/wear226/x2_shoes_harbor_loop.glb", "src": "wear232:01. High/x2_shoes_harbor_loop.glb", "sha256": "186ebcc5208b45920c359f77ff5302e55612a16b8314eb59e247b11eeef7e251", "lowSrc": "wear232:02. Low/x2_shoes_harbor_loop_low.glb", "lowSha256": "744b2acbdf97a3237b77a4c74fd605bbd1e8adc1f3481d778831b2555ecc3373", "precompressed": true },
     { "out": "characters/wear226/outfit_casual.glb", "src": "wear234:wear/outfit_casual_low.glb", "sha256": "ada38d6928955bfaaf42a82c34a7c68bbcd5e0c2c25f252adc76c66c61a24748" },
-    { "out": "characters/wear226/outfit_robe.glb", "src": "wear234:wear/outfit_robe_low.glb", "sha256": "1cdc59c8791242c2249793425f036eeb1ee6611d4747798e50b5cc3b380bd775" }
+    { "out": "characters/wear226/outfit_robe.glb", "src": "wear234:wear/outfit_robe_low.glb", "sha256": "1cdc59c8791242c2249793425f036eeb1ee6611d4747798e50b5cc3b380bd775" },
+    { "out": "characters/wear226/outfit_dress.glb", "src": "wear234:wear/outfit_dress_low.glb", "sha256": "b48d27bd21b34f392b8168ec97850362db5f2c3abfc63410d44ee0bf47e99640" },
+    { "out": "characters/wear226/outfit_sailor.glb", "src": "wear234:wear/outfit_sailor_low.glb", "sha256": "e8e3c77487ffa609b075c4a9c4cc87b59edfd5fe3a5a174f7d5e352e229a7525" },
+    { "out": "characters/wear226/outfit_hoodie.glb", "src": "wear234:wear/outfit_hoodie_low.glb", "sha256": "a86c20688cd9869df525802a5dad070745949f12d067c0ddb323df36fcb29a6e" }
   ],
   "sources": {
     "wear234": "234. Game Island new body clothes Opus 5.6 2026-12-22",
