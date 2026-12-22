@@ -1830,7 +1830,7 @@ const WEEKLY_TITLES = {
   ...Object.fromEntries(IslandQuests.COURSES.map((id) => [`course_${id}`, { title: `title_course_${id}`, name: COURSE_TITLE[id], about: `${IslandQuests.STORIES[id].name} 기록 코스 주간 1위`, noStatue: true, asc: true,
     rows: async (from) => (await courseRows(id, climbWeekOf(Date.parse(from)))).map((r) => ({ ...r, ms: r.total, total: Math.round(r.total / 100) / 10 })) }])), /* (Codex 561~600 P1 · 599: ordered by the raw ms -- `total` the 0.1 s shown) */
   stockking: { title: 'title_stockking', name: '이번 주 큰손', about: '섬 주식 주간 수익률 1위', noStatue: true, rows: async (from, to) => {
-    const end = Date.parse(to) - 1; const out = []; const stockMarket = await stocksMarket();
+    const end = Math.min(Date.parse(to) - 1, stockNow()); /* (흔들림 12-22, #799 CI: a test's market set back to its first days, run on to December by this at the start -- its companies gone, a sale 400) */ const out = []; const stockMarket = await stocksMarket();
     for (const { userId, doc } of await pointStore.questAll('stocks')) { const r = IslandStocks.weekReturn(stockMarket, doc, end); if (r !== null && Number.isFinite(r)) out.push({ userId, total: Math.round(r * 10) / 10, lastAt: '' }); }
     return out;
   } },
