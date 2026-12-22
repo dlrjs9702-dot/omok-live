@@ -89,6 +89,9 @@ test('R3: 선물 하루 한 번(좋아함 +3·싫어함 0·보통 +1, 가방에�
   assert.deepEqual((await talk({ topic: 'gift' })).data.gifts, []);
   await req('/api/test/island/give', a, { itemId: 'fish_goby', qty: 2 }); await req('/api/test/island/give', a, { itemId: 'bugnet', qty: 1 });
   const offer = await talk({ topic: 'gift' }); assert.deepEqual(offer.data.gifts.map((g) => g.itemId), ['fish_goby']); // (a tool is not given)
+  // (1.10.626) a page sending the gift's own id with a cheap thing of the bag: the gift is still taken from the bag
+  { const row = (await req('/api/admin/keys', server.admin)).data.keys.find((k) => k.label === '선물주기'); await req('/api/test/island/give', a, { itemId: 'bubbles', qty: 3 }); await by(0);
+    for (const shift of [-1, 0, 1]) { const at = new Date(Date.now() + 9 * 3600000 + shift * 86400000).toISOString().slice(0, 10); assert.equal((await req('/api/island/goods/use', a, { itemId: 'bubbles', requestId: `resgift-${n}-${at}-${row.id.slice(-12)}` })).status, 200); } }
   const given = await talk({ topic: 'gift', itemId: 'fish_goby' }); assert.equal(given.status, 200, JSON.stringify(given.data)); assert.match(given.data.say[0], /제일 좋아하는/); assert.equal(given.data.affinity.points, 1 + 3);
   assert.equal(((await req('/api/island/bag', a)).data.items.find((e) => e.itemId === 'fish_goby') || {}).qty, 1);
   const twice = await talk({ topic: 'gift', itemId: 'fish_goby' }); assert.match(twice.data.say[0], /벌써/); assert.equal(twice.data.affinity.points, 4);

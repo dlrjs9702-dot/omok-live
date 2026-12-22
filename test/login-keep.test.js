@@ -49,9 +49,17 @@ test('자동 로그인: 게임 용도 기기 토큰만 device-login, 메신저 �
   const kept = await call('/api/account/login', { loginId: 'auto_guest', password: 'newsecret9', keepGame: true, device: '예전 기기', deviceKind: 'pc' }); assert.equal((await dev(kept.data.deviceToken)).status, 200);
   const page = await fetch(s.base + '/guest-entry', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ account: kept.data.accountToken }).toString() });
   const open = (await page.text()).match(/data-session="([^"]+)"/)?.[1]; assert.equal((await req('/api/session', open)).data.label, '자동손님');
-  assert.equal((await req(`/api/admin/keys/${k.id}/password-reset`, admin, {})).status, 200);
+  const reset = await req(`/api/admin/keys/${k.id}/password-reset`, admin, {}); assert.equal(reset.status, 200);
   assert.equal((await dev(kept.data.deviceToken)).status, 401); assert.equal((await req('/api/session', open)).data.authenticated, false);
   assert.equal((await call('/api/account/me', undefined, { 'X-Account-Token': kept.data.accountToken })).status, 401);
+  // (1.10.626) stopped, then opened again: what it was kept by before does not come back -- a new login does
+  const enter = () => call('/api/account/login', { loginId: 'auto_guest', password: reset.data.password, keepGame: true, device: '다시 켠 기기', deviceKind: 'pc' });
+  const was = (await enter()).data; assert.equal((await dev(was.deviceToken)).status, 200);
+  assert.equal((await req(`/api/admin/keys/${k.id}/revoke`, admin, {})).status, 200); assert.equal((await dev(was.deviceToken)).status, 401);
+  assert.equal((await req(`/api/admin/keys/${k.id}/restore`, admin, {})).status, 200); assert.equal((await dev(was.deviceToken)).status, 401, '복구 뒤에도 옛 기기는 못 들어옴');
+  assert.equal((await call('/api/account/me', undefined, { 'X-Account-Token': was.accountToken })).status, 401); const fresh = (await enter()).data; assert.equal((await dev(fresh.deviceToken)).status, 200);
+  // (a restore of one never stopped ends nothing)
+  assert.equal((await req(`/api/admin/keys/${k.id}/restore`, admin, {})).status, 200); assert.equal((await dev(fresh.deviceToken)).status, 200);
 });
 
 test('아이디 없는 계정 「모두 막기」: 아이디 있는 계정은 그대로, 막힌 계정은 복구 가능; 관리자만', async (t) => {

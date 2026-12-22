@@ -66,3 +66,21 @@ test('요청 번호: 계정마다 따로 · 다시 보내면 한 번만 · 다�
   const database = await testDatabase(); t.after(() => database.stop());
   const pg = new PostgresPointStore(database.url, { initialGrant: 1_000_000 }); t.after(() => pg.pool.end()); await pg.init(); await sameIds(pg);
 });
+
+test('요청 번호(서버): 같은 요청을 다시 보내면 효과는 다시 안 나고, 남의 번호로는 남의 결과가 안 나옴', async (t) => {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'request-ids-server-')); rmAtExit(dir);
+  const server = await boot(t, dir, { TEST_SERVER_CLOCK: '1' }); const { req } = server; const key = await server.issue('폭죽하나'); const a = await server.enter(key); const b = await server.enter(await server.issue('폭죽둘'));
+  const spot = require('../public/plaza/island-terrain').facilityDoor('townhall'); const stand = (who, more = {}) => req('/api/plaza/state', who, { x: spot.x, z: spot.z, yaw: 0, moving: false, ...more });
+  for (const who of [a, b]) { await req('/api/test/points-credit', who, { amount: 100000 }); await req('/api/test/island/give', who, { itemId: 'firework', qty: 2 }); await req('/api/test/island/give', who, { itemId: 'balloon', qty: 1 }); await stand(who); }
+  const seen = async () => (await req('/api/test/plaza-snapshot', b)).data.players.find((p) => p.name === '폭죽하나')?.act; const left = async (who) => (await req('/api/island/bag', who)).data.items.find((e) => e.itemId === 'firework')?.qty || 0;
+  const use = (who, itemId = 'firework') => req('/api/island/goods/use', who, { itemId, requestId: 'show-same-0001' });
+  const first = await use(a); assert.equal(first.status, 200, JSON.stringify(first.data)); await stand(a, { act: 'show:firework', actN: 1 }); assert.equal(await seen(), 'show:firework');
+  const again = await use(a); assert.equal(again.status, 200); assert.equal(await left(a), 1, '한 번만 씀'); assert.deepEqual([(await use(a, 'balloon')).status, (await use(a, 'balloon')).data.error], [409, 'ALREADY_DONE']);
+  assert.equal((await use(b)).status, 200); assert.equal(await left(b), 1, '다른 사람은 제 것을 씀');
+  // the show over (another entry): the same request again shows nothing
+  await stand(a, { act: null }); await server.release(a); const later = await server.enter(key); await stand(later); assert.equal((await use(later)).status, 200); await stand(later, { act: 'show:firework', actN: 2 }); assert.notEqual(await seen(), 'show:firework'); assert.equal(await left(later), 1);
+  // points: another's id with one's own amount
+  const box = require('../public/plaza/island-terrain').facilityDoor('donate'); for (const who of [later, b]) await req('/api/plaza/state', who, { x: box.x, z: box.z, yaw: 0, moving: false });
+  const give = (who, amount) => req('/api/donation', who, { requestId: 'give-same-0001', amount }); const one = await give(later, 1000); assert.equal(one.status, 200, JSON.stringify(one.data));
+  const two = await give(b, 300); assert.equal(two.status, 200); assert.equal(two.data.amount, 300); assert.equal((await give(b, 500)).data.error, 'ALREADY_DONE');
+});
