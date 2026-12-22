@@ -19995,9 +19995,12 @@
     { "out": "characters/wear226/x2_tail_leaf_cascade.glb", "src": "wear232:01. High/x2_tail_leaf_cascade.glb", "sha256": "3fed0be9a7e1cfb9b2609adc6b83bd7efc5fad6d09538fba7bc439c92ec57970", "lowSrc": "wear232:02. Low/x2_tail_leaf_cascade_low.glb", "lowSha256": "f54d72afe450172fb7a2fbefddbce4e2d8fdefa39eb74087e47dd035ebdcd377", "precompressed": true },
     { "out": "characters/wear226/x2_tail_cloud_drift.glb", "src": "wear232:01. High/x2_tail_cloud_drift.glb", "sha256": "6e4ac2b21821f639304c139b9c10c101c83f947d859d5675f9945d6daef156a4", "lowSrc": "wear232:02. Low/x2_tail_cloud_drift_low.glb", "lowSha256": "b22824ca55b4920a6ec51ff605addf0089c47b2b7c7ff684fd5371be3e2bbdc9", "precompressed": true },
     { "out": "characters/wear226/x2_tail_gear_link.glb", "src": "wear232:01. High/x2_tail_gear_link.glb", "sha256": "e102b25a674b07ed95a2e3956057557efdaabd245e2e1f73a6f720f525e8d7c7", "lowSrc": "wear232:02. Low/x2_tail_gear_link_low.glb", "lowSha256": "6e9e8de69e7edba322639ac5ea255e2f2bdbae75e0beba9028f7eaa392693402", "precompressed": true },
-    { "out": "characters/wear226/x2_shoes_harbor_loop.glb", "src": "wear232:01. High/x2_shoes_harbor_loop.glb", "sha256": "186ebcc5208b45920c359f77ff5302e55612a16b8314eb59e247b11eeef7e251", "lowSrc": "wear232:02. Low/x2_shoes_harbor_loop_low.glb", "lowSha256": "744b2acbdf97a3237b77a4c74fd605bbd1e8adc1f3481d778831b2555ecc3373", "precompressed": true }
+    { "out": "characters/wear226/x2_shoes_harbor_loop.glb", "src": "wear232:01. High/x2_shoes_harbor_loop.glb", "sha256": "186ebcc5208b45920c359f77ff5302e55612a16b8314eb59e247b11eeef7e251", "lowSrc": "wear232:02. Low/x2_shoes_harbor_loop_low.glb", "lowSha256": "744b2acbdf97a3237b77a4c74fd605bbd1e8adc1f3481d778831b2555ecc3373", "precompressed": true },
+    { "out": "characters/wear226/outfit_casual.glb", "src": "wear234:wear/outfit_casual_low.glb", "sha256": "ada38d6928955bfaaf42a82c34a7c68bbcd5e0c2c25f252adc76c66c61a24748" },
+    { "out": "characters/wear226/outfit_robe.glb", "src": "wear234:wear/outfit_robe_low.glb", "sha256": "1cdc59c8791242c2249793425f036eeb1ee6611d4747798e50b5cc3b380bd775" }
   ],
   "sources": {
+    "wear234": "234. Game Island new body clothes Opus 5.6 2026-12-22",
     "astra229": "229. Game Island residents Astra remake 2026-12-21",
     "wardrobe228": "228. Game Island player female and clothes concepts 2026-12-21",
     "body226": "226. Game Island player new body 2026-12-20",
