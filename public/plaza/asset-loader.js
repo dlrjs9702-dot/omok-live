@@ -1121,8 +1121,8 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       for (const key of Object.keys(c.holding || {})) if (c.holding[key].object) seat(c, c.holding[key]); // a thing held before the model came: into its hands
       const rec = { c, high, low, isHigh: true }; if (low.length) { for (const m of low) m.visible = false; wearing.push(rec); }
       c.wearRec = rec; c.wearPlan = plan; c.faceParts = new Map(); c.faceOn = null; /* (v1.10.263: the expression parts, below) */
-      if (!facesAsked && !plan.body226) { facesAsked = true; for (const [id, e] of Object.entries(registry)) if (/^wear\.(eyes|mouth)_x_/.test(id) && e?.url) cache.get(e.url).catch(() => {}); } /* (fetched once, early: the first feeling's face would come after its time) */
-      for (const [list, k] of [[high, 'high'], [low, 'low'], [always, 'always']]) for (const m of list) m.userData.lod = k;
+      const kit = faceKit(plan); if (!facesAsked.has(kit)) { facesAsked.add(kit); const mine = new RegExp(`^wear\\.${kit}(eyes|mouth)_x_`); for (const [id, e] of Object.entries(registry)) if (mine.test(id) && e?.url) cache.get(e.url).catch(() => {}); } /* (fetched once, early: the first feeling's face would come after its time) */
+      for (const [list, k] of [[high, 'high'], [low, 'low'], [always, 'always']]) for (const m of list) { m.userData.lod = k; if (kit && !m.userData.wearId) m.userData.face226 = FACE226[[].concat(m.material)[0].name] || null; }
     }).catch((error) => { shown['character.base'] = 'procedural'; onError('character.base', error); });
   }
   // v1.10.263 감정 표현 (assets 101): an expression's eyes and mouth (`wear.eyes_x_*`, `wear.mouth_x_*`; null keeps that one)
@@ -1181,18 +1181,24 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   function props(c, on) {
     c.assetRoot?.traverse((m) => { if (!m.isMesh || ![].concat(m.material).some((x) => x?.name === 'held')) return; if (!on) { m.userData.faceHidden = true; m.visible = false; } else if (m.userData.faceHidden) { m.userData.faceHidden = false; m.visible = ownVisible(c, m); } });
   }
-  let facesAsked = false;
+  // 581 A (assets 235): the new body's own pieces, a man's and a woman's -- `wear.p226_eyes_x_blink` for a `wear.eyes_x_blink`; one not made
+  // yet leaves its own face. Its face is meshes of the body itself, known by their materials; a sad, angry or surprised eye brings its own brows
+  const facesAsked = new Set(); const faceKit = (plan) => (plan?.body226 ? (plan.body226 === 'female' ? 'p228_' : 'p226_') : '');
+  const FACE226 = { eyes: 'eyes', eye_light: 'eyes', brows: 'brows', mouth: 'mouth' };
   // (Codex 261-270 #8) the character's own eyes or mouth hidden only under an expression part that is there -- one still
   // loading, or failed, leaves its own face
   function ownFace(c, want) {
     const showOwn = (m) => { m.userData.faceHidden = false; m.visible = m.userData.lod === 'high' ? c.wearRec.isHigh : m.userData.lod === 'low' ? !c.wearRec.isHigh : true; };
     const meshes = []; c.assetRoot.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
-    const own = (slot) => (m) => m.userData.wearId && (slot === 'eyes' ? /^wear\.(eyes_(?!x_)|face_eyes_cheeks)/ : /^wear\.mouth_(?!x_)/).test(m.userData.wearId);
-    for (const slot of ['eyes', 'mouth']) { const on = Boolean(want?.[slot]) && (c.faceParts.get(want[slot]) || []).length > 0; for (const m of meshes.filter(own(slot))) { if (on) { m.userData.faceHidden = true; m.visible = false; } else if (m.userData.faceHidden) showOwn(m); } }
+    const there = (slot) => Boolean(want?.[slot]) && (c.faceParts.get(want[slot]) || []).length > 0;
+    const on = { eyes: there('eyes'), mouth: there('mouth') }; on.brows = on.eyes && /\.p22[68]_eyes_x_(sad|angry|surprised)$/.test(want.eyes);
+    const part = (m) => { const id = m.userData.wearId; if (id) return /^wear\.(eyes_(?!x_)|face_eyes_cheeks)/.test(id) ? 'eyes' : /^wear\.mouth_(?!x_)/.test(id) ? 'mouth' : null; return m.userData.face226 || null; };
+    for (const m of meshes) { const p = part(m); if (!p) continue; if (on[p]) { m.userData.faceHidden = true; m.visible = false; } else if (m.userData.faceHidden) showOwn(m); }
   }
   function face(c, want) {
     if (c?.npcPerson) return npcFace(c, want && { eyes: want.eyes?.replace(/^wear\.eyes_x_/, '') || null, mouth: want.mouth?.replace(/^wear\.mouth_x_/, '') || null }); /* (v1.10.264: an islander's own pieces) */
-    if (!c?.wearRec || !c.assetRoot || /\/player226\//.test(c.bodyUrl || '')) return false; /* (the new body: the old expression pieces came on the back of its head -- its own to come) */
+    if (!c?.wearRec || !c.assetRoot) return false;
+    const kit = faceKit(c.wearPlan); if (kit && want) want = { eyes: want.eyes?.replace(/^wear\./, `wear.${kit}`), mouth: want.mouth?.replace(/^wear\./, `wear.${kit}`) };
     const ids = want ? [want.eyes, want.mouth].filter(Boolean) : []; c.faceOn = ids.length ? ids : null; c.faceWant = want || null;
     for (const [id, list] of c.faceParts) if (!ids.includes(id)) for (const m of list) m.visible = false;
     ownFace(c, want);
@@ -1208,7 +1214,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
         const copy = cloneObject(gltf.scene); copy.updateMatrixWorld(true); const list = []; copy.traverse((o) => { if (o.isSkinnedMesh) list.push(o); });
         const made = [];
         for (const m of list) {
-          m.geometry = slimmedGeometry(m, registry['character.base']?.slim);
+          if (!kit) m.geometry = slimmedGeometry(m, registry['character.base']?.slim);
           const skeleton = new THREE.Skeleton(m.skeleton.bones.map((b) => bones.get(b.name)), m.skeleton.boneInverses.map((x) => x.clone())); if (skeleton.bones.some((b) => !b)) continue;
           const bindMatrix = m.bindMatrix.clone(); m.removeFromParent(); rootBone.parent.add(m); m.bind(skeleton, bindMatrix); m.frustumCulled = false; depthOf(m);
           const mats = [].concat(m.material).map((x) => { const r = wearMaterial(x, colors?.[x.name] || c.wearPlan?.tint?.[x.name], c.player); (c.wearMats ||= []).push(r); return r.material; }); m.material = Array.isArray(m.material) ? mats : mats[0];
@@ -1245,7 +1251,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     c.anim?.dispose(); if (c.assetRoot) c.root.remove(c.assetRoot);
     for (const rec of c.wearMats || []) dropMaterial(rec);
     for (const key of Object.keys(c.holding || {})) letGo(c, key);
-    c.anim = null; c.assetRoot = null; c.assetPending = null; c.wardrobe = null; c.wearMats = null; c.fitted = null;
+    c.anim = null; c.assetRoot = null; c.assetPending = null; c.wardrobe = null; c.wearMats = null; c.fitted = null; c.wearRec = null; /* (else a transformation after it blinked by the look before) */
     c.transformation = null; c.transformationMode = null; c.transformationRig = null; c.nativeRig = null; c.tuckTail = null; c.body.visible = true;
   }
 

@@ -19132,6 +19132,26 @@
       "precompressed": true
     },
     {
+      "out": "characters/player226/p226_eyes_x_blink.glb",
+      "src": "face235:01. High/p226_eyes_x_blink.glb",
+      "sha256": "966a4d2c6b0dcbcb021dab3615535e2afb19d509dfde656829b28c0995290249"
+    },
+    {
+      "out": "characters/player226/p226_mouth_x_o.glb",
+      "src": "face235:01. High/p226_mouth_x_o.glb",
+      "sha256": "89b84d16afb22458e4a9938a51bc36f3281a3fd2a69ffa4d96b8c59762083db0"
+    },
+    {
+      "out": "characters/player226/p228_eyes_x_blink.glb",
+      "src": "face235:01. High/p228_eyes_x_blink.glb",
+      "sha256": "680a19e9e2a674be51ff659e353166f2663dab09827ef8167cf000c38ce181d3"
+    },
+    {
+      "out": "characters/player226/p228_mouth_x_o.glb",
+      "src": "face235:01. High/p228_mouth_x_o.glb",
+      "sha256": "4d71d7e1654f050dd198187cdd4c1637538fd59215f4be614aeab5eb78ec2db2"
+    },
+    {
       "out": "characters/player226/player226.glb",
       "src": "body226:10. Rig542/player226_low.glb",
       "sha256": "a613f5912fc564fe9410a6fae13114b9d9bba43815d2bbb8917446e8b2dde9bb"
@@ -19821,6 +19841,7 @@
   ],
   "sources": {
     "astra229": "229. Game Island residents Astra remake 2026-12-21",
+    "face235": "235. Game Island new face expressions 2026-12-22",
     "body226": "226. Game Island player new body 2026-12-20",
     "rebake225": "225. Game Island resident motion rebake 2026-12-20",
     "taxi183": "183. Game Island taxi doors split 2026-11-28",

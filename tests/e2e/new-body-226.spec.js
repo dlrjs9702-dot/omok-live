@@ -18,8 +18,8 @@ test('새 몸 기본: 남자 226 · 여자 228, 서로에게도 새 몸, 메뉴�
   await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug().othersBody().map((o) => o.url).join(' ')), { timeout: 45000 }).toMatch(/player228_girl\.glb/);
   /* a clip plays on the new body: walk */
   await expect.poll(() => boy.page.evaluate(() => JSON.stringify(window.PlazaDebug().body211('walk'))), { timeout: 30000 }).toMatch(/"model":true,.*"held":true/);
-  /* a blink: the old body's shut eyes never drawn (they came in the air behind the new head) */
-  expect(await boy.page.evaluate(() => new Promise((ok) => { const D = window.PlazaDebug(); const was = D.feeling().blinks || 0; const t0 = Date.now(); const id = setInterval(() => { const f = D.feeling(); if (f.shown.some((x) => x.includes('_x_')) || (f.blinks || 0) > was + 1 || Date.now() - t0 > 20000) { clearInterval(id); ok({ blinked: (f.blinks || 0) > was, old: f.shown.filter((x) => x.includes('_x_')) }); } }, 15); }))).toEqual({ blinked: true, old: [] });
+  /* a blink: in its own shut eyes (581 A) -- the old body's never drawn (they came in the air behind the new head) */
+  expect(await boy.page.evaluate(() => new Promise((ok) => { const D = window.PlazaDebug(); const was = D.feeling().blinks || 0; const t0 = Date.now(); const id = setInterval(() => { const f = D.feeling(); if (f.shown.some((x) => x.includes('_x_')) || (f.blinks || 0) > was + 1 || Date.now() - t0 > 20000) { clearInterval(id); ok({ blinked: (f.blinks || 0) > was, old: f.shown.filter((x) => x.includes('_x_') && !x.startsWith('wear.p226_')) }); } }, 15); }))).toEqual({ blinked: true, old: [] });
   /* a lost thing picked up: on the chest, before me -- it hung on the back (the new body's file faces the other way) */
   const lost = (await post(request, '/api/test/island/lost', boy.token, {})).data.event; const carry = () => boy.page.evaluate(() => window.PlazaDebug().carry);
   await boy.page.evaluate(([x, z]) => window.PlazaWarp(x, z), [lost.x, lost.z]); await boy.page.locator('#plazaStage').focus();
@@ -52,5 +52,32 @@ test('새 몸 염색: 머리색 · 눈 색이 보이고 처음 색으로 돌아�
     await island(p, false); await dye(p, { base_hair: null, eyes: null });
     await expect.poll(() => worn(p), { timeout: 60000 }).toEqual({ hair: null, eyes: null });
     await p.context.close();
+  }
+});
+
+// 581 A (assets 235): the new body's shut eyes and talking mouth -- its own hidden under them and back after, a feeling's piece not made yet
+// leaves its own; dressed again in the midst, its own eyes are there (never a face without eyes)
+test('새 몸 얼굴: 감은 눈 · 말하는 입으로 바뀌고 되돌아옴, 도중에 몸이 바뀌어도 눈이 있음 (남 · 여)', async ({ browser, request }) => {
+  test.setTimeout(240000);
+  const OWN = ['own.brows', 'own.eye_light', 'own.eyes', 'own.mouth'];
+  for (const [label, gender, kit] of [['새얼굴남', 'male', 'p226'], ['새얼굴여', 'female', 'p228']]) {
+    const { page, context } = await shopper(browser, request, label, 0, gender);
+    await page.evaluate(() => localStorage.removeItem('gc.testClassic')); await page.reload();
+    const url = () => page.evaluate(() => window.PlazaDebug?.()?.body211?.()?.url || '');
+    const face = () => page.evaluate(() => window.PlazaDebug().feeling().shown.sort());
+    const pose = (id) => page.evaluate((x) => window.PlazaDebug().facePose(x), id);
+    const old = (on) => page.evaluate((v) => { const t = document.getElementById('newBodyToggle'); t.checked = v; t.dispatchEvent(new Event('change')); }, on);
+    await expect.poll(url, { timeout: 60000 }).toMatch(/\/player226\//); await expect.poll(face, { timeout: 30000 }).toEqual(OWN);
+    await pose('bow'); await expect.poll(face, { timeout: 15000 }).toEqual(['own.brows', 'own.mouth', `wear.${kit}_eyes_x_blink`]);
+    await pose('yawn'); await expect.poll(face, { timeout: 15000 }).toEqual(['own.brows', `wear.${kit}_eyes_x_blink`, `wear.${kit}_mouth_x_o`]);
+    await pose('laugh'); await expect.poll(face, { timeout: 15000 }).toEqual(OWN);
+    /* a real blink and a line said: both come, and its own face after */
+    await pose(null); const seen = await page.evaluate(() => new Promise((ok) => { const D = window.PlazaDebug(); const got = new Set(); const t0 = Date.now(); D.sayAs(null, '오늘 바람이 참 시원하네요!'); const id = setInterval(() => { for (const x of D.feeling().shown) if (x.includes('_x_')) got.add(x); if (got.size > 1 || Date.now() - t0 > 30000) { clearInterval(id); ok([...got].sort()); } }, 15); }));
+    expect(seen).toEqual([`wear.${kit}_eyes_x_blink`, `wear.${kit}_mouth_x_o`]); await expect.poll(face, { timeout: 15000 }).toEqual(OWN);
+    /* in the midst: the old body and the new one again */
+    await pose('yawn'); await expect.poll(face, { timeout: 15000 }).toContain(`wear.${kit}_eyes_x_blink`);
+    await old(true); await expect.poll(url, { timeout: 30000 }).not.toMatch(/player22[68]/); await expect.poll(face, { timeout: 30000 }).toEqual(expect.arrayContaining([expect.stringMatching(/^wear\.(eyes_|face_eyes)/)])); expect((await face()).filter((x) => /^own|p22[68]/.test(x))).toEqual([]);
+    await old(false); await expect.poll(url, { timeout: 30000 }).toMatch(/\/player226\//); await expect.poll(face, { timeout: 30000 }).toEqual(OWN);
+    await pose(null); await context.close();
   }
 });
