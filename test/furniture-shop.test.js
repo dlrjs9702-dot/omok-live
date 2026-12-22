@@ -67,6 +67,11 @@ test('가구점: 승강기로 2층, 먼저 산 한 명만(다음 사람은 포�
   const mine = (await req('/api/island/furniture/mine', winner)).data.pieces;
   assert.equal(mine.length, 5, '같은 요청 번호는 한 번만'); assert.equal(mine[0].id, F.BASE[0]); assert.ok(mine.every((p) => p.name && p.model));
   assert.deepEqual((await req('/api/island/furniture/mine', loser)).data.pieces, []);
+  // (7-3 #2, 487 #4) sold on and the same request sent again: told it is done, no second piece, nothing paid
+  { const chair = mine.find((p) => p.claim?.endsWith('base-0001-aaaa')); const worth = (await req('/api/island/flea/stock', winner)).data.pieces.find((p) => p.uid === chair.uid).worth;
+    const up = await req('/api/island/flea/list', winner, { requestId: 'flea-0001-aaaa', uid: chair.uid, price: worth }); assert.equal(up.status, 200, JSON.stringify(up.data)); const before = await balance(winner);
+    assert.equal((await req('/api/island/furniture/buy', winner, { slot: 'base0', requestId: 'base-0001-aaaa' })).data.error, 'ALREADY_DONE');
+    assert.equal((await req('/api/island/furniture/mine', winner)).data.pieces.length, 4); assert.equal(await balance(winner), before); }
   // down again: in front of the 2nd floor's lift
   await req('/api/plaza/state', winner, { ...F.world(...F.LIFT.stand), yaw: 0, moving: false });
   assert.equal((await req('/api/island/lift', winner, { to: 1 })).data.space, 'store');
