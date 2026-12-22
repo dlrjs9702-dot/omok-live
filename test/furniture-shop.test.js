@@ -72,6 +72,11 @@ test('가구점: 승강기로 2층, 먼저 산 한 명만(다음 사람은 포�
     const up = await req('/api/island/flea/list', winner, { requestId: 'flea-0001-aaaa', uid: chair.uid, price: worth }); assert.equal(up.status, 200, JSON.stringify(up.data)); const before = await balance(winner);
     assert.equal((await req('/api/island/furniture/buy', winner, { slot: 'base0', requestId: 'base-0001-aaaa' })).data.error, 'ALREADY_DONE');
     assert.equal((await req('/api/island/furniture/mine', winner)).data.pieces.length, 4); assert.equal(await balance(winner), before); }
+  // (7-3 #2) a display piece paid, the answer lost: mine, sold for everyone, paid once
+  { const before = await balance(loser); await stand(loser, 'garden2'); await req('/api/test/store/fail', null, { method: 'charge', after: true });
+    assert.equal((await req('/api/island/furniture/buy', loser, { slot: 'garden2' })).status, 500); const paid = before - await balance(loser); assert.ok(paid > 0);
+    assert.equal((await req('/api/island/furniture', winner)).data.display.find((d) => d.slot === 'garden2').sold, true); assert.equal((await req('/api/island/furniture/mine', loser)).data.pieces.length, 1);
+    await req('/api/island/furniture/buy', loser, { slot: 'garden2' }); assert.equal(before - await balance(loser), paid); assert.equal((await req('/api/island/furniture/mine', loser)).data.pieces.length, 1); }
   // down again: in front of the 2nd floor's lift
   await req('/api/plaza/state', winner, { ...F.world(...F.LIFT.stand), yaw: 0, moving: false });
   assert.equal((await req('/api/island/lift', winner, { to: 1 })).data.space, 'store');
