@@ -4606,7 +4606,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     else { spin.vy -= HM.SWING.fall * dt; spin.v = Math.max(0, spin.v - 3 * dt); x = m.x + Math.sin(spin.yaw) * spin.v * dt; z = m.z + Math.cos(spin.yaw) * spin.v * dt; a = flight.abs + spin.vy * dt; }
     const R = globalThis.IslandTerrain.ISLAND_RADIUS - 10; if (Math.hypot(x, z) > R) { x = m.x; z = m.z; if (spin.sw) { spin.sw = null; spin.falling = true; spin.vy = 0; spin.v = 0; } } /* (the island's edge: let go) */
     const g = swingGround(x, z); m.x = x; m.z = z; physicsWas = { x, z, aboard: false };
-    if (spin.falling && a <= (fallOn() ? Math.max(g, physics.floorAt(x, z, flight.abs)) : g)) { flyLand(); return; } /* (영웅 검토 #1: a roof under him too) */ /* (over the sea flyLand is the fall to the shore) */
+    { const floor = spin.falling && fallOn() ? Math.max(g, physics.floorAt(x, z, flight.abs)) : g; if (spin.falling && a <= floor) { m.y = floor; flyLand(); return; } } /* (영웅 검토 #1: a roof under him too) */ /* (over the sea flyLand is the fall to the shore) */
     a = Math.max(a, g + (spin.sw ? 1 : 0)); flight.abs = a; flight.y = a - g; m.y = a; me.root.rotation.y = spin.yaw; me.targetYaw = spin.yaw;
     if (spin.sw) { const k = spin.sw.anchor; webLine ||= webLineMake(); webLineSet(webLine, m, k, webGrip(webAt) ? webAt : null); flight.webTo = { x: Math.round(k.x * 10) / 10, z: Math.round(k.z * 10) / 10, y: Math.round(k.y * 10) / 10 }; }
     else { if (webLine) webLine.visible = false; flight.webTo = null; }
