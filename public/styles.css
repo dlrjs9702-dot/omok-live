@@ -400,6 +400,7 @@ body.resultLossActive .cityControls{filter:saturate(.6) brightness(.62);box-shad
 .skinShopDialog .recordsDialogHead{gap:12px}
 .skinShopDialog .recordsDialogHead h2{flex:1}
 .skinShopBalance{font-weight:800;color:#fde68a;font-size:.95rem}
+.newBodyNote{margin:0;word-break:keep-all;text-wrap:balance}
 .skinShopStatus{min-height:1.2em;margin:6px 0;font-size:.85rem;color:#fca5a5}
 .skinShopBody{display:grid;gap:18px}
 .skinTransformation{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid #273449;border-radius:12px;background:#0f172a;margin-bottom:10px}
