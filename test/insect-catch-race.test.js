@@ -37,4 +37,10 @@ test('곤충 동시 잡기: 두 계정이 같은 곤충을 동시에 잡으면 �
   assert.deepEqual([ran.status, ran.data.error], [409, 'BUG_SCARED']);
   assert.equal(((await req('/api/island/bag', runner)).data.items || []).find((e) => e.tool === 'bugnet').uses, 30, 'v1.10.221: a miss wears nothing');
   assert.ok(!(await req('/api/island/insects', first)).data.list.some((x) => x.id === bug.id), '달아남');
+  // (12-22) the week's tenth activity is a catch: its 50,000P is in the answer, and in the points
+  const lucky = await server.enter(await server.issue('열번째손')); const next = (await req('/api/island/insects', first)).data.list[0]; assert.ok(next);
+  for (let i = 0; i < 9; i += 1) await req('/api/test/island/give', lucky, { itemId: i ? 'clover_four' : 'bugnet', qty: 1 });
+  await req('/api/plaza/state', lucky, { x: next.x, z: next.z, yaw: 0, moving: false }); const before = (await req('/api/points', lucky)).data.balance;
+  const tenth = await req('/api/island/insect/catch', lucky, { id: next.id });
+  assert.deepEqual([tenth.status, tenth.data.bonus, (await req('/api/points', lucky)).data.balance - before], [200, 50000, 50000]);
 });
