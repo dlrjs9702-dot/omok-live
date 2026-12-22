@@ -2446,7 +2446,7 @@ plazaTicker.unref?.();
 // whoever is on 별마루섬 outdoors (not on a train or in a taxi); every screen near is sent the poses with the plaza's. Off in the tests
 // till /api/test/tigers turns them on (they would catch the island tests' walkers). Caught: two random things out of the bag (in the
 // same step as the doc), whatever was being done ends, and everyone starts again in front of 마루 시장님 at the 관공서.
-const Isle2Props = require('./public/plaza/isle2-props.js');
+const Isle2Props = require('./public/plaza/isle2-props.js'); const HeroMove = require('./public/plaza/hero-move.js');
 const SWAMP_BIKE_MAX = 4.3 * 1.3; /* (383 Codex #7: the screen's 늪 자전거 4.3 m/s (plaza-scene SWAMP_BIKE), a third more for the poses' timing) */
 const tigerSim = IslandTigers.createTigers({ T: IslandTerrain, P: Isle2Props });
 tigerSim.setOn(process.env.NODE_ENV !== 'test');
@@ -2503,7 +2503,7 @@ function stepShields(now = nowMs()) {
        test's player further along the path was hit and the one before it never) */
     let hit = null; let first = Infinity; for (const [token, p] of plazaPresence) { if (token === run.token || shieldFree(token, p, now) || !Number.isFinite(p.x)) continue; if (near(p.x, p.z) <= R + SHIELD_BODY + 0.02) { /* (Codex 521~530 B2: the screen's path sent to 1 cm -- a dead-on hit may round past the edge) */ const along = (p.x - a.x) * (q.x - a.x) + (p.z - a.z) * (q.z - a.z); /* (#691 review: how far along this tick's sweep, not straight from its start) */ if (along < first) { first = along; hit = () => shieldHitPlayer(token, p, run.by, now); } } }
     if (tigerSim.isOn()) for (const tg of tigerSim.state()) if (tg.placed && near(tg.x, tg.z) <= R + TIGER_BODY) { const along = (tg.x - a.x) * (q.x - a.x) + (tg.z - a.z) * (q.z - a.z); if (along < first) { first = along; hit = () => { tigerSim.stun(tg.id, now, 3000); console.log(`[shield] hit tiger ${tg.id}`); }; } } /* (improve 10 · Codex 15: a tiger before a player in the same tick -- the first reached, whichever) */
-    if (hit) { hit(); shieldRuns.delete(key); } else shieldTrees(run, q, now); /* (Codex 521~530 A7: stopped by someone first -- no tree's fruit at the tick's end) */
+    if (hit) { hit(); shieldRuns.delete(key); } else shieldTrees(run, near, now); /* (Codex 521~530 A7: stopped by someone first -- no tree's fruit at the tick's end) */
   }
 }
 /* 332 나무: a shield that reaches a fruit tree drops its fruit into the thrower's bag -- the picking's own claim, give and settle (the same
@@ -2519,9 +2519,9 @@ async function shieldPickTree(run, e, now) {
   if (outcome.applied && claimed.event?.type) islandProgress(claimed.event.type, account, 1);
   const def = IslandItems.itemDef(claimed.item); notifyAccount(account, 'shieldFruit', { who: session.plazaId, name: def?.name || '', icon: def?.icon || '', qty: claimed.qty, at: { x: e.tree.x, z: e.tree.z } }); console.log('[shield] tree fruit');
 }
-function shieldTrees(run, q, now) {
+function shieldTrees(run, near, now) { /* (near: the tick's sweep, as for people -- a tree passed between two looks was missed) */
   for (const e of islandEvents.events.values()) { if (!e.tree || e.state !== 'open' || (run.trees ||= new Set()).has(e.id) || now - (shieldTreeAt.get(e.id) || 0) < SHIELD_TREE_GAP_MS) continue;
-    if (Math.hypot(e.tree.x - q.x, e.tree.z - q.z) <= SHIELD_TREE_R + ThrowHit.KINDS.shield.r) { run.trees.add(e.id); shieldPickTree(run, e, now).catch((error) => console.error('[shield] 열매 실패:', error.message)); } }
+    if (near(e.tree.x, e.tree.z) <= SHIELD_TREE_R + ThrowHit.KINDS.shield.r) { run.trees.add(e.id); shieldPickTree(run, e, now).catch((error) => console.error('[shield] 열매 실패:', error.message)); } }
   if (shieldTreeAt.size > 200) for (const [id, at] of shieldTreeAt) if (now - at >= SHIELD_TREE_GAP_MS) shieldTreeAt.delete(id);
 }
 const shieldTicker = setInterval(() => { if (shieldRuns.size || shieldStun.size || shieldSeen.size) try { stepShields(); } catch (error) { console.error('[shield] tick:', error.message); shieldRuns.clear(); } }, 100); shieldTicker.unref?.();
@@ -6975,7 +6975,7 @@ async function requestHandler(req, res) {
       { /* (383 Codex 371~380 #7: a bike in 별마루섬's swamp at the swamp's own pace on the server too -- the tigers chase where the server has one) */
         const was = plazaPresence.get(session.token);
         if (body.bike && was && (was.space || 'island') === 'island' && Isle2Props.inSwamp(spot.x, spot.z)) {
-          const ms = Number.isFinite(body.t) && Number.isFinite(was.sentT) ? body.t - was.sentT : nowMs() - was.at; const max = SWAMP_BIKE_MAX * Math.max(0.05, Math.min(2, ms / 1000)) + 0.5;
+          const ms = Number.isFinite(body.t) && Number.isFinite(was.sentT) ? body.t - was.sentT : nowMs() - was.at; const max = (body.bike === 'bat' && carOk(account, look, spot.x, spot.z) ? HeroMove.CAR.swamp * 1.3 /* (영웅 검토 #2: the batmobile drives the swamp at its own 8 m/s -- held to a bike's it was pulled back) */ : SWAMP_BIKE_MAX) * Math.max(0.05, Math.min(2, ms / 1000)) + 0.5;
           const d = Math.hypot(spot.x - was.x, spot.z - was.z); if (d > max) spot = { x: Math.round((was.x + ((spot.x - was.x) / d) * max) * 100) / 100, z: Math.round((was.z + ((spot.z - was.z) / d) * max) * 100) / 100 };
         }
         /* (1.10.395 Codex 7: further than 20 m/s (a bike 12) since the last pose -- the docks don't count it as there for a moment, boatAtDock) */
@@ -10668,7 +10668,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session);
     if (!checkRateLimit(`shield-throw:${session.token}`, 80, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req); const p = plazaPresence.get(session.token); const now = nowMs();
-    if (!p || (p.space || 'island') !== 'island' || !shieldOk(account, p.look, false)) return sendError(res, 409, 'NO_SHIELD', '방패를 던질 수 없어요.'); /* (improve 3 · Codex 5: the trial's shield only at its targets (quest/throw) -- no one hit, no tree shaken, before the shield is his) */
+    if (!p || (p.space || 'island') !== 'island' || !shieldOk(account, p.look, false)) return sendError(res, 409, 'NO_SHIELD', '방패를 던질 수 없어요.'); if (p.ride || p.taxi || p.boat || p.bike || p.fly > 0 || p.seat || shieldStun.get(session.token)?.until > now) return sendError(res, 409, 'SHIELD_BUSY', '지금은 던질 수 없어요.'); /* (영웅 검토 #8) */ /* (improve 3 · Codex 5: the trial's shield only at its targets (quest/throw) -- no one hit, no tree shaken, before the shield is his) */
     if (now - (shieldLast.get(session.token) || 0) < 850) return sendError(res, 429, 'TOO_SOON', '조금 뒤에 던져요.'); /* (679 검토 P3: its own time -- the run goes on a hit) */
     const back = body.back == null ? null : Number(body.back); const bad = ThrowHit.check(body.path, 'shield', p, back);
     if (bad) return sendError(res, 400, bad, '다시 던져 봐요.');

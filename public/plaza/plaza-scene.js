@@ -2024,7 +2024,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
         o.boatSeat = bs; }
       o.pet = p.pet || null; // B 47 반려동물
       o.run = Boolean(p.run); /* (1.10.387 펫 태우기: running, as they sent it) */
-      o.bike = ['mint', 'red', 'sky', 'butter', 'bat'].includes(p.bike) && (p.space || 'island') === 'island' ? p.bike : null; o.fly = Number(p.fly) > 0 && (p.space || 'island') === 'island' ? Math.min(12, Number(p.fly)) : 0; o.web = o.fly && p.web ? p.web : null; if (o.thrInit && p.thr && p.thr.n !== o.thrN && (p.space || 'island') === 'island') shieldFly(p.thr.path, p.thr.ms, performance.now(), p.thr.back ?? null); o.thrN = p.thr ? p.thr.n : o.thrN; o.thrInit = true; if (p.stun && !o.stun) { o.c.anim?.play?.('hitReact'); feelBurst('sparks', new THREE.Vector3(o.c.root.position.x, o.c.root.position.y + 1.4, o.c.root.position.z), 1); } o.stun = Boolean(p.stun); /* (332: hit, seen) */ /* (331: their shield and web, seen) */ /* (변신 1차: the batmobile; PR3 날기 -- theirs too) */ o.space = p.space || 'island'; // (자전거)
+      o.bike = ['mint', 'red', 'sky', 'butter', 'bat'].includes(p.bike) && (p.space || 'island') === 'island' ? p.bike : null; o.fly = Number(p.fly) > 0 && (p.space || 'island') === 'island' ? Math.min(p.web ? HM.SWING.top : 12, Number(p.fly)) : 0; o.web = o.fly && p.web ? p.web : null; if (o.thrInit && p.thr && p.thr.n !== o.thrN && (p.space || 'island') === 'island') shieldFly(p.thr.path, p.thr.ms, performance.now(), p.thr.back ?? null); o.thrN = p.thr ? p.thr.n : o.thrN; o.thrInit = true; if (p.stun && !o.stun) { o.c.anim?.play?.('hitReact'); feelBurst('sparks', new THREE.Vector3(o.c.root.position.x, o.c.root.position.y + 1.4, o.c.root.position.z), 1); } o.stun = Boolean(p.stun); /* (332: hit, seen) */ /* (331: their shield and web, seen) */ /* (변신 1차: the batmobile; PR3 날기 -- theirs too) */ o.space = p.space || 'island'; // (자전거)
       { const held = TOOL_HOLD[p.held] && !o.bike && !String(p.act || '').startsWith('fish:') ? p.held : null; /* (fishing: the cast's own rod) */ if (held !== (o.held ?? null)) { o.held = held; holdLook(o.c, held); } } // (v1.10.236: their tool or thing to use, in hand)
     }
     for (const [id, o] of others) if (!seen.has(id)) { if (o.webLine) { scene.remove(o.webLine); o.webLine.geometry.dispose(); } if (o.jet?.jets) { scene.remove(o.jet.jets); o.jet.jets.traverse((x) => x.material?.dispose?.()); o.jet.jets = null; } /* (improve 10 · Codex 13: one gone mid-flight -- the flames go too; the cone shared, kept) */ walkOns.delete(o.c); /* (443 Codex #13: one gone mid-walk-on -- not kept) */ disposeCharacter(o.c); others.delete(id); for (const [seat, who] of takenSeats) if (who === id) takenSeats.delete(seat); }
@@ -2066,7 +2066,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       // snapshot would otherwise draw them inside me for a moment). Moving apart is never held back.
       const m = me.root.position; const dx = p.x - m.x; const dz = p.z - m.z; const d = Math.hypot(dx, dz);
       const min = playerRadiusAt(m.x, m.z) + playerRadiusAt(p.x, p.z);
-      if (!warped && !o.platform && !o.ride && !platform && !riding && d < min && d < o.drawnGap - 1e-4) {
+      if (!warped && !o.platform && !o.ride && !platform && !riding && !(o.fly > 1) && !highUp() && d < min && d < o.drawnGap - 1e-4) {
         const ux = d > 1e-4 ? dx / d : 0; const uz = d > 1e-4 ? dz / d : 1; const keep = Math.min(min, o.drawnGap);
         p.x = m.x + ux * keep; p.z = m.z + uz * keep; f.nudge(p.x, p.z);
       }
@@ -2088,7 +2088,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       if (remoteSled(o) || remoteZip(o)) { animate(o.c, dt, false, 0); continue; } /* (1.10.334: on the sled hill's run) */
       { const w = walkOns.get(o.c); if (w) { if (w.yaw != null) o.c.targetYaw = w.yaw; animate(o.c, dt, true, WALK_ON); continue; } } /* (435: walking onto a boat -- placed by stepBoats) */
       if (o.taxi) { const q = taxiView.seatOf(o.taxi, taxiNow()); if (q.phase === 'exit' && !o.taxiOut) { o.taxiOut = true; o.taxiClips = taxiClipsOut(o.c, o.taxi); } if (q.phase !== 'done' && (o.taxiClips || q.phase !== 'exit')) { p.set(q.x, q.y, q.z); o.c.root.rotation.set(q.pitch, q.yaw, q.roll, 'YXZ'); /* (c1cdce86: leaning with the car) */ o.c.targetYaw = q.yaw; animate(o.c, dt, false, 0); continue; } } // v1.10.271 (their getting in and out as mine)
-      if (o.fly) { const g = heightAt(p.x, p.z); o.flyBase = o.flyBase == null || g > o.flyBase ? g : o.flyBase + (g - o.flyBase) * (1 - Math.exp(-dt * 6)); o.flyY = o.flyY == null ? o.fly : o.flyY + (o.fly - o.flyY) * (1 - Math.exp(-dt * 5)); p.y = o.flyBase + o.flyY; } else { o.flyBase = null; o.flyY = null; } /* (348 A: their height eased between snapshots -- a 0.15 s step of 3 m/s no longer a stair) */ /* (PR3: up in the air; 9e648b0e: the ground under them eased as mine) */
+      if (o.fly) { const g = walkable(p.x, p.z) ? heightAt(p.x, p.z) : Math.max(0, heightAt(p.x, p.z)); /* (over the sea from its top, as mine) */ o.flyBase = o.flyBase == null || g > o.flyBase ? g : o.flyBase + (g - o.flyBase) * (1 - Math.exp(-dt * 6)); o.flyY = o.flyY == null ? o.fly : o.flyY + (o.fly - o.flyY) * (1 - Math.exp(-dt * 5)); p.y = o.flyBase + o.flyY; } else { o.flyBase = null; o.flyY = null; } /* (348 A: their height eased between snapshots -- a 0.15 s step of 3 m/s no longer a stair) */ /* (PR3: up in the air; 9e648b0e: the ground under them eased as mine) */
       if (o.web) { o.webLine ||= webLineMake(); webLineSet(o.webLine, p, o.web); } else if (o.webLine) o.webLine.visible = false; /* (331) */
       if (o.act === 'float') { if (o.floatN !== o.actN) { o.floatN = o.actN; o.floatT0 = performance.now(); } p.y = heightAt(p.x, p.z) + floatY(performance.now() - o.floatT0); } /* (변신 1차: their float, from when I saw it start) */
       animate(o.c, dt, o.act !== 'sit' && f.speed > 0.4, o.act === 'sit' ? 0 : f.speed);
@@ -2630,7 +2630,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     cycling = color && bikes.includes(color) ? color : bikes[0]; return 'on';
   }
   function bikeOf(c, color, speed, dt) { // a rider's bike (or none), turning as it goes
-    if (c.bike && c.bike.color !== color) { const was = c.bike; was.group.removeFromParent(); c.bike = null; if (was.lift) was.lift.position.y = was.liftY; if (was.color === 'bat') { c.root.rotation.x = c.root.rotation.z = 0; c.carSlope = null; } /* (92b82a18: level again off the car) */ if (c.anim?.held?.startsWith('bike') || (was.color === 'bat' && ['carDrive', 'sitIdle'].includes(c.anim?.held))) c.anim.release(); }
+    if (c.bike && c.bike.color !== color) { const was = c.bike; was.group.removeFromParent(); c.bike = null; c.seatLift = 0; if (was.lift) was.lift.position.y = was.liftY; if (was.color === 'bat') { c.root.rotation.x = c.root.rotation.z = 0; c.carSlope = null; } /* (92b82a18: level again off the car) */ if (c.anim?.held?.startsWith('bike') || (was.color === 'bat' && ['carDrive', 'sitIdle'].includes(c.anim?.held))) c.anim.release(); }
     if (!color) return;
     if (color === 'bat') { /* (assets 193 A: 배트맨's own car -- the seat's mark 0.56 behind its middle, so the car 0.56 ahead of the rider and the rider
        0.10 up (root = seat - 0.26); its four wheels turned by the pace (r 0.36), the jet behind lit going, CarDrive at the yoke) */
@@ -2647,7 +2647,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       }
       if (!b.flame) { b.flame = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.7, 10, 1, true).translate(0, 0.35, 0).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); b.flame.position.set(0, 0.36, -1.88); b.group.add(b.flame); }
       b.flame.visible = speed > 0.4; if (b.flame.visible) b.flame.scale.z = Math.min(1.6, 0.6 + speed / 18) * (0.85 + 0.15 * Math.random());
-      if (c.assetRoot && b.lift !== c.assetRoot) { if (b.lift) b.lift.position.y = b.liftY; b.lift = c.assetRoot; b.liftY = c.assetRoot.position.y; c.assetRoot.position.y += 0.10; }
+      if (c.assetRoot && b.lift !== c.assetRoot) { if (b.lift) b.lift.position.y = b.liftY; b.lift = c.assetRoot; b.liftY = c.assetRoot.position.y; c.seatLift = 0.10; c.assetRoot.position.y += c.seatLift; }
       if (!c.anim?.loop?.('carDrive')) c.anim?.loop?.('sitIdle'); return;
     }
     if (!c.bike) {
@@ -4475,8 +4475,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   }
   const shieldTrialHere = () => { const T = shield.trial; const m = me.root.position; return Boolean(T && Math.hypot(m.x - T.spot.x, m.z - T.spot.z) <= T.r); };
   const shieldWorn = () => shield.abilities.includes('shield') && me.look?.transform === 'captainamerica';
+  const shieldBusy = () => sitting || cycling || gather || fishing || riding || taxiRide || myBoat || liftRide || sledRun || flight.on || stunned(); /* (영웅 검토 #8: nor aboard, in the air or stunned) */
   function shieldThrow() { // -> { path, trial } thrown, or null
-    if (mySpace !== 'island' || sitting || cycling || gather || fishing || !(shieldTrialHere() || shieldWorn())) return null; /* (네온 471~481 P1) */
+    if (mySpace !== 'island' || shieldBusy() || !(shieldTrialHere() || shieldWorn())) return null; /* (네온 471~481 P1) */
     const now = performance.now(); if (now - (shield.at || 0) < 900) return null; shield.at = now;
     const p = throwPath('shield', aimYaw(), me.root.position.x, me.root.position.z, true); me.anim?.play?.('fishCast');
     shieldFly(p.path, p.ms, now, p.back, true);
@@ -4494,7 +4495,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   let stunCount = 0; /* (station-quest:253 흔들림: each stun counted -- a slow page's timer can miss the 1 s window, not the count) */
   function shieldStun(ms = 1000) { stunCount += 1; stunUntil = performance.now() + ms; me.anim?.play?.('hitReact'); feelBurst('sparks', new THREE.Vector3(me.root.position.x, me.root.position.y + 1.4, me.root.position.z), 1); globalThis.IslandFeel?.sound?.('clink'); }
   function stepShield() {
-    if (mySpace === 'island' && !sitting && !cycling && !gather && !fishing && (shieldTrialHere() || shieldWorn())) { const m = me.root.position; eventDoors['shield:throw'] = { x: m.x, z: m.z, name: '🛡️ 방패 던지기' }; } else delete eventDoors['shield:throw'];
+    if (mySpace === 'island' && !shieldBusy() && (shieldTrialHere() || shieldWorn())) { const m = me.root.position; eventDoors['shield:throw'] = { x: m.x, z: m.z, name: '🛡️ 방패 던지기' }; } else delete eventDoors['shield:throw'];
     { const T = globalThis.IslandCalendar?.PLACES?.tree; const m = me.root.position; if (mySpace === 'island' && treeOrn.view && T && Math.hypot(m.x - T.x, m.z - T.z) < 6.5) { const d = Math.max(0.01, Math.hypot(m.x - T.x, m.z - T.z)); eventDoors['tree:decorate'] = { x: T.x + ((m.x - T.x) / d) * 3.6, z: T.z + ((m.z - T.z) / d) * 3.6, name: '🎄 트리 꾸미기' }; } else delete eventDoors['tree:decorate']; } /* (483: by the tree while it can be dressed) */
     const now = performance.now();
     for (let i = shield.flying.length - 1; i >= 0; i -= 1) { const s = shield.flying[i]; const u = Math.max(0, Math.min(1, (now - s.t0) / s.ms)); const L = window.ThrowHit.lengthOf(s.path); let want = u * L; let k = 1;
@@ -7116,7 +7117,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     for (const o of eventObjs.values()) if (o.npc && o.resident == null && o.npc.root.visible) out.push({ x: o.root.position.x, z: o.root.position.z, r: PLAYER_R }); // v1.10.11: event NPCs stand like people
     for (const { c, w } of wanderers) if (c.root.visible && playerRadiusAt(w.x, w.z) === PLAYER_R) out.push({ x: w.x, z: w.z, r: PLAYER_R }); // v1.10.12: and the islanders (never at a door: an islander passing by never blocks an entrance)
     for (const o of others.values()) {
-      if (o.ride || o.platform || o.away) continue; /* (380: one away is walked through) */
+      if (o.ride || o.platform || o.away || o.fly > 1) continue; /* (380: one away is walked through; 영웅 검토 #4: and under one in the air, as the server's) */
       const p = o.c.root.position; out.push({ x: p.x, z: p.z, r: playerRadiusAt(p.x, p.z) }); // where they are drawn
       const t = o.target; // and where the server last had them (ahead of the drawing while they move), so lag cannot open a gap
       if (t && Math.hypot(t.x - p.x, t.z - p.z) > 0.05) out.push({ x: t.x, z: t.z, r: playerRadiusAt(t.x, t.z) });
@@ -7133,7 +7134,9 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // Move from (px, pz) toward (nx, nz) without walking into another player: a step into someone is projected onto
   // the contact circle, which drops the part of the step that points into them and keeps the part along the contact
   // -- so a head-on push stops and anything at an angle slides past. Nobody is pushed; only my step changes.
+  const highUp = () => flight.on && flight.y > 1;
   function collidePlayers(px, pz, nx, nz) {
+    if (highUp()) return [nx, nz]; /* (영웅 검토 #4: over their heads -- it stopped in the air as at a post) */
     const mine = playerRadiusAt(nx, nz);
     for (const o of otherCircles()) {
       const min = mine + o.r;

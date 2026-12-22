@@ -974,7 +974,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       const update = anim.update.bind(anim); let carrying = false;
       const hips = bones.get('Hips'); const hipAt = new THREE.Vector3(); const originY = object.position.y;
       const syncSeat = () => {
-        if (!c.tailTucked || !hips) { object.position.y = originY; return; }
+        if (!c.tailTucked || !hips) { object.position.y = originY + (c.seatLift || 0); return; } /* (seatLift: in the batmobile's seat -- put back to 0 every frame, he sank 10 cm into it: 영웅 검토 #9) */
         object.updateWorldMatrix(true, true); hips.getWorldPosition(hipAt); object.worldToLocal(hipAt);
         object.position.y = originY + globalThis.CharacterTransformations.seatOffset(native.entry.nativeRig, hipAt.y) * object.scale.y;
       };
