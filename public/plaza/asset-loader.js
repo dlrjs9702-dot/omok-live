@@ -921,6 +921,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     made1.setAttribute('position', new THREE.BufferAttribute(arr, 3)); if (g.index) made1.setIndex(g.index); made1.computeVertexNormals();
     made.push(made1); slimOf.set(key, made1); return made1;
   }
+  const drapeOf = new Map(); // (564) a new body's url -> its own depth maps; with an outfit's -> how far that stands out (asset-pipeline drapeOver)
   const fittedOf = new Map(); // `${geometry uuid}|${ops}` -> geometry
   function fittedGeometry(mesh, ops) {
     const key = `${mesh.geometry.uuid}|${JSON.stringify(ops)}`;
@@ -1075,7 +1076,14 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       };
       const meshesOf = (gltf) => { const copy = cloneObject(gltf.scene); copy.updateMatrixWorld(true); const list = []; copy.traverse((o) => { if (o.isSkinnedMesh) list.push(o); }); return list; };
       // what each part gives way to in this combination (asset-pipeline fitWardrobe), worked out on the High files
-      const fits = P.fitWardrobe(parts.map((p, i) => ({ id: plan.parts[i], fit: p.entry.fit || null, pos: meshesOf(byUrl.get(p.entry.url)).flatMap((m) => Array.from(restOf(m))) })));
+      /* (564: over an outfit on the new body, a necklace and a cape by how far it stands out of the body's own shirt -- one field a body and outfit) */
+      const pieceOf = (o, top = null) => { let name = o.name; for (let p = o.parent; p && p !== top && (top || p.parent); p = p.parent) if (p.name) name = p.name; return name; }; /* (the body's piece a mesh is of: the name highest up, under the file's own root) */
+      const triangles = (url, keep) => meshesOf(byUrl.get(url)).filter(keep).map((m) => ({ pos: restOf(m), index: m.geometry.index?.array || null }));
+      const fits = plan.body226 ? P.fitWardrobe226(parts.map((p, i) => ({ id: plan.parts[i], fit: p.entry.fit || null })), (hide) => {
+        const outfit = parts.find((p) => p.entry.fit?.slot === 'outfit').entry; const key = `${body.url}|${outfit.url}|${hide}`;
+        if (!drapeOf.has(body.url)) drapeOf.set(body.url, P.drapeBody(triangles(body.url, (m) => /^(default_(top|bottom)|skin_(neck|chest|belly|hips))/.test(pieceOf(m)))));
+        if (!drapeOf.has(key)) drapeOf.set(key, P.drapeOver(drapeOf.get(body.url), triangles(outfit.url, (m) => !hide.includes(m.material.name)))); return drapeOf.get(key);
+      }) : P.fitWardrobe(parts.map((p, i) => ({ id: plan.parts[i], fit: p.entry.fit || null, pos: meshesOf(byUrl.get(p.entry.url)).flatMap((m) => Array.from(restOf(m))) })));
       const tails = []; // v1.10.46: seated, a tail is swept up against the back (c.tuckTail)
       const adopt = (gltf, colors, into, fit, tail = false, baked = false, id = null) => {
         const rigs = new Map(); /* (the file's skeleton -> the one on this body's bones: a part of five materials binds one, not five) */
@@ -1083,7 +1091,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
           if (id) m.userData.wearId = id; /* (v1.10.263: which part -- an expression hides the worn eyes and mouth) */
           if (fit?.hide.some((name) => [].concat(m.material).some((x) => x.name === name))) continue; // given way to a worn part
           if (!baked) m.geometry = slimmedGeometry(m, base.entry.slim); // v1.10.93 체형: every part narrowed as the body is (F1·F2: made so already)
-          const sitGeometry = tail ? fittedGeometry(m, [...(fit?.ops || []), P.TAIL_TUCK]) : null;
+          const sitGeometry = tail ? fittedGeometry(m, [...(fit?.ops || []), plan.body226 ? P.TAIL_TUCK226 : P.TAIL_TUCK]) : null;
           if (fit?.ops.length) { const bare = m.geometry; m.geometry = fittedGeometry(m, fit.ops); if (fit.ops.some((op) => op.kind === 'cover')) { m.userData.bareHair = bare; m.userData.hatHair = m.geometry; } } /* (294 C: the hair uncut kept -- shown while the hat is put away) */
           if (sitGeometry) { m.userData.stand = m.geometry; m.userData.sit = sitGeometry; tails.push(m); }
           if (!rigs.has(m.skeleton)) rigs.set(m.skeleton, new THREE.Skeleton(m.skeleton.bones.map((b) => bones.get(b.name)), m.skeleton.boneInverses.map((x) => x.clone())));
@@ -1093,10 +1101,11 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
         }
       };
       const lowBody = body.lowUrl ? byUrl.get(body.lowUrl) : null; const own1 = lowBody ? high : always; /* (구현 2, 12-22: a body without a Low file stays at every distance -- a Low part alone took it away) */
-      const pieces = []; object.updateMatrixWorld(true); object.traverse((o) => { if (o.isSkinnedMesh) { if (!body.baked) o.geometry = slimmedGeometry(o, base.entry.slim); let piece = o.name; for (let p = o.parent; p && p !== object; p = p.parent) if (p.name) piece = p.name; o.userData.pieces = [piece]; pieces.push(o); } }); // (v1.10.93 체형)
+      const pieces = []; object.updateMatrixWorld(true); object.traverse((o) => { if (o.isSkinnedMesh) { if (!body.baked) o.geometry = slimmedGeometry(o, base.entry.slim); o.userData.pieces = [pieceOf(o, object)]; pieces.push(o); } }); // (v1.10.93 체형)
       /* (545 next: an outfit on the new body hides the body's pieces under it -- the default clothes and the skin there; three.js drops the dots of
          the names, a packed piece is a mesh under its named node, one of two materials a group under it) */
-      const hide226 = new Set(parts.flatMap((p) => p.entry.hides226 || []).map((n) => n.replace(/\./g, '')));
+      const show226 = parts.flatMap((p) => p.entry.shows226 || []); /* (564: worn shoes take the outfit's own off -- the feet in them back) */
+      const hide226 = new Set(parts.flatMap((p) => p.entry.hides226 || []).filter((n) => !show226.includes(n)).map((n) => n.replace(/\./g, '')));
       const kept = pieces.filter((o) => { if (hide226.has(o.userData.pieces[0])) { o.removeFromParent(); return false; } return true; });
       for (const o of base.entry.pieces ? joinPieces(kept, body.url) : kept) { o.frustumCulled = false; o.castShadow = true; depthOf(o); own(o, null); own1.push(o); }
       if (lowBody) adopt(lowBody, null, low, null, false, body.baked);
