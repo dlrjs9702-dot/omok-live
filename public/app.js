@@ -1319,10 +1319,10 @@
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'ico'); svg.setAttribute('aria-hidden', 'true');
     const use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', `#i-${id}`); svg.append(use); el.prepend(svg);
   }
-  function showToast(message, ms = 2800, onTap = null) { // (v1.10.257 onTap: a note that opens something -- a catch's 설명)
+  function showToast(message, ms = 2800, onTap = null, tap = '설명') { // (v1.10.257 onTap: a note that opens something -- a catch's 설명)
     iconLine(toast, message);
     const home = document.body.classList.contains('plazaMode') ? document.getElementById('islandNoteLine') : document.body; if (toast.parentElement !== home) home.append(toast); /* (1.10.422 U7 D2: on the island the note line's one slot, under the 대회 띠) */
-    toast.classList.toggle('tappable', Boolean(onTap)); toast.onclick = onTap ? () => { toast.classList.add('hidden'); onTap(); } : null;
+    toast.classList.toggle('tappable', Boolean(onTap)); toast.dataset.tap = tap; toast.onclick = onTap ? () => { toast.classList.add('hidden'); onTap(); } : null;
     toast.classList.remove('hidden');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.add('hidden'), ms);
@@ -9989,7 +9989,7 @@
     if (event === 'quarry') { plaza.controller?.setQuarry?.(parsed.rocks); return; } // (1.10.323 채석장: a rock mined out or grown back)
     if (event === 'gemFound') { if (document.body.classList.contains('plazaMode') && Date.now() - lastGemCardAt > 8000 && parsed.text) showToast(`💎 ${parsed.text}`, 5000); return; } // (366: someone's first of a gem -- the island told; mine has its card)
     if (event === 'homeInside') { if (homeInside && homeInside.home?.lot === parsed.lot && !homeInside.mine) api('/api/home/inside').then((r) => { if (homeInside?.home?.lot === parsed.lot) showHome(r, true); }).catch(() => {}); return; } // v1.10.226: the house I visit changed (a piece placed, a colour)
-    if (event === 'friends') { showToast(parsed.kind === 'request' ? `${parsed.name || '이웃'}님이 친구 신청을 했어요 · 내 정보 「친구」에서 수락할 수 있어요` : '친구 신청이 받아들여졌어요', 5000, () => openMyInfo('friends')); if (myInfoDialog.open) renderFriends(); return; } // 묶음 4 친구
+    if (event === 'friends') { showToast(parsed.kind === 'request' ? `${parsed.name || '이웃'}님이 친구 신청을 했어요 · 내 정보 「친구」에서 수락할 수 있어요` : '친구 신청이 받아들여졌어요', 5000, () => openMyInfo('friends'), '열기'); if (myInfoDialog.open) renderFriends(); return; } // 묶음 4 친구
     if (event === 'furniture') { if (plaza.controller?.space?.() === 'furniture') refreshFurniture(); else furnitureState = null; return; } // 묶음 2: a piece sold somewhere
     if (event === 'museum') { if (plaza.controller?.space?.() === 'museum') refreshMuseum(); else museumState = null; return; } // v1.10.231: given somewhere (it pops in its tank)
     if (event === 'birthdayCheer') { plaza.controller?.birthdayCheer?.(parsed.to === plazaMyId ? 'me' : parsed.to); return; }
