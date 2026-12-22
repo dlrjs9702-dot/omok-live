@@ -133,6 +133,7 @@
       if (current) action.crossFadeFrom(current, fade, false);
       current = action;
     }
+    function cutOnce() { onceHeld = false; once = null; state = held || 'idle'; fadeTo(held ? actions[held] : actionFor('idle')); } // a one-off clip left for the loop or the gait, faded
     return {
       get state() { return state; },
       get clip() { return current?.getClip().name || null; },
@@ -140,7 +141,7 @@
       weights: () => Object.fromEntries(Object.entries(actions).map(([name, action]) => [name, action.isRunning() ? action.getEffectiveWeight() : 0])),
       update(dt, speed, { reduceIdle = false } = {}) {
         speed = Math.max(0, speed || 0);
-        if (once && !onceHeld && !once.isRunning()) { once = null; state = held || 'idle'; fadeTo(held ? actions[held] : actionFor('idle')); }
+        if (once && !onceHeld && !once.isRunning()) cutOnce();
         if (!once && !held) {
           let next = nextGait(state === 'slow' ? 'walk' : state, speed, walkSpeed);
           if (next === 'walk' && actions.slow && speeds.slow && speed < slowBelow * (state === 'slow' ? 1.1 : 0.9)) next = 'slow';
@@ -159,6 +160,7 @@
       },
       seekOnce(elapsed) { if (once && onceHeld) { const time=Math.min(once.getClip().duration,Math.max(0,elapsed)*once.timeScale); mixer.update(Math.max(0,(time-once.time)/once.timeScale)); dropArms(); } },
       onceLeft() { return once && !onceHeld && once.isRunning() ? (once.timeScale < 0 ? once.time / -once.timeScale : (once.getClip().duration - once.time) / (once.timeScale || 1)) : 0; }, // v1.10.89: seconds left of a one-off clip
+      cutOnce,
       finishOnce() { onceHeld = false; once?.stop(); once = null; state = ''; current = null; },
       loop(name, rate = 1) { const action = actions[name]; if (!action) return false; if (held === name) { action.timeScale = rate; return true; } action.setLoop(THREE.LoopRepeat, Infinity); action.timeScale = rate; held = name; if (!once) { state = name; fadeTo(action); } return true; }, // (자전거: the rate kept up to date while held)
       heldTime() { return held && actions[held] ? actions[held].time : 0; },
