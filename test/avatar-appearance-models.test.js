@@ -39,6 +39,17 @@ test('스킨 확장 염색 목록은 High/Low 모델의 실제 재질과 일치�
     }
   }
 });
+test('염색할 수 있는 것은 모두 모델에 물들일 재질이 있다 (582: 색이 안 바뀌는데 값만 빠지던 셋)', () => {
+  for (const id of DYEABLE) {
+    const { slot } = SKINS.find((s) => s.id === id); const { colors } = wardrobeOf({ [slot]: id, dye: { [id]: '#eda3b8' } }); const parts = Object.keys(colors);
+    assert.equal(parts.length, 1, id);
+    for (const url of [REGISTRY[parts[0]].url, REGISTRY[parts[0]].low?.url].filter(Boolean)) {
+      const buffer = fs.readFileSync(path.join(__dirname, '../public', url)); const json = JSON.parse(buffer.subarray(20, 20 + buffer.readUInt32LE(12)).toString('utf8'));
+      const drawn = new Set(json.meshes.flatMap((m) => m.primitives.map((p) => json.materials[p.material]?.name)));
+      for (const name of Object.keys(colors[parts[0]])) assert.ok(drawn.has(name), `${id} ${url} ${name}`);
+    }
+  }
+});
 test('판매 의상 전체: High/Low 실제 주색만 염색하고 장식·원본 재질을 보존한다', async () => {
   const THREE = await import('three');
   // v1.10.74: + the 19 original outfits of 스킨 2배 (their dye material `primary`); the 11 character outfits keep their colours

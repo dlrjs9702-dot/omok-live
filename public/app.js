@@ -1306,7 +1306,12 @@
   // plazaMode (styles.css), and should a phone still scroll it (a keyboard, a drag) it goes back to the top at once; the
   // 문제 기록 carries what 100vh measures on this screen
   function measuredVh() { try { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:100vh;visibility:hidden;pointer-events:none'; document.body.append(d); const h = d.offsetHeight; d.remove(); return h; } catch { return null; } }
-  addEventListener('scroll', () => { if (document.body.classList.contains('plazaMode') && document.body.classList.contains('touchIsland') && (scrollY || scrollX)) scrollTo(0, 0); }, { passive: true });
+  // (12-22: not while something is being written -- an iPhone scrolls the page to keep the box above its keyboard, and put
+  // back it wrote behind it; put back once the box is left, or its keyboard shut with the box still picked: Android's back)
+  const unscroll = (evenWriting = false) => { if (document.body.classList.contains('plazaMode') && document.body.classList.contains('touchIsland') && (scrollY || scrollX) && (evenWriting || !document.activeElement?.matches?.('textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])'))) scrollTo(0, 0); };
+  addEventListener('scroll', () => unscroll(), { passive: true });
+  document.addEventListener('focusout', () => setTimeout(unscroll, 0)); /* (after the focus has moved: to another box it stays) */
+  window.visualViewport?.addEventListener('resize', () => { if (visualViewport.height * visualViewport.scale > innerHeight - 100) unscroll(true); });
 
   // 277 B ①: a line's leading emoji drawn as the sprite's icon (index.html #i-…) -- only one that has its icon (and not the start of a joined
   // emoji); anything else -- a name, someone's words, a game's mark -- left as it is. The closing 🎉 only of a 「🎉 … 🎉」 pair (#650 review)
@@ -1319,9 +1324,17 @@
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'ico'); svg.setAttribute('aria-hidden', 'true');
     const use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', `#i-${id}`); svg.append(use); el.prepend(svg);
   }
+  /* (12-22 검토 B: a window opened over the page covers all of it, a note too -- the note goes inside the topmost one (whose
+     backdrop is what lies at the corner), and back to its place when that shuts) */
+  function placeToast() {
+    const home = document.elementFromPoint(1, 1)?.closest('dialog[open]') || (globalThis.CSS?.supports?.('selector(:modal)') ? document.querySelector('dialog:modal') : null) /* (an iPhone before 15.6 does not know :modal -- asking threw, and no note came at all) */
+      || (document.body.classList.contains('plazaMode') ? document.getElementById('islandNoteLine') : document.body); /* (1.10.422 U7 D2: on the island the note line's one slot, under the 대회 띠) */
+    if (toast.parentElement !== home) home.append(toast);
+  }
+  document.addEventListener('close', (event) => { if (event.target.contains(toast)) placeToast(); }, true);
   function showToast(message, ms = 2800, onTap = null) { // (v1.10.257 onTap: a note that opens something -- a catch's 설명)
     iconLine(toast, message);
-    const home = document.body.classList.contains('plazaMode') ? document.getElementById('islandNoteLine') : document.body; if (toast.parentElement !== home) home.append(toast); /* (1.10.422 U7 D2: on the island the note line's one slot, under the 대회 띠) */
+    placeToast();
     toast.classList.toggle('tappable', Boolean(onTap)); toast.onclick = onTap ? () => { toast.classList.add('hidden'); onTap(); } : null;
     toast.classList.remove('hidden');
     clearTimeout(toastTimer);
@@ -1920,7 +1933,7 @@
   }
   // U4 조작법: the menu's card, PC and phone side by side; and on the first visit on this device (1.10.422 U7 D2: that visit's tab
   // only, was 3 days) a one-line band of the main keys in the note line (✕ closes it for good; not in tests unless asked: gc.testHint)
-  const CONTROLS_PC = [['W A S D · 방향키', '걷기'], ['Shift 누르고 있기', '뛰기'], ['SPACE', '눈앞의 것 하기 (말 걸기·줍기·들어가기)'], ['마우스 끌기', '시점 돌리기'], ['Q · E', '가까이·멀리'], ['V', '1인칭·3인칭'], ['I', '가방'], ['T 누르고 있기', '감정 표현'], ['B', '자전거'], ['Enter', '채팅'], ['Esc', '메뉴']];
+  const CONTROLS_PC = [['W A S D', '걷기'], ['Shift 누르고 있기', '뛰기'], ['SPACE', '눈앞의 것 하기 (말 걸기·줍기·들어가기)'], ['방향키 · 섬을 클릭하고 마우스', '시점 돌리기'], ['Q · E', '가까이·멀리'], ['V', '1인칭·3인칭'], ['I', '가방'], ['T 누르고 있기', '감정 표현'], ['B', '자전거'], ['Enter', '채팅'], ['Esc', '메뉴']];
   const CONTROLS_PHONE = [['왼쪽 아래 막대', '걷기'], ['「뛰기」 누르고 있기', '뛰기'], ['「걷기」', '느리게·보통'], ['「상호작용」', '눈앞의 것 하기 (말 걸기·줍기·들어가기)'], ['화면 끌기', '시점 돌리기'], ['두 손가락 벌리기·모으기', '가까이·멀리'], ['「시점」', '1인칭·3인칭'], ['「가방」', '가방'], ['😊', '감정 표현'], ['「채팅」', '채팅'], ['☰', '메뉴']];
   const CONTROLS_LINE = touchIsland ? '막대 걷기 · 「뛰기」 누르고 뛰기 · 「상호작용」 눈앞의 것 하기' : 'WASD 걷기 · Shift 뛰기 · SPACE 눈앞의 것 하기 · I 가방 · Enter 채팅 · Esc 메뉴'; /* (the hint band's line and, 1.10.467, the loading card's) */
   function openControls() {
@@ -2380,6 +2393,8 @@
     return base;
   }
   for (const type of ['pointerover', 'focusin', 'click']) lookCard.addEventListener(type, (event) => { const b = event.target.closest('button[data-key]'); if (b && lookState) dressView(lookDress, lookTried(b), b.textContent.replace(/^한 번 더 누르면.*/, '').trim() || '미리 보기'); });
+  // (12-22 총괄: till the new body's clothes are out, whoever buys or dyes one is told so -- goes with them, or stays for the ones still to come)
+  const newBodyNote = () => Object.assign(document.createElement('p'), { className: 'smallMuted newBodyNote', textContent: '새 몸에서는 산 옷과 꾸밈이 아직 안 보여요. 준비되는 대로 산 것과 염색한 색이 그대로 보여요.' });
   function renderLookShop() {
     const { kind, shop, skins } = lookState; lookCard.textContent = '';
     const price = kind === 'surgery' ? shop.surgeryFee : shop.dyeFee;
@@ -2413,6 +2428,7 @@
       const items = document.createElement('div'); items.className = 'lookChoices';
       for (const id of mine) { const b = document.createElement('button'); b.type = 'button'; b.className = id === lookState.item ? 'secondary' : 'ghost'; b.textContent = names.get(id) || id; b.dataset.item = id; items.append(b); }
       if (mine.length) lookCard.append(items);
+      if (lookState.item && !shop.bodyDyes?.[lookState.item]) head.after(newBodyNote()); // (the hair, eyes and skin show already)
       if (lookState.item) {
         const current = skins.equipped?.avatar?.[`dye_${lookState.item}`] || null;
         const row = document.createElement('div'); row.className = 'lookChoices';
@@ -3534,7 +3550,7 @@
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); const weekAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 6 * 86400000).toISOString().slice(0, 10);
     const fresh = f.shop.filter((g) => g.from && g.from <= today && g.from >= weekAgo).map((g) => g.name); const soon = f.shop.filter((g) => g.from && g.from > today).sort((a, b) => (a.from < b.from ? -1 : 1))[0];
-    const rows = [['기간', `${mdOf(f.start)} ~ ${mdOf(f.end)}`], ['이번 주 할 일', f.tasks.filter((t) => t.open).map((t) => `${t.name}(도장 ${t.stamps})`).join(' · ') || '—'],
+    const rows = [['기간', `${mdOf(f.start)} ~ ${mdOf(f.end)}`], f.shop.length ? ['이번 주 할 일', f.tasks.filter((t) => t.open).map((t) => `${t.name}(도장 ${t.stamps})`).join(' · ') || '—'] : ['할 일', f.say], /* (검토 C 12-22: nothing to trade stamps for -- what the festival says) */
       ...(fresh.length ? [['이번 주 새 물건', fresh.join(' · ')]] : []), ...(soon ? [['곧 나올 물건', `${soon.name} · ${mdOf(soon.from)}부터`]] : []),
       ...(f.peak ? [['절정', `${mdOf(f.peak.from)} ~ ${mdOf(f.peak.to)}${f.peak.on ? ' · 지금 절정이에요!' : ''}`]] : [])];
     const card = el('section', 'card noticeCard monthFestival'); /* (its own classes: the 근무표 card is the board's one .rosterCard) */ card.setAttribute('aria-label', '이달의 행사');
@@ -3546,7 +3562,7 @@
     const key = `${new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10)}:${f?.id || ''}:${c?.kind || ''}`;
     try { if (localStorage.getItem('gc.festivalNote') === key) return; localStorage.setItem('gc.festivalNote', key); } catch {}
     const parts = [];
-    if (f) parts.push(`${festEmoji(f.id)} ${f.name} 중이에요! 대청마당 남쪽 행사 주민을 찾아가요${f.lastDay ? ' · 오늘이 마지막 날, 남은 도장은 오늘 써요' : ''}`);
+    if (f) parts.push(f.shop.length ? `${festEmoji(f.id)} ${f.name} 중이에요! 대청마당 남쪽 행사 주민을 찾아가요${f.lastDay ? ' · 오늘이 마지막 날, 남은 도장은 오늘 써요' : ''}` : `${festEmoji(f.id)} ${f.say}`);
     if (c?.open) parts.push(`${c.kind === 'fish' ? '🎣' : '🦋'} 오늘은 ${c.name}(${c.from}~${c.to}시)`);
     showToast(parts.join(' · '), 6000);
   }
@@ -4258,7 +4274,7 @@
       /* (483 위 두 칸: the festival now, then what is new) */
       const f = fv?.festival;
       if (f?.tasks) { const days = Math.max(0, Number(f.daysLeft) || 0); /* (not counting today) */ const left = f.tasks.filter((t) => t.today < t.perDay).length;
-        const s = part(`🎉 ${f.name} · ${days ? `${days + 1}일 남음` : '오늘까지'}`); s.classList.add('todayNoticeTop'); s.append(line(`도장 ${f.stamps}개 · 오늘 남은 일 ${left}개`), btn('행사 창 열기', 'secondary', () => { plazaDialog.close(); openFestival(); })); }
+        const s = part(`🎉 ${f.name}${f.shop.length ? ` · ${days ? `${days + 1}일 남음` : '오늘까지'}` : ''}`); s.classList.add('todayNoticeTop'); s.append(line(f.shop.length ? `도장 ${f.stamps}개 · 오늘 남은 일 ${left}개` : f.say), btn('행사 창 열기', 'secondary', () => { plazaDialog.close(); openFestival(); })); }
       const news = newsNow();
       if (news.length) { const s = part('✨ 새로 생겼어요'); s.classList.add('todayNoticeTop'); for (const n of news) { const row = document.createElement('div'); row.className = 'todayNoticeRow'; row.append(line(n.line ? `${n.title} · ${n.line}` : n.title), btn('가 보기', 'secondary', () => newsGo(n.go))); s.append(row); }
         try { localStorage.setItem('gc.newsSeen', JSON.stringify([...new Set([...newsSeen(), ...news.map((n) => n.id)])])); } catch {} newsDot(); }
@@ -5928,7 +5944,8 @@
       const head = document.createElement('p'); head.className = 'lostRequestLine'; head.textContent = wraps ? `${name}님에게 무엇을 선물할까요? (포장지 ${wraps}장)` : '선물 포장지가 필요해요. 잡화점에서 살 수 있어요.';
       const list = document.createElement('div'); list.className = 'giftList';
       if (wraps) for (const item of bagKinds(bag.items.filter((e) => !['lost', 'wallet', 'gift_wrap'].includes(e.itemId)))) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost'; b.append(itemIcon(item), ` ${item.name} ×${item.qty}`);
-        b.addEventListener('click', async () => { try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/gift', { method: 'POST', body: JSON.stringify({ plazaId, itemId: item.itemId, requestId: crypto.randomUUID() }) }); plazaDialog.close(); showToast(`🎁 ${name}님에게 ${item.name}을(를) 선물했어요.`); plaza.controller?.emote?.('bow'); } catch (error) { showToast(error.message, 4000); } });
+        const requestId = crypto.randomUUID(); /* (12-22: one number for this thing while the window is open -- pressed twice, or again after an answer that never came, one goes; the window opened again gives another) */
+        b.addEventListener('click', async () => { for (const x of list.children) x.disabled = true; try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/gift', { method: 'POST', body: JSON.stringify({ plazaId, itemId: item.itemId, requestId }) }); plazaDialog.close(); showToast(`🎁 ${name}님에게 ${item.name}을(를) 선물했어요.`); plaza.controller?.emote?.('bow'); } catch (error) { showToast(error.message, 4000); } finally { for (const x of list.children) x.disabled = false; } });
         list.append(b); }
       const close = document.createElement('button'); close.type = 'button'; close.className = 'primary'; close.textContent = '닫기'; close.addEventListener('click', () => plazaDialog.close());
       lostCard.replaceChildren(head, list, close); openTalk(name);
@@ -6419,13 +6436,15 @@
     const send = el('button', 'primary', `보내기 (오늘 ${d.left}통 남음)`); send.type = 'submit'; send.disabled = d.left <= 0;
     const status = el('p', 'smallMuted'); status.setAttribute('role', 'status');
     form.append(to, text, item, send, status);
+    let order = null; /* (12-22: the same letter sent again after an answer that never came goes once -- as the 염색사's lookRequest) */
     form.addEventListener('submit', async (event) => {
       event.preventDefault(); if (!to.value) { status.textContent = '받는 사람을 골라 주세요.'; return; }
       send.disabled = true;
       try {
+        const key = JSON.stringify([to.value, text.value, item.value]); if (order?.key !== key) order = { key, id: crypto.randomUUID() };
         const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
-        const r = await api('/api/island/mail/send', { method: 'POST', body: JSON.stringify({ to: to.value, text: text.value, itemId: item.value || null, requestId: crypto.randomUUID() }) });
-        showToast(`${r.to}님에게 편지를 보냈어요.`); plazaDialog.close();
+        const r = await api('/api/island/mail/send', { method: 'POST', body: JSON.stringify({ to: to.value, text: text.value, itemId: item.value || null, requestId: order.id }) });
+        showToast(`${r.to}님에게 편지를 보냈어요.`); order = null; plazaDialog.close();
       } catch (error) { status.textContent = error.message; send.disabled = false; }
     });
     box.append(el('h3', '', `받은 편지${d.unread ? ` (새 편지 ${d.unread})` : ''}`), list, el('h3', '', '편지 쓰기'), form);
@@ -9502,6 +9521,7 @@
       if (!slots.includes(skinShopSlot)) skinShopSlot = slots[0];
       slotOnly = skinShopSlot;
       if (slots.length > 1) skinShopBody.append(slotTabsOf(family.skins.filter(skin => slots.includes(skin.slot)), slotOnly));
+      if (slotOnly !== 'transform') skinShopBody.prepend(newBodyNote());
     }
     const hiddenNow = new Set(skinShop.weekly?.hidden || []); // (v1.10.227: not this week's -- unless mine)
     const skinsHere = family.skins.filter(skin => (!slotOnly || skin.slot === slotOnly) && !hiddenNow.has(skin.id));

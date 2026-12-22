@@ -32,7 +32,7 @@ test('주민 날마다 말: 대어 소식은 그날 한 번, 그다음은 오늘
     assert.equal((await req('/api/test/island/daily', a, { always: true, bigCatch: true })).status, 200);
     assert.equal(await talk(), Cast.slot(Daily.DAILY[n].bigCatch[0], 'me', '날마다'));
     // told today: the contest next, its game's name in their words
-    assert.equal((await req('/api/test/contest/clock', a, { to: 'live', kind: 'whack' })).data.phase, 'live');
+    assert.equal((await req('/api/test/contest/clock', a, { to: 'soon', kind: 'whack' })).data.phase, 'soon');
     assert.equal(await talk(), Cast.slot(Daily.DAILY[n].contestSoon[0], 'game', '두더지 잡기'));
   } finally {
     await req('/api/test/island/daily', a, { always: false, bigCatch: false }); await req('/api/test/contest/clock', a, { to: 'reset' });

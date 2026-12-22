@@ -57,7 +57,7 @@ test('Twenty Questions HTTP: host starts, secret stays private, turns and two-ro
   const guest = await login();
   const watcher = await login();
   const health = await req('/health', null, undefined, 'GET');
-  assert.equal(health.data.version, '1.10.622');
+  assert.equal(health.data.version, '1.10.624');
   assert.equal((await req('/api/test/missions', host, { ids: ['twentyquestions_play'] })).status, 200);
   const created = await req('/api/rooms', host, { gameType: 'twentyquestions', visibility: 'public' });
   assert.equal(created.status, 201);
