@@ -44,3 +44,31 @@ test('아이언맨 역분사: 날다가 반대로 누르면 방향 그대로 멈
     await who.context.close();
   }
 });
+
+// 영웅 검토 #1: a swing let go over a house -- down on its roof, not through it into the house
+test('스파이더맨: 그네가 집 위에서 끝나면 지붕 위에 내려앉음', async ({ browser, request, isMobile }) => {
+  test.skip(isMobile, 'PC 실행이 같은 확인을 함'); test.setTimeout(240000); test.skip(!T.dalmaru, '달마루섬');
+  const house = T.BUILDINGS.find((b) => b.kind === 'house'); const admin = await adminToken(request);
+  await Promise.all([post(request, '/api/admin/switches', admin, { heroMove: true }), request.post('/api/admin/island/ability', { headers: { 'X-Session-Token': admin }, data: { id: 'web', on: true } })]); /* (on is the default) */
+  const who = await shopper(browser, request, '지붕', 50000000, 'male'); const { page } = who;
+  const at = () => page.evaluate(() => { const D = window.PlazaDebug(); const f = D.fall(); return { on: D.flyInfo().on, swing: D.heroInfo().swing, up: f.y - f.ground }; });
+  try {
+    await page.evaluate(() => localStorage.removeItem('gc.testClassic'));
+    expect((await post(request, '/api/skins/buy', who.token, { skinId: 'avatar_tf_spiderman' })).status).toBe(200);
+    expect((await post(request, '/api/skins/equip', who.token, { skinId: 'avatar_tf_spiderman' })).status).toBe(200);
+    expect((await post(request, '/api/test/quest/grant', who.token, {})).status).toBe(200);
+    await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
+    await page.evaluate(([x, z]) => window.PlazaWarp(x, z), house.face);
+    await expect.poll(() => page.evaluate(([x, z]) => { const D = window.PlazaDebug(); const dx = x - D.x; const dz = z - D.z; const n = Math.hypot(dx, dz); return Boolean(D.blockerAhead(dx / n, dz / n, n)); }, [house.x, house.z]), { timeout: 60000, message: '집이 그려짐' }).toBe(true);
+    await expect.poll(async () => (await page.evaluate(() => window.PlazaDebug().carInfo().doors)).includes('fly:toggle'), { timeout: 30000 }).toBe(true);
+    await page.locator('#plazaStage').focus(); await page.keyboard.press('KeyF'); await expect.poll(async () => (await at()).swing != null, { timeout: 5000 }).toBe(true);
+    /* (the swing over -- falling from 15 m: over the house, then down) */
+    await page.evaluate(([x, z]) => new Promise((done) => { const tick = () => { const D = window.PlazaDebug(); if (D.flyInfo().on && D.heroInfo().swing != null) return requestAnimationFrame(tick); D.teleport(x, z); done(); }; tick(); }), [house.x, house.z]);
+    await expect.poll(async () => (await at()).on, { timeout: 15000 }).toBe(false); await page.waitForTimeout(700);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/spider-roof.png` });
+    expect((await at()).up, '지붕 높이').toBeGreaterThan(2);
+  } finally {
+    await post(request, '/api/admin/switches', admin, { heroMove: false });
+    await who.context.close();
+  }
+});
