@@ -27,10 +27,12 @@ test('이동 3단계(Shift 탭·홀드)와 운동복 전용 몸', async ({ brows
     await expect.poll(() => page.evaluate(() => window.PlazaDebug().gait), { timeout: 10000 }).toBe(want); /* (흔들림 2차: the clip waited for, the keys held) */
     await page.evaluate(([x, z]) => window.PlazaDebug().teleport(x, z), start); /* (back to the start: the wait walked me into the 앉기 board's bed) */
     const r = await page.evaluate((ms) => new Promise((done) => {
-      const s = []; const t0 = performance.now(); let game = 0; /* (the game's own time: each frame steps at most 0.05 s -- plaza-scene frame(); a runner at 3 frames a second moved 0.15 s in a real second) */
-      const tick = () => { const d = window.PlazaDebug(); const t = performance.now(); if (t - t0 >= 300) { if (s.length) game += Math.min(0.05, (t - s[s.length - 1][0]) / 1000); s.push([t, d.x, d.z, d.gait]); }
-        if (t - t0 < ms || s.length < 4) { requestAnimationFrame(tick); return; }
-        const a = s[0]; const b = s[s.length - 1]; done({ v: Math.hypot(b[1] - a[1], b[2] - a[2]) / game, frames: s.length }); };
+      /* (흔들림 12-22, #791 · #799 CI: each frame's own speed, the middle one -- a runner at 3 frames a second had one pull back to where the server
+         had me among its three steps: 9 m/s walking, 5 m/s slow). The game's own time: a frame steps at most 0.05 s -- plaza-scene frame() */
+      const s = []; const t0 = performance.now();
+      const tick = () => { const d = window.PlazaDebug(); const t = performance.now(); if (t - t0 >= 300) s.push([t, d.x, d.z]);
+        if (t - t0 < ms || s.length < 8) { requestAnimationFrame(tick); return; }
+        const v = s.slice(1).map((b, i) => Math.hypot(b[1] - s[i][1], b[2] - s[i][2]) / Math.min(0.05, Math.max(0.001, (b[0] - s[i][0]) / 1000))).sort((a, b) => a - b); done({ v: v[v.length >> 1], frames: s.length }); };
       requestAnimationFrame(tick); }), ms);
     await page.keyboard.up('KeyW'); if (shift) await page.keyboard.up('Shift');
     await page.keyboard.press('KeyS'); // turn back so the next walk has room

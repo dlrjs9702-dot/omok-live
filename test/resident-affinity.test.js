@@ -89,6 +89,9 @@ test('R3: 선물 하루 한 번(좋아함 +3·싫어함 0·보통 +1, 가방에�
   assert.deepEqual((await talk({ topic: 'gift' })).data.gifts, []);
   await req('/api/test/island/give', a, { itemId: 'fish_goby', qty: 2 }); await req('/api/test/island/give', a, { itemId: 'bugnet', qty: 1 });
   const offer = await talk({ topic: 'gift' }); assert.deepEqual(offer.data.gifts.map((g) => g.itemId), ['fish_goby']); // (a tool is not given)
+  // (1.10.626) a page sending the gift's own id with a cheap thing of the bag: the gift is still taken from the bag
+  { const row = (await req('/api/admin/keys', server.admin)).data.keys.find((k) => k.label === '선물주기'); await req('/api/test/island/give', a, { itemId: 'bubbles', qty: 3 }); await by(0);
+    for (const shift of [-1, 0, 1]) { const at = new Date(Date.now() + 9 * 3600000 + shift * 86400000).toISOString().slice(0, 10); assert.equal((await req('/api/island/goods/use', a, { itemId: 'bubbles', requestId: `resgift-${n}-${at}-${row.id.slice(-12)}` })).status, 200); } }
   const given = await talk({ topic: 'gift', itemId: 'fish_goby' }); assert.equal(given.status, 200, JSON.stringify(given.data)); assert.match(given.data.say[0], /제일 좋아하는/); assert.equal(given.data.affinity.points, 1 + 3);
   assert.equal(((await req('/api/island/bag', a)).data.items.find((e) => e.itemId === 'fish_goby') || {}).qty, 1);
   const twice = await talk({ topic: 'gift', itemId: 'fish_goby' }); assert.match(twice.data.say[0], /벌써/); assert.equal(twice.data.affinity.points, 4);
@@ -106,6 +109,11 @@ test('R3: 선물 하루 한 번(좋아함 +3·싫어함 0·보통 +1, 가방에�
   assert.equal(await qty('fish_mackerel'), 1, '다른 물건은 그대로');
   assert.equal(retried.data.affinity.points, pointsBefore + A.giftReact(m, 'fish_goby', '망둥어').delta, '그 선물(망둥어)의 호감도');
   assert.match((await talk2({ topic: 'gift', itemId: 'fish_mackerel' })).data.say[0], /벌써/);
+  // the taking saved but its answer lost (the store's own record alone says so): the next try, whatever is chosen, finishes that gift
+  { const k = 3; const talk3 = async (body) => { for (let i = 0; i < 6; i += 1) { const w = await serverAt(req, a, k); const [dx, dz] = SIDES[i % SIDES.length]; await req('/api/plaza/state', a, { x: w.x + dx, z: w.z + dz, yaw: 0, moving: false }); const r = await req('/api/island/resident/talk', a, { n: k, ...body }); if (r.status !== 409 || r.data.error !== 'TOO_FAR') return r; } throw new Error('never by them'); };
+    await req('/api/test/island/give', a, { itemId: 'fish_goby', qty: 1 }); const had = (await talk3({})).data.affinity.points; await req('/api/test/store/fail', null, { method: 'islandUse', after: true });
+    assert.equal((await talk3({ topic: 'gift', itemId: 'fish_goby' })).status, 500); assert.equal(await qty('fish_goby'), 0, '가방에서는 나갔고 답만 못 받음');
+    const again = await talk3({ topic: 'gift', itemId: 'fish_mackerel' }); assert.equal(again.status, 200, JSON.stringify(again.data)); assert.equal(await qty('fish_mackerel'), 1); assert.equal(again.data.affinity.points, had + A.giftReact(k, 'fish_goby', '망둥어').delta); }
 });
 
 // Q 부탁 받기 (gamecenter-notes docs/quest-accept-complete-20261026.md): talking to today's asker only offers the errand (its
@@ -158,4 +166,21 @@ test('재료 부탁: 모자라면 다시 부탁, 그만큼 있으면 한꺼번�
     await talkTo(n, {}); assert.equal(await balance(), before + offer.reward, '다음 날 첫 대화에서 어제 몫');
     await talkTo(n, {}); assert.equal(await balance(), before + offer.reward, '한 번만');
   } finally { await req('/api/test/roster', null, { on: false }); }
+});
+
+test('친한 사이 선물 가구는 한 사람에게 하나: 벼룩시장에 올린 뒤 호감도가 또 올라도 다시 받지 않음(새로 받은 것도, 표시가 없던 옛 것도)', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'affinity-gift-')); rmAtExit(dir);
+  let server = await boot(t, dir, CLOCK); let { req } = server; const key = await server.issue('선물하나'); let a = await server.enter(key);
+  const close = (n, delta) => req('/api/test/affinity', a, { n, delta });
+  const mine = (n) => req('/api/island/furniture/mine', a).then((r) => (r.data.pieces || []).filter((p) => p.id === A.CLOSE_GIFT[n]));
+  const putUp = async (n) => { const [piece] = await mine(n); const s = (await req('/api/island/flea/stock', a)).data.pieces.find((p) => p.uid === piece.uid); assert.ok(s, `팔 수 있는 가구: ${piece.id}`); const r = await req('/api/island/flea/list', a, { requestId: require('node:crypto').randomUUID(), uid: piece.uid, price: s.worth }); assert.equal(r.status, 200, JSON.stringify(r.data)); };
+  for (const n of [2, 3]) { await close(n, 10); assert.match((await close(n, 5)).data.stages.join(), /선물 「/); assert.equal((await mine(n)).length, 1); }
+  // (3: given before what was given was written apart -- taken out of the saved file)
+  await server.stop(); { const f = path.join(dir, 'points.json'); const raw = JSON.parse(await fs.readFile(f, 'utf8')); const k = Object.keys(raw.island.world).find((x) => x.startsWith('trophyClaims:')); assert.equal(raw.island.world[k].length, 2); raw.island.world[k] = raw.island.world[k].filter((c) => !c.startsWith('affinity:3:')); await fs.writeFile(f, JSON.stringify(raw)); }
+  server = await boot(t, dir, CLOCK); ({ req } = server); a = await server.enter(key);
+  for (const n of [2, 3]) {
+    await putUp(n); assert.equal((await mine(n)).length, 0);
+    const again = await close(n, 1); assert.equal(again.data.points, 16, JSON.stringify(again.data));
+    assert.doesNotMatch(again.data.stages.join(), /선물 「/); assert.equal((await mine(n)).length, 0, '다시 받지 않음');
+  }
 });

@@ -82,10 +82,13 @@ test('메신저 기기 로그인 유지·알림: 메신저만, 비밀번호·허
   ctl.abort(); await stream.body?.cancel().catch(() => {}); await new Promise((r) => setTimeout(r, 200));
   await call(`/api/messenger/rooms/${room.id}/messages`, { text: '다 식어' }, { device: p.deviceToken });
   pushes = await pushesNow(2); assert.deepEqual(pushes.map((x) => x.endpoint).sort(), [`${P}mum`, `${P}mum-phone`]);
+  // (1.10.626) a line held open ends too: her own new password, the permission taken away
+  const lineOf = async (headers) => { const res = await fetch(`${base}/api/messenger/stream`, { headers }); assert.equal(res.status, 200); const end = (async () => { for await (const _ of res.body); return 'ended'; })().catch(() => 'ended'); return () => Promise.race([end, new Promise((r) => { setTimeout(() => r('open'), 5000).unref(); })]); };
+  const mumLine = await lineOf({ 'X-Messenger-Device': phone.deviceToken }); const popLine = await lineOf({ 'X-Messenger-Device': p.deviceToken });
   // ending: a new password ends mum's devices (and their subscription); the permission taken away ends pop's; tot's logout its own
-  assert.equal((await call('/api/account/password', { current: 'secret123', next: 'secret456' }, { account: m.accountToken })).status, 200);
+  assert.equal((await call('/api/account/password', { current: 'secret123', next: 'secret456' }, { account: m.accountToken })).status, 200); assert.equal(await mumLine(), 'ended');
   assert.equal((await call('/api/messenger', undefined, dev)).status, 401);
-  await req(`/api/admin/keys/${pop.id}/messenger`, admin, { allowed: false });
+  await req(`/api/admin/keys/${pop.id}/messenger`, admin, { allowed: false }); assert.equal(await popLine(), 'ended');
   assert.equal((await call('/api/messenger', undefined, { device: p.deviceToken })).status, 401);
   assert.equal((await call('/api/messenger/devices/drop', { self: true }, { device: k.deviceToken })).status, 200);
   assert.equal((await call('/api/messenger', undefined, { device: k.deviceToken })).status, 401);
@@ -109,4 +112,13 @@ test('메신저 기기 로그인 유지·알림: 메신저만, 비밀번호·허
   await edit((w) => { for (const d of w.messengerDevices) if (d.keyId === tot.id) d.exp = Date.now() - 1000; }); // (60 days later, for tot's)
   assert.equal(JSON.parse(await fs.readFile(file, 'utf8')).island.world.messengerPush.length, 1); // (kept in the store...)
   assert.deepEqual(await say('셋'), []); // (... but not sent to)
+  // (1.10.626) an account stopped before its devices went with it: nothing sent, and opened again it starts with none
+  await edit((w) => { for (const d of w.messengerDevices) if (d.keyId === tot.id) d.exp = Date.now() + 86400000; }); assert.deepEqual((await say('넷')).map((x) => x.endpoint), [`${P}tot-last`]);
+  const keysFile = path.join(dir, 'access-keys.json'); const world = async () => JSON.parse(await fs.readFile(file, 'utf8')).island.world; const totIn = (list) => list.filter((x) => x.keyId === tot.id).length;
+  await stop(); { const keys = JSON.parse(await fs.readFile(keysFile, 'utf8')); keys.keys.find((x) => x.id === tot.id).revokedAt = new Date().toISOString(); await fs.writeFile(keysFile, JSON.stringify(keys)); } const next = await boot(t, dir); ({ req, base, stop } = next);
+  assert.deepEqual(await say('다섯'), [], '막힌 계정에는 안 보냄'); assert.ok(totIn((await world()).messengerPush) > 0);
+  assert.equal((await req(`/api/admin/keys/${tot.id}/restore`, next.admin, {})).status, 200); assert.deepEqual([totIn((await world()).messengerDevices), totIn((await world()).messengerPush)], [0, 0]); assert.deepEqual(await say('여섯'), []);
+  // stopped now: the line open and the kept login end with it
+  const back = await login(tot); await call('/api/messenger/push', { ...sub, endpoint: `${P}tot-back` }, { device: back.deviceToken }); assert.deepEqual((await say('일곱')).map((x) => x.endpoint), [`${P}tot-back`]);
+  const totLine = await lineOf({ 'X-Messenger-Device': back.deviceToken }); assert.equal((await req(`/api/admin/keys/${tot.id}/revoke`, next.admin, {})).status, 200); assert.equal(await totLine(), 'ended'); assert.deepEqual([totIn((await world()).messengerDevices), totIn((await world()).messengerPush)], [0, 0]);
 });
