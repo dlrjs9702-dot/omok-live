@@ -897,6 +897,7 @@
     'hat_halo', 'hat_wizard', 'hat_bunny', 'x2_hat_comet_visor', 'x2_hat_noodle_nest', 'x2_hat_rice_sheaf',
     'hat_straw', 'hat_flower', 'hat_crown', 'hat_beanie', 'hat_beret', 'hat_cap', 'hat_fedora', 'hat_headphones', 'hat_hw_witch', 'hat_hw_pumpkin', 'hat_hw_bat', 'hat_hw_mummy', 'hat_hw_ghost',
     'x2_hat_tide_compass', 'x2_hat_coral_tiara', 'x2_hat_moon_dial', 'x2_hat_orchard_basket', 'x2_hat_snow_beacon', 'x2_hat_pottery_bowl', 'x2_hat_kite_fold', 'x2_hat_lantern_cage', 'x2_hat_harbor_light', 'x2_hat_mushroom_gills', 'x2_hat_planet_ring',
+    'cat_ears', 'x2_hat_tea_lid', 'x2_hat_bamboo_canopy',
     'cape_leaf', 'cape_royal', 'cape_star', 'cape_wing', 'x2_cape_snow_quilt',
     'shoes_armor', 'shoes_fur', 'shoes_slippers', 'x2_shoes_comet_toe', 'x2_shoes_kite_tab', 'x2_shoes_snow_cleat',
     'necklace_moon', 'necklace_gem', 'necklace_key', 'necklace_lock', 'x2_necklace_comet_arc', 'x2_necklace_kite_diamond', 'x2_necklace_orbit_instrument', 'x2_necklace_snow_crystal',
