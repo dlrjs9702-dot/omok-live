@@ -29,6 +29,13 @@
 4. `node tools/backup/restore.js 아일랜드\DB백업\<날짜>.bak postgres://localhost/island_restore`를 실행해요.
 5. 다시 그 DB로 서버를 켜요. 관리자로 들어가 포인트·집·가방이 보이는지 확인해요. 결과(날짜, 줄 수, 이상 여부)는 notes에 한 줄 남겨요.
 
+## 부적록 번호 비밀 (583)
+
+`island_world`의 `world:bujeokSub`는 한 번 만들고 절대 바꾸지 않아요. 바뀌면 모두가 부적록 캐릭터를 잃어요. 백업에 들어가고, 옛 백업에 없으면 `restore.js`가 지금 DB의 것을 남겨 둬요. 둘 다 없으면 「주의」가 나와요.
+
+- `pg_restore`로 넣는 길에는 이 보호가 없어요. 부적록을 켠 날보다 옛 덤프라면, 더 새 덤프에서 `world:bujeokSub` 줄을 옮긴 뒤에 서버를 켜요. 서버가 새로 만들면 기록에 `[bujeok] bujeokSub: none yet, made now`가 남아요. 켠 날이 아닌데 나오면 바로 멈춰요.
+- 열쇠가 새어서 바꾼 적이 있으면, 되살린 뒤 `leaked`로 한 번 더 바꿔요.
+
 ## 지켜요
 
 - `.bak`, 풀어 쓴 `.jsonl`, 개인 키에는 모두의 데이터가 들어 있어요. 저장소, 공개 아티팩트, 메신저 어디에도 올리지 않아요(`tools/backup/.gitignore`).

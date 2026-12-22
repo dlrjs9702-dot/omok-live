@@ -23,6 +23,10 @@ async function main() {
     const deps = (await client.query(`SELECT tc.table_name AS child, ccu.table_name AS parent FROM information_schema.table_constraints tc
       JOIN information_schema.constraint_column_usage ccu ON tc.constraint_name = ccu.constraint_name AND tc.table_schema = ccu.table_schema
       WHERE tc.constraint_type = 'FOREIGN KEY' AND tc.table_schema = 'public'`)).rows;
+    if (tables.includes('island_world')) { /* (583) */
+      for (const r of B.carryOver(p.tables, (await client.query('SELECT * FROM island_world WHERE key = ANY($1) FOR UPDATE', [B.KEEP])).rows)) console.log(`${r.key}: 백업에 없어서 지금 DB의 것을 둬요`);
+      for (const k of B.KEEP) if (!p.tables.island_world.some((r) => r.key === k)) console.log(`주의: ${k}가 백업에도 지금 DB에도 없어요. 부적록을 이미 켰다면 더 새 백업에서 이 줄을 옮긴 뒤에 서버를 켜요.`);
+    }
     if (tables.length) await client.query(`TRUNCATE ${tables.map(q).join(', ')}`);
     for (const t of B.restoreOrder(tables, deps)) {
       const rows = p.tables[t]; const name = q(t);

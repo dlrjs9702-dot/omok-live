@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>아일랜드 로그인</title>
+  <link rel="icon" href="/icons/icon-192.png" />
+  <link rel="stylesheet" href="/fonts/pretendard-1.3.9/pretendard.css" />
+  <link rel="stylesheet" href="/bujeok.css" />
+</head>
+<body data-home="__BUJEOK_HOME__">
+  <main>
+    <p id="wait" role="status">부적록으로 가는 중…</p>
+    <form id="login" hidden>
+      <h1>아일랜드 로그인</h1>
+      <p id="about">로그인하면 부적록으로 돌아가요. 부적록에는 섬 이름만 보여요.</p>
+      <label>아이디 <input id="loginId" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required /></label>
+      <label>비밀번호 <input id="loginPw" type="password" autocomplete="current-password" required /></label>
+      <p id="why" role="alert"></p>
+      <button id="enter" type="submit">로그인</button>
+      <button id="back" type="button">부적록으로 돌아가기</button>
+    </form>
+  </main>
+  <script src="/bujeok.js"></script>
+</body>
+</html>

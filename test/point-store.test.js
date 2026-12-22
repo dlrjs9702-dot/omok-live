@@ -481,6 +481,11 @@ async function exercise(t, makeStore) {
     assert.equal((await store.history(E)).items.find((item) => item.reason === 'donation').memo, `${week} 주`);
   });
 
+  await t.test('583: 한 번만 만드는 값 -- 여럿이 함께 만들어도 하나', async () => {
+    const made = await Promise.all([1, 2, 3].map((n) => store.worldValueOnce('once583', { n, id: crypto.randomUUID() }))); for (const one of made) assert.deepEqual(one, made[0]);
+    assert.deepEqual(await store.worldValue('once583'), made[0]); assert.deepEqual(await store.worldValueOnce('once583', { n: 9 }), made[0]); await store.deleteWorldValue('once583');
+  });
+
   return store;
 }
 
