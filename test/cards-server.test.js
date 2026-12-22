@@ -51,7 +51,7 @@ test('카드 API: 서버가 나눈 판만, 한 번만, 다시 재생해 이긴 �
   assert.equal((await req('/api/solo/cards/finish', sa, { id: unfinished, ms: 1, log: w.log })).status, 409, '보고는 한 번');
   const quick = await round(0);
   const q = (await req('/api/solo/cards/finish', sa, { id: quick, ms: 1, log: w.log })).data;
-  assert.deepEqual([q.fast, q.points, q.score], [true, undefined, w.score]);
+  assert.deepEqual([q.fast, q.points, q.score, q.weekRank], [true, undefined, w.score, null]); // (too fast: on no week's board)
   const real = await round(600000);
   const r = (await req('/api/solo/cards/finish', sa, { id: real, ms: 1, log: w.log })).data;
   assert.deepEqual([r.fast, r.points, r.score], [false, undefined, w.score]);
@@ -90,4 +90,11 @@ test('카드 API: 시간 기록은 서버 시계(보낸 시간 무시), 3시간 
   const out = (await req('/api/solo/cards/finish', sa, { id: fair, ms: 0, log: r.log })).data;
   assert.ok(out.score >= 120000 && out.score < 130000, String(out.score));
   assert.equal(out.fast, false);
+  // the DB fails while the record is kept: the round stays, the same report sent again is kept -- its time the first report's
+  const twice = await round(60000); assert.equal((await req('/api/test/points-fault', sa, { soloFail: 1 })).status, 200);
+  assert.ok((await req('/api/solo/cards/finish', sa, { id: twice, log: r.log })).status >= 500);
+  await new Promise((next) => setTimeout(next, 3000));
+  const again = (await req('/api/solo/cards/finish', sa, { id: twice, log: r.log })).data;
+  assert.ok(again.ok && again.newBest && again.score >= 60000 && again.score < 62900, JSON.stringify(again));
+  assert.equal((await req('/api/solo/cards/finish', sa, { id: twice, log: r.log })).data.score, again.score); // (kept: its saved result)
 });

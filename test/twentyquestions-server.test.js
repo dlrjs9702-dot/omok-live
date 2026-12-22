@@ -58,6 +58,7 @@ test('Twenty Questions HTTP: host starts, secret stays private, turns and two-ro
   const watcher = await login();
   const health = await req('/health', null, undefined, 'GET');
   assert.equal(health.data.version, '1.10.622');
+  assert.equal((await req('/api/test/missions', host, { ids: ['twentyquestions_play'] })).status, 200);
   const created = await req('/api/rooms', host, { gameType: 'twentyquestions', visibility: 'public' });
   assert.equal(created.status, 201);
   const listing = await req('/api/rooms/public', guest, undefined, 'GET');
@@ -117,6 +118,10 @@ test('Twenty Questions HTTP: host starts, secret stays private, turns and two-ro
   const finished = await req('/api/room/twenty-judge', guest, { correct: true });
   assert.equal(finished.status, 200);
   assert.equal(finished.data.state.game.status, 'finished');
+  // (12-22) no win or loss kept, but played to its end: 「스무고개 1판 완료」 is done, once
+  const done = async () => { const d = (await req('/api/missions', host, undefined, 'GET')).data; return d.missions.find(m => m.id === 'twentyquestions_play').done; };
+  for (let i = 0; i < 50 && !(await done()); i += 1) await new Promise(r => setTimeout(r, 40));
+  assert.equal(await done(), true);
   assert.deepEqual(finished.data.state.game.winner, ['1', '2']);
   assert.deepEqual(finished.data.state.game.winners, ['1', '2']);
   assert.deepEqual(finished.data.state.game.scores, { '1': 1, '2': 1 });

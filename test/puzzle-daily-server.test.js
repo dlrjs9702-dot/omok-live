@@ -47,7 +47,7 @@ test('오늘의 문제 API: 처음 맞힌 한 번만 기록(G-포인트: 포인�
   assert.equal((await finish({ score: 300000, proof: { date, v: 1, sol: Array(81).fill(1) } })).status, 400, '틀린 판');
   assert.equal((await finish({ score: 300000, proof: { date: '2026-01-01', v: 1, sol } })).status, 400, '지난 날');
   const quick = (await finish({ score: 300000, proof: { date, v: 1, sol } })).data; // opened a moment ago
-  assert.deepEqual([quick.fast, quick.points, quick.already], [true, undefined, false]);
+  assert.deepEqual([quick.fast, quick.points, quick.already, quick.weekRank], [true, undefined, false, null]); // (too fast: on no week's board)
   assert.equal((await finish({ score: 300000, proof: { date, v: 1, sol } })).data.already, true, '그날 한 번만');
   assert.equal(await balance(), start);
 

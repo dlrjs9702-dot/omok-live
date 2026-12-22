@@ -28,7 +28,8 @@ test('DB 연결이 끊겨도 서버가 꺼지지 않음: 놀던 연결 · 꺼내
     const client = await pool.connect();
     await assert.rejects(client.query('SELECT 1'), f);
     await new Promise((next) => setTimeout(next, 20));
-    client.release(true);
+    client.release(); // (as the stores do, not told it is broken)
+    assert.equal(pool.totalCount, 0, `${f}: nor is a broken one handed out again`);
     assert.ok(warned.mock.callCount() > before, `${f}: said once in the log`);
     await pool.end();
   }

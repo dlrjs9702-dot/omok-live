@@ -224,6 +224,12 @@ test('따닥은 바닥 2장 + 낸 패 + 뒤집은 넷째 패일 때만 성립한
   assert.ok(ttadak.lastEvent.tags.includes('ttadak'));
   assert.equal(ttadak.captured['1'].filter(id => id.startsWith('m06')).length, 4);
   assert.deepEqual(sorted(ttadak.lastEvent.stolen.map(entry => entry.id)), sorted([PI(4), PI2(4)]));
+  // 577: 자기 마지막 패로 한 따닥은 넷은 먹지만 피는 안 뺏는다(쪽 · 판쓸이처럼)
+  const last = setup({ hands: { 1: ['m06-pi1'], 2: [PI(7)] }, floor: ['m06-animal', 'm06-ribbon', 'm01-gwang'], deck: ['m06-pi2'], captured: { 2: [PI(4)] } });
+  gostop.play(last, '1', 'm06-pi1');
+  gostop.chooseFloor(last, '1', 'm06-ribbon');
+  assert.ok(last.lastEvent.tags.includes('ttadak'));
+  assert.deepEqual([last.captured['1'].filter(id => id.startsWith('m06')).length, last.lastEvent.stolen], [4, []]);
   // 바닥 1장 + 뒤집은 같은 월 → 뻑이지 따닥이 아니다.
   const ppeok = setup({ hands: { 1: ['m06-pi1', PI(5)], 2: [PI(7)] }, floor: ['m06-animal'], deck: ['m06-pi2'] });
   gostop.play(ppeok, '1', 'm06-pi1');
