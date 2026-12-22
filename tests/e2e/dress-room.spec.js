@@ -18,6 +18,7 @@ test('꾸미기 창: 열자마자 내 모습, 항목을 가리키면 바로 입�
   // (bugs 11·12) one line an item beside my 3D look, no pictures; the island under the window drawn twice a second, not
   // every frame; the list to its end
   await expect(page.locator('#skinShopBody .skinCard').first()).toBeVisible();
+  await expect(page.locator('#skinShopBody .newBodyNote')).toHaveText(/산 옷과 꾸밈이 아직 안 보여요/); // (12-22: goes with the new body's clothes)
   await expect(page.locator('#skinShopBody .skinCard canvas')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().covered)).toBe(true);
   const drawn = await page.evaluate(() => window.PlazaDebug().draws); await page.waitForTimeout(2000);
@@ -81,7 +82,7 @@ test('꾸미기 창: 염색사·변신 의상실도 열자마자 내 모습, 가
     const el = page.locator(item).nth(1); const label = (await el.textContent()).trim();
     await point(el);
     await expect(view.locator('.skinTryOnCap strong')).toContainText(label.replace(/ · 지금$/, ''));
-    if (place === 'dye') await expect(page.locator('#plazaDialogBody #transformShop')).toHaveCount(0);
+    if (place === 'dye') { await expect(page.locator('#plazaDialogBody #transformShop')).toHaveCount(0); await expect(page.locator('.newBodyNote:visible')).toHaveCount(0); } // (the hair and eye colours show already: no note)
     await page.locator('#plazaCloseBtn').click(); await expect(view).toBeHidden();
     await expect(page.locator('.dressRoom:visible, .lookShop:visible, #transformShop:visible')).toHaveCount(0);
   }

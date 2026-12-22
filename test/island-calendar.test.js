@@ -34,7 +34,7 @@ test('행사 달력: 수확제는 서울 날짜 11/20 00:00 ~ 11/26 23:59, 마�
   assert.equal(C.festivalAt(at('2026-11-20T00:00:00')).id, 'harvest-2026');
   assert.equal(C.festivalAt(at('2026-11-26T23:59:59')).lastDay, true);
   assert.equal(C.festivalAt(at('2026-11-27T00:00:00')), null);
-  assert.equal(C.nextFestival(at('2026-11-01T12:00:00')).start, '2026-11-20');
+  assert.equal(C.nextFestival(at('2026-11-01T12:00:00')).start, '2026-11-20'); assert.equal(C.nextFestival(at('2026-12-31T12:00:00')).id, 'countdown-2026'); assert.notEqual(C.nextFestival(at('2026-12-31T18:00:00')).id, 'countdown-2026');
   assert.equal(C.festivalAt(at('2026-11-21T12:00:00'), { 'harvest-2026': { off: true } }), null);
   assert.equal(C.festivalAt(at('2026-11-02T12:00:00'), { 'harvest-2026': { start: '2026-11-01', end: '2026-11-03' } }).end, '2026-11-03');
 });
