@@ -13,7 +13,7 @@ const EXPECT = { // (presets.json: kind -> run clip, run rate, islanders and siz
   Elder: ['Walk_Elder', 1, { sea_grandpa: 1, kkotnim_work: 0.62, kkotnim_off: 0.62, neuti_work: 0.8, neuti_off: 0.8 }],
   ElderBrisk: ['Walk_ElderBrisk', 6.2 / 4.2, { noeul_granny: 1 }],
   Kid: ['Run_Kid', 1, { garam: 0.75, kongi_work: 0.45, kongi_off: 0.45 }],
-  Formal: ['Run', 1, { useong_off: 1.15, danbi_work: 0.82, hansol_off: 0.95, saerom_work: 1.12, darae_off: 0.86, hangyeol_work: 0.78, ted_work: 1.04 }],
+  Formal: ['Run', 1, { useong_off: 1.15, danbi_work: 0.82, hansol_off: 0.925, saerom_work: 1.12, darae_off: 0.86, hangyeol_work: 0.78, ted_work: 1.04 }],
   Sleuth: ['Run', 1, { detective_oh_work: 1, detective_oh_off: 1 }],
   Dreamy: ['Run', 1, { haram_work: 1, haram_off: 1, isol_work: 1, isol_off: 1, goeun_off: 0.88, garak_work: 1.22, bitna_off: 1.18, bitna_work: 1.18 }], /* (447 결정 110 A: 빛나 back from 151's Photo -- the camera on her chest, assets 184) */
   Brisk: ['Run_Brisk', 1, { barami: 1, daon_work: 1, daon_off: 1, cheori_off: 0.82, bawi_work: 1.28, handeul_off: 1.3 }],

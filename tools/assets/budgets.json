@@ -151,18 +151,18 @@
       "reason": "1.10.367 assets 156: 별지기 느티 far picture -- two crossed quads, one 256 picture (alpha mask), on the far mesh only"
     },
     "characters/npc_walker_ted_work.glb": {
-      "triangles": 10320,
+      "triangles": 39525,
       "meshes": 3,
       "unquantized": true,
-      "sourceSha256": "d2c521dfe6f63f4d6ca112ebc9fc13d803ed1b23764d08b3acfdf42a167b667a",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (as the other residents: High <= 32,000 / Low <= 10,000); assets 119 테드 창, the 증권거래소 clerk"
+      "sourceSha256": "7e3e19f543e2904ba97141bad7a16d1a3474d6a1e143f70084d4a3c5ee5c1ce4",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (as the other residents: High <= 32,000 / Low <= 10,000); assets 119 테드 창, the 증권거래소 clerk; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_ted_work_low.glb": {
-      "triangles": 4076,
+      "triangles": 8111,
       "meshes": 3,
       "unquantized": true,
-      "sourceSha256": "70aa312231109d0dc7e1b400649bee144817d190545d770fb05bdc3316eeaa4c",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (as the other residents: High <= 32,000 / Low <= 10,000); assets 119 테드 창, the 증권거래소 clerk"
+      "sourceSha256": "0bcd5d489eb399d7eb86119e8c9c16a72a7446c759d992ea0f6b43ff57eebfd4",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (as the other residents: High <= 32,000 / Low <= 10,000); assets 119 테드 창, the 증권거래소 clerk; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_morak_work.glb": {
       "triangles": 15403,
@@ -1746,136 +1746,136 @@
       "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
     },
     "characters/npc_walker_useong_off.glb": {
-      "triangles": 8616,
+      "triangles": 29654,
       "meshes": 3,
       "unquantized": true,
-      "sourceSha256": "e6e809ff67eb0a6ca95a28ce942a1289b4b3ab8d48c077a0cccdfe4d8fb048d1",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+      "sourceSha256": "5ee858c94454d05f7db071a0c2106f7ed3912699be3976d505f0f9aca7982319",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_useong_off_low.glb": {
-      "triangles": 3236,
+      "triangles": 6615,
       "meshes": 3,
       "unquantized": true,
-      "sourceSha256": "72da54912b00170c990c16fc813dd190f0368977062a64998bd4868cef72aa1c",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+      "sourceSha256": "478c8262729eb0f0f52feb5257f697af54fcb01029033701360d8311e4ad0c8e",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_useong_work.glb": {
-      "triangles": 11287,
+      "triangles": 36186,
       "unquantized": true,
-      "sourceSha256": "b2146e4b12cd7ebf180185f878fe7cf61efbaedee9c09488bd60483dc2611aff",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+      "sourceSha256": "3df5bb9c17d67e2e977f0282f7ff0130ccdb9552ef353d2537cee1dbbb5381a5",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_useong_work_low.glb": {
-      "triangles": 4551,
+      "triangles": 8103,
       "unquantized": true,
-      "sourceSha256": "080f54ed22ee858863d11899c13d9fc792653d1fb6ff8c2d06d45ee5a841e0a4",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+      "sourceSha256": "8c8fc620219a84ef55161f658e46c85ff790bb84bdc02cc4e15d666f54a7856e",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_danbi_off.glb": {
-      "triangles": 9153,
+      "triangles": 35076,
       "meshes": 3,
       "unquantized": true,
-      "sourceSha256": "c6ae94425795411eb9fbe3c941f2134260635d32cb0440777b73125e2b1c74e0",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+      "sourceSha256": "3317a08f8a9fa9c36dc1c8fee22eaaff101f59be7800d476998f6637507e7876",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_danbi_off_low.glb": {
-      "triangles": 3666,
+      "triangles": 7069,
       "meshes": 3,
       "unquantized": true,
-      "sourceSha256": "1f3a1ec9a2db9069451461117f59ca0f61e03745551870658ceac116ae97e03b",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+      "sourceSha256": "28543c25df16a8fa3cfb51cf64802b37b52f93786e654c52e4f609e17e61bea7",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_danbi_work.glb": {
-      "triangles": 10778,
+      "triangles": 32890,
       "unquantized": true,
-      "sourceSha256": "892387a0decb8dc61e9b7dcca31cc1fa9e7a1e0de088c265ce6c357ec0f56015",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+      "sourceSha256": "11b0476858b8aceaf73e9d32296508a84b887a860f1740565cc0ade6e1911637",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_danbi_work_low.glb": {
-      "triangles": 4413,
+      "triangles": 6520,
       "unquantized": true,
-      "sourceSha256": "4e9c78957069adf97eee4d604213984137d85f143b4fa03eb021c9529636ca6e",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+      "sourceSha256": "ff3d6cd8af549c080567455146d6450dfc75af86be4708397ebbc2a185610011",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_hansol_off.glb": {
-      "triangles": 8563,
+      "triangles": 41080,
       "meshes": 3,
       "unquantized": true,
-      "sourceSha256": "c9d675f009ae1b6511d185e502f4c05a665e864814745b0c10ab04d1b39d2cbc",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+      "sourceSha256": "6c51bd82c3f1ca4c9ba077d43a15149dda251497efe840b000d26cb36cd018f6",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_hansol_off_low.glb": {
-      "triangles": 3517,
+      "triangles": 8211,
       "meshes": 3,
       "unquantized": true,
-      "sourceSha256": "89655f09cc137a4df986314deaa3cde47a3d9ea97d74342f75d43b2f22f24857",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+      "sourceSha256": "5d7768ef65352ff7c50540f7f7c2d60c56e88b2b987eb56b3a072575b3673cd0",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_hansol_work.glb": {
-      "triangles": 10506,
+      "triangles": 42956,
       "unquantized": true,
-      "sourceSha256": "ddf0f4f293fafcddc7ce857ff6c3df0ebf044ac38eb7b3fc1a0b72d6edf17afc",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+      "sourceSha256": "64e6fa9fae5d5098eb5a8b4d523c20caa43ea58942fd8e952788c38457bff588",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_hansol_work_low.glb": {
-      "triangles": 4394,
+      "triangles": 8375,
       "unquantized": true,
-      "sourceSha256": "426668a11200f67482af346fc8a100dbaba90b72a33d2069e02d437878ac25c3",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+      "sourceSha256": "bcf37eb8f038eb80e09f174a00a1d5f28d948b77b9b4668e6b1a9ea66d1e382b",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_saerom_off.glb": {
-      "triangles": 8131,
+      "triangles": 31283,
       "meshes": 3,
       "unquantized": true,
-      "sourceSha256": "c70ad6c20122adbba5c378173af7957221f79770160a6cdabbee187bce5bd893",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+      "sourceSha256": "e88e5a190c0eb9e3999f4e2d4dcac1dce2a67329b3b81331cdb98eea1de46206",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_saerom_off_low.glb": {
-      "triangles": 3374,
+      "triangles": 6534,
       "meshes": 3,
       "unquantized": true,
-      "sourceSha256": "1aabc79b66c918ce4c7abba4ff0cab54a66788dad580cb9537a0e1416fde991c",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+      "sourceSha256": "f36e04d032c6e1395b60cd0e098e19bb759d87888b4a99ee56dde39b1e0a4c29",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_saerom_work.glb": {
-      "triangles": 9296,
+      "triangles": 34227,
       "meshes": 3,
       "unquantized": true,
-      "sourceSha256": "4df9e7a6c70ca93bc636391785392a165f895ea2ce0073568ac5e81dc44c7e4b",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+      "sourceSha256": "e13a1a20199c7e766cd164046f4e331672cd346c239abede6713b310221b6d85",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_saerom_work_low.glb": {
-      "triangles": 3995,
+      "triangles": 6914,
       "meshes": 3,
       "unquantized": true,
-      "sourceSha256": "023a466f55fb26a220c11cde392eaca57847bff418151f1e0d97fdaa094fce36",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base"
+      "sourceSha256": "6253e68f80c884aa8d08b9489a5ad0bcb8d653d105ab3290df876261f0665894",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_darae_off.glb": {
-      "triangles": 11870,
+      "triangles": 44978,
       "meshes": 3,
       "unquantized": true,
-      "sourceSha256": "19451a20b768ccef39315156b4a09b756ec70c471cad9bb476ab72e2522eefd9",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; v1.10.288 assets 110: 다래, the 28th"
+      "sourceSha256": "0b7bb34a0b2b2eb178ca1d00e300d57f0b71367fe47f9e98470af9510bf093cb",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; v1.10.288 assets 110: 다래, the 28th; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_darae_off_low.glb": {
-      "triangles": 4617,
+      "triangles": 8512,
       "meshes": 3,
       "unquantized": true,
-      "sourceSha256": "c21320874006d0b65aac1e3df2e2960ce2023f11522ad07e000f3d2710804e4c",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; v1.10.288 assets 110: 다래, the 28th"
+      "sourceSha256": "2490336dbcc35eb5e61648cb926fd479ede28d35fa259b02888b8634501ae18b",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; v1.10.288 assets 110: 다래, the 28th; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_darae_work.glb": {
-      "triangles": 12410,
+      "triangles": 39506,
       "unquantized": true,
-      "sourceSha256": "2d1c2b48c688b55e78af939edc5085ac0251f3aa9f10aadc45b310a78f4a1a41",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; v1.10.288 assets 110: 다래, the 28th"
+      "sourceSha256": "9806fb4746392a88eb300dd38aafb66beaeebb049ad09f750def2db176225c42",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; v1.10.288 assets 110: 다래, the 28th; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "characters/npc_walker_darae_work_low.glb": {
-      "triangles": 4923,
+      "triangles": 7156,
       "unquantized": true,
-      "sourceSha256": "d29d601f98b4ec94f52f791b80101a1244f84a03b5e12a89922762d9bb018c57",
-      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; v1.10.288 assets 110: 다래, the 28th"
+      "sourceSha256": "cfdb24d7e0a17a0b7f718c7dcdd8b7988722dd2e372a625890d79172d80719b6",
+      "reason": "User-authorized transformation fidelity exception, F3 walking islanders (assets 51 v2, 2026-10-24; v1.10.213 assets 88: all 27 islanders, knees and hands -- High <= 32,000 / Low <= 10,000); global character budget unchanged; v1.10.264 assets 102: the same triangles, the eyes and mouth split out as face_eyes_base / face_mouth_base; v1.10.288 assets 110: 다래, the 28th; assets 229: 아스트라 판, 557 A(주민 High ≤ 56,000 · 700 KB, Low ≤ 10,000)"
     },
     "season-v1/contest_tent.glb": {
       "meshes": 4,
