@@ -5225,7 +5225,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     liftAt(g, FASH.LIFT);
     // 마네킹 B (assets 82 README): the game's body on each stage's two spots, all of it one mannequin colour (no hair, no face),
     // wearing the shop's clothes -- standing still in the first frame of its idle
-    const mannequins = []; const OUTFITS = ['avatar_outfit_7', 'avatar_outfit_14', 'avatar_outfit_3', 'avatar_outfit_10']; /* (hoodie, dress, hanbok, explorer) */
+    const mannequins = []; const OUTFITS = ['avatar_outfit_1', 'avatar_outfit_5', 'avatar_outfit_3', 'avatar_outfit_10']; /* (overalls, royal, hanbok, explorer) */
     for (const [n, [lx, lz]] of [[-5.55, -8.9], [-4.45, -8.9], [4.45, -8.9], [5.55, -8.9]].entries()) {
       const m = makeCharacter({ shirt: 0xeee4d4, hair: 0xeee4d4, skin: 0xeee4d4 }); m.root.position.set(lx, 0.15, lz); m.root.rotation.y = 0; g.add(m.root); /* (facing into the room) */
       const plan = globalThis.IslandAssets?.wardrobeOf?.({ gender: n % 2 ? 'female' : 'male', outfit: OUTFITS[n], skinColor: '#eee4d4' });
