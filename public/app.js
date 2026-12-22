@@ -10034,6 +10034,7 @@
     if (event === 'museum') { if (plaza.controller?.space?.() === 'museum') refreshMuseum(); else museumState = null; return; } // v1.10.231: given somewhere (it pops in its tank)
     if (event === 'birthdayCheer') { plaza.controller?.birthdayCheer?.(parsed.to === plazaMyId ? 'me' : parsed.to); return; }
     if (event === 'birthdayCheered') { showToast(`🎉 ${parsed.name}님이 생일을 축하해 줬어요 (올해 ${parsed.count}명)`, 5000); return; }
+    if (event === 'islandGift') { showToast(`🎁 ${parsed.from}님이 ${parsed.icon} ${parsed.name}${josa(parsed.name, '을', '를')} 줬어요 · 가방에 있어요`, 5000); return; } /* (576: given by hand on the island) */
     if (event === 'mail') { showToast(`✉️ ${parsed.office ? `${parsed.from}에서` : `${parsed.from}님에게서`} 편지가 왔어요 · 광장 동쪽 우체통에서 열어 보세요`, 6000); return; } // B 47 우체통
     if (event === 'contest') { refreshContest(); return; } // A4 섬 대회, every day (soon, start, end)
     if (event === 'den') { denRaidEvents += 1; denRaidSeen(parsed.raid || null); return; } // (1.10.341: a raid begun or over)

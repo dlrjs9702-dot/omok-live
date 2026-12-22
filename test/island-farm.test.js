@@ -133,4 +133,9 @@ test('마당 농사·집 손보기 서버: 텃밭 개수(마당 단계) · 심�
   const w = Y.world(lot, weeds[0].lx, weeds[0].lz); await stand(b, w.x + 0.5, w.z);
   r = await req('/api/home/yard/weed', b, { lot: lot.id, id: weeds[0].id }); assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.left, 5);
   assert.equal((await req('/api/home/yard/weed', b, { lot: lot.id, id: weeds[0].id })).data.error, 'GONE'); assert.equal(await count(b, 'weed'), 1);
+  // (576: the owner hears who helped -- one letter a day, its count written over; my own pull says nothing)
+  const help = async (n) => { for (let i = 0; i < 40; i += 1) { const l = (await req('/api/island/mail', a)).data.letters.filter((x) => x.id.startsWith('yard-help-')); if (l.length && l[0].text.includes(`${n}포기`)) return l; await new Promise((ok) => setTimeout(ok, 50)); } return []; };
+  { const l = await help(1); assert.equal(l.length, 1); assert.match(l[0].text, /이웃손님님 1포기$/); assert.equal(l[0].fromName, '내 마당'); await req('/api/island/mail/read', a, { id: l[0].id }); }
+  const pull = async (who, k) => { const p = Y.world(lot, weeds[k].lx, weeds[k].lz); await stand(who, p.x + 0.5, p.z); return (await req('/api/home/yard/weed', who, { lot: lot.id, id: weeds[k].id })).status; };
+  assert.equal(await pull(a, 1), 200); assert.equal(await pull(b, 2), 200); { const l = await help(2); assert.equal(l.length, 1, '하루 한 통'); assert.match(l[0].text, /이웃손님님 2포기$/); assert.equal(l[0].read, false, '더 뽑으면 다시 새 편지'); }
 });
