@@ -4762,11 +4762,8 @@ function invalidateGuestSessions(guestKeyId, message = '이 입장 파일의 권
 
 const endLines = (id) => { for (const line of [...(messengerStreams.get(id) || [])]) { try { line.end(); } catch {} } };
 // all an account is open on, ended -- the kept logins first (one could still take a new token in between), the rest even if those could not be saved
-async function endLogins(id, message, keepToken = null, keepSession = '') {
-  try { await dropDevices((d) => d.keyId !== id); } finally {
-    dropAccountTokens(id, keepToken); invalidateGuestSessions(id, message, keepSession); endLines(id);
-  }
-}
+const endOpen = (id, message, keepToken = null, keepSession = '') => { dropAccountTokens(id, keepToken); invalidateGuestSessions(id, message, keepSession); endLines(id); };
+async function endLogins(id, message) { try { await dropDevices((d) => d.keyId !== id); } finally { endOpen(id, message); } }
 
 function guestPresence(guestKeyId) {
   if (!guestKeyInUse(guestKeyId)) return { online: false, inRoom: false };
@@ -5855,9 +5852,10 @@ async function requestHandler(req, res) {
       const full = await accessStore.findLogin(key.loginId);
       if (!full || !await verifyPassword(String(body.current || ''), full.passwordHash)) return sendError(res, 403, 'BAD_PASSWORD', '현재 비밀번호가 올바르지 않습니다.');
       if (!passwordOk(body.next)) return sendError(res, 400, 'BAD_PASSWORD', `새 비밀번호는 ${PASSWORD_MIN}~${PASSWORD_MAX}자입니다.`);
-      await accessStore.setPassword(key.id, await hashPassword(body.next));
-      /* (메신저 ④ · 487 보안 고침 #15: every device kept logged in, its other logins, games and open messenger lines -- not the login and the game asking) */
-      await endLogins(key.id, '비밀번호가 바뀌어 이 접속은 종료되었습니다.', String(req.headers['x-account-token']), String(req.headers['x-session-token'] || ''));
+      /* (메신저 ④ · 487 보안 고침 #15: every device kept logged in -- first: if that is not saved the password stays as it was, and it can be asked again --
+         then its other logins, games and open messenger lines, not the login and the game asking) */
+      const hash = await hashPassword(body.next); await dropDevices((d) => d.keyId !== key.id); await accessStore.setPassword(key.id, hash);
+      endOpen(key.id, '비밀번호가 바뀌어 이 접속은 종료되었습니다.', String(req.headers['x-account-token']), String(req.headers['x-session-token'] || ''));
       return sendJson(res, 200, { ok: true });
     }
     if (action === 'entry-file' && !entryKeysOn) return sendError(res, 404, 'NOT_FOUND', '입장 파일은 이제 쓰지 않아요.'); // (v1.10.268)
