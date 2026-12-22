@@ -15352,7 +15352,7 @@
     if (byId('setupPasswordInput').value !== byId('setupPasswordConfirm').value) { say('비밀번호 확인이 일치하지 않습니다.', true); return; }
     try {
       const data = await api('/api/account/setup', { method: 'POST', body: JSON.stringify({ ticket: setupTicket, loginId: byId('setupIdInput').value, password: byId('setupPasswordInput').value }) });
-      setupTicket = ''; accountToken.set(data.accountToken); say(''); showAccount(data.account); history.replaceState(null, '', `/island/${physicsQuery()}`);
+      setupTicket = ''; event.target.reset(); accountToken.set(data.accountToken); say(''); showAccount(data.account); history.replaceState(null, '', `/island/${physicsQuery()}`);
     } catch (err) { say(err.message, true); }
   });
   function enterWithAccount() { byId('accountEntryToken').value = accountToken.get(); byId('accountEntryForm').submit(); } // the same entry as a file's
@@ -15513,6 +15513,7 @@
       if (!streamWanted || streamCtl) return; streamCtl = new AbortController();
       try {
         const res = await fetch('/api/messenger/stream', { headers: { 'X-Account-Token': accountToken.get() }, signal: streamCtl.signal, cache: 'no-store' });
+        if (res.status === 401 || res.status === 403) streamWanted = false; /* (this login is over: the next one asks again) */
         if (!res.ok || !res.body) throw new Error(String(res.status));
         const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
         for (;;) {

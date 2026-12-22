@@ -115,6 +115,8 @@ test('주식 개편 (1.10.351): 거래 기록 200건·판 거래의 번 돈(평�
   assert.equal(Object.keys(S.watchSet(wdoc, { code: c.code, clear: true }).doc.alerts).length, 9);
   /* (362 Codex 351-360 #6: the gone companies' alerts let go when one is set -- the 10 not taken for good) */
   const onlyLive = (code) => code === c.code || code === '29.9'; const freed = S.watchSet(wdoc, { code: '29.9', below: 100 }, onlyLive); assert.ok(freed.doc, '폐지된 알림은 빠지고 새 알림 됨'); assert.deepEqual(Object.keys(freed.doc.alerts).sort(), [c.code, '29.9'].sort());
+  assert.equal(S.watchSet(wdoc, { code: '1.9', star: true }, onlyLive).error, 'GONE', '폐지된 회사는 별을 못 붙임'); assert.deepEqual(S.watchSet({ star: ['1.9', c.code] }, { code: '29.9', star: true }, onlyLive).doc.star, [c.code, '29.9'], '폐지된 별은 빠짐'); assert.ok(S.watchSet({ star: ['1.9'] }, { code: '1.9', star: false }, onlyLive).doc, '떼는 것은 됨');
+  assert.equal(S.watchSet(wdoc, { code: c.code, above: true }).error, 'ALERT');
   // ⑤ the company: industry, listing day, the last three news; ① a news line's price then
   const v2 = m.view(at(6, 20)); const cc = v2.companies.find((x) => x.status === 'active'); assert.ok(cc.industry, '업종'); assert.equal(cc.listedAt, S.tickTime(0)); assert.ok(cc.recent.length <= 3);
   for (const x of S.createMarket('o').newsOf(at(6, 20))) assert.ok(x.price > 0, '소식 그때 값');
