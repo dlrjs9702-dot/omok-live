@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, intoMall, expectNoScriptError } = require('./skin-support');
+const { shopper, get, intoMall, expectNoScriptError } = require('./skin-support');
 test.skip(({ isMobile }) => isMobile, 'PC 실행이 같은 확인을 함 (v1.10.269 시험 정리: docs/test-audit-20261107.md)');
 
 // 묶음 2 가구점 (gamecenter-notes docs/furniture-shop-20261019.md): up the 백화점's lift to the 2nd floor, the day's pieces
@@ -37,6 +37,13 @@ test('가구점: 승강기로 2층, 진열된 가구 앞 SPACE로 사면 팔림 
   await expect(page.locator('#furnitureStorage canvas.furnitureCanvas')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.PlazaDebug().tryOn?.())).not.toBe(null);
   await page.locator('#plazaCloseBtn').click();
+  // (검토 A 12-22) an always-on-sale one, the answer lost: pressed again it is the same order, one piece; bought once more on purpose, another
+  const B = await page.evaluate(() => { const F = window.IslandFurniture; const s = F.BASE_SLOTS[0]; const w = F.world(s.lx, s.lz); return F.clamp(w.x, w.z); });
+  const count = async () => (await get(request, '/api/island/furniture/mine', who.token)).data.pieces.length;
+  const card = async () => { await expect.poll(async () => { await page.evaluate(([x, z]) => window.PlazaDebug().teleport(x, z), [B.x, B.z]); await page.waitForTimeout(500); return page.locator('#plazaHint').textContent(); }, { timeout: 20000 }).toMatch(/P$/); await press(); await expect(page.locator('#furnitureCard')).toBeVisible(); };
+  const buy = page.locator('#furnitureCard button', { hasText: '사기' }); await page.route('**/api/island/furniture/buy', async (route) => { await route.fetch(); await route.abort(); }, { times: 1 });
+  await card(); await buy.click(); await expect(page.locator('body')).toContainText('인터넷 연결이 끊겼어요'); await expect(buy).toBeEnabled(); await buy.click(); await expect(page.locator('#furnitureCard')).toBeHidden({ timeout: 15000 }); expect(await count()).toBe(2);
+  await card(); await buy.click(); await expect(page.locator('#furnitureCard')).toBeHidden({ timeout: 15000 }); expect(await count()).toBe(3);
   // down again
   await expect.poll(async () => { await page.evaluate(() => { const d = window.PlazaDebug(); const l = d.doors['lift:3']; d.teleport(l.x, l.z); }); await page.waitForTimeout(500); return page.locator('#plazaHint').textContent(); }, { timeout: 20000 }).toContain('승강기');
   await press(); await page.locator('#liftCard button[data-floor="1"]').click();

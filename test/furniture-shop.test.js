@@ -45,7 +45,7 @@ test('가구점: 승강기로 2층, 먼저 산 한 명만(다음 사람은 포�
   for (const token of [a, b]) { await req('/api/test/points-credit', token, { amount: 200000 }); await up(token); }
   const today = (await req('/api/island/furniture', a)).data;
   assert.equal(today.display.length, 16); assert.equal(today.base.length, 4); assert.equal(today.perDay, 3);
-  const stand = async (token, slot) => { const s = [...F.SLOTS, ...F.BASE_SLOTS].find((x) => x.id === slot); const w = F.world(s.lx, s.lz); const q = F.clamp(w.x, w.z); await req('/api/plaza/state', token, { ...q, yaw: 0, moving: false }); };
+  const stand = async (token, slot) => { const s = [...F.SLOTS, ...F.BASE_SLOTS, ...F.WEEK_SLOTS].find((x) => x.id === slot); const w = F.world(s.lx, s.lz); const q = F.clamp(w.x, w.z); await req('/api/plaza/state', token, { ...q, yaw: 0, moving: false }); };
   const balance = async (token) => (await req('/api/skins', token)).data.balance;
   // far from it: no
   assert.equal((await req('/api/island/furniture/buy', a, { slot: 'garden2' })).data.error, 'TOO_FAR');
@@ -76,7 +76,12 @@ test('가구점: 승강기로 2층, 먼저 산 한 명만(다음 사람은 포�
   { const before = await balance(loser); await stand(loser, 'garden2'); await req('/api/test/store/fail', null, { method: 'charge', after: true });
     assert.equal((await req('/api/island/furniture/buy', loser, { slot: 'garden2' })).status, 500); const paid = before - await balance(loser); assert.ok(paid > 0);
     assert.equal((await req('/api/island/furniture', winner)).data.display.find((d) => d.slot === 'garden2').sold, true); assert.equal((await req('/api/island/furniture/mine', loser)).data.pieces.length, 1);
-    await req('/api/island/furniture/buy', loser, { slot: 'garden2' }); assert.equal(before - await balance(loser), paid); assert.equal((await req('/api/island/furniture/mine', loser)).data.pieces.length, 1); }
+    const again = await req('/api/island/furniture/buy', loser, { slot: 'garden2' }); assert.equal(again.data.error, 'ALREADY_OWNED', '산 사람에게는 「이미 샀어요」'); assert.equal(before - await balance(loser), paid); assert.equal((await req('/api/island/furniture/mine', loser)).data.pieces.length, 1); }
+  // (검토 A 12-22) the week's, the last of the day's three, asked again: what it gave, not 「하루 3점까지」
+  { await req('/api/test/points-credit', loser, { amount: 1_000_000 }); const week = F.WEEK_SLOTS[0].id; await stand(loser, week); const buy = (requestId) => req('/api/island/furniture/buy', loser, { slot: week, requestId });
+    for (const id of ['week-0001-aaaa', 'week-0002-bbbb']) assert.equal((await buy(id)).status, 200); const before = await balance(loser);
+    const again = await buy('week-0002-bbbb'); assert.equal(again.status, 200, JSON.stringify(again.data)); assert.equal(await balance(loser), before); assert.equal((await req('/api/island/furniture/mine', loser)).data.pieces.length, 3);
+    assert.equal((await buy('week-0003-cccc')).data.error, 'FURNITURE_DAY_LIMIT'); }
   // down again: in front of the 2nd floor's lift
   await req('/api/plaza/state', winner, { ...F.world(...F.LIFT.stand), yaw: 0, moving: false });
   assert.equal((await req('/api/island/lift', winner, { to: 1 })).data.space, 'store');

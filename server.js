@@ -8598,6 +8598,7 @@ async function requestHandler(req, res) {
       // (by it within the last 15 s: it walks on while its window is open and a name is typed)
       const near = Array.from({ length: 31 }, (_, k) => IslandPetShop.petAt(st.day, pet.slot, nowMs() - k * 500)).some((w) => Math.hypot(at.x - w.x, at.z - w.z) <= IslandPetShop.REACH + 1.4);
       if (!near) return sendError(res, 409, 'TOO_FAR', '반려동물 가까이 가서 다시 시도해 주세요.');
+      if (st.sold[pet.slot] === account) return sendError(res, 409, 'ALREADY_OWNED', '이미 함께 살아요.'); /* (its answer lost, asked again) */
       if (st.sold[pet.slot]) return sendError(res, 409, 'SOLD', '방금 다른 분이 데려갔어요. 내일 새 친구들이 와요.');
       const owned = (await pointStore.worldValue(`pets:${account}`)) || [];
       if (IslandPetShop.catalogOf(pet.kind) && owned.some((p) => p.kind === pet.kind)) return sendError(res, 409, 'ALREADY_OWNED', '이미 함께 살아요.'); // (a special: one of each)
@@ -8638,18 +8639,18 @@ async function requestHandler(req, res) {
     if ((base || weekly) && (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(body.requestId))) return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.');
     return worldEdit(async () => {
       const st = await furnitureDay(); const id = base ? place.good : weekly ? IslandFurniture.weeklyOf(newWeek())[place.weekly] : IslandFurniture.displayOf(st.day)[place.id]; const g = IslandFurniture.good(id);
-      if (!base && !weekly && st.sold[place.id]) return sendError(res, 409, 'SOLD', '방금 팔렸어요. 내일 새 가구가 들어와요.');
+      if (!base && !weekly && st.sold[place.id]) return st.sold[place.id] === account ? sendError(res, 409, 'ALREADY_OWNED', '이미 샀어요. 가구 창고를 열어 보세요.') : sendError(res, 409, 'SOLD', '방금 팔렸어요. 내일 새 가구가 들어와요.');
+      const owned = (await pointStore.worldValue(`furniture:${account}`)) || []; const who = crypto.createHash('sha1').update(account).digest('hex').slice(0, 16); /* (487 보안 고침 #4: a request's claim mine alone) */
+      const claimId = base ? `furniture:base:${who}:${body.requestId}` : weekly ? `furniture:week:${who}:${body.requestId}` : `furniture:${st.day}:${place.id}:${account}`;
+      const had = owned.find((p) => p.claim === claimId); if (had) return sendJson(res, 200, { ok: true, piece: had, name: g.name, balance: null }); /* (487 #4: a paid request again -- what it gave, never a second piece; before the day's count and the room, which it has used itself) */
       if (!base && (st.buys[account] || 0) >= Economy.value('furniture:perDay')) return sendError(res, 429, 'FURNITURE_DAY_LIMIT', `전시 가구는 하루 ${Economy.value('furniture:perDay')}점까지 살 수 있어요.`);
-      const owned = (await pointStore.worldValue(`furniture:${account}`)) || [];
       if (owned.length >= 300) return sendError(res, 409, 'STORAGE_FULL', '가구 창고가 가득 찼어요.');
       const price = Economy.value(g.yard ? `yard:${g.yardShape}` : base ? 'furniture:base' : `furniture:${g.rarity}`); // (v1.10.225: a yard piece its own price)
-      const who = crypto.createHash('sha1').update(account).digest('hex').slice(0, 16); /* (487 보안 고침 #4: a request's claim mine alone) */
-      const claimId = base ? `furniture:base:${who}:${body.requestId}` : weekly ? `furniture:week:${who}:${body.requestId}` : `furniture:${st.day}:${place.id}:${account}`;
       const piece = { uid: crypto.randomUUID(), id, at: nowMs(), price, claim: claimId };
       const world = { [`furniture:${account}`]: [...owned, piece], ...(base ? {} : { furniture: { day: st.day, sold: weekly ? st.sold : { ...st.sold, [place.id]: account }, buys: { ...st.buys, [account]: (st.buys[account] || 0) + 1 } } }) }; /* (7-3 #2: saved with the points) */
       let out; try { out = await pointStore.charge({ userId: account, claimId, price, title: `가구점 · ${g.name}`, world }); } catch (error) { if (!(error instanceof TypeError || error instanceof RangeError)) throw error; /* (7-3 #4: the store down is no bad request -- the page keeps the id) */ return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
       if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
-      if (!out.applied) { const had = owned.find((p) => p.claim === claimId); if (had) return sendJson(res, 200, { ok: true, piece: had, name: g.name, balance: out.balanceAfter ?? null }); return sendError(res, 409, 'ALREADY_DONE', '이미 처리된 주문이에요.'); } /* (487 #4: a paid request again -- what it gave, never a second piece) */
+      if (!out.applied) return sendError(res, 409, 'ALREADY_DONE', '이미 처리된 주문이에요.'); /* (paid before, the piece gone from my storage since: sold on) */
       notifyPointsChanged([account]);
       if (!base && !weekly) broadcastIsland('furniture', { day: st.day, sold: place.id });
       return sendJson(res, 200, { ok: true, piece, name: g.name, balance: out.balance ?? null });
