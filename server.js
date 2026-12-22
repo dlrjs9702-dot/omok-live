@@ -2396,7 +2396,7 @@ function collectTaxes(now = nowMs(), forced = null) {
   taxRunning = (async () => {
     // the days since the last one collected, oldest first (a server asleep through days takes each of them -- Codex
     // review), at most the last 30; the very first run takes today only
-    const last = forced ? null : await pointStore.taxLastDay();
+    const last = forced ? null : (await pointStore.worldValue('taxDone')) || await pointStore.taxLastDay(); /* (7-3 #6: the last day every account was asked -- a run stopped half way is run again) */
     const days = [];
     for (let d = day, n = 0; n < 30 && (!last || d > last); n += 1) { days.unshift(d); if (!last) break; d = kstDate(Date.parse(`${d}T12:00:00+09:00`) - 86400000); }
     const changed = new Set();
@@ -2406,6 +2406,7 @@ function collectTaxes(now = nowMs(), forced = null) {
       if (out.applied) changed.add(account);
       taxDebt.set(account, out.debt || 0);
     }
+    if (!forced) await pointStore.setWorldValue('taxDone', day);
     taxDay = day;
     if (changed.size) { notifyPointsChanged([...changed]); refreshTaxLooks(); }
   })().catch((error) => console.error('주민세 징수 실패:', error.message)).finally(() => { taxRunning = null; });
@@ -2698,6 +2699,8 @@ async function projectGive(account, name, amount, requestId) {
     await pointStore.setWorldValue('projects', s); projectsState = s; broadcastIsland('projects', IslandProjects.view(s, projectGoal)); return s;
   });
 }
+/* (7-3 #7: the points are already given -- a save that failed is tried again behind, 5 · 10 · 15 · 20 · 25 s after; the request counts once) */
+const projectGiveSure = (account, name, amount, requestId, tries = 0) => projectGive(account, name, amount, requestId).catch((error) => { console.error('섬 가꾸기 기부 반영 실패:', error.message); if (tries < 5) setTimeout(() => projectGiveSure(account, name, amount, requestId, tries + 1), 5000 * (tries + 1)).unref?.(); });
 function broadcastIsland(type, data) { const frame = sseFrame(type, data); /* (1.10.363: made once) */ for (const entry of [...lobbyStreams]) { try { sseSend(entry.res, frame); } catch { lobbyStreams.delete(entry); } } }
 async function weedState(now = nowMs()) {
   let state = await pointStore.islandWeeds();
@@ -6436,7 +6439,8 @@ async function requestHandler(req, res) {
     const giveBack = () => pointStore.questApply(account, 'skinGifts', (d) => (d.day === day && (d.ids || []).includes(requestId) ? { doc: { ...d, n: Math.max(0, d.n - 1), ids: d.ids.filter((x) => x !== requestId) } } : null)).catch(() => {});
     if ((await pointStore.skinState(to)).owned.includes(skin.id)) { await giveBack(); return sendError(res, 409, 'ALREADY_OWNED', `${key.label}님은 이미 가지고 있어요.`); }
     const note = Together.letterText(body.text || '') || '';
-    const result = await pointStore.giftSkin({ userId: account, to, skinId: skin.id, price: skin.price, title: `선물 ${skin.name} → ${key.label}` });
+    let result; try { result = await pointStore.giftSkin({ userId: account, to, skinId: skin.id, price: skin.price, title: `선물 ${skin.name} → ${key.label}` }); }
+    catch (error) { await giveBack(); throw error; } /* (7-3 #5: not sent -- the same request asked again is no 「보냈어요」) */
     if (result.reason) await giveBack();
     if (result.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', `포인트가 부족합니다. ${skin.price.toLocaleString('ko-KR')}P가 필요합니다.`, { balance: result.balance, price: skin.price });
     if (result.reason === 'owned') return sendError(res, 409, 'ALREADY_OWNED', `${key.label}님은 이미 가지고 있어요.`);
@@ -7201,7 +7205,7 @@ async function requestHandler(req, res) {
     const body = await parseJson(req); const itemId = String(body.itemId || ''); const qty = Number(body.qty);
     if (!ORE_SHOP.includes(itemId)) return sendError(res, 400, 'BAD_REQUEST', '파는 광석이 아니에요.'); if (!Number.isInteger(qty) || qty < 1 || qty > 99) return sendError(res, 400, 'BAD_QTY', '수량을 확인해 주세요.'); /* (1.10.370 개수 칸: any count 1~99, not only 1 · 5 · 10) */
     if (mallFloor(session.token) !== 1) return sendError(res, 409, 'TOO_FAR', '백화점 1층 잡화점에서 살 수 있어요.');
-    let out; try { out = await pointStore.islandBuy({ userId: account, requestId: String(body.requestId || ''), itemId, qty, unit: Economy.shopOrePrice(itemId), shopOre: true }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
+    let out; try { out = await pointStore.islandBuy({ userId: account, requestId: String(body.requestId || ''), itemId, qty, unit: Economy.shopOrePrice(itemId), shopOre: true }); } catch (error) { if (!(error instanceof TypeError || error instanceof RangeError)) throw error; /* (7-3 #4: the store down is no bad request -- the page keeps the id) */ return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
     if (out.reason === 'mismatch') return sendError(res, 409, 'REQUEST_REUSED', '이미 다른 물건에 쓴 요청이에요. 다시 시도해 주세요.'); /* (465 #4) */
     if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
     if (out.reason === 'full') return bagFull(res, itemId);
@@ -8620,7 +8624,7 @@ async function requestHandler(req, res) {
       const price = Economy.value(g.yard ? `yard:${g.yardShape}` : base ? 'furniture:base' : `furniture:${g.rarity}`); // (v1.10.225: a yard piece its own price)
       const who = crypto.createHash('sha1').update(account).digest('hex').slice(0, 16); /* (487 보안 고침 #4: a request's claim mine alone) */
       const claimId = base ? `furniture:base:${who}:${body.requestId}` : weekly ? `furniture:week:${who}:${body.requestId}` : `furniture:${st.day}:${place.id}:${account}`;
-      let out; try { out = await pointStore.charge({ userId: account, claimId, price, title: `가구점 · ${g.name}` }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
+      let out; try { out = await pointStore.charge({ userId: account, claimId, price, title: `가구점 · ${g.name}` }); } catch (error) { if (!(error instanceof TypeError || error instanceof RangeError)) throw error; /* (7-3 #4: the store down is no bad request -- the page keeps the id) */ return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
       if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
       if (!out.applied) { const had = owned.find((p) => p.claim === claimId); if (had) return sendJson(res, 200, { ok: true, piece: had, name: g.name, balance: out.balanceAfter ?? null }); if (base || weekly) return sendError(res, 409, 'ALREADY_DONE', '이미 처리된 주문이에요.'); } /* (487 #4: a paid request again -- what it gave, never a second piece) */
       if (!base && out.applied) await pointStore.setWorldValue('furniture', { day: st.day, sold: weekly ? st.sold : { ...st.sold, [place.id]: account }, buys: { ...st.buys, [account]: (st.buys[account] || 0) + 1 } });
@@ -9015,7 +9019,7 @@ async function requestHandler(req, res) {
       // (v1.10.221 도구 닳기: a rod or a net -- up to three of a kind, counted inside the buy itself (two at once: one); a bike once)
       if (!IslandItems.TOOL_KIND[s.id] && ((await pointStore.islandBag(account, [])).items || []).some((e) => e.itemId === s.id && e.qty > 0)) return sendError(res, 409, 'ALREADY_HAVE', '이미 가지고 있어요.');
     }
-    let out; try { out = await pointStore.islandBuy({ userId: account, requestId: String(body.requestId || ''), itemId: s.id, qty, unit: Economy.value(`good:${s.id}`), now: nowMs() }); } catch { return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
+    let out; try { out = await pointStore.islandBuy({ userId: account, requestId: String(body.requestId || ''), itemId: s.id, qty, unit: Economy.value(`good:${s.id}`), now: nowMs() }); } catch (error) { if (!(error instanceof TypeError || error instanceof RangeError)) throw error; /* (7-3 #4: the store down is no bad request -- the page keeps the id) */ return sendError(res, 400, 'BAD_REQUEST', '잘못된 요청이에요.'); }
     if (out.reason === 'mismatch') return sendError(res, 409, 'REQUEST_REUSED', '이미 다른 물건에 쓴 요청이에요. 다시 시도해 주세요.'); /* (465 #4) */
     if (out.reason === 'max') return sendError(res, 409, 'TOOL_MAX', `${{ bugnet: '잠자리채', pickaxe: '곡괭이', fishing_rod: '낚싯대' }[IslandItems.TOOL_KIND[s.id]] || '도구'}는 ${IslandItems.TOOL_MAX}개까지 가질 수 있어요.`); /* (379 「결정 6 A」: 곡괭이는 곡괭이로) */
     if (out.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '포인트가 부족해요.');
@@ -10219,7 +10223,7 @@ async function requestHandler(req, res) {
     if (result.reason === 'used') return sendError(res, 409, 'ALREADY_DONE', '이미 처리한 요청이에요.');
     if (result.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '가진 포인트가 부족해요.');
     notifyPointsChanged([account]);
-    if (result.applied || nowMs() - Date.parse(result.at || 0) < 3600000) await projectGive(account, name, result.amount || amount, body.requestId).catch((error) => console.error('섬 가꾸기 기부 반영 실패:', error.message)); // (asked again within the hour: put in only if the first time failed)
+    if (result.applied || nowMs() - Date.parse(result.at || 0) < 3600000) await projectGiveSure(account, name, result.amount || amount, body.requestId); // (asked again within the hour: put in only if the first time failed)
     return sendJson(res, 200, { ok: true, amount, balance: result.balance ?? result.balanceAfter, ...IslandProjects.view(await projectsNow(), projectGoal, account) });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/projects' && req.method === 'POST') { // (the amounts and the next day: tests only -- no button for the administrator)
@@ -10257,7 +10261,7 @@ async function requestHandler(req, res) {
     if (result.reason === 'used') return sendError(res, 409, 'ALREADY_DONE', '이미 처리한 요청이에요.');
     if (result.reason === 'insufficient') return sendError(res, 409, 'INSUFFICIENT_POINTS', '가진 포인트가 부족해요.');
     notifyPointsChanged([account]);
-    if (result.applied || nowMs() - Date.parse(result.at || 0) < 3600000) await projectGive(account, String(session.label || '섬 사람'), result.amount || amount, body.requestId).catch((error) => console.error('섬 가꾸기 기부 반영 실패:', error.message)); // (v1.10.222: the game name only; asked again: put in only if the first time failed)
+    if (result.applied || nowMs() - Date.parse(result.at || 0) < 3600000) await projectGiveSure(account, String(session.label || '섬 사람'), result.amount || amount, body.requestId); // (v1.10.222: the game name only; asked again: put in only if the first time failed)
     return sendJson(res, 200, { ok: true, total: result.total, amount: result.amount, balance: result.balance ?? result.balanceAfter });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/donation/record' && req.method === 'POST') {
