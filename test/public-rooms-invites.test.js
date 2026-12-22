@@ -181,6 +181,9 @@ test('public listings, spectator click-join and targeted invite accept/decline w
   assert.equal((await req('/api/rooms/public', admin, undefined, 'GET')).data.rooms.length, 1);
   assert.equal((await req('/api/rooms/public/join', admin, { roomId: privateRoom.data.state.me.roomCode })).status, 404);
   await req('/api/room/leave', host.session, {});
+  const handed = (await req('/api/rooms/public', admin, undefined, 'GET')).data.rooms; /* (the seated one is the host now, the room still there) */
+  assert.deepEqual([handed.length, handed[0].id, handed[0].host], [1, roomId, '지희']);
+  for (const who of [target, other]) await req('/api/room/leave', who.session, {});
   assert.equal((await req('/api/rooms/public', admin, undefined, 'GET')).data.rooms.length, 0);
 });
 

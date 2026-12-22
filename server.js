@@ -3826,6 +3826,7 @@ function registerParticipant(room, session) {
   p.rejoinOnlyWhilePlaying = false;
   p.droppedMidMatch = false;
   p.lastSeen = nowIso();
+  if (!room.hostIdentity) room.hostIdentity = sessionIdentity(session); /* (the host left with nobody there: whoever comes first) */
   if (room.hostIdentity === sessionIdentity(session)) room.hostSessionToken = session.token;
   if (room.game.status !== 'selecting' && !findSeat(room, session.token)) p.choice = 'spectator';
   if (isNew) appendSystemMessage(room, (session.label || '게스트') + '님이 입장했습니다.');
@@ -3833,12 +3834,26 @@ function registerParticipant(room, session) {
 }
 
 /* The host left the room themselves: someone still in it (seated first; never the AI) is the host now -- the next round, the end of the game are the
-   host's alone, and the room stood still. Nobody there: as it was. Not for a dropped connection -- they come back to it */
+   host's alone, and the room stood still. Nobody there (the other one dropped a moment): the first one back (registerParticipant). Not for a dropped connection -- they come back to it */
 function handOverHost(room) {
   const here = Object.entries(room.participants).filter(([token, p]) => p.connected && sessions.get(token)?.currentRoomId === room.id);
-  const next = here.find(([token]) => findSeat(room, token)) || here[0]; if (!next) return;
+  const next = here.find(([token]) => findSeat(room, token)) || here[0]; if (!next) { room.hostSessionToken = room.hostIdentity = null; return; }
   room.hostSessionToken = next[0]; room.hostIdentity = participantIdentity(next[1]);
   appendSystemMessage(room, `${next[1].label || '게스트'}님이 방장이 됐어요.`);
+}
+
+/* Out of the room by their own doing (「나가기」, or a new room made): the seat free before the match, the host's part to someone there */
+function leaveRoomNow(room, session, line) {
+  const me = room?.participants[session.token]; if (!me) return;
+  const seat = findSeat(room, session.token);
+  if (seat && room.game.status === 'selecting') { room.players[seat] = null; me.choice = null; }
+  me.rejoinable = false; me.connected = false; me.lastSeen = nowIso();
+  appendSystemMessage(room, line);
+  if (room.hostIdentity === sessionIdentity(session)) handOverHost(room);
+  const takeOver = seat && yutTakeOverOk(room, [seat]) && yutTakeOver(room, seat); /* (윷놀이 C: after the leaving line -- the AI's is the last one said) */
+  if (takeOver) { room.turnWatch = null; syncGamePause(room, false); scheduleAiMove(room); }
+  touchRoom(room);
+  broadcast(room);
 }
 
 // v1.9.10: opening the entry file again is a fresh visit to Game Island, except when the room is still waiting for this
@@ -12084,12 +12099,6 @@ async function requestHandler(req, res) {
         return sendError(res, 400, 'BAD_DIGIT_COUNT', '숫자야구는 3자리 또는 4자리로 선택해 주세요.');
       }
     }
-    const previous = getCurrentRoom(session);
-    if (previous && previous.participants[session.token]) {
-      previous.participants[session.token].connected = false;
-      appendSystemMessage(previous, session.label + '님이 새 방을 만들었습니다.');
-      broadcast(previous);
-    }
     let pointsPerScore = 100;
     if (gameType === 'gostop' && body.pointsPerScore !== undefined) {
       pointsPerScore = Number(body.pointsPerScore);
@@ -12105,6 +12114,7 @@ async function requestHandler(req, res) {
     if (body.bet && (!bet || bet.account !== pointAccountForSession(session) || bet.kind !== 'match' || bet.game !== gameType || bet.room || bet.done || aiLevel !== bet.level)) return sendError(res, 409, 'BET_GONE', '이미 끝난 내기예요.');
     const yutPlayers = gameType === 'yut' && body.players != null ? Number(body.players) : 2; /* (윷놀이 B: 2·3·4) */
     if (gameType === 'yut' && ![2, 3, 4].includes(yutPlayers)) return sendError(res, 400, 'BAD_PLAYERS', '윷놀이는 2·3·4명 중에서 골라 주세요.');
+    leaveRoomNow(getCurrentRoom(session), session, `${session.label}님이 새 방을 만들었습니다.`); /* (every check passed: out of the old one) */
     const room = makeRoom(session, gameType, aiLevel ? 'private' : visibility, { title, digitCount, pointsPerScore, stakes, yutPlayers });
     if (aiLevel) seatRoomAi(room, aiLevel);
     if (bet) { bet.room = room.id; room.bet = bet.id; room.participants[room.ai.token].label = IslandCast.RESIDENTS[bet.n]?.name || room.participants[room.ai.token].label; }
@@ -12155,22 +12165,7 @@ async function requestHandler(req, res) {
     if (!session) return;
     const room = getCurrentRoom(session);
     session.currentRoomId = null;
-    if (room?.participants[session.token]) {
-      const leftSeat = findSeat(room, session.token);
-      if (leftSeat && room.game.status === 'selecting') {
-        room.players[leftSeat] = null;
-        room.participants[session.token].choice = null;
-      }
-      room.participants[session.token].rejoinable = false;
-      room.participants[session.token].connected = false;
-      room.participants[session.token].lastSeen = nowIso();
-      appendSystemMessage(room, (session.label || '게스트') + '님이 방에서 나갔습니다.');
-      if (room.hostIdentity === sessionIdentity(session)) handOverHost(room);
-      const takeOver = leftSeat && yutTakeOverOk(room, [leftSeat]) && yutTakeOver(room, leftSeat); /* (윷놀이 C: after the leaving line -- the AI's is the last one said) */
-      if (takeOver) { room.turnWatch = null; syncGamePause(room, false); scheduleAiMove(room); }
-      touchRoom(room);
-      broadcast(room);
-    }
+    leaveRoomNow(room, session, `${session.label || '게스트'}님이 방에서 나갔습니다.`);
     return sendJson(res, 200, { ok: true });
   }
 

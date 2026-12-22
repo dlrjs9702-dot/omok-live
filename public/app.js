@@ -7806,7 +7806,8 @@
   let leavePending = null; // (the session it was pressed in: another one's room is not theirs to leave)
   async function leaveRoom() {
     stopStream();
-    try { await api('/api/room/leave', { method: 'POST', body: '{}' }); leavePending = null; } catch { leavePending = sessionToken; }
+    const abort = new AbortController(); const late = setTimeout(() => abort.abort(), 5000); /* (a line that hangs, no answer and no error: out of the room all the same) */
+    try { await api('/api/room/leave', { method: 'POST', body: '{}', signal: abort.signal }); leavePending = null; } catch { leavePending = sessionToken; } finally { clearTimeout(late); }
     state = null;
     enterLobby();
     if (sessionRole === 'admin') loadGuestKeys().catch(() => {});
@@ -10152,10 +10153,12 @@
     if (event === 'roomState') {
       if (isStaleRoomState(parsed)) return;
       const settledGostop = needsGostopPoints(parsed, state);
+      const wasHost = isHost;
       state = parsed;
       seat = state.me?.seat || null;
       isHost = Boolean(state.me?.isHost);
       renderRoom();
+      if (isHost && !wasHost) loadInviteTargets().catch(() => {}); /* (the room handed over: whom to invite, read as on coming in) */
       if (settledGostop) loadPoints();
     } else if (event === 'rpgTick') {
       if (isRpgGame()) rpgBridge.controller?.tick(parsed);
