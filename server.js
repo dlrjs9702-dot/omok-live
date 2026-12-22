@@ -79,7 +79,7 @@ function insectSpotsNow(ms = Infinity) {
 }
 async function insectsNow(now) {
   if (process.env.NODE_ENV === 'test' && insectHold) now = insectHold;
-  const epoch = Math.floor(now / IslandInsects.EPOCH_MS); insectSpotsNow();
+  const epoch = Math.floor(now / IslandInsects.EPOCH_MS); while (!insectSpotsNow(20)) await new Promise(setImmediate); /* (this one asks waits; the others go on) */
   const held = (await pointStore.worldValue('season'))?.day; const mode = (await pointStore.worldValue('time'))?.mode || 'auto'; const hour = new Date(now + 9 * 3600000).getUTCHours();
   const night = mode === 'night' || (mode === 'auto' && (hour >= 20 || hour < 6)); const rain = IslandWeather.weatherAt(now, (await pointStore.worldValue('weather'))?.mode).kind === 'rain';
   // (Codex 검토 #3) a request begun in the last 10 minutes and finished in these never takes the layout back (it would
@@ -12478,7 +12478,7 @@ async function main() {
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
   /* (12-22 폰 기록 loop max 1104 ms: the insects' table, then the islanders' rounds of every part of the day -- before the first visitor or the hour asks) */
-  if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!insectSpotsNow(20) || !IslandNpcs.warmRounds(20)) setImmediate(step); } catch (error) { console.error('곤충 표 · 산책길 미리 만들기 실패:', error.message); } }; step(); }, 4000).unref?.();
+  if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!insectSpotsNow(20) || !IslandNpcs.warmRounds(20, nowMs()) /* (the ones walked now first) */ || !IslandNpcs.warmRounds(20)) setImmediate(step); } catch (error) { console.error('곤충 표 · 산책길 미리 만들기 실패:', error.message); } }; step(); }, 4000).unref?.();
   server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.625 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).

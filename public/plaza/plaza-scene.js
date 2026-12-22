@@ -6935,7 +6935,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       return;
     }
     if (!roundsMade) {
-      if (roundsMade === null) { roundsMade = false; const until = performance.now() + 3000; const rest = () => { if (!wanderersGone && !IslandNpcs.warmRounds(1)) setTimeout(rest, 250); };
+      if (roundsMade === null) { roundsMade = false; const until = performance.now() + 3000; const rest = () => { if (!wanderersGone) setTimeout(rest, IslandNpcs.warmRounds(1, Date.now() + serverOffset + 20 * 60000) ? 60000 : 250); }; /* (the part of the day 20 minutes on: only the one soon walked) */
         const warm = () => { if (wanderersGone) return; if (performance.now() < until && !IslandNpcs.warmRounds(12, Date.now() + serverOffset)) { setTimeout(warm, 0); return; } roundsMade = true; setTimeout(rest, 3000); }; warm(); }
       if (!roundsMade) return;
     }
