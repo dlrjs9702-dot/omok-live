@@ -25,16 +25,18 @@ test('아이언맨 역분사: 날다가 반대로 누르면 방향 그대로 멈
     await page.keyboard.down('Space'); await page.waitForTimeout(800); await page.keyboard.up('Space');
     await page.evaluate(() => window.PlazaDebug().setCamYaw(-Math.PI / 2)); await page.keyboard.down('KeyW');
     let top = 0; await expect.poll(async () => { top = Math.max(top, (await hero()).speed); return top; }, { timeout: 60000 }).toBeGreaterThan(10);
-    const before = await hero(); await page.keyboard.up('KeyW'); await page.keyboard.down('KeyS');
-    const seen = { brake: false, clip: null, yaw: [] };
-    await expect.poll(async () => { const h = await hero(); if (h.brake) { seen.brake = true; seen.clip ||= h.clip; seen.yaw.push(h.yaw); } top = Math.max(top, h.speed); return h.speed; }, { timeout: 20000, intervals: [100] }).toBeLessThan(0.5);
+    const before = await hero(); await page.keyboard.up('KeyW');
+    /* (watched each frame in the page: held on, the key flies him back the other way within a second -- a read every 100 ms missed the stop) */
+    const watch = page.evaluate(() => new Promise((done) => { const o = { brake: false, clip: null, yaw: [], top: 0, least: 99 }; const t0 = performance.now(); const tick = () => { const h = window.PlazaDebug().heroInfo(); o.top = Math.max(o.top, h.speed); if (h.brake) { o.brake = true; o.clip ||= h.clip; o.yaw.push(h.yaw); } if (o.brake) o.least = Math.min(o.least, h.speed); if ((o.brake && !h.brake) || performance.now() - t0 > 20000) done(o); else requestAnimationFrame(tick); }; tick(); }));
+    await page.keyboard.down('KeyS'); const seen = await watch; top = Math.max(top, seen.top);
     await page.screenshot({ path: info.outputPath('iron-brake.png') });
     await page.keyboard.up('KeyS');
     console.log('brake', JSON.stringify({ clip: seen.clip, top, yaw0: before.yaw }));
-    expect(seen.brake, '역분사가 걸림').toBe(true);
+    expect(seen.brake, '역분사가 걸림').toBe(true); expect(seen.least, '멈춤').toBeLessThan(2);
     for (const y of seen.yaw) expect(Math.abs(Math.atan2(Math.sin(y - before.yaw), Math.cos(y - before.yaw))), '멈추는 동안 방향 그대로').toBeLessThan(0.05);
     expect(top, '최고 16 m/s를 넘지 않음').toBeLessThanOrEqual(16.01);
     /* (네온 hero-brake #3: landed in the middle of a brake -- the brake and its pose over with it; F pressed in the page, in the brake's own frame) */
+    await page.evaluate(([x, z]) => window.PlazaDebug().teleport(x, z), [Q.BEACH.x - 30, Q.BEACH.z]); /* (over land: over the sea F does not land) */
     await page.keyboard.down('KeyW'); await expect.poll(async () => (await hero()).speed, { timeout: 60000 }).toBeGreaterThan(10); await page.keyboard.up('KeyW');
     const landed = page.evaluate(() => new Promise((done) => { const t0 = performance.now(); const tick = () => { const h = window.PlazaDebug().heroInfo(); if (h.brake || performance.now() - t0 > 15000) { document.getElementById('plazaStage').dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF', key: 'f', bubbles: true })); done(h.brake); } else requestAnimationFrame(tick); }; tick(); }));
     await page.keyboard.down('KeyS'); expect(await landed, '다시 역분사').toBe(true); await page.keyboard.up('KeyS');
@@ -63,7 +65,7 @@ test('스파이더맨: 그네가 집 위에서 끝나면 지붕 위에 내려앉
     await expect.poll(async () => (await page.evaluate(() => window.PlazaDebug().carInfo().doors)).includes('fly:toggle'), { timeout: 30000 }).toBe(true);
     await page.locator('#plazaStage').focus(); await page.keyboard.press('KeyF'); await expect.poll(async () => (await at()).swing != null, { timeout: 5000 }).toBe(true);
     /* (the swing over -- falling from 15 m: over the house, then down) */
-    await page.evaluate(([x, z]) => new Promise((done) => { const tick = () => { const D = window.PlazaDebug(); if (D.flyInfo().on && D.heroInfo().swing != null) return requestAnimationFrame(tick); D.teleport(x, z); done(); }; tick(); }), [house.x, house.z]);
+    await page.evaluate(([x, z]) => new Promise((done) => { const tick = () => { const D = window.PlazaDebug(); if (D.flyInfo().on && D.heroInfo().swing != null) return requestAnimationFrame(tick); if (!D.flyInfo().on) return done(); D.teleport(x, z); requestAnimationFrame(tick); }; tick(); }), [house.x, house.z]); /* (held over it: a swing let go still drifts 10 m on) */
     await expect.poll(async () => (await at()).on, { timeout: 15000 }).toBe(false); await page.waitForTimeout(700);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/spider-roof.png` });
     expect((await at()).up, '지붕 높이').toBeGreaterThan(2);
