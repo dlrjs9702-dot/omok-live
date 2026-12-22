@@ -45,8 +45,9 @@ test('아일랜드 GLB 예산: 모든 모델이 파이프라인 출력(양자화
       if (!unquantized) assert.equal(info.joints.length, /^characters\/wear\/(eyes|mouth)_x_/.test(f) ? info.meshes : 1, `${f}: one skin`); // (v1.10.79: the delivered bytes keep a mesh -- and its skin -- per material) /* (v1.10.263 assets 101's expression parts: a mesh and skin per material too -- each the common rig, below) */
       const runtimeName = (n) => n.replace(/\./g, ''); // three.js drops the dots from node names (Shoulder.L -> ShoulderL)
       const loose = unquantized || /^characters\/wear\/(eyes|mouth)_x_/.test(f); /* (assets 101: joints named as three.js names them -- ShoulderL; bound by that name at runtime the same) */
-      const rig = budgets.fileOverrides?.[f]?.joints || [...budgets.rig, ...(budgets.fileOverrides?.[f]?.extraJoints || [])]; /* (211 · 470 D: the new player body's 26 -- the 20 in their names and turns, Fingers · Thumb · Toe under Hand and Foot) */ /* (447 assets 184: 빛나's camera on its own 21st joint) */
-      for (const joints of info.joints) assert.deepEqual(loose ? joints.map(runtimeName) : joints, loose ? rig.map(runtimeName) : rig, `${f}: 공통 20관절`);
+      const rig = budgets.fileOverrides?.[f]?.joints || (f.startsWith('characters/wear226/') && budgets.rig226) || [...budgets.rig, ...(budgets.fileOverrides?.[f]?.extraJoints || [])]; /* (211 · 470 D: the new player body's 26 -- the 20 in their names and turns, Fingers · Thumb · Toe under Hand and Foot) */ /* (447 assets 184: 빛나's camera on its own 21st joint) */
+      if (f.startsWith('characters/wear226/')) for (const joints of info.joints) assert.deepEqual([...joints].sort(), [...rig].sort(), `${f}: 새 몸 56관절`); /* (564: bound by name -- assets 232 lists them in another order) */
+      else for (const joints of info.joints) assert.deepEqual(loose ? joints.map(runtimeName) : joints, loose ? rig.map(runtimeName) : rig, `${f}: 공통 20관절`);
       const exception=budgets.fileOverrides?.[f];
       const triangleLimit=exception?.triangles??budgets.character.triangles;
       if(triangleLimit>budgets.character.triangles){
