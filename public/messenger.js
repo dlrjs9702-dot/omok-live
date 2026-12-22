@@ -679,7 +679,7 @@
   byId('messengerForm').querySelector('button[type="submit"]').addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') e.preventDefault(); });
   byId('messengerForm').addEventListener('submit', async (event) => {
     event.preventDefault(); const input = byId('messengerInput'); const text = input.value.trim(); if ((!text && !tray.length) || !current) return;
-    const again = !tray.length && pend.find((x) => x.failed && x.room === current.id && !x.local && !x.sticker && x.text === text); if (again) { resend(again); return; } // (the words a failed line put back in the box: that line sent again, by its own mark -- it may be there already)
+    const again = !tray.length && pend.find((x) => x.failed && x.room === current.id && !x.local && !x.sticker && x.text === text); if (again) { input.value = ''; grow(); resend(again); return; } // (the words a failed line put back in the box: that line sent again, by its own mark -- it may be there already)
     input.value = ''; grow(); const photos = tray; tray = []; drawTray(); queueSend(text, photos); // (v1.10.233: at once -- the answer confirms it)
   });
   // 메신저 다듬기 B3 여러 줄: the box grows with the words (up to 5 lines, then it scrolls; 500 letters); a PC sends with Enter

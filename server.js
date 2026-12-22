@@ -6052,13 +6052,13 @@ async function requestHandler(req, res) {
       if (!text) return sendError(res, 400, 'EMPTY_CHAT', '메시지를 입력해 주세요.');
       if (text.length > MESSENGER_TEXT_MAX) return sendError(res, 400, 'CHAT_TOO_LONG', `메시지는 ${MESSENGER_TEXT_MAX}자까지 보낼 수 있습니다.`);
       // the same line sent again (its answer lost on the way): the one already posted -- or being posted -- is the answer
-      const mark = /^[\w-]{8,40}$/.test(String(body.pid || '')) ? `${key.id}:${body.pid}` : null; const lineOf = async (x) => (await messengerStore.messages(room.id, x.seq - 1, 1)).find((y) => y.seq === x.seq) || x;
+      const mark = /^[\w-]{8,40}$/.test(String(body.pid || '')) ? `${key.id}:${room.id}:${body.pid}` : null; const lineOf = async (x) => (await messengerStore.messages(room.id, x.seq - 1, 1)).find((y) => y.seq === x.seq) || x;
       while (mark && messengerSent.has(mark)) { const first = await messengerSent.get(mark); if (first && ids.length) await messengerStore.attachPhotos(room.id, key.id, first.seq, ids).catch(() => {}); /* (the line went in, its photos did not: now; there already: nothing) */ if (first) return sendJson(res, 200, { ok: true, message: { ...await lineOf(first), label: key.label } }); }
       let posted = () => {}; let sent = null; if (mark) messengerSent.set(mark, new Promise((done) => { posted = done; }));
       try {
         if (ids.length && !(await messengerStore.photosFree(room.id, key.id, ids))) return sendError(res, 409, 'PHOTO_NOT_READY', '사진을 다시 올려 주세요.');
         // a 1:1 the other has left: a new line brings them back in, from this line on (dmRoom) -- unless they are let in no more
-        if (room.kind === 'dm' && room.members.length < 2) {
+        if (room.kind === 'dm' && room.members.length < new Set(room.pair).size) { // (a room with myself has one)
           const other = room.pair.find((id) => id !== key.id);
           if (!people.some((p) => p.id === other)) return sendError(res, 409, 'DM_GONE', '지금은 메신저를 쓰지 않는 사람이라 보낼 수 없어요.');
           Object.assign(room, (await messengerStore.dmRoom(key.id, other)).room);
