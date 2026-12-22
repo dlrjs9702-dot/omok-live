@@ -816,23 +816,22 @@ characterTest('공통 캐릭터: 기본 헤어·눈·피부 염색 저장과 실
   });
 });
 
-characterTest('공통 캐릭터: 구매 헤어·성형·아이템 염색 복원과 무지개 헤어 즉시 교체', async ({ browser, request }) => {
+characterTest('공통 캐릭터: 구매 헤어·아이템 염색 복원과 무지개 헤어 즉시 교체', async ({ browser, request }) => {
   test.setTimeout(180000);
   await commonCharacter(browser, request, '공통헤어성형', async ({ page, token, ready, lookRequest }) => {
     for (const id of ['avatar_hair_1', 'avatar_hair_5']) expect((await post(request, '/api/skins/buy', token, { skinId: id })).status).toBe(200);
     expect((await post(request, '/api/skins/equip', token, { skinId: 'avatar_hair_1' })).status).toBe(200);
-    expect((await post(request, '/api/avatar/surgery', token, { part: 'eyes', design: 'heart', requestId: lookRequest() })).status).toBe(200);
     expect((await post(request, '/api/avatar/dye', token, { itemId: 'avatar_hair_1', color: 'c12', requestId: lookRequest() })).status).toBe(200);
     await ready();
-    await expect.poll(() => page.evaluate(() => window.PlazaDebug().wardrobe), { timeout: 90000 }).toEqual(['wear.hair_twin_tail', 'wear.female_shirt', 'wear.short_skirt', 'wear.shoes', 'wear.eyes_heart']);
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().wardrobe), { timeout: 90000 }).toEqual(['wear.face_eyes_cheeks', 'wear.hair_twin_tail', 'wear.female_shirt', 'wear.short_skirt', 'wear.shoes']);
     expect(await page.evaluate(() => window.PlazaDebug().look.dye)).toEqual({ avatar_hair_1: '#eda3b8' });
-    // The remade rainbow part replaces the current hair on this same live skeleton, retaining the heart eyes.
+    // The remade rainbow part replaces the current hair on this same live skeleton.
     await page.keyboard.press('Escape'); await page.locator('#myInfoBtn').click();
     const equipped = page.waitForResponse(response => new URL(response.url()).pathname === '/api/skins/equip' && response.request().method() === 'POST');
     await page.locator('#myInfoSkinBody button[data-skin="avatar_hair_5"]').click();
     expect((await equipped).status()).toBe(200);
     await page.locator('#myInfoCloseBtn').click();
-    await expect.poll(() => page.evaluate(() => window.PlazaDebug().wardrobe), { timeout: 90000 }).toEqual(['wear.hair_rainbow', 'wear.female_shirt', 'wear.short_skirt', 'wear.shoes', 'wear.eyes_heart']);
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().wardrobe), { timeout: 90000 }).toEqual(['wear.face_eyes_cheeks', 'wear.hair_rainbow', 'wear.female_shirt', 'wear.short_skirt', 'wear.shoes']);
   });
 });
 

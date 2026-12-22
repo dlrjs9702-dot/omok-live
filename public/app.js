@@ -1570,7 +1570,7 @@
     { id: 'accessories', name: '소품 가게', open: () => openSkinShop('avatar:hat') }, // (v1.10.91: the 잡화점 is the new store of goods)
     { id: 'transform', name: '변신 의상실', open: () => openTransformShop() }, // v1.10.91 변신 따로 판매
     { id: 'store', name: '백화점', open: () => storeDoor(true) }, // v1.10.92 백화점: in through its door (the shops are its sectors inside)
-    { id: 'faces', name: '성형외과', open: () => openLookShop('surgery') },
+    { id: 'faces', name: '성형외과 · 쉬는 중', open: () => showToast('새 얼굴에 맞는 성형을 준비하는 중이라 잠시 쉬어요.') }, // 565 A (lib/skins.js SURGERY_OPEN): openLookShop('surgery') again when it opens
     { id: 'dye', name: '염색사', open: () => openLookShop('dye') },
     { id: 'records', name: '전적관', open: () => openPlazaWindow('전적관', [storyShelf(), byId('myRecordsCard')]) }, // (S1: the 기록관's bookshelf -- 이야기 책)
     { id: 'board', name: '게시판', open: () => { openPlazaWindow('게시판', [monthFestivalCard(), rosterNote(), byId('announcementsCard'), titleHall()].filter(Boolean)); plazaDialog.classList.add('boardMode'); } }, // (v1.10.215: 오늘의 근무표 first) // (창 2단계: a cork board) // v1.10.89 + 칭호 명예의 전당
@@ -1956,6 +1956,30 @@
   try { byId('newBodyToggle').checked = /[?&]body=old(&|$)/.test(location.search) || localStorage.getItem('gc.body226') === 'old'; } catch {} /* (545 「원래 몸으로 돌아가기」: the new body the default -- ticked, the old one on this device) */
   byId('newBodyToggle').addEventListener('change', (event) => { try { localStorage.setItem('gc.body226', event.target.checked ? 'old' : 'new'); const u = new URL(location.href); if (u.searchParams.has('body')) { u.searchParams.delete('body'); history.replaceState(history.state, '', u); } } catch {} /* (#770 review P3: the menu's choice wins -- an address's ?body= taken off) */ plaza.controller?.setNewBody?.(!event.target.checked); applyPlazaAvatar(); });
   byId('bugsDimToggle').addEventListener('change', (event) => { try { localStorage.setItem('gc.bugsDim', event.target.checked ? 'on' : 'off'); } catch {} plaza.controller?.setBugsDim?.(event.target.checked); });
+  /* 561 A: ?fps at the end of the address -- a small box with this device's frames (the last 10 s and everything since the page opened: average fps
+     and the 1 % low, the mean of the slowest 1 % of frames) and the memory the browser tells (Chrome: the page's JS heap; navigator.deviceMemory) --
+     the user's own phone measured by a screenshot. Gaps over 1 s (the tab hidden, the phone locked) are not frames */
+  let fpsOn = false; try { if (/[?&]fps(=|&|$)/.test(location.search)) sessionStorage.setItem('gc.fps', '1'); fpsOn = sessionStorage.getItem('gc.fps') === '1'; } catch {} /* (kept for the tab: the entry and its redirects keep it) */
+  if (fpsOn) {
+    const box = Object.assign(document.createElement('div'), { id: 'fpsBox' });
+    box.style.cssText = 'position:fixed;left:calc(6px + env(safe-area-inset-left));top:calc(6px + env(safe-area-inset-top));z-index:2147483647;pointer-events:none;background:rgba(0,0,0,.72);color:#fff;font:12px/1.35 ui-monospace,monospace;padding:6px 8px;border-radius:6px;white-space:pre';
+    document.body.appendChild(box);
+    const recent = []; const hist = new Uint32Array(1001); let n = 0; let total = 0; let last = 0; let shown = 0; /* (review 788: everything since the page opened as a 1-ms histogram -- the same size after hours, nothing sorted) */
+    const show = (count, ms, low) => (count ? `${((count * 1000) / ms).toFixed(1)} fps · 1% ${(1000 / low).toFixed(1)}` : '-');
+    const tick = (t) => {
+      const g = last ? t - last : 0; last = t;
+      if (g > 0 && g < 1000) { recent.push(g); hist[Math.round(g)] += 1; n += 1; total += g; }
+      if (t - shown > 1000) {
+        shown = t; let ms = 0; for (let k = recent.length - 1; k >= 0; k -= 1) { ms += recent[k]; if (ms >= 10000) { recent.splice(0, k); break; } }
+        const r = recent.reduce((a, v) => a + v, 0); const slow = recent.slice().sort((a, b) => b - a).slice(0, Math.max(1, Math.ceil(recent.length / 100)));
+        let want = Math.max(1, Math.ceil(n / 100)); let lowSum = 0; for (let b = 1000; b >= 0 && want > 0; b -= 1) { const k = Math.min(want, hist[b]); lowSum += k * b; want -= k; }
+        const heap = performance.memory ? `${Math.round(performance.memory.usedJSHeapSize / 1048576)} MB 사용 / ${Math.round(performance.memory.jsHeapSizeLimit / 1048576)} MB` : '모름';
+        box.textContent = `최근 10초  ${show(recent.length, r, slow.reduce((a, v) => a + v, 0) / slow.length)}\n전체 ${Math.round(total / 1000)}초  ${show(n, total, lowSum / Math.max(1, Math.ceil(n / 100)))}\n메모리  ${heap}${navigator.deviceMemory ? ` · 기기 ${navigator.deviceMemory} GB` : ''}\n${innerWidth}×${innerHeight} @${devicePixelRatio}`;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
   try { byId('walkBobToggle').checked = localStorage.getItem('gc.walkBob') !== 'off'; } catch {}
   byId('walkBobToggle').addEventListener('change', (event) => { try { localStorage.setItem('gc.walkBob', event.target.checked ? 'on' : 'off'); } catch {} plaza.controller?.setWalkBob?.(event.target.checked); });
   byId('motionSelect').value = motionMode();
@@ -5835,8 +5859,8 @@
   // window (each its shop's window as before, the prices as they were); stood up, the mirror is free for the next
   function openMirror() {
     const row = document.createElement('div'); row.className = 'goodBuy';
-    for (const [label, open] of [['머리 모양', () => openSkinShop('avatar:hair')], ['염색', () => openLookShop('dye')], ['얼굴', () => openLookShop('surgery')]]) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'primary'; b.textContent = label; b.addEventListener('click', () => { plazaDialog.close(); open(); }); row.append(b);
+    for (const [label, open] of [['머리 모양', () => openSkinShop('avatar:hair')], ['염색', () => openLookShop('dye')], ['얼굴 · 쉬는 중', null /* (565 A: closed) */]]) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'primary'; b.textContent = label; b.disabled = !open; b.addEventListener('click', () => { plazaDialog.close(); open(); }); row.append(b);
     }
     const note = document.createElement('p'); note.className = 'lookMeta'; note.textContent = '거울 앞에 앉았어요. 무엇을 바꿀까요?';
     const card = document.createElement('div'); card.className = 'mirrorCard'; card.append(note, row); openPlazaWindow('꾸미기 거울', [card]);
