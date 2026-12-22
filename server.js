@@ -10057,10 +10057,10 @@ async function requestHandler(req, res) {
     if (body.bigCatch) bigCatchAt.set(pointAccountForSession(session), nowMs()); else if (body.bigCatch === false) bigCatchAt.delete(pointAccountForSession(session));
     return sendJson(res, 200, { ok: true, always: dailyAlways });
   }
-  if (process.env.NODE_ENV === 'test' && pathname === '/api/test/contest/clock' && req.method === 'POST') { // move the contest's clock: 'live' (1 min in), 'end' (just after), 'after' (its tent down: none on), 'reset'
+  if (process.env.NODE_ENV === 'test' && pathname === '/api/test/contest/clock' && req.method === 'POST') { // move the contest's clock: 'soon' (1 min before), 'live' (1 min in), 'end' (just after), 'after' (its tent down: none on), 'reset'
     const body = await parseJson(req); const cfg = (await pointStore.worldValue('contest'))?.config; const k = IslandContest.dayContest(nowMs(), cfg); /* (today's) */
     if (body.forget) contestBoard = { id: null, rows: new Map() }; /* (485 Codex A1: as after a restart -- the board in memory gone) */
-    contestShiftMs = body.to === 'live' ? k.start + 60000 - nowMs() : body.to === 'end' ? k.end + 1000 - nowMs() : body.to === 'after' ? k.end + IslandContest.TENT_AFTER_MS + 60000 - nowMs() : 0;
+    contestShiftMs = body.to === 'soon' ? k.start - 60000 - nowMs() : body.to === 'live' ? k.start + 60000 - nowMs() : body.to === 'end' ? k.end + 1000 - nowMs() : body.to === 'after' ? k.end + IslandContest.TENT_AFTER_MS + 60000 - nowMs() : 0;
     if (body.to === 'live') { if ((await pointStore.worldValue('soloContestResult'))?.id === k.id) await pointStore.setWorldValue('soloContestResult', null); await pointStore.setWorldValue('contestHistory', ((await pointStore.worldValue('contestHistory')) || []).filter((h) => h.id !== k.id)); contestBoard = { id: null, rows: new Map() }; await pointStore.setWorldValue(`contestBoard:${k.id}`, null); } // (the real clock may have closed today's contest already, empty; 대회 순위: a fresh board each time -- the PC and phone runs on one local server left the PC's rows when the real clock had settled another day's in between)
     contestKindTest = body.to === 'reset' ? null : IslandContest.KINDS[body.kind] ? body.kind : contestKindTest;
     const c = await contestState(); if (c.phase === 'done') await settleContest(c); contestKeeperDuty(c); contestPhase = c.phase; broadcastIsland('contest', { phase: c.phase, id: c.id });

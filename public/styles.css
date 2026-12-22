@@ -3101,6 +3101,7 @@ body>.dressRoom{display:none} /* (bugs 10: the 성형외과·염색사 card wait
 #donationDialog .emptyState,#donationDialog .smallMuted,#donationDialog .skinShopStatus{color:#f3e3c3}
 #donationDialog .donationForm input{background:#fffdf6;color:var(--isle-ink);border:1px solid var(--isle-line)}
 body.plazaMode .toast{top:max(14px,env(safe-area-inset-top));bottom:auto;max-width:min(60vw,440px);background:var(--isle-field);color:var(--isle-ink);border:1px solid var(--isle-line);border-radius:4px;padding:14px 18px 12px;box-shadow:0 8px 18px rgba(60,40,20,.3);transform:translateX(-50%) rotate(-1deg);animation:isleNoteDrop .45s cubic-bezier(.2,1.4,.4,1)}
+body dialog[open]>.toast.toast{position:fixed;top:max(10px,env(safe-area-inset-top));bottom:auto;pointer-events:none}body dialog[open]>.toast.tappable{pointer-events:auto} /* (12-22: inside the topmost window, app.js placeToast -- on the screen's top edge, never in the way of the window's ✕) */
 body.plazaMode .toast::before{content:"";position:absolute;left:50%;top:-8px;width:64px;height:16px;margin-left:-32px;background:rgba(242,181,68,.55);transform:rotate(3deg)}
 @keyframes isleNoteDrop{from{transform:translateX(-50%) translateY(-120%) rotate(-6deg);opacity:0}to{transform:translateX(-50%) rotate(-1deg);opacity:1}}
 @media(prefers-reduced-motion:reduce){body.plazaMode .toast{animation:none}.plazaDialog.shopMode .goodCard,.plazaDialog.shopMode .myPetRow{transition:none}}

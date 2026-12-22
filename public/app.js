@@ -1306,7 +1306,12 @@
   // plazaMode (styles.css), and should a phone still scroll it (a keyboard, a drag) it goes back to the top at once; the
   // 문제 기록 carries what 100vh measures on this screen
   function measuredVh() { try { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:100vh;visibility:hidden;pointer-events:none'; document.body.append(d); const h = d.offsetHeight; d.remove(); return h; } catch { return null; } }
-  addEventListener('scroll', () => { if (document.body.classList.contains('plazaMode') && document.body.classList.contains('touchIsland') && (scrollY || scrollX)) scrollTo(0, 0); }, { passive: true });
+  // (12-22: not while something is being written -- an iPhone scrolls the page to keep the box above its keyboard, and put
+  // back it wrote behind it; put back once the box is left, or its keyboard shut with the box still picked: Android's back)
+  const unscroll = (evenWriting = false) => { if (document.body.classList.contains('plazaMode') && document.body.classList.contains('touchIsland') && (scrollY || scrollX) && (evenWriting || !document.activeElement?.matches?.('textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])'))) scrollTo(0, 0); };
+  addEventListener('scroll', () => unscroll(), { passive: true });
+  document.addEventListener('focusout', () => setTimeout(unscroll, 0)); /* (after the focus has moved: to another box it stays) */
+  window.visualViewport?.addEventListener('resize', () => { if (visualViewport.height * visualViewport.scale > innerHeight - 100) unscroll(true); });
 
   // 277 B ①: a line's leading emoji drawn as the sprite's icon (index.html #i-…) -- only one that has its icon (and not the start of a joined
   // emoji); anything else -- a name, someone's words, a game's mark -- left as it is. The closing 🎉 only of a 「🎉 … 🎉」 pair (#650 review)
@@ -1319,9 +1324,17 @@
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'ico'); svg.setAttribute('aria-hidden', 'true');
     const use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', `#i-${id}`); svg.append(use); el.prepend(svg);
   }
+  /* (12-22 검토 B: a window opened over the page covers all of it, a note too -- the note goes inside the topmost one (whose
+     backdrop is what lies at the corner), and back to its place when that shuts) */
+  function placeToast() {
+    const home = document.elementFromPoint(1, 1)?.closest('dialog[open]') || document.querySelector('dialog:modal')
+      || (document.body.classList.contains('plazaMode') ? document.getElementById('islandNoteLine') : document.body); /* (1.10.422 U7 D2: on the island the note line's one slot, under the 대회 띠) */
+    if (toast.parentElement !== home) home.append(toast);
+  }
+  document.addEventListener('close', (event) => { if (event.target.contains(toast)) placeToast(); }, true);
   function showToast(message, ms = 2800, onTap = null) { // (v1.10.257 onTap: a note that opens something -- a catch's 설명)
     iconLine(toast, message);
-    const home = document.body.classList.contains('plazaMode') ? document.getElementById('islandNoteLine') : document.body; if (toast.parentElement !== home) home.append(toast); /* (1.10.422 U7 D2: on the island the note line's one slot, under the 대회 띠) */
+    placeToast();
     toast.classList.toggle('tappable', Boolean(onTap)); toast.onclick = onTap ? () => { toast.classList.add('hidden'); onTap(); } : null;
     toast.classList.remove('hidden');
     clearTimeout(toastTimer);
@@ -1920,7 +1933,7 @@
   }
   // U4 조작법: the menu's card, PC and phone side by side; and on the first visit on this device (1.10.422 U7 D2: that visit's tab
   // only, was 3 days) a one-line band of the main keys in the note line (✕ closes it for good; not in tests unless asked: gc.testHint)
-  const CONTROLS_PC = [['W A S D · 방향키', '걷기'], ['Shift 누르고 있기', '뛰기'], ['SPACE', '눈앞의 것 하기 (말 걸기·줍기·들어가기)'], ['마우스 끌기', '시점 돌리기'], ['Q · E', '가까이·멀리'], ['V', '1인칭·3인칭'], ['I', '가방'], ['T 누르고 있기', '감정 표현'], ['B', '자전거'], ['Enter', '채팅'], ['Esc', '메뉴']];
+  const CONTROLS_PC = [['W A S D', '걷기'], ['Shift 누르고 있기', '뛰기'], ['SPACE', '눈앞의 것 하기 (말 걸기·줍기·들어가기)'], ['방향키 · 섬을 클릭하고 마우스', '시점 돌리기'], ['Q · E', '가까이·멀리'], ['V', '1인칭·3인칭'], ['I', '가방'], ['T 누르고 있기', '감정 표현'], ['B', '자전거'], ['Enter', '채팅'], ['Esc', '메뉴']];
   const CONTROLS_PHONE = [['왼쪽 아래 막대', '걷기'], ['「뛰기」 누르고 있기', '뛰기'], ['「걷기」', '느리게·보통'], ['「상호작용」', '눈앞의 것 하기 (말 걸기·줍기·들어가기)'], ['화면 끌기', '시점 돌리기'], ['두 손가락 벌리기·모으기', '가까이·멀리'], ['「시점」', '1인칭·3인칭'], ['「가방」', '가방'], ['😊', '감정 표현'], ['「채팅」', '채팅'], ['☰', '메뉴']];
   const CONTROLS_LINE = touchIsland ? '막대 걷기 · 「뛰기」 누르고 뛰기 · 「상호작용」 눈앞의 것 하기' : 'WASD 걷기 · Shift 뛰기 · SPACE 눈앞의 것 하기 · I 가방 · Enter 채팅 · Esc 메뉴'; /* (the hint band's line and, 1.10.467, the loading card's) */
   function openControls() {
@@ -5927,7 +5940,8 @@
       const head = document.createElement('p'); head.className = 'lostRequestLine'; head.textContent = wraps ? `${name}님에게 무엇을 선물할까요? (포장지 ${wraps}장)` : '선물 포장지가 필요해요. 잡화점에서 살 수 있어요.';
       const list = document.createElement('div'); list.className = 'giftList';
       if (wraps) for (const item of bagKinds(bag.items.filter((e) => !['lost', 'wallet', 'gift_wrap'].includes(e.itemId)))) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost'; b.append(itemIcon(item), ` ${item.name} ×${item.qty}`);
-        b.addEventListener('click', async () => { try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/gift', { method: 'POST', body: JSON.stringify({ plazaId, itemId: item.itemId, requestId: crypto.randomUUID() }) }); plazaDialog.close(); showToast(`🎁 ${name}님에게 ${item.name}을(를) 선물했어요.`); plaza.controller?.emote?.('bow'); } catch (error) { showToast(error.message, 4000); } });
+        const requestId = crypto.randomUUID(); /* (12-22: one number for this thing while the window is open -- pressed twice, or again after an answer that never came, one goes; the window opened again gives another) */
+        b.addEventListener('click', async () => { for (const x of list.children) x.disabled = true; try { const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {}); await api('/api/island/gift', { method: 'POST', body: JSON.stringify({ plazaId, itemId: item.itemId, requestId }) }); plazaDialog.close(); showToast(`🎁 ${name}님에게 ${item.name}을(를) 선물했어요.`); plaza.controller?.emote?.('bow'); } catch (error) { showToast(error.message, 4000); } finally { for (const x of list.children) x.disabled = false; } });
         list.append(b); }
       const close = document.createElement('button'); close.type = 'button'; close.className = 'primary'; close.textContent = '닫기'; close.addEventListener('click', () => plazaDialog.close());
       lostCard.replaceChildren(head, list, close); openTalk(name);
@@ -6418,13 +6432,15 @@
     const send = el('button', 'primary', `보내기 (오늘 ${d.left}통 남음)`); send.type = 'submit'; send.disabled = d.left <= 0;
     const status = el('p', 'smallMuted'); status.setAttribute('role', 'status');
     form.append(to, text, item, send, status);
+    let order = null; /* (12-22: the same letter sent again after an answer that never came goes once -- as the 염색사's lookRequest) */
     form.addEventListener('submit', async (event) => {
       event.preventDefault(); if (!to.value) { status.textContent = '받는 사람을 골라 주세요.'; return; }
       send.disabled = true;
       try {
+        const key = JSON.stringify([to.value, text.value, item.value]); if (order?.key !== key) order = { key, id: crypto.randomUUID() };
         const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
-        const r = await api('/api/island/mail/send', { method: 'POST', body: JSON.stringify({ to: to.value, text: text.value, itemId: item.value || null, requestId: crypto.randomUUID() }) });
-        showToast(`${r.to}님에게 편지를 보냈어요.`); plazaDialog.close();
+        const r = await api('/api/island/mail/send', { method: 'POST', body: JSON.stringify({ to: to.value, text: text.value, itemId: item.value || null, requestId: order.id }) });
+        showToast(`${r.to}님에게 편지를 보냈어요.`); order = null; plazaDialog.close();
       } catch (error) { status.textContent = error.message; send.disabled = false; }
     });
     box.append(el('h3', '', `받은 편지${d.unread ? ` (새 편지 ${d.unread})` : ''}`), list, el('h3', '', '편지 쓰기'), form);
