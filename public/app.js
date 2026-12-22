@@ -7511,12 +7511,13 @@
   }
 
   async function adminLogin(event) {
-    event.preventDefault();
+    event.preventDefault(); let device = ''; try { device = localStorage.getItem('gc.adminDevice') || ''; } catch {}
     try {
       const data = await api('/api/admin/login', {
         method: 'POST',
-        body: JSON.stringify({ password: adminPassword.value }),
+        body: JSON.stringify({ password: adminPassword.value, device }),
       });
+      if (data.device) { try { localStorage.setItem('gc.adminDevice', data.device); } catch {} } /* (this device known: others' tries never keep it out) */
       sessionToken = data.sessionToken;
       sessionRole = data.role;
       sessionLabel = data.label;

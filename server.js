@@ -749,6 +749,14 @@ function checkRateLimit(key, limit, windowMs) {
   return row.count <= limit;
 }
 
+const rateCount = (key, windowMs) => { const row = rateLimits.get(key); return row && nowMs() - row.startedAt < windowMs ? row.count : 0; }; // (looked at only -- not one more)
+// an address for a limit: an IPv6 one by its /64 (one home has all of it), an IPv4 inside IPv6 as itself
+function netOf(ip) {
+  const s = String(ip).split('%')[0]; if (require('node:net').isIP(s) !== 6) return s; const v4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(s); if (v4) return v4[1];
+  const [head, tail] = s.split('::'); const a = head ? head.split(':') : []; const b = tail ? tail.split(':') : [];
+  const all = tail === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b]; return `${all.slice(0, 4).map((x) => parseInt(x, 16).toString(16)).join(':')}::/64`;
+}
+
 function createSession({ role, label, guestKeyId = null }) {
   const token = newSecret(32);
   const t = nowMs();
@@ -1502,10 +1510,10 @@ async function stockingGift(account, now) {
   const t = festivalNow(); const fest = IslandCalendar.festivalAt(t, await calendarOverride());
   if (!fest?.id?.startsWith('christmas') || IslandCalendar.dayOf(t) !== (fest.feastDay || fest.end) || IslandCalendar.hourOf(t) < 6) return; /* (결정 234: the 25th -- the festival runs to 12-30) */
   const h = await homeOf(account); if (!(h?.pieces || []).some((p) => String(p.id).startsWith('xmas_stocking'))) return;
-  const id = `stocking-${fest.id}`; if (((await pointStore.questDoc(account, 'mail')).doc.letters || []).some((l) => l.id === id)) return;
+  const id = `stocking-${fest.id}`; const mine = (l) => l.id === id && l.from === 'santa'; if (((await pointStore.questDoc(account, 'mail')).doc.letters || []).some(mine)) return;
   const got = await pointStore.islandGive({ userId: account, claimId: `stocking:${account}:${fest.id}`, itemId: 'candy', qty: 2 }, now).catch(() => null);
   if (!got || got.reason) return; /* (a full bag: tried again at the next look) */
-  await pointStore.questApply(account, 'mail', (d) => ((d.letters || []).some((l) => l.id === id) ? null : { doc: { ...d, letters: Together.withLetter(d.letters, { id, from: 'santa', fromName: '산타', text: '메리 크리스마스! 걸어 둔 양말에 사탕 주머니 두 개를 넣고 갔어요. 가방을 열어 보세요. 내년에도 양말 걸어 두는 거 잊지 말아요!', itemId: 'candy', itemName: IslandItems.ITEMS.candy?.name || '사탕 주머니', at: now, read: false }, now) } }));
+  await pointStore.questApply(account, 'mail', (d) => ((d.letters || []).some(mine) ? null : { doc: { ...d, letters: Together.withLetter(d.letters, { id, from: 'santa', fromName: '산타', text: '메리 크리스마스! 걸어 둔 양말에 사탕 주머니 두 개를 넣고 갔어요. 가방을 열어 보세요. 내년에도 양말 걸어 두는 거 잊지 말아요!', itemId: 'candy', itemName: IslandItems.ITEMS.candy?.name || '사탕 주머니', at: now, read: false }, now) } }));
 }
 // 주민세 고지서: each unpaid bill a letter in my 우체통, from the 관공서 (its own stamp) -- once a bill (its id the bill's day)
 // 1.10.339 섬 벼룩시장 (lib/island-flea.js): the board's state (world value `flea`), read and written inside worldEdit only
@@ -6242,14 +6250,21 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/api/admin/login' && req.method === 'POST') {
-    const ip = clientIp(req);
-    if (!checkRateLimit(`admin-login:${ip}`, 5, 15 * 60 * 1000)) {
+    /* wrong ones counted: 5 a quarter hour an address, 60 in all. A device the administrator has logged in on (its own token -- it opens
+       nothing by itself) has a count of its own, so the tries of others never keep the administrator out */
+    const span = 15 * 60 * 1000; const body = await parseJson(req); const device = String(body.device || '').slice(0, 100); const known = Boolean(device) && ((await pointStore.worldValue('adminDevices').catch(() => null)) || []).includes(deviceHash(device));
+    const own = known ? `admin-login-device:${deviceHash(device)}` : `admin-login:${netOf(clientIp(req))}`; /* (from here to the count no await: many at once are still counted one by one) */
+    if (rateCount(own, span) >= (known ? 10 : 5) || (!known && rateCount('admin-login-all', span) >= 60)) {
+      if (checkRateLimit('admin-login-shut', 1, span)) console.warn('[admin] 로그인 시도 제한에 걸림');
       return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '로그인 시도가 너무 많습니다. 15분 후 다시 시도해 주세요.');
     }
-    const body = await parseJson(req);
-    if (!safeEqualText(body.password || '', ADMIN_PASSWORD)) return sendError(res, 403, 'BAD_PASSWORD', '관리자 비밀번호가 올바르지 않습니다.');
-    const session = createSession({ role: 'admin', label: '관리자' });
-    return sendJson(res, 200, { sessionToken: session.token, role: 'admin', label: session.label });
+    if (!safeEqualText(body.password || '', ADMIN_PASSWORD)) {
+      checkRateLimit(own, 0, span); if (!known) checkRateLimit('admin-login-all', 0, span); console.warn(`[admin] 로그인 실패 · 최근 15분 ${rateCount(known ? own : 'admin-login-all', span)}번${known ? ' (들어온 적 있는 기기)' : ''}`);
+      return sendError(res, 403, 'BAD_PASSWORD', '관리자 비밀번호가 올바르지 않습니다.');
+    }
+    rateLimits.delete(own); const session = createSession({ role: 'admin', label: '관리자' }); const token = known ? null : newSecret(32);
+    if (token) await worldEdit(async () => pointStore.setWorldValue('adminDevices', [deviceHash(token), ...((await pointStore.worldValue('adminDevices')) || [])].slice(0, 10))).catch((error) => console.error('[admin] 기기 기억 실패:', error.message));
+    return sendJson(res, 200, { sessionToken: session.token, role: 'admin', label: session.label, ...(token ? { device: token } : {}) });
   }
 
   // Game Center points: read the balance (creating the account with its one-time grant) and claim
@@ -6418,7 +6433,7 @@ async function requestHandler(req, res) {
     if (result.reason === 'owned') return sendError(res, 409, 'ALREADY_OWNED', `${key.label}님은 이미 가지고 있어요.`);
     notifyPointsChanged([account]);
     const now = nowMs(); const fromName = String(session.label || (session.role === 'admin' ? '관리자' : '게스트')).slice(0, 24);
-    const letter = { id: requestId, from: session.guestKeyId || 'admin', fromName, text: note || `${skin.name}을(를) 선물했어요!`, itemId: null, skinId: skin.id, skinName: skin.name, at: now, read: false };
+    const letter = { id: `p-${requestId}`, from: session.guestKeyId || 'admin', fromName, text: note || `${skin.name}을(를) 선물했어요!`, itemId: null, skinId: skin.id, skinName: skin.name, at: now, read: false };
     await pointStore.questApply(to, 'mail', (d) => ((d.letters || []).some((l) => l.id === letter.id) ? null : { doc: { ...d, letters: Together.withLetter(d.letters, letter, now) } }));
     notifyAccount(to, 'mail', { from: fromName }); notifyAccount(to, 'skins', {});
     return sendJson(res, 200, { ok: true, skinId: skin.id, to: key.label, balance: result.balance });
@@ -8907,7 +8922,7 @@ async function requestHandler(req, res) {
       if (out.reason === 'missing') return sendError(res, 409, 'NOT_IN_BAG', '가방에 없어요.');
       if (out.reason === 'full') return sendError(res, 409, 'THEIR_BAG_FULL', '상대의 가방이 가득 찼습니다.');
     }
-    const now = nowMs(); const letter = { id: requestId, from: session.guestKeyId || 'admin', fromName: String(session.label || (session.role === 'admin' ? '관리자' : '게스트')).slice(0, 24), text, itemId, itemName: itemId ? (IslandItems.ITEMS[itemId]?.name || null) : null, at: now, read: false };
+    const now = nowMs(); const letter = { id: `p-${requestId}` /* (a person's: never one of the server's own ids) */, from: session.guestKeyId || 'admin', fromName: String(session.label || (session.role === 'admin' ? '관리자' : '게스트')).slice(0, 24), text, itemId, itemName: itemId ? (IslandItems.ITEMS[itemId]?.name || null) : null, at: now, read: false };
     const put = await pointStore.questApply(to, 'mail', (d) => ((d.letters || []).some((l) => l.id === letter.id) ? null : { doc: { ...d, letters: Together.withLetter(d.letters, letter, now) } }));
     if (!put?.doc) await giveBack(); // (the same letter again: not counted twice)
     notifyAccount(to, 'mail', { from: letter.fromName });
@@ -11687,7 +11702,9 @@ async function requestHandler(req, res) {
     const temporary = crypto.randomBytes(9).toString('base64url').slice(0, 10);
     const row = await accessStore.setPassword(resetMatch[1], await hashPassword(temporary));
     if (!row) return sendError(res, 404, 'NO_LOGIN', '아이디가 설정된 계정만 초기화할 수 있습니다.');
-    dropAccountTokens(row.id);
+    dropAccountTokens(row.id); /* (and all it was open on -- as when its owner changes it: the games, the kept logins, the messenger's open lines) */
+    invalidateGuestSessions(row.id, '비밀번호가 초기화되어 이 접속은 종료되었습니다. 새 비밀번호로 로그인해 주세요.'); await dropDevices((d) => d.keyId !== row.id);
+    for (const line of [...(messengerStreams.get(row.id) || [])]) { try { line.end(); } catch {} }
     return sendJson(res, 200, { ok: true, loginId: row.loginId, password: temporary });
   }
 

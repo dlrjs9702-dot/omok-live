@@ -127,8 +127,12 @@ test('계정 API: 가입 신청 → 승인 대기 → 승인 → 로그인 → �
 
   // 관리자 비밀번호 초기화
   const keyId = (await req('/api/admin/keys', admin)).data.keys.find((k) => k.loginId === 'player_1').id;
+  const kept = (await call('/api/account/login', { loginId: 'player_1', password: 'newsecret1', keepGame: true, device: '예전 기기' })).data.deviceToken; assert.ok(kept);
+  const byDevice = () => fetch(base + '/api/account/device-login', { method: 'POST', headers: { 'X-Messenger-Device': kept, 'X-Forwarded-For': '10.78.0.1' } }).then((r) => r.status);
+  assert.equal(await byDevice(), 200); const open = (await entry({ account })).session; assert.ok(open);
   const reset = (await req(`/api/admin/keys/${keyId}/password-reset`, admin, {})).data;
   assert.equal(reset.loginId, 'player_1');
+  assert.equal(await byDevice(), 401, '자동 로그인도 끝남'); assert.equal((await req('/api/session', open)).data.authenticated, false, '열려 있던 게임도 끝남');
   assert.equal((await call('/api/account/me', undefined, account)).status, 401); // logins end
   assert.equal((await call('/api/account/login', { loginId: 'player_1', password: reset.password })).status, 200);
 
