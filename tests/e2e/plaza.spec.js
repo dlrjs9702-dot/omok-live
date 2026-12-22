@@ -1322,10 +1322,11 @@ test('운반·전달: 주운 분실물을 들고 걷고, 다른 사람에게도 
   // (CI 3차, flaky at 1179: SPACE read and pressed at once while the thing is what it reaches -- and again until it is in my
   // hands: a press taken by an islander walking by, or the server's answer missed, is not the end)
   await expect.poll(async () => { if ((await page.evaluate(() => window.PlazaDebug().carry)).mine === lost.id) return true; await spaceOn(page, `ev:lost_item:${lost.id}`); await page.waitForTimeout(1000); return (await page.evaluate(() => window.PlazaDebug().carry)).mine === lost.id; }, { timeout: 30000, intervals: [500] }).toBe(true);
-  await expect.poll(() => page.evaluate(() => window.PlazaDebug().carry), { timeout: 15000 }).toMatchObject({ mine: lost.id, arms: true, held: true });
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().carry), { timeout: 15000 }).toMatchObject({ mine: lost.id, arms: true, held: true, front: true });
+  if (process.env.SHOT_DIR) for (const [n, at] of [['front', [1.6, 1.6, 2.6]], ['side', [2.8, 1.5, 0.2]]]) { await page.evaluate((v) => window.PlazaDebug().camNear(v, [0, 1.1, 0]), at); await page.waitForTimeout(700); await page.screenshot({ path: `${process.env.SHOT_DIR}/carry-${n}.png` }); await page.evaluate(() => window.PlazaDebug().camNear(null)); }
   // walking with it
   await page.keyboard.down('KeyW'); await page.waitForTimeout(700); await page.keyboard.up('KeyW');
-  expect(await page.evaluate(() => window.PlazaDebug().carry)).toMatchObject({ mine: lost.id, arms: true, held: true });
+  expect(await page.evaluate(() => window.PlazaDebug().carry)).toMatchObject({ mine: lost.id, arms: true, held: true, front: true });
   // someone else nearby sees it in my hands
   const here = await page.evaluate(() => ({ x: window.PlazaDebug().x, z: window.PlazaDebug().z }));
   await b.page.evaluate(([x, z]) => window.PlazaWarp(x + 3, z), [here.x, here.z]);
