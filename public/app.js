@@ -4393,7 +4393,7 @@
     card.append(line('재료로 쓰기', 'lookMeta upkeepHead'));
     const crafts = document.createElement('div'); crafts.className = 'upkeepCrafts';
     const NAMES = { weed: '잡초', stone: '작은 돌', branch: '나뭇가지', star_fragment: '별 조각', star_fragment_shiny: '반짝이는 별 조각' }; /* (366: the star furniture -- more than one kind a recipe) */
-    for (const [key, r] of Object.entries(FARM.CRAFTS)) { const takes = Object.entries(r.takes); const b = btn(`${r.name} 만들기 · ${takes.map(([id, n]) => `${NAMES[id] || id} ${n}개`).join(' + ')}`, 'secondary', post({ action: 'craft', recipe: key }, (o) => `${o.made}을(를) 만들었어요.${o.good ? ' 가구 창고에 넣었어요.' : ''}`)); b.disabled = takes.some(([id, n]) => held(items, id) < n); crafts.append(b); }
+    for (const [key, r] of Object.entries(FARM.CRAFTS)) { const takes = Object.entries(r.takes); const b = btn(`${r.name} 만들기 · ${takes.map(([id, n]) => `${NAMES[id] || id} ${n}개`).join(' + ')}`, 'secondary', post({ action: 'craft', recipe: key, requestId: stockRid() }, (o) => `${o.made}을(를) 만들었어요.${o.good ? ' 가구 창고에 넣었어요.' : ''}`)); b.disabled = takes.some(([id, n]) => held(items, id) < n); crafts.append(b); }
     card.append(crafts, status); openPlazaWindow('🧰 손보기 상자', [card], 'm');
   }
   let yardWeedBusy = false;

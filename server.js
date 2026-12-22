@@ -8273,19 +8273,25 @@ async function requestHandler(req, res) {
         const done = await worldEdit(async () => { const owned = (await pointStore.worldValue(`furniture:${account}`)) || []; if (!owned.some((p) => p.claim === claim)) await pointStore.setWorldValue(`furniture:${account}`, [...owned, { uid: o.uid, id: o.good, at: o.at, claim }]); return true; }).catch(() => false);
         return { ok: Boolean(done) };
       };
-      const settle = (n) => upkeepApply(account, (d) => ((d.owed || []).some((o) => o.n === n) ? { doc: { ...d, owed: d.owed.filter((o) => o.n !== n) } } : null)).catch(() => null);
+      // (this press's own number, kept with what it made: its answer lost and asked again -- that thing, nothing more taken)
+      const rid = /^[A-Za-z0-9_-]{8,64}$/.test(String(body.requestId || '')) ? String(body.requestId) : null; const madeBy = (d) => (rid ? (d?.crafts || []).find((c) => c.rid === rid) : null);
+      const noted = (d, o) => (rid && !madeBy(d) ? { crafts: [...(d.crafts || []).slice(-19), { rid, n: o.n, recipe: o.recipe, ...(o.good ? { good: o.good, uid: o.uid } : {}) }] } : {});
+      const settle = (own) => upkeepApply(account, (d) => ((d.owed || []).some((o) => o.n === own.n) ? { doc: { ...d, owed: d.owed.filter((o) => o.n !== own.n), ...noted(d, own) } } : null)).catch(() => null);
       const reply = async (o, bag) => {
         const g = await deliver(o); const made = IslandFarm.CRAFTS[o.recipe]?.name || r.name;
         if (!g.ok) return g.full ? sendError(res, 409, 'BAG_FULL', `가방이 가득 찼어요. 가방을 비우고 다시 만들기를 누르면 ${made}을(를) 받아요.`) : sendError(res, 503, 'CRAFT_OWED', `${made}을(를) 아직 못 넣었어요. 다시 만들기를 누르면 받아요.`);
-        await settle(o.n);
+        await settle(o);
         return sendJson(res, 200, { ok: true, made, ...(o.good ? { good: o.good, uid: o.uid } : {}), bag: g.bag || bag, ...(o.recipe !== body.recipe ? { owed: true } : {}) });
       };
-      const owedNow = ((await pointStore.questDoc(account, 'upkeep')).doc?.owed || [])[0];
+      const mine = (await pointStore.questDoc(account, 'upkeep')).doc; const was = madeBy(mine); const wasOwed = was && (mine.owed || []).find((o) => o.n === was.n);
+      if (was && !wasOwed) return sendJson(res, 200, { ok: true, made: IslandFarm.CRAFTS[was.recipe]?.name || r.name, ...(was.good ? { good: was.good, uid: was.uid } : {}), again: true });
+      const owedNow = wasOwed || (mine?.owed || [])[0];
       if (owedNow) return reply(owedNow, null);
       if (r.item) { const bag = (await pointStore.questDoc(account, 'upkeep')).bag || []; const after = IslandItems.takeFromBag(bag, itemId, qty); if (after && !IslandItems.addToBag(after, r.item, 1, null, null, IslandItems.capOf(account))) return bagFull(res, r.item); } /* (room for what is made, checked first) */
       const uid = `y${now.toString(36)}${crypto.randomBytes(3).toString('hex')}`;
       const takes = Object.entries(r.takes).map(([id, n]) => ({ itemId: id, qty: n })); /* (366 별 가구: a recipe of more than one -- the fragments and the shiny one -- all taken in the one step) */
-      const out = await upkeepApply(account, (d, bag) => { if (takes.some((t) => bagCount(bag, t.itemId) < t.qty)) return { error: 'MISSING' }; const n = (d.crafted || 0) + 1; return { doc: { ...d, crafted: n, owed: [...(d.owed || []), { n, recipe: body.recipe, at: now, ...(r.item ? { item: r.item } : { good: r.good, uid }) }] }, take: takes.length === 1 ? takes[0] : takes }; });
+      const out = await upkeepApply(account, (d, bag) => { if (madeBy(d)) return { error: 'AGAIN' }; if (takes.some((t) => bagCount(bag, t.itemId) < t.qty)) return { error: 'MISSING' }; const n = (d.crafted || 0) + 1; const o = { n, recipe: body.recipe, at: now, ...(r.item ? { item: r.item } : { good: r.good, uid }) }; return { doc: { ...d, crafted: n, owed: [...(d.owed || []), o], ...noted(d, o) }, take: takes.length === 1 ? takes[0] : takes }; });
+      if (out?.error === 'AGAIN') return sendError(res, 409, 'ALREADY_DONE', '이미 처리한 요청이에요.');
       if (!out?.doc) return sendError(res, 409, 'MISSING', `${takes.map((t) => `${IslandItems.ITEMS[t.itemId]?.name || t.itemId} ${t.qty}개`).join(', ')}가 있어야 해요.`);
       return reply(out.doc.owed[out.doc.owed.length - 1], out.bag);
     }
