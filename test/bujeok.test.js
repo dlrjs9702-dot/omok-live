@@ -12,7 +12,7 @@ const path = require('node:path');
 const Bujeok = require('../lib/bujeok');
 const { boot, sleep } = require('../test-support/test-server');
 
-const part = (s) => JSON.parse(Buffer.from(s, 'base64url')); const STATE = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'; const HOME = 'https://bujeok.geonmaru.net/';
+const part = (s) => JSON.parse(Buffer.from(s, 'base64url')); const STATE = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'; const HOME = 'https://bujeok.example/';
 const good = (text, keys) => { const [h, b, s] = text.split('.'); const jwk = keys.find((k) => k.kid === part(h).kid); return Boolean(jwk) && crypto.verify(null, Buffer.from(`${h}.${b}`), crypto.createPublicKey({ format: 'jwk', key: jwk }), Buffer.from(s, 'base64url')); };
 
 test('부적록 입장권: 「맞춰 보기」 값 그대로 · 모양 · 열쇠 바꾸기', () => {

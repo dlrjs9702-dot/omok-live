@@ -74,7 +74,7 @@ module.exports = defineConfig({
         ADMIN_PASSWORD: adminPassword,
         DATA_DIR: dataDir,
         DATABASE_URL: '',
-        BUJEOK_HOME: 'https://bujeok.geonmaru.net/', // 583: the way into 부적록 on (bujeok.spec.js answers for that address itself)
+        BUJEOK_HOME: 'https://bujeok.example/', // 583: the way into 부적록 on (bujeok.spec.js answers for that address itself)
       },
     },
   } : {}),

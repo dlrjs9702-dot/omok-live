@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const adminPassword = process.env.PLAYWRIGHT_ADMIN_PASSWORD || 'playwright-test-password';
-const HOME = 'https://bujeok.geonmaru.net/'; const STATE = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
+const HOME = 'https://bujeok.example/'; const STATE = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
 let n = 0; const ip = () => `100.83.${process.pid % 250}.${(++n + Math.floor(Math.random() * 200)) % 250 + 1}`;
 
 // 583 부적록 들어가기 (/bujeok): sent here by the sister game (its address answered by the test) -- the island's login, straight back in the same
