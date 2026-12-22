@@ -16,6 +16,7 @@ test('아이언맨 역분사: 날다가 반대로 누르면 방향 그대로 멈
     await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); localStorage.setItem('gc.testRealView', '1'); localStorage.setItem('gc.ironEngine', '1'); });
     expect((await post(request, '/api/skins/buy', who.token, { skinId: 'avatar_tf_ironman' })).status).toBe(200);
     expect((await post(request, '/api/skins/equip', who.token, { skinId: 'avatar_tf_ironman' })).status).toBe(200);
+    expect((await post(request, '/api/test/quest/grant', who.token, {})).status).toBe(200); /* (the abilities mine, as after their stories) */
     await page.reload(); await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
     await page.evaluate(([a, b]) => window.PlazaWarp(a, b), [Q.BEACH.x, Q.BEACH.z]); await page.waitForTimeout(1500);
     await expect.poll(async () => (await page.evaluate(() => window.PlazaDebug().carInfo().doors)).includes('fly:toggle'), { timeout: 30000 }).toBe(true);
