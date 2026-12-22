@@ -108,7 +108,7 @@ test('아이디 없는 입장 파일 계정: 아이디·비밀번호 설정 뒤�
 test('한 기기를 여럿이: 로그아웃하면 메신저 서랍이 비고, 다른 사람이 로그인하면 앞사람의 자동 로그인이 남지 않음', async ({ page, request }) => {
   const admin = (await api(request, '/api/admin/login', null, { password: adminPassword })).data.sessionToken; const stamp = Date.now().toString(36); await page.setExtraHTTPHeaders({ 'X-Forwarded-For': ip() });
   for (const [k, id] of ['a', 'b'].entries()) {
-    await api(request, '/api/account/signup', null, { realName: id, loginId: `sh${id}_${stamp}`, password: 'secret123', nickname: `같이${id}${(Date.now() + k) % 100000}` });
+    await api(request, '/api/account/signup', null, { realName: id, loginId: `sh${id}_${stamp}`, password: 'secret123', nickname: `같이${(Date.now() + k) % 100000}` });
     const row = (await api(request, '/api/admin/signups', admin)).data.signups.find((s) => s.loginId === `sh${id}_${stamp}`); await api(request, `/api/admin/signups/${row.id}/approve`, admin, {});
     const key = (await api(request, '/api/admin/keys', admin)).data.keys.find((x) => x.loginId === `sh${id}_${stamp}`); await api(request, `/api/admin/keys/${key.id}/messenger`, admin, { allowed: true });
   }
