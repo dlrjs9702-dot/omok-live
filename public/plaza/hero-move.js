@@ -39,15 +39,16 @@
 
   /* one frame of a heavy flyer. s = { yaw, speed, vx, vz } (yaw as atan2(x, z)); wish = the way the keys point, or null for none */
   function inertiaStep(s, wish, dt, P = IRON) {
-    let { yaw, speed } = s; let brake = false;
+    let { yaw, speed, vx: x0, vz: z0 } = s;
+    { const v = Math.hypot(x0, z0); if (v > P.top) { x0 *= P.top / v; z0 *= P.top / v; speed = Math.max(0, x0 * Math.sin(yaw) + z0 * Math.cos(yaw)); } } /* (네온 hero-brake #2: the top lower than it goes -- a slide into the swamp) */
     if (wish != null && speed > 0 && Math.abs(wrap(wish - yaw)) > BRAKE.angle) { /* (사용자 12-21 역분사: the keys the other way while moving -- a hard stop in BRAKE.s, the heading held; stopped, it turns on the spot as hovering) */
-      const was = speed; speed = Math.max(0, speed - (P.top / BRAKE.s) * dt); brake = true;
-      const hx = Math.sin(yaw); const hz = Math.cos(yaw); const side = (s.vx * hz - s.vz * hx) * (was > 0 ? speed / was : 0);
-      return { yaw, speed, vx: hx * speed + hz * side, vz: hz * speed - hx * side, brake };
+      const was = speed; const a = P.top / BRAKE.s; speed = Math.max(0, was - a * dt); const k = speed / was;
+      const f = dt > 0 ? (Math.min(dt, was / a) * (1 + k)) / 2 / dt : 0; /* (mx, mz: the frame's mean velocity, to move by -- the same stop at 20 and 144 fps, 네온 hero-brake #1) */
+      return { yaw, speed, vx: x0 * k, vz: z0 * k, mx: x0 * f, mz: z0 * f, brake: true };
     }
     if (wish != null) { const d = wrap(wish - yaw); yaw = speed < P.spin ? wish /* (hovering: turns on the spot) */ : wrap(yaw + Math.sign(d) * Math.min(Math.abs(d), P.turn * dt)); speed = Math.min(P.top, speed + P.accel * dt); }
     else speed = Math.max(0, speed - P.coast * dt);
-    const hx = Math.sin(yaw); const hz = Math.cos(yaw); const side = (s.vx * hz - s.vz * hx) * Math.pow(P.slide, dt); /* (along the heading: the speed; across it: what was left, fading) */
+    const hx = Math.sin(yaw); const hz = Math.cos(yaw); const side = (x0 * hz - z0 * hx) * Math.pow(P.slide, dt); /* (along the heading: the speed; across it: what was left, fading) */
     let vx = hx * speed + hz * side; let vz = hz * speed - hx * side;
     const v = Math.hypot(vx, vz); if (v > P.top) { vx *= P.top / v; vz *= P.top / v; speed = Math.max(0, vx * hx + vz * hz); /* (네온 785 #1: the speed along the heading cut with it -- else letting go coasts down from the top, not from what is left) */ } /* (사용자 12-21: a turn or the reverse key added the slide on top of the full speed -- 28 m/s for 아이언맨's 16; never over the top) */
     return { yaw, speed, vx, vz };
@@ -77,5 +78,5 @@
     return null;
   }
 
-  return { IRON, CAPE, CAR, CAP, BRAKE, dashOn, dashReady, SWING, swingStart, swingAt, SEA_FLOOR, ALT, altStep, inertiaStep, engineStep, nearestShore };
+  return { IRON, CAPE, CAR, CAP, BRAKE, wrap, dashOn, dashReady, SWING, swingStart, swingAt, SEA_FLOOR, ALT, altStep, inertiaStep, engineStep, nearestShore };
 }));

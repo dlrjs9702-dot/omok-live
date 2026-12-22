@@ -122,3 +122,14 @@ test('변신 이동: 반대로 누르면 약 0.5초에 멈춘 뒤 그쪽으로 �
     assert.ok(s.vz < -1, `${P.top}: then away the other way (${s.vz.toFixed(1)})`);
   }
 });
+
+// 네온 hero-brake #1 · #2: the same stop at any frame rate, and never over the top (a slide taken into the swamp) while braking
+test('변신 이동: 역분사 정지 거리는 프레임과 상관없이 같고, 늪에서도 최고 속도를 안 넘음', () => {
+  const H = require('../public/plaza/hero-move.js');
+  for (const P of [H.IRON, H.CAR, H.CAPE]) {
+    const stop = (fps) => { let s = { yaw: 0, speed: P.top, vx: 0, vz: P.top }; let d = 0; for (let i = 0; i < fps; i += 1) { s = H.inertiaStep(s, s.speed > 0 ? Math.PI : null, 1 / fps, P); d += (s.mz ?? s.vz) / fps; } return d; };
+    const want = (P.top * H.BRAKE.s) / 2; for (const fps of [20, 33, 60, 144]) assert.ok(Math.abs(stop(fps) - want) < 1e-6, `${P.top} at ${fps} fps: ${stop(fps)} m, not ${want}`);
+  }
+  const swamp = { ...H.CAR, top: H.CAR.swamp }; const slide = { yaw: 0, speed: 14, vx: 14, vz: 14 };
+  for (const wish of [Math.PI, 0, null]) { const s = H.inertiaStep(slide, wish, 1 / 60, swamp); assert.ok(Math.hypot(s.vx, s.vz) <= swamp.top + 1e-9 && Math.hypot(s.mx ?? 0, s.mz ?? 0) <= swamp.top + 1e-9, `into the swamp, wish ${wish}: ${Math.hypot(s.vx, s.vz)}`); }
+});

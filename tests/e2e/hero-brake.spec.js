@@ -33,6 +33,11 @@ test('아이언맨 역분사: 날다가 반대로 누르면 방향 그대로 멈
     expect(seen.brake, '역분사가 걸림').toBe(true);
     for (const y of seen.yaw) expect(Math.abs(Math.atan2(Math.sin(y - before.yaw), Math.cos(y - before.yaw))), '멈추는 동안 방향 그대로').toBeLessThan(0.05);
     expect(top, '최고 16 m/s를 넘지 않음').toBeLessThanOrEqual(16.01);
+    /* (네온 hero-brake #3: landed in the middle of a brake -- the brake and its pose over with it; F pressed in the page, in the brake's own frame) */
+    await page.keyboard.down('KeyW'); await expect.poll(async () => (await hero()).speed, { timeout: 60000 }).toBeGreaterThan(10); await page.keyboard.up('KeyW');
+    const landed = page.evaluate(() => new Promise((done) => { const t0 = performance.now(); const tick = () => { const h = window.PlazaDebug().heroInfo(); if (h.brake || performance.now() - t0 > 15000) { document.getElementById('plazaStage').dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF', key: 'f', bubbles: true })); done(h.brake); } else requestAnimationFrame(tick); }; tick(); }));
+    await page.keyboard.down('KeyS'); expect(await landed, '다시 역분사').toBe(true); await page.keyboard.up('KeyS');
+    await expect.poll(() => page.evaluate(() => { const h = window.PlazaDebug().heroInfo(); return [window.PlazaDebug().flyInfo().on, h.brake, /Brake$/.test(h.clip || '')]; }), { timeout: 5000 }).toEqual([false, false, false]);
   } finally {
     await Promise.all([post(request, '/api/admin/switches', admin, { heroMove: false }), request.post('/api/admin/island/ability', { headers: { 'X-Session-Token': admin }, data: { id: 'fly_jet', on: false } })]);
     await who.context.close();
