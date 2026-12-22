@@ -4073,7 +4073,7 @@
       if (furnitureBusy) return; furnitureBusy = true; buy.disabled = true;
       try {
         const p = plaza.controller?.pose?.(); if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
-        const r = await sameOrder(`furniture:${slot}:${d.name}`, (requestId) => api('/api/island/furniture/buy', { method: 'POST', body: JSON.stringify({ slot, requestId }) }));
+        const r = await api('/api/island/furniture/buy', { method: 'POST', body: JSON.stringify({ slot, requestId: crypto.randomUUID() }) });
         plazaDialog.close(); showToast(`${r.name} — 가구 창고에 넣었어요`, 4000); await refreshFurniture(); /* (the points: the server tells, notifyPointsChanged) */
       } catch (error) { showToast(error.message, 4000); await refreshFurniture(); } finally { furnitureBusy = false; buy.disabled = false; }
     });
@@ -4963,13 +4963,6 @@
     get: (key) => { const r = goodReq.all()[key]; return r && r.who === sessionLabel && Date.now() - r.at < 86400e3 ? r : null; },
     set: (key, r) => { try { const m = goodReq.all(); for (const k of Object.keys(m)) if (!(Date.now() - m[k].at < 86400e3)) delete m[k]; if (r) m[key] = { ...r, who: sessionLabel, at: Date.now() }; else delete m[key]; localStorage.setItem('gc.goodRequest', JSON.stringify(m)); } catch {} },
   };
-  /* (12-22: 가구 · 주식 the same way -- one order, one id until a success or a refusal; 429 is neither) */
-  const orderIds = new Map(); // (no storage: in memory)
-  async function sameOrder(key, send) {
-    const kept = goodReq.get(key) || orderIds.get(key); const r = { id: kept && Date.now() - kept.at < 600e3 ? kept.id : crypto.randomUUID(), at: Date.now() }; goodReq.set(key, r); orderIds.set(key, r); // (ten minutes: the same order hours later is a new one)
-    const over = () => { goodReq.set(key, null); orderIds.delete(key); };
-    try { const out = await send(r.id); over(); return out; } catch (error) { if (error.status >= 400 && error.status < 500 && error.status !== 429) over(); throw error; }
-  }
   let goodRequest = null; /* (475 Codex 461-470 b-1: an answer lost -- the same order again keeps its id, so the server gives the first one's result; a new one after a success or a refusal) */
   function openGood(id) {
     const g = storeGoods.find((x) => x.id === id); if (!g || !g.price) { showToast('곧 판매할 물건이에요.'); return; }
@@ -6169,7 +6162,7 @@
     qty.addEventListener('input', preview); preview();
     const order = (side) => async (ev) => {
       const n = Math.floor(Number(qty.value)); const btn = ev.currentTarget; btn.disabled = true; /* (Codex 311-320 #10: kept before the await) */
-      try { const r = await sameOrder(`stock:${code}:${side}:${n}`, (requestId) => api('/api/island/stocks/order', { method: 'POST', body: JSON.stringify({ code, side, qty: n, requestId }) })); if (Number.isFinite(r.balance)) loadPoints(); showToast(`${r.name} ${n}주를 ${side === 'buy' ? '샀어요' : '팔았어요'}. 수수료 ${stockWon(r.fee)}`); openStocks('board', code); }
+      try { const r = await api('/api/island/stocks/order', { method: 'POST', body: JSON.stringify({ code, side, qty: n, requestId: stockRid() }) }); if (Number.isFinite(r.balance)) loadPoints(); showToast(`${r.name} ${n}주를 ${side === 'buy' ? '샀어요' : '팔았어요'}. 수수료 ${stockWon(r.fee)}`); openStocks('board', code); }
       catch (error) { if (error.data?.error === 'PAID') { showToast(error.message); openStocks('board', code); return; } /* (the lost answer's order was in: what I hold now) */ note.textContent = error.message; btn.disabled = false; }
     };
     const row = sEl('div', 'stocksOrder'); row.append(qty, sEl('span', 'lookMeta', '주'));
