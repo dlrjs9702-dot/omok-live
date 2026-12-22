@@ -70,11 +70,16 @@ const SERVER_VERSION = require('./package.json').version; let perfLoggedAt = 0; 
 const IslandInsects = require('./lib/island-insects'); // B 47 곤충 채집
 // 묶음 5 보이는 곤충: the layout of each 10 minutes (lib/island-insects.js layout over the island's spots), those caught or
 // sent off since it came (gone for everyone till the next), who caught which (a request sent again answers the same)
-let insectSpots = null; const insectGone = new Set(); const insectMoved = new Map(); /* (v1.10.260: id -> where a scared insect went in this layout) */ const insectCaught = new Map(); let insectKey = null; let insectList = []; let insectEpoch = -1;
+let insectSpots = null; let insectMaking = null; const insectGone = new Set(); const insectMoved = new Map(); /* (v1.10.260: id -> where a scared insect went in this layout) */ const insectCaught = new Map(); let insectKey = null; let insectList = []; let insectEpoch = -1;
 let insectHold = null; // (v1.10.240 3b: a test holds the insects' clock -- the layout, the night and the rain -- so a 4-minute test never crosses a new layout)
+/* (the table made after the start, `ms` at a time -> null while it is being made; asked for before that, the rest at once) */
+function insectSpotsNow(ms = Infinity) {
+  if (insectSpots) return insectSpots; const end = Date.now() + ms; insectMaking ||= IslandInsects.spotSteps(IslandTerrain);
+  try { for (;;) { const r = insectMaking.next(); if (r.done) return (insectSpots = r.value); if (Date.now() >= end) return null; } } catch (error) { insectMaking = null; throw error; }
+}
 async function insectsNow(now) {
   if (process.env.NODE_ENV === 'test' && insectHold) now = insectHold;
-  const epoch = Math.floor(now / IslandInsects.EPOCH_MS); insectSpots ||= IslandInsects.spotsOf(IslandTerrain);
+  const epoch = Math.floor(now / IslandInsects.EPOCH_MS); insectSpotsNow();
   const held = (await pointStore.worldValue('season'))?.day; const mode = (await pointStore.worldValue('time'))?.mode || 'auto'; const hour = new Date(now + 9 * 3600000).getUTCHours();
   const night = mode === 'night' || (mode === 'auto' && (hour >= 20 || hour < 6)); const rain = IslandWeather.weatherAt(now, (await pointStore.worldValue('weather'))?.mode).kind === 'rain';
   // (Codex 검토 #3) a request begun in the last 10 minutes and finished in these never takes the layout back (it would
@@ -12430,7 +12435,7 @@ async function main() {
 
   { /* (780e9cae: the server's own loop held up over 0.2 s in the last 10 s -- one line) */
     const loop = require('node:perf_hooks').monitorEventLoopDelay({ resolution: 20 }); loop.enable();
-    setInterval(() => { const max = loop.max / 1e6; if (max > 200) console.log(`[slow] loop max ${Math.round(max)}ms`); loop.reset(); }, 10000).unref();
+    setInterval(() => { const max = loop.max / 1e6; if (max > 200) console.log(`[slow] loop max ${Math.round(max)}ms (${new Date(Date.now() + 9 * 3600000).toISOString().slice(11, 19)})`); loop.reset(); }, 10000).unref();
   }
   setInterval(() => {
     const now = nowMs();
@@ -12472,6 +12477,8 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
+  /* (12-22 폰 기록 loop max 1104 ms: the insects' table, then the islanders' rounds of every part of the day -- before the first visitor or the hour asks) */
+  if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!insectSpotsNow(20) || !IslandNpcs.warmRounds(20)) setImmediate(step); } catch (error) { console.error('곤충 표 · 산책길 미리 만들기 실패:', error.message); } }; step(); }, 4000).unref?.();
   server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.625 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).

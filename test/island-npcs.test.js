@@ -186,3 +186,15 @@ test('택시 C1: 멈출 자리는 택시 길 밖, 건너기는 건널목에서�
   const solids = [...T.natureSolids(), ...T.villageSolids(), ...(T.structureSolids?.() || [])];
   for (const c of X.CROSSINGS) for (const o of solids) if (!o.rail) /* (411: the bay's railing runs along the walk's edge -- a crossing comes up to it) */ assert.ok(Math.hypot(c.x - o.x, c.z - o.z) - (o.r || 0) > X.CROSS_CLEAR, `건널목 ${c.x},${c.z}: ${o.x.toFixed(1)},${o.z.toFixed(1)}`);
 });
+
+// 12-22 미리 나눠 만들기: the rounds of every part of the day and the insects' table made a few at a time -- asked for in the middle too -- are those made at once
+test('산책길 · 곤충 자리: 나눠 만든 것이 한 번에 만든 것과 똑같음', () => {
+  const file = require.resolve('../public/plaza/island-npcs.js'); const kept = require.cache[file];
+  const fresh = () => { delete require.cache[file]; const m = require(file); require.cache[file] = kept; return m; };
+  const phases = ['day', 'morning', 'evening', 'night']; const all = (m) => phases.map((p) => Array.from({ length: m.COUNT }, (_, n) => m.round(n, p)));
+  const once = fresh(); const want = JSON.stringify(all(once)); const parts = fresh(); assert.ok(parts.useGrid(once.packGrid()));
+  let turns = 0; while (!parts.warmRounds(0)) { turns += 1; if (turns === 9) parts.round(20, 'day'); if (turns === 12) parts.round(3, 'evening'); }
+  assert.ok(turns > 50, `made in turns (${turns})`); assert.equal(JSON.stringify(all(parts)), want);
+  const Insects = require('../lib/island-insects.js'); const T = require('../public/plaza/island-terrain.js');
+  const g = Insects.spotSteps(T); let r = g.next(); let steps = 0; while (!r.done) { steps += 1; r = g.next(); } assert.ok(steps > 200); assert.deepEqual(r.value, Insects.spotsOf(T));
+});

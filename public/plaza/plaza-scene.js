@@ -6921,7 +6921,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // timer's turns wait behind the drawing too (21 s on a quick PC), so past 3 s the rest is made at once.
   // (주민 길 격자를 서버에서) On the server's own island the grid comes from the server as it made it (/api/island/npc-grid,
   // a few KB): nothing made here but the connected parts; the above only when that fails or on another map (the preview).
-  let wanderersGone = false; let gridGrowing = false;
+  let wanderersGone = false; let gridGrowing = false; let roundsMade = null; /* null -> false: their rounds of now being made, a few ms at a time -> true (then the rest of the day's, one every 0.25 s) */
   function startWanderers() {
     if (walkers || wanderersGone || !IslandNpcs) return;
     if (!IslandNpcs.hasGrid()) {
@@ -6934,6 +6934,11 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
       }
       return;
     }
+    if (!roundsMade) {
+      if (roundsMade === null) { roundsMade = false; const until = performance.now() + 3000; const rest = () => { if (!wanderersGone && !IslandNpcs.warmRounds(1)) setTimeout(rest, 250); };
+        const warm = () => { if (wanderersGone) return; if (performance.now() < until && !IslandNpcs.warmRounds(12, Date.now() + serverOffset)) { setTimeout(warm, 0); return; } roundsMade = true; setTimeout(rest, 3000); }; warm(); }
+      if (!roundsMade) return;
+    }
     // v1.10.16: walked through the scene's own collision circles and ground (the route grid is only the long plan)
     walkers = IslandNpcs.createWalkers({ walkable, solidsNear, poseAt:residentPose });
     addWanderers();
@@ -6945,15 +6950,15 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
     if (!walkers) return;
     for (let n = 0; n < IslandNpcs.COUNT; n += 1) {
       if (!walksNow(n) || wanderers.some((o) => o.n === n)) continue;
-      const r = IslandNpcs.round(n);
-      const c = makeCharacter(r.look); c.groundedWalk = true;
+      const look = IslandNpcs.lookOf(n); /* (not its day round's: that made all of the day's rounds for whoever came in at another hour) */
+      const c = makeCharacter(look); c.groundedWalk = true;
       // starts where its round has it now, not at the origin walking over to it
       const w = walkers.add(n, Date.now() + serverOffset);
       c.root.position.set(w.x, heightAt(w.x, w.z), w.z);
       // (F3, assets 51: each their own model -- no wardrobe over it, as the warden's; their own height for the bubble)
       const own = globalThis.IslandAssets?.lookOf?.(n, 'off') || globalThis.IslandAssets?.WALKER_LOOKS?.[n];
       scene.add(c.root);
-      if (own) { assets.dress([own.model, 'character.islander'], c); c.headTop = own.headTop; c.modelLean = ((own.lean || 0) * Math.PI) / 180; } else { assets.dress('character.islander', c); dressUp(c, { gender: n % 2 ? 'female' : 'male' }, r.look); }
+      if (own) { assets.dress([own.model, 'character.islander'], c); c.headTop = own.headTop; c.modelLean = ((own.lean || 0) * Math.PI) / 180; } else { assets.dress('character.islander', c); dressUp(c, { gender: n % 2 ? 'female' : 'male' }, look); }
       wanderers.push({ n, c, w });
     }
     setEvents(lastResidentEvents);
