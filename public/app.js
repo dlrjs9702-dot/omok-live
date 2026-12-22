@@ -2470,7 +2470,7 @@
     try { sessionStorage.setItem('herosurvSession', sessionToken); sessionStorage.setItem('herosurvName', String(sessionLabel || (sessionRole === 'admin' ? '관리자' : '게스트'))); } catch {} // (the name for its 명예의 전당 join, written in advance)
     plaza.controller?.stop(); document.body.classList.add('herosurvOpen');
     const frame = document.createElement('iframe'); frame.className = 'herosurvFrame'; frame.title = '두 세계 영웅전'; frame.src = '/island/herosurv/'; /* (v1.10.256: in the island app's scope) */ frame.allow = 'fullscreen; gamepad; autoplay';
-    document.body.append(frame); herosurvFrame = frame; frame.addEventListener('load', () => frame.contentWindow?.document.getElementById('canvas')?.focus());
+    document.body.append(frame); herosurvFrame = frame; frame.addEventListener('load', () => { if (frame.contentDocument) bindInputActivity(frame.contentDocument); /* (its keys and clicks are mine too: 30 minutes of it is not 30 minutes away) */ frame.contentWindow?.document.getElementById('canvas')?.focus(); });
   }
   function closeHerosurv() {
     if (!herosurvFrame) return;
@@ -15462,11 +15462,14 @@
     // stays seen and moving behind it; keys typed in it stay in it; Esc or ✕ closes it.
     const drawer = byId('messengerDrawer'); const frame = drawer.querySelector('iframe');
     const isOpen = () => !drawer.classList.contains('hidden');
+    // shut, the 서랍 holds no stream: this device's notices come again (the server leaves out a device that is looking)
+    const tellDrawer = () => { try { frame.contentWindow?.postMessage({ type: 'gc-messenger-drawer', open: isOpen() }, location.origin); } catch {} };
+    frame.addEventListener('load', () => { if (frame.contentDocument) bindInputActivity(frame.contentDocument); tellDrawer(); });
     function open() {
       if (!frame.getAttribute('src')) frame.setAttribute('src', '/messenger.html?embed=1');
-      drawer.classList.remove('hidden'); document.body.classList.add('messengerDrawerOn'); try { frame.focus(); } catch {}
+      drawer.classList.remove('hidden'); document.body.classList.add('messengerDrawerOn'); tellDrawer(); try { frame.focus(); } catch {}
     }
-    function close() { if (!isOpen()) return; drawer.classList.add('hidden'); document.body.classList.remove('messengerDrawerOn'); setTimeout(badge, 0); try { document.getElementById('plazaStage')?.focus(); } catch {} }
+    function close() { if (!isOpen()) return; drawer.classList.add('hidden'); document.body.classList.remove('messengerDrawerOn'); tellDrawer(); setTimeout(badge, 0); try { document.getElementById('plazaStage')?.focus(); } catch {} }
     window.addEventListener('message', (event) => {
       if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
       if (event.data?.type === 'gc-messenger-close') close();

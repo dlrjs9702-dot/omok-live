@@ -1025,10 +1025,13 @@ const { writeUnlessBacklogged } = require('./lib/sse-backpressure');
 // A5 메신저 실시간 받기: each permitted account's open streams; a change in a room is told to its members at once
 // (only the room's id -- the page asks for the lines as before, with the same checks)
 const messengerStreams = new Map(); // key id -> Set<res> (res.device: the device it is open on, when known)
+const messengerSent = new Map(); // a line's own mark from its page (`pid`) -> its post: sent again after a lost answer, it goes once (10 minutes)
 async function pokeRoom(roomId, also = []) {
   const room = await messengerStore.room(roomId).catch(() => null);
   for (const id of new Set([...(room?.members || []), ...also])) for (const res of messengerStreams.get(id) || []) { try { sseWrite(res, 'msg', { room: roomId }); } catch {} }
 }
+// someone has read further: told to the room's open pages with the place itself -- nobody asks the server for it
+function tellRead(room, by, seq) { for (const id of room.members) for (const res of messengerStreams.get(id) || []) { try { sseWrite(res, 'read', { room: room.id, by, seq }); } catch {} } }
 // 메신저 단독 창 (gamecenter-notes docs/messenger-standalone-20261025.md B안) ④ 이 기기에서 로그인 유지: a long token per
 // device (60 days), kept as its hash in the world store (both stores), good for the messenger's calls only (the game,
 // points and administration ask for the account or session token); a new password or the messenger permission taken
@@ -5882,7 +5885,8 @@ async function requestHandler(req, res) {
     const view = (room) => ({ id: room.id, kind: room.kind, name: room.kind === 'dm' ? nameOf(room.pair.find((id) => id !== key.id) || key.id) : room.name,
       seq: room.seq, lastAt: room.lastAt, unread: Math.max(0, room.seq - (room.reads[key.id] || 0)), muted: room.muted.includes(key.id), pinned: (room.pinned || []).includes(key.id),
       reads: Object.fromEntries(room.members.map((id) => [id, room.reads[id] || 0])),
-      last: room.last && { text: room.last.text || (room.last.system ? '' : '삭제된 메시지입니다'), at: room.last.at, system: Boolean(room.last.system), label: nameOf(room.last.from), mine: room.last.from === key.id },
+      from: room.since?.[key.id] || 0, // (back in a 1:1 I had left: nothing up to here is mine to see)
+      last: room.last && room.last.seq > (room.since?.[key.id] || 0) ? { text: room.last.text || (room.last.system ? '' : '삭제된 메시지입니다'), at: room.last.at, system: Boolean(room.last.system), label: nameOf(room.last.from), mine: room.last.from === key.id } : null,
       members: room.members.map((id) => ({ id, label: nameOf(id), active: allowed.has(id) && labelOf.has(id) })) });
     const say = async (room, text) => { const msg = await messengerStore.post(room.id, key.id, text, true); if (msg) await messengerStore.setRead(room.id, key.id, msg.seq); pokeRoom(room.id); };
     if (pathname === '/api/messenger/stream' && req.method === 'GET') { // A5: held open; 'msg' with a room id when it changes
@@ -5896,7 +5900,7 @@ async function requestHandler(req, res) {
     const photo = pathname.match(/^\/api\/messenger\/photos\/([0-9a-f-]{36})$/i);
     if (photo && req.method === 'GET') { // v1.10.233: a photo -- for its room's members only (7 days, then gone)
       const p = await messengerStore.photoOf(photo[1]); const r = p && await messengerStore.room(p.room);
-      if (!p || !r || !r.members.includes(key.id)) return sendError(res, 404, 'PHOTO_NOT_FOUND', '사진을 찾을 수 없습니다.');
+      if (!p || !r || !r.members.includes(key.id) || (p.seq !== null && p.seq <= (r.since?.[key.id] || 0))) return sendError(res, 404, 'PHOTO_NOT_FOUND', '사진을 찾을 수 없습니다.');
       if (!p.bytes) return sendError(res, 410, 'PHOTO_GONE', '7일이 지나 사라진 사진입니다.');
       res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': p.bytes.length, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' }); return res.end(p.bytes); // (an hour: an unsent photo leaves the others' browsers soon -- 총괄)
     }
@@ -6000,7 +6004,7 @@ async function requestHandler(req, res) {
       const mine = await messengerStore.roomsOf(key.id);
       if (!mine.some((r) => r.kind === 'dm' && r.pair.includes(other.id)) && mine.length >= MESSENGER_ROOMS_MAX) return sendError(res, 409, 'TOO_MANY_ROOMS', `방은 ${MESSENGER_ROOMS_MAX}개까지 들어갈 수 있습니다.`);
       const { room: dm, joined } = await messengerStore.dmRoom(key.id, other.id);
-      if (joined.length && dm.seq) await say(dm, `${names(joined)}이 들어왔습니다.`); // back in after leaving: the old lines are there
+      if (joined.length && dm.seq) await say(dm, `${names(joined)}이 들어왔습니다.`); // (back in after leaving: from here on)
       return sendJson(res, 200, { ok: true, room: view(await messengerStore.room(dm.id)) });
     }
     const m = pathname.match(/^\/api\/messenger\/rooms\/([0-9a-f-]{36})\/(messages|members|leave|name|mute|pin|unsend|photos)$/i);
@@ -6009,11 +6013,12 @@ async function requestHandler(req, res) {
     if (m[2] === 'messages' && req.method === 'GET') {
       const after = Math.max(0, Math.floor(Number(url.searchParams.get('after')) || 0));
       const before = Math.max(0, Math.floor(Number(url.searchParams.get('before')) || 0)); // v1.10.87 이전 대화
-      const messages = await (before ? messengerStore.older(room.id, before) : messengerStore.messages(room.id, after));
+      const from = room.since?.[key.id] || 0; // (the lines from before I left a 1:1 stay gone for me)
+      const messages = (await (before ? messengerStore.older(room.id, before) : messengerStore.messages(room.id, after && Math.max(after, from)))).filter((x) => x.seq > from);
       // (메신저 6절, v1.10.212: `peek` -- the window open but not looked at, minimised or behind another: the lines, not read)
       if (!before && url.searchParams.get('peek') !== '1') { // v1.10.88 읽음: looking at the room reads it (kept on the server, so every device agrees)
         const upTo = messages.length ? messages.at(-1).seq : room.seq; // only what was handed over (past 100 unread, the rest next time -- Codex review)
-        await messengerStore.setRead(room.id, key.id, upTo); room.reads[key.id] = Math.max(room.reads[key.id] || 0, upTo);
+        if (upTo > (room.reads[key.id] || 0)) { await messengerStore.setRead(room.id, key.id, upTo); room.reads[key.id] = upTo; tellRead(room, key.id, upTo); }
       }
       return sendJson(res, 200, { ok: true, room: view(room), messages: messages.map((x) => ({ ...x, label: nameOf(x.from), ...(!x.system && x.text === '' ? { deleted: true } : {}) })) });
     }
@@ -6045,11 +6050,23 @@ async function requestHandler(req, res) {
       const text = sticker ? `(이모티콘) ${sticker.text}` : String(body.text || '').trim() || (ids.length ? MESSENGER_PHOTO_ONLY : '');
       if (!text) return sendError(res, 400, 'EMPTY_CHAT', '메시지를 입력해 주세요.');
       if (text.length > MESSENGER_TEXT_MAX) return sendError(res, 400, 'CHAT_TOO_LONG', `메시지는 ${MESSENGER_TEXT_MAX}자까지 보낼 수 있습니다.`);
-      if (ids.length && !(await messengerStore.photosFree(room.id, key.id, ids))) return sendError(res, 409, 'PHOTO_NOT_READY', '사진을 다시 올려 주세요.');
-      const sent = await messengerStore.post(room.id, key.id, text, false, sticker?.id || null);
+      // the same line sent again (its answer lost on the way): the one already posted -- or being posted -- is the answer
+      const mark = /^[\w-]{8,40}$/.test(String(body.pid || '')) ? `${key.id}:${body.pid}` : null; const lineOf = async (x) => (await messengerStore.messages(room.id, x.seq - 1, 1)).find((y) => y.seq === x.seq) || x;
+      while (mark && messengerSent.has(mark)) { const first = await messengerSent.get(mark); if (first) return sendJson(res, 200, { ok: true, message: { ...await lineOf(first), label: key.label } }); }
+      let posted = () => {}; let sent = null; if (mark) messengerSent.set(mark, new Promise((done) => { posted = done; }));
+      try {
+        if (ids.length && !(await messengerStore.photosFree(room.id, key.id, ids))) return sendError(res, 409, 'PHOTO_NOT_READY', '사진을 다시 올려 주세요.');
+        // a 1:1 the other has left: a new line brings them back in, from this line on (dmRoom) -- unless they are let in no more
+        if (room.kind === 'dm' && room.members.length < 2) {
+          const other = room.pair.find((id) => id !== key.id);
+          if (!people.some((p) => p.id === other)) return sendError(res, 409, 'DM_GONE', '지금은 메신저를 쓰지 않는 사람이라 보낼 수 없어요.');
+          Object.assign(room, (await messengerStore.dmRoom(key.id, other)).room);
+        }
+        sent = await messengerStore.post(room.id, key.id, text, false, sticker?.id || null);
+        if (sent && ids.length) await messengerStore.attachPhotos(room.id, key.id, sent.seq, ids);
+      } finally { posted(sent); if (mark) { if (sent) setTimeout(() => messengerSent.delete(mark), 10 * 60 * 1000).unref(); else messengerSent.delete(mark); } }
       usage.hit(sticker ? 'messenger.sticker' : ids.length ? 'messenger.photo' : 'messenger.chat', key.id); /* (1.10.469) */
-      if (sent && ids.length) await messengerStore.attachPhotos(room.id, key.id, sent.seq, ids);
-      const shown = sent && ids.length ? (await messengerStore.messages(room.id, sent.seq - 1, 1)).find((x) => x.seq === sent.seq) || sent : sent;
+      const shown = sent && ids.length ? await lineOf(sent) : sent;
       // (v1.10.233 보내기 빠르게, 5절 덤: the answer first -- my read and the others' news after it)
       sendJson(res, 201, { ok: true, message: { ...shown, label: key.label } });
       if (sent) await messengerStore.setRead(room.id, key.id, sent.seq).catch(() => {}); // my own line is read by me

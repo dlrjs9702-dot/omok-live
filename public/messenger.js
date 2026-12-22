@@ -18,10 +18,11 @@
   const headers = () => ({ ...(accountToken.get() ? { 'X-Account-Token': accountToken.get() } : {}), ...(deviceToken.get() ? { 'X-Messenger-Device': deviceToken.get() } : {}) });
   // the free server sleeps after 15 quiet minutes: a call slower than 2.5 s says it is waking
   const wake = byId('mWake'); let waiting = 0;
-  async function api(path, body, method = body === undefined ? 'GET' : 'POST') {
+  const lost = () => { throw new Error('인터넷 연결이 끊겼어요. 잠시 뒤 다시 해 주세요.'); };
+  async function api(path, body, method = body === undefined ? 'GET' : 'POST', signal = undefined) {
     waiting += 1; const slow = setTimeout(() => wake.classList.remove('hidden'), 2500);
     try {
-      const res = await fetch(path, { method, cache: 'no-store', headers: { ...headers(), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
+      const res = await fetch(path, { method, cache: 'no-store', headers: { ...headers(), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}), signal }).catch(lost);
       let data = {}; try { data = await res.json(); } catch {}
       if (!res.ok) throw Object.assign(new Error(data.message || '요청을 처리하지 못했습니다.'), { status: res.status, code: data.error });
       return data;
@@ -35,12 +36,12 @@
   let gen = 0;
   function showLogin(message = '') {
     for (const t of timers) clearInterval(t); timers = []; wantStream(false);
-    gen += 1; state = { rooms: [], people: [], me: '' }; current = null; last = 0; msgs = []; readsKey = '';
+    gen += 1; state = { rooms: [], people: [], me: '' }; current = null; last = 0; msgs = []; readsKey = ''; pend = []; drafts.clear(); draftOf = null; putDraft();
     clearBox(); list.replaceChildren(); app.classList.remove('inRoom', 'picking'); pick.classList.add('hidden'); baseTitle = '아일랜드 메신저'; blink.seen(); document.title = baseTitle;
     app.classList.add('hidden'); loginForm.classList.remove('hidden'); byId('mLoginStatus').textContent = message;
     for (const id of ['mLogoutBtn', 'mDevicesBtn', 'mPushBtn', 'mDevices', 'mAlertPick', 'mProfileBtn', 'mProfile']) byId(id).classList.add('hidden');
   }
-  const fail = (err) => { if (err.status === 401) { accountToken.set(''); deviceToken.set(''); showLogin('다시 로그인해 주세요.'); } else if (err.status === 403) showLogin(err.message); else showToast(err.message, 4000); };
+  const fail = (err, quiet = false) => { if (err.status === 401) { accountToken.set(''); deviceToken.set(''); showLogin('다시 로그인해 주세요.'); } else if (err.status === 403) showLogin(err.message); else if (!quiet) showToast(err.message, 4000); };
   const when = (at) => { const d = new Date(at); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }); };
   // v1.10.190: the app icon's count and the title blinking while away (public/messenger-alert.js, as the game window's)
   const { unreadOf } = window.MessengerAlert; let baseTitle = '아일랜드 메신저';
@@ -48,8 +49,14 @@
   const away = () => document.visibilityState === 'hidden' || !document.hasFocus();
   // (메신저 6절, v1.10.212 사용자 「최소화 해 놓아도 읽은걸로 처리되고 있는데」) back to the window: the open room asked once as
   // looking -- read then, the unread counts with it
-  const looking = () => { if (away()) return; blink.seen(); if (current) pull().then(() => refresh()); };
-  document.addEventListener('visibilitychange', looking); window.addEventListener('focus', looking);
+  const looking = () => { if (away()) return; blink.seen(); if (current) pull({ wide: true }).then(() => refresh()); };
+  // the server sends no push to a device with a stream open. So the stream is let go where a notice is due from the push: the
+  // island's 서랍 shut or its window put away, and a 닫아도 받기 device's messenger put away. (열어 둘 때만: kept -- the page itself tells)
+  let drawerOpen = true;
+  const wanted = () => (EMBED ? drawerOpen && document.visibilityState !== 'hidden' : !(pushOn && document.visibilityState === 'hidden'));
+  const holdStream = () => { if (timers.length && wanted() !== streamWanted) wantStream(wanted()); };
+  if (EMBED) window.addEventListener('message', (event) => { if (event.origin === location.origin && event.source === window.parent && event.data?.type === 'gc-messenger-drawer') { drawerOpen = event.data.open === true; holdStream(); } });
+  document.addEventListener('visibilitychange', () => { holdStream(); looking(); }); window.addEventListener('focus', looking);
   function renderRooms() {
     list.replaceChildren(...state.rooms.map((room) => {
       const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost';
@@ -71,7 +78,7 @@
     document.title = blink.text(baseTitle); blink.update(unread, away());
     window.MessengerAlert.setBadge(navigator, unread);
   }
-  async function refresh() { const g = gen; try { const data = await api('/api/messenger'); if (g !== gen) return false; const before = state; state = data; renderRooms(); if (synced === g) popNew(before.rooms, data.rooms); synced = g; return true; } catch (err) { if (g === gen) fail(err); return false; } }
+  async function refresh({ told = false, quiet = false } = {}) { const g = gen; try { const data = await api('/api/messenger'); if (g !== gen) return false; const before = state; state = data; renderRooms(); if (synced === g && !told) popNew(before.rooms, data.rooms); synced = g; return true; } catch (err) { if (g === gen) fail(err, quiet); return false; } }
   // (메신저 3절 3) the window open but not looked at (minimised, another window in front): the notice the push would be --
   // same look, same tag (one notice a room), never for a muted room or my own line; the server pushes this device no more
   // while it is open here (3절 4)
@@ -149,7 +156,7 @@
     if (can.copy) item('복사', 'messengerBubbleCopy', async () => { closeBubbleMenu(); showToast(await copyText(msg.text) ? '복사했어요.' : '복사하지 못했어요.'); });
     if (can.del) item('삭제', 'messengerBubbleDelete', async () => {
       closeBubbleMenu(); if (!await ask({ text: '이 메시지를 모두에게서 삭제할까요?', ok: '삭제', danger: true })) return;
-      if (current !== room) return; try { await api(`/api/messenger/rooms/${room.id}/unsend`, { seq: msg.seq }); msg.text = ''; msg.deleted = true; render(); } catch (err) { fail(err); }
+      if (current?.id !== room.id) return; try { await api(`/api/messenger/rooms/${room.id}/unsend`, { seq: msg.seq }); msg.text = ''; msg.deleted = true; render(); } catch (err) { fail(err); }
     });
     app.append(menu); bubbleMenu = menu;
     if (!x && !y) { const r = bubble.getBoundingClientRect(); x = r.left; y = r.bottom; } // (the menu key: by the line)
@@ -182,7 +189,7 @@
   function render() {
     const want = []; let prev = null; let prevDay = '';
     const put = (key, sig, make) => want.push({ key, sig, make });
-    if (msgs.length && msgs[0].seq > 1) put('more', '', moreButton);
+    if (msgs.length && msgs[0].seq > 1 + (current?.from || 0)) put('more', '', moreButton);
     let marked = false;
     for (const msg of msgs) {
       if (unreadFrom !== null && !marked && msg.seq > unreadFrom) {
@@ -213,7 +220,8 @@
   // before sending; sent one by one (3/7), then the message that takes them; a grid in the bubble, pressed: large, turned
   // through. Seven days on, each says it is gone.
   const PHOTO_ONLY = '📷 사진'; const PHOTO_DAYS = 7; const TRAY_MAX = 10;
-  let pend = []; let sendChain = Promise.resolve(); let pseq = 0; let tray = [];
+  let pend = []; let sendChain = Promise.resolve(); let pseq = 0; let tray = []; const tabMark = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  const drafts = new Map(); let draftOf = null; // each room's words and photos not sent yet; the room whose are in the box now
   const photoUrls = new Map(); // a photo's id -> its blob url, or 'gone' (asked with my headers: an <img> could not send them)
   const photoAsk = new Map();
   function photoUrl(id) {
@@ -292,10 +300,14 @@
     shots.classList.toggle('hidden', !tray.length);
     shots.replaceChildren(...tray.map((t, k) => { const d = document.createElement('div'); d.className = 'messengerShot'; const im = document.createElement('img'); im.src = t.url; im.alt = ''; const x = document.createElement('button'); x.type = 'button'; x.className = 'messengerShotDrop'; x.textContent = '✕'; x.setAttribute('aria-label', `사진 ${k + 1} 빼기`); x.addEventListener('click', () => { URL.revokeObjectURL(t.url); tray.splice(k, 1); drawTray(); }); d.append(im, x); return d; }), ...(tray.length ? [Object.assign(document.createElement('span'), { className: 'messengerShotNote', textContent: `${tray.length}/${TRAY_MAX}장 · 7일 동안 보관` })] : []));
   }
+  function putDraft(id = null) { // the box as this room left it (none: emptied)
+    const input = byId('messengerInput'); if (draftOf && draftOf !== id) drafts.set(draftOf, { text: input.value, tray }); else if (!draftOf) for (const t of tray) URL.revokeObjectURL(t.url);
+    if (draftOf === id && id) return; const d = drafts.get(id); drafts.delete(id); draftOf = id; input.value = d?.text || ''; tray = d?.tray || []; drawTray(); grow();
+  }
   async function addPhotos(files) {
     const list = [...files].filter((f) => /^image\//.test(f.type)); if (!list.length || !current) return;
     if (tray.length + list.length > TRAY_MAX) showToast(`한 번에 ${TRAY_MAX}장까지 보낼 수 있어요.`);
-    for (const f of list.slice(0, Math.max(0, TRAY_MAX - tray.length))) { try { tray.push(await shrink(f)); drawTray(); } catch (err) { showToast(err.message); } }
+    for (const f of list.slice(0, Math.max(0, TRAY_MAX - tray.length))) { const room = draftOf; try { const shot = await shrink(f); if (draftOf !== room) { URL.revokeObjectURL(shot.url); return; } tray.push(shot); drawTray(); } catch (err) { showToast(err.message); } }
   }
   const pickInput = byId('messengerPhotoPick');
   byId('messengerPhotoBtn').addEventListener('click', () => pickInput.click());
@@ -308,7 +320,7 @@
     room.addEventListener('drop', (e) => { if (!has(e)) return; e.preventDefault(); depth = 0; room.classList.remove('dropping'); addPhotos(e.dataTransfer.files); }); }
   // sending: drawn at once, the answer makes it the server's
   async function upload(roomId, shot) {
-    const res = await fetch(`/api/messenger/rooms/${roomId}/photos`, { method: 'POST', cache: 'no-store', headers: { ...headers(), 'Content-Type': 'image/jpeg', 'X-Photo-W': String(shot.w), 'X-Photo-H': String(shot.h) }, body: shot.blob });
+    const res = await fetch(`/api/messenger/rooms/${roomId}/photos`, { method: 'POST', cache: 'no-store', headers: { ...headers(), 'Content-Type': 'image/jpeg', 'X-Photo-W': String(shot.w), 'X-Photo-H': String(shot.h) }, body: shot.blob, signal: AbortSignal.timeout(60000) }).catch(lost);
     let data = {}; try { data = await res.json(); } catch {}
     if (!res.ok) throw Object.assign(new Error(data.message || '사진을 올리지 못했습니다.'), { status: res.status, code: data.error }); return data.id;
   }
@@ -322,17 +334,17 @@
     const g = gen;
     try {
       for (let k = p.ids.length; k < (p.local || []).length; k += 1) { p.ids.push(await upload(p.room, p.local[k])); p.done = k + 1; if (current?.id === p.room) render(); }
-      const data = await api(`/api/messenger/rooms/${p.room}/messages`, p.sticker ? { sticker: p.sticker } : { text: p.local && p.text === PHOTO_ONLY ? '' : p.text, photos: p.ids });
+      const data = await api(`/api/messenger/rooms/${p.room}/messages`, { pid: `${tabMark}-${p.pid}`, ...(p.sticker ? { sticker: p.sticker } : { text: p.local && p.text === PHOTO_ONLY ? '' : p.text, photos: p.ids }) }, 'POST', AbortSignal.timeout(20000)); // (no answer in 20 s: 다시 보내기 -- the same mark, so never twice)
       if (g !== gen) return; pend = pend.filter((x) => x !== p);
       if (data.message?.photos && p.local) data.message.photos.forEach((q, k) => { if (p.local[k]) photoUrls.set(q.id, p.local[k].url); }); // (mine: the shrunk ones already here)
       if (current?.id === p.room && data.message && !msgs.some((x) => x.seq === data.message.seq)) {
         msgs.push(data.message); msgs.sort((a, b) => a.seq - b.seq);
         if (data.message.seq === last + 1) last = data.message.seq; else pull(); // (others' lines between: asked for, not skipped)
       }
-      if (current?.id === p.room) { render(); toEnd(); }
+      if (current?.id === p.room) render(); // (at the end already unless I have scrolled up to read)
     } catch (err) {
       if (g !== gen) return; p.pending = false; p.failed = err.message || '보내지 못했어요.';
-      const input = byId('messengerInput'); if (!input.value && !p.local && !p.sticker) { input.value = p.text; grow(); } // (the words back in the box)
+      const input = byId('messengerInput'); if (draftOf === p.room && !input.value && !p.local && !p.sticker) { input.value = p.text; grow(); } // (the words back in the box)
       if (current?.id === p.room) render(); if (err.status === 401 || err.status === 403) fail(err);
     }
   }
@@ -485,11 +497,11 @@
     byId('messengerMuteBtn').textContent = current.muted ? '알림 켜기' : '알림 끄기';
     byId('messengerPinBtn').textContent = current.pinned ? '고정 해제' : '고정';
   }
-  async function pull() {
+  async function pull({ wide = false, quiet = false } = {}) { // (wide: back after a while -- the last 99 asked again, whatever was unsent meanwhile)
     if (!current) return; const id = current.id; const g = gen;
     // (Codex 검토 2차 #6) the lines of the last 6 minutes asked again: one unsent since (5 minutes at most) shows as deleted
     const recent = msgs.find((msg) => !msg.system && !msg.deleted && Date.now() - Date.parse(msg.at) < 6 * 60 * 1000);
-    const from = recent ? Math.min(last, recent.seq - 1) : last;
+    const from = wide ? Math.max(0, last - 99) : recent ? Math.min(last, recent.seq - 1) : last;
     try {
       const peek = () => (away() ? '&peek=1' : ''); // (메신저 6절: not looked at -- the lines only, not read; read when I am back. Codex 검토 5차 P3-2: asked each request)
       let data = await api(`/api/messenger/rooms/${id}/messages?after=${from}${peek()}`);
@@ -510,7 +522,7 @@
       else if (firstPage && unreadFrom !== null && msgs.length && msgs[0].seq > unreadFrom) { box.scrollTop = 0; stick = box.scrollHeight - box.clientHeight < 40; } // (all of it unread: from the top, no line over nothing read)
       else if (firstPage || (fresh.length && (atEnd || fresh.at(-1).from === state.me))) toEnd();
       else if (fresh.some((x) => x.from !== state.me)) newBelow.classList.remove('hidden');
-    } catch (err) { if (g !== gen) return; if (err.status === 404) { current = null; app.classList.remove('inRoom'); refresh(); } else fail(err); }
+    } catch (err) { if (g !== gen) return; if (err.status === 404) { current = null; app.classList.remove('inRoom'); refresh(); } else fail(err, quiet); }
   }
   function moreButton() { // 100 at a time from the top, the view held where it was
     const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost tiny messengerMore'; b.textContent = '이전 대화 더 보기';
@@ -529,27 +541,33 @@
   // a held stream (fetch: the token goes in a header); a room's change pulls it at once, a dropped stream comes back
   let streamUp = false; let streamCtl = null; let streamWanted = false;
   async function openStream() {
-    if (!streamWanted || streamCtl) return; streamCtl = new AbortController();
+    if (!streamWanted || streamCtl) return; const ctl = new AbortController(); streamCtl = ctl;
     try {
-      const res = await fetch('/api/messenger/stream', { headers: headers(), signal: streamCtl.signal, cache: 'no-store' });
+      const res = await fetch('/api/messenger/stream', { headers: headers(), signal: ctl.signal, cache: 'no-store' });
       if (!res.ok || !res.body) throw new Error(String(res.status));
-      streamUp = true; const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
+      streamUp = true; pull({ wide: true, quiet: true }).then(() => refresh({ told: pushOn, quiet: true })); // (what came while there was none; a pushed device was told of it)
+      const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
       for (;;) {
         const { value, done } = await reader.read(); if (done) break;
         buf += dec.decode(value, { stream: true }); let cut;
         while ((cut = buf.indexOf('\n\n')) >= 0) {
           const chunk = buf.slice(0, cut); buf = buf.slice(cut + 2);
-          if (!/^event: msg$/m.test(chunk)) continue;
-          let room = null; try { room = JSON.parse((chunk.match(/^data: (.*)$/m) || [])[1] || '{}').room; } catch {}
-          if (current?.id === room) pull(); refresh();
+          const kind = (chunk.match(/^event: (msg|read)$/m) || [])[1]; if (!kind) continue;
+          let d = {}; try { d = JSON.parse((chunk.match(/^data: (.*)$/m) || [])[1] || '{}'); } catch {}
+          if (kind === 'read') hasRead(d); else if (current?.id === d.room) pull().then(() => refresh()); else refresh(); // (the room I am in: read first, then counted)
         }
       }
     } catch {}
+    if (streamCtl !== ctl) return; // (let go on purpose: a newer one may be open already)
     streamUp = false; streamCtl = null;
     if (streamWanted) setTimeout(openStream, 5000);
   }
+  function hasRead({ room, by, seq }) { // someone read further: the 「1」 on my lines goes at once
+    if (current?.id !== room || !((current.reads?.[by] || 0) < seq)) return;
+    current.reads = { ...current.reads, [by]: seq }; render();
+  }
   function wantStream(on) { streamWanted = on; if (on) openStream(); else { streamCtl?.abort(); streamCtl = null; streamUp = false; } }
-  function openRoom(room) { closeBubbleMenu(); if (typeof closeViewer === 'function') closeViewer(); openEmoji(false); for (const t of tray) URL.revokeObjectURL(t.url); tray = []; drawTray(); current = room; last = 0; msgs = []; readsKey = ''; clearBox(); unreadFrom = room.unread > 0 ? (room.reads?.[state.me] ?? Math.max(0, room.seq - room.unread)) : null; app.classList.add('inRoom'); showHead(); renderRooms(); pull(); if (!touch()) byId('messengerInput').focus(); } /* (v1.10.286 사용자: on a phone the keypad only when the box is tapped) */
+  function openRoom(room) { closeBubbleMenu(); if (typeof closeViewer === 'function') closeViewer(); openEmoji(false); current = room; last = 0; msgs = []; readsKey = ''; clearBox(); unreadFrom = room.unread > 0 ? (room.reads?.[state.me] ?? Math.max(0, room.seq - room.unread)) : null; app.classList.add('inRoom'); putDraft(room.id); showHead(); renderRooms(); pull(); if (!touch()) byId('messengerInput').focus(); } /* (v1.10.286 사용자: on a phone the keypad only when the box is tapped) */
   // 메신저 다듬기 A2 사람 고르기 (새 대화방·초대·1:1 같은 화면): 이름 찾기 (치는 대로, 부분 일치) · 고른 사람은 알약 (✕로 빼기) ·
   // 한 줄에 한 사람 (줄 아무 데나 누르면 고름) -- 최근 대화한 사람 먼저 · 방 이름은 아래, 비우면 고른 사람 이름들로 · 단추
   // 「N명과 대화 시작」/「N명 초대」/(1:1, 한 명만)「대화 시작」, 아무도 안 고르면 누를 수 없음
@@ -634,7 +652,7 @@
   byId('messengerDmBtn').addEventListener('click', () => showPick('dm'));
   byId('messengerInviteBtn').addEventListener('click', () => current && showPick('invite'));
   byId('messengerRenameBtn').addEventListener('click', async () => {
-    const room = current; if (!room) return; const name = (await ask({ text: '새 방 이름 (20자)', ok: '바꾸기', value: room.name }))?.trim(); if (!name || current !== room) return;
+    const room = current; if (!room) return; const name = (await ask({ text: '새 방 이름 (20자)', ok: '바꾸기', value: room.name }))?.trim(); if (!name || current?.id !== room.id) return;
     try { await api(`/api/messenger/rooms/${room.id}/name`, { name }); pull(); refresh(); } catch (err) { fail(err); }
   });
   // (Codex 검토 2차 #5) a pin or mute answered after I moved to another room changes only the list, never the room I am in
@@ -654,7 +672,7 @@
   byId('messengerMuteBtn').addEventListener('click', () => roomSwitch('mute', !current?.muted));
   byId('messengerBackBtn').addEventListener('click', () => { showMore(false); current = null; app.classList.remove('inRoom'); refresh(); });
   byId('messengerLeaveBtn').addEventListener('click', async () => { // 창 닫기 ≠ 나가기: only this button (with the warning) takes me out
-    const room = current; if (!room || !await ask({ text: `「${room.name}」에서 나갈까요?\n나가면 대화 내용이 모두 사라지고 다시 초대받아야 들어올 수 있습니다.`, ok: '나가기', danger: true }) || current !== room) return;
+    const room = current; if (!room || !await ask({ text: room.kind === 'dm' ? `${room.name}님과의 대화방에서 나갈까요?\n대화 내용이 모두 사라져요. 새 메시지가 오면 방이 다시 생겨요.` : `「${room.name}」에서 나갈까요?\n나가면 대화 내용이 모두 사라지고 다시 초대받아야 들어올 수 있습니다.`, ok: '나가기', danger: true }) || current?.id !== room.id) return;
     try { await api(`/api/messenger/rooms/${room.id}/leave`, {}); current = null; app.classList.remove('inRoom'); clearBox(); refresh(); } catch (err) { fail(err); }
   });
   // (v1.10.247 G2: a touch on 보내기 leaves the focus in the box -- the keypad stays, as in a chat app; a mouse as before)
@@ -677,7 +695,7 @@
     if (!await refresh()) return;
     loginForm.classList.add('hidden'); app.classList.remove('hidden'); byId('mLogoutBtn').classList.remove('hidden');
     byId('mDevicesBtn').classList.toggle('hidden', !deviceToken.get()); byId('mProfileBtn').classList.remove('hidden'); /* (1.10.373) */
-    wantStream(true); timers = [setInterval(() => { if (!streamUp) pull(); }, 3000), setInterval(() => refresh(), 30000)];
+    timers = [setInterval(() => { if (streamWanted && !streamUp) pull({ quiet: true }); }, 3000), setInterval(() => { if (!EMBED || streamWanted) refresh({ quiet: true }); }, 30000)]; wantStream(wanted()); // (a stream let go on purpose is not asked for every 3 s)
     const room = new URLSearchParams(location.search).get('room') || roomOfOpen(location.href); const r = room && state.rooms.find((x) => x.id === room); if (r) openRoom(r); // (a notice tapped; the 서랍's 「메신저 앱으로 열기」)
     // (opened by web+gcmessenger:) the 서랍 that asked is told the app is up -- as an app or a tab -- and closes its own tab
     const launched = () => { try { new BroadcastChannel('gc-messenger').postMessage({ type: 'gc-messenger-app', app: Boolean(window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone) }); } catch {} };
@@ -800,7 +818,7 @@
       if (old && !kept) { await oldSub?.unsubscribe().catch(() => {}); await old.unregister().catch(() => {}); }
       if (alertMode !== 'push') { const sub = await browserSub(); if (sub) await sub.unsubscribe().catch(() => {}); } // (열어 둘 때만 / 안 받기: nothing left in the browser either)
       else if (granted() && pushKey) await subscribe(pushKey).catch(() => {}); // (닫아도 받기 and allowed: made now, or the one there sent again -- 검토 2026-11-06: a new login is a new device, and the subscription moves to it)
-      pushOn = alertMode === 'push' && granted() && Boolean(await browserSub()); void on;
+      pushOn = alertMode === 'push' && granted() && Boolean(await browserSub()); void on; holdStream();
       drawAlert();
       if (moved) showToast('이 PC는 「열어 둘 때만」 알림으로 바뀌었어요. 창을 닫아도 받으려면 위 「알림」에서 「닫아도 받기」를 고르세요.', 7000);
     } catch {}
@@ -853,7 +871,7 @@
     if (c.copy) byId('mChromeInstallBtn').onclick = () => copyAddress(c.copy); return true;
   };
   if (!EMBED) { if (install === '1') chromeLine(); else setTimeout(() => chromeLine(), 3000); }
-  navigator.serviceWorker?.addEventListener('message', (event) => { const r = state.rooms.find((x) => x.id === event.data?.room); if (r) openRoom(r); }); // (a notice tapped while open)
+  navigator.serviceWorker?.addEventListener('message', async (event) => { const find = () => state.rooms.find((x) => x.id === event.data?.room); if (event.data?.room && !find()) await refresh(); /* (a room made while I was away) */ const r = find(); if (r) openRoom(r); }); // (a notice tapped while open)
   { const sel = byId('mTheme'); sel.value = window.MessengerTheme?.get() || 'light'; sel.addEventListener('change', () => window.MessengerTheme?.set(sel.value)); } // (어두운 화면: messenger-theme.js)
   // (the game's window opens this one with its login: a new login there reaches an open messenger too)
   // (12절) the 서랍's head: ✕ (and Esc) tells the island app to close it; 「메신저 앱으로 열기 ↗」 opens /messenger.html in its own
