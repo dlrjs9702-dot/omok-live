@@ -4966,7 +4966,7 @@
   /* (12-22: 가구 · 주식 the same way -- one order, one id until a success or a refusal; 429 is neither) */
   const orderIds = new Map(); // (no storage: in memory)
   async function sameOrder(key, send) {
-    const r = goodReq.get(key) || orderIds.get(key) || { id: crypto.randomUUID() }; goodReq.set(key, r); orderIds.set(key, r);
+    const kept = goodReq.get(key) || orderIds.get(key); const r = { id: kept && Date.now() - kept.at < 600e3 ? kept.id : crypto.randomUUID(), at: Date.now() }; goodReq.set(key, r); orderIds.set(key, r); // (ten minutes: the same order hours later is a new one)
     const over = () => { goodReq.set(key, null); orderIds.delete(key); };
     try { const out = await send(r.id); over(); return out; } catch (error) { if (error.status >= 400 && error.status < 500 && error.status !== 429) over(); throw error; }
   }
