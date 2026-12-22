@@ -47,7 +47,7 @@ const { createMessengerStore } = require('./lib/messenger-store');
 const WebPush = require('./lib/web-push'); // 메신저 단독 창 ③
 const { createMatchStore } = require('./lib/match-records');
 const { buildMatchResult, matchSeats, recordSeats, holderOf, winningSeats } = require('./lib/match-result');
-const { toastLines, weeklyToastLines, weekStart } = require('./lib/missions');
+const { LIFE_WEEK, toastLines, weeklyToastLines, weekStart } = require('./lib/missions');
 const Minesweeper = require('./lib/minesweeper'); // v1.10.37 혼자 하는 게임
 const Reflex = require('./lib/reflex'); // v1.10.68 순발력 게임
 const DexNotes = require('./lib/island-dex-notes'); // v1.10.257 잡기 카드·설명
@@ -1691,6 +1691,16 @@ function missionNews(account, done, lines, room = null) { // (`room`: whoever is
   if (lines.length) { const news = { lines, doneCount: done.view.doneCount, total: done.view.total }; notifyAccount(account, 'missionUpdate', news); if (room) notifyRoomAccount(room, account, 'missionUpdate', news); }
   if (done.rewards.length) notifyPointsChanged([account]);
 }
+/* 574 · 575: an island activity done (`kind`: LIFE_WEEK.kinds) -- the day's island mission and the week's three kinds. Called once for each
+   claim newly given (its own settlement keeps a resent one out), so it keeps no id; told only as something is finished (a catch has its own line) */
+function lifeMission(account, kind) {
+  if (!account || !rewardsEnabled(account)) return;
+  pointStore.recordMissionMatch({ userId: account, life: kind }, nowMs()).then((done) => {
+    const life = done.weekly.life; const lines = [...toastLines({ progress: done.progress.filter((p) => p.completed), rewards: [] }), ...weeklyToastLines(done)];
+    if (life && !life.done && life.counts[kind] === LIFE_WEEK.times) lines.push(`이번 주 생활활동 ${life.progress}/${life.target}`);
+    missionNews(account, done, lines);
+  }).catch((error) => console.error('[life] 미션 실패:', error.message));
+}
 async function soloWeekRank(account, game, level, at = nowMs()) { /* (443 Codex 433~440 #9: the week of the round's end, as its record's) */
   soloBoardCache = null; /* (a clear: the board reads it at once) */ const g = SoloRanking.BY_ID[game]; if (!g) return null; const week = climbWeekOf(at);
   const ranked = SoloRanking.rank(game, await pointStore.soloLeaders({ game, level, week }));
@@ -2527,6 +2537,7 @@ async function shieldPickTree(run, e, now) {
   if (outcome.reason) { islandEvents.settle(claimed, false, account); notifyAccount(account, 'shieldFruit', { who: session.plazaId, fail: outcome.reason }); return; }
   const done = islandEvents.settle(claimed, true, account); if (done?.removed) broadcastIslandRemoved([done.removed]);
   if (outcome.applied && IslandGather.KINDS[claimed.event?.type] && gatherRestored) await pointStore.setWorldValue('gatherGrowing', islandEvents.gatherGrowing()).catch(() => {});
+  if (outcome.applied) lifeMission(account, 'pick');
   if (outcome.applied && claimed.event?.type) islandProgress(claimed.event.type, account, 1);
   const def = IslandItems.itemDef(claimed.item); notifyAccount(account, 'shieldFruit', { who: session.plazaId, name: def?.name || '', icon: def?.icon || '', qty: claimed.qty, at: { x: e.tree.x, z: e.tree.z } }); console.log('[shield] tree fruit');
 }
@@ -8149,6 +8160,7 @@ async function requestHandler(req, res) {
     if (wall) { /* (1.10.350 화강암 벽: granite only, its own claim a mining; 434 P2-12: pickaxe required at commit) */
       const given = await pointStore.islandGive({ userId: account, claimId: `quarry-wall:${account}:${pull.at}`, itemId: 'ore_granite', qty: 1, wear: 'pickaxe', requireTool: true, quiet: true }, nowMs()).catch(() => null);
       if (!given || !given.applied) { quarryPulls.delete(t); collectionPose(t); return given?.reason === 'full' ? bagFull(res, 'ore_granite') : given?.reason === 'no-tool' ? sendError(res, 409, 'NO_PICKAXE', '곡괭이가 있어야 캘 수 있어요. 잡화점에서 살 수 있어요.') : sendError(res, 409, 'COLLECT_NOT_STARTED', '다시 시도해 주세요.'); }
+      lifeMission(account, 'ore');
       const { doc } = await pointStore.questDoc(account, 'quarry');
       const result = { ok: true, ore: 1, itemId: 'ore_granite', name: IslandItems.ITEMS.ore_granite?.name || '화강암', icon: IslandItems.ITEMS.ore_granite?.icon || '🪨', hits: judged.hits, bonus: judged.bonus, rounds: IslandQuarry.ROUNDS, left: null, stage: 'full', wall: true, bag: given.bag, worn: given.worn || null, daily: { n: doc?.day === today ? doc.n || 0 : 0, max: null /* (379) */ } };
       quarryPulls.set(t, { ...pull, requestId: body.requestId, result }); collectionPose(t); return sendJson(res, 200, result);
@@ -8159,6 +8171,7 @@ async function requestHandler(req, res) {
     const oreId = gem ? `gem_${gem}` : `ore_${IslandOres.drawOre(rock.ore, quarryTestDraw ?? crypto.randomInt(0, 1e9) / 1e9, judged.bonus > 0, catchMultNow('quarry_up'))}`; /* (364 섬 이벤트) */ quarryTestDraw = null;
     const given = await pointStore.islandGive({ userId: account, claimId: `quarry:${rock.id}:${account}:${pull.at}`, itemId: oreId, qty: 1, wear: 'pickaxe', requireTool: true, quiet: true }, nowMs()).catch(() => null); /* (379: this mining's own claim; 434 P2-12: pickaxe required at commit) */
     if (!given || !given.applied) { quarryPulls.delete(t); collectionPose(t); return given?.reason === 'full' ? bagFull(res, oreId) : given?.reason === 'no-tool' ? sendError(res, 409, 'NO_PICKAXE', '곡괭이가 있어야 캘 수 있어요. 잡화점에서 살 수 있어요.') : sendError(res, 409, 'COLLECT_NOT_STARTED', '다시 시도해 주세요.'); }
+    lifeMission(account, 'ore');
     const counted = await pointStore.questApply(account, 'quarry', (d) => ({ doc: { day: today, n: (d.day === today ? d.n || 0 : 0) + 1 } })).catch(() => null);
     // (366 user 2A: an account's first of each gem -- its card here, and the island told once, by the name it shows)
     const stamp = nowMs(); const firstOf = gem ? await pointStore.questApply(account, 'gems', (d) => (d[gem] ? null : { doc: { ...d, [gem]: stamp } })).catch(() => null) : null;
@@ -9583,6 +9596,7 @@ async function requestHandler(req, res) {
     c.size ??= IslandFishing.rollSize(c.species); // v1.10.231 물고기 크기: the server's, at the catch (a test may set it)
     const outcome = await pointStore.islandGive({ userId: account, claimId: `fish:${c.id}`, itemId, qty: 1, meta: { size: c.size }, dexEntry: itemId, wear: 'fishing_rod' }, nowMs()); // (v1.10.221: the rod worn by a real catch only)
     if (outcome.reason === 'full') { fishCasts.delete(session.token); return bagFull(res, itemId); }
+    if (outcome.applied) lifeMission(account, 'fish');
     const dex = outcome.dex;
     const f = IslandFishing.SPECIES[c.species];
     let seen = null; // (my best of that fish: the 도감's, its day -- the same answer to this cast asked twice at once: its id kept)
@@ -9627,6 +9641,7 @@ async function requestHandler(req, res) {
       const itemId = `insect_${b.species}`;
       const outcome = await pointStore.islandGive({ userId: account, claimId: `insect:${id}`, itemId, qty: 1, meta: null, dexEntry: itemId, wear: 'bugnet' }, nowMs()); // (v1.10.221: the net worn by a catch)
       if (outcome.reason === 'full') return bagFull(res, itemId);
+      if (outcome.applied) lifeMission(account, 'bug');
       const s = IslandInsects.SPECIES[b.species];
       const result = { ok: true, id, species: b.species, name: s.name, grade: s.grade, price: s.price, firstTime: outcome.dex?.first || false, bag: outcome.bag, tool: outcome.worn || null, bonus: outcome.applied && outcome.bonus || 0 };
       if (result.bonus) notifyPointsChanged([account]); // (the week's tenth activity, as a weed)
@@ -10053,6 +10068,7 @@ async function requestHandler(req, res) {
       return sendError(res, 409, 'EVENT_GONE', '이미 사라졌어요.');
     }
     const done = islandEvents.settle(claimed, true, account);
+    if (outcome.applied && claimed.action === 'item') lifeMission(account, 'pick');
     if (done?.removed) broadcastIslandRemoved([done.removed]);
     if (gather && outcome.applied && gatherRestored) await pointStore.setWorldValue('gatherGrowing', islandEvents.gatherGrowing()).catch(() => {}); /* (G4b: what grows back kept over a restart -- Codex #2: never over a list not read yet) */
     let photoThanks = null; // (v1.10.274 사진 부탁: the islander +1 호감도 -- one request a day from each, apart from the talks' cap -- and the album's line)
@@ -11083,7 +11099,7 @@ async function requestHandler(req, res) {
       for (const [id, v] of Object.entries(owedOf(matDoc))) {
         const e = v?.e || errandOfId(id); if (!e) { console.log(`[errand] owed ${id}: its errand not found -- kept`); continue; }
         /* (1.10.403 Codex 391~400 #17: what it was worth when handed over -- a price or a friendship's tier changed since does not change it) */
-        const out = await pointStore.claimEvent({ eventId: id, userId: account, amount: Number.isFinite(v?.pay) ? v.pay : errandPay(e, before), title: `주민 심부름 · ${typeof v?.title === 'string' ? v.title : IslandErrands.title(e)}` }).then((o) => { paidIds.push(id); return o; }, () => null); if (out?.applied) notifyPointsChanged([account]);
+        const out = await pointStore.claimEvent({ eventId: id, userId: account, amount: Number.isFinite(v?.pay) ? v.pay : errandPay(e, before), title: `주민 심부름 · ${typeof v?.title === 'string' ? v.title : IslandErrands.title(e)}` }).then((o) => { paidIds.push(id); return o; }, () => null); if (out?.applied) { notifyPointsChanged([account]); lifeMission(account, 'errand'); }
       }
       await pointStore.questApply(account, 'errandmat', (d) => { const owed = owedOf(d); for (const id of paidIds) delete owed[id]; return { doc: { day: mDay, given: d.day === mDay ? (d.given || {}) : {}, owed } }; }).catch(() => {});
       matDoc = (await pointStore.questDoc(account, 'errandmat')).doc || {};
@@ -11102,7 +11118,7 @@ async function requestHandler(req, res) {
         // (R2: an errand for a 친한 asker pays a little more, a 단짝's more again -- the day's three errands are the cap)
         const out = await pointStore.claimEvent({ eventId: r.pay.id, userId: account, amount: errandPay(r.pay, before), title: `주민 심부름 · ${IslandErrands.title(r.pay)}` });
         if (out.applied) {
-          reward = out.amount; notifyPointsChanged([account]); gains.push({ n: r.pay.from, delta: IslandCast.GAIN.errandFrom }, ...(r.pay.to !== r.pay.from ? [{ n: r.pay.to, delta: IslandCast.GAIN.errandTo }] : []));
+          lifeMission(account, 'errand'); reward = out.amount; notifyPointsChanged([account]); gains.push({ n: r.pay.from, delta: IslandCast.GAIN.errandFrom }, ...(r.pay.to !== r.pay.from ? [{ n: r.pay.to, delta: IslandCast.GAIN.errandTo }] : []));
           // (R3 ⑤ 관계: an errand between two at odds patches it up -- both a little warmer to me; between friends, a word more)
           const rel = r.pay.to !== r.pay.from ? IslandCast.relationOf(r.pay.from, r.pay.to) : null;
           if (rel === 'rival') { gains.push({ n: r.pay.from, delta: 1 }, { n: r.pay.to, delta: 1 }); r = { ...r, say: [...IslandCast.untail(r.say, n), ...IslandCast.say(n, 'relRival', { a: IslandCast.callOf(r.pay.from), b: IslandCast.callOf(r.pay.to) })] }; }

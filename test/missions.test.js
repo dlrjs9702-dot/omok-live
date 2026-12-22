@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { POOL, MISSIONS_PER_DAY, DAILY_REWARD_MIN, DAILY_REWARD_MAX, FIRST_WIN_REWARD, pickMissions, newDay, applyMatch, rewardKey, dayView, toastLines, missionById,
-  WEEKLY, WEEKLY_BONUS, weekStart, weekEnd, newWeek, applyWeekMatch, weekView, weeklyToastLines } = require('../lib/missions');
+  LIFE_WEEK, WEEKLY, WEEKLY_BONUS, weekStart, weekEnd, newWeek, applyWeekMatch, weekView, weeklyToastLines } = require('../lib/missions');
 
 // v1.7.20 daily mission rules (pure): the daily draw, progress from finished matches, once-only payouts,
 // and the first-win bonus.
@@ -14,7 +14,7 @@ let matchNo = 0;
 const match = (over = {}) => ({ matchId: `m${++matchNo}`, gameType: 'othello', result: 'win', soleWinner: true, clean: true, opponents: [B], ...over });
 const dayWith = (ids) => { const doc = newDay(A, '2026-10-01'); doc.ids = ids; return doc; };
 
-test('하루 3개: 유형이 모두 다르고, 조건부 미션은 최대 1개, 합계 보상은 8,000~10,000P', () => {
+test('하루 3개: 하나는 섬 일, 상대가 있어야 하는 것은 하나까지, 유형이 모두 다르고, 합계 보상은 8,000~10,000P (574)', () => {
   assert.ok(POOL.length >= 20 && POOL.length <= 30, `풀 ${POOL.length}개`);
   assert.equal(new Set(POOL.map(mission => mission.id)).size, POOL.length, '미션 id는 유일');
   for (let i = 0; i < 6000; i += 1) {
@@ -23,7 +23,8 @@ test('하루 3개: 유형이 모두 다르고, 조건부 미션은 최대 1개, 
     const total = defs.reduce((sum, mission) => sum + mission.reward, 0);
     assert.equal(ids.length, MISSIONS_PER_DAY);
     assert.equal(new Set(defs.map(mission => mission.kind)).size, MISSIONS_PER_DAY, `${ids} 유형 중복`);
-    assert.ok(defs.filter(mission => mission.tier === 'cond').length <= 1, `${ids} 조건부 2개 이상`);
+    assert.equal(defs.filter(mission => mission.kind === 'life').length, 1, `${ids} 섬 일 하나`);
+    assert.ok(defs.filter(mission => !['life', 'play', 'variety', 'clean'].includes(mission.kind)).length <= 1, `${ids} 상대가 있어야 하는 것 2개 이상`);
     assert.ok(total >= DAILY_REWARD_MIN && total <= DAILY_REWARD_MAX, `${ids} 합계 ${total}`);
   }
 });
@@ -109,6 +110,30 @@ test('보상 키는 계정·날짜·미션마다 유일하고, 화면에는 완�
   assert.deepEqual(view.missions.map(item => item.done), [false, false, true], '완료는 맨 아래');
   assert.equal(view.remainingReward, 3_000 + 3_000 + FIRST_WIN_REWARD);
   assert.deepEqual(Object.keys(view.missions[0]).sort(), ['done', 'id', 'progress', 'reward', 'target', 'title']);
+});
+
+test('574 섬 일: 물고기 3마리로 끝나고 보상은 한 번, 게임 판수와 첫 승리는 그대로 · 전에 뽑은 날(섬 일 없음)도 읽힘', () => {
+  const doc = dayWith(['fish3', 'play3', 'win1']);
+  const got = Array.from({ length: 5 }, () => applyMatch(doc, { life: 'fish' }));
+  assert.deepEqual(got.map(r => r.rewards.map(x => [x.id, x.amount])), [[], [], [['fish3', 3_000]], [], []]);
+  assert.deepEqual(dayView(doc).missions.map(m => [m.id, m.progress, m.done]), [['play3', 0, false], ['win1', 0, false], ['fish3', 3, true]]);
+  assert.equal(doc.counters.played, 0); assert.equal(doc.firstWin, false); assert.deepEqual(doc.matches, []);
+  const old = dayWith(['play3', 'win1', 'light_play']); delete old.counters.life;
+  assert.deepEqual(applyMatch(old, { life: 'ore' }).rewards, []); assert.equal(dayView(old).total, 3);
+});
+
+test('575 주간 생활활동: 세 가지를 세 번씩에 한 번, 그 전 주는 세지 않고, 옛 보너스와 같은 키', () => {
+  const doc = newWeek(LIFE_WEEK.from); const paid = [];
+  const go = (kind, n) => { for (let i = 0; i < n; i += 1) paid.push(...applyWeekMatch(doc, { life: kind }).rewards); return weekView(doc).life; };
+  assert.equal(go('fish', 9).progress, 1, '한 가지만 많이 해도 하나');
+  assert.equal(go('errand', 2).progress, 1); assert.equal(go('bug', 3).progress, 2); assert.equal(paid.length, 0);
+  assert.equal(weekView(doc).life.note, '낚시 3/3 · 곤충 3/3 · 채석 0/3 · 줍기 0/3 · 심부름 2/3');
+  const before = weekView(doc).remainingReward; const done = go('errand', 1);
+  assert.deepEqual([done.progress, done.target, done.done], [3, 3, true]); assert.equal(before - weekView(doc).remainingReward, 50_000);
+  go('ore', 5); go('pick', 5); assert.equal(paid.length, 1);
+  assert.equal(rewardKey(paid[0], '2027-01-06', A), `islandweek:${LIFE_WEEK.from}:${A}`); assert.deepEqual(weeklyToastLines({ rewards: paid }), ['주간 생활활동 +50,000P']);
+  assert.equal(weekStart(LIFE_WEEK.from), LIFE_WEEK.from, '월요일부터');
+  const old = newWeek('2026-12-21'); assert.equal(applyWeekMatch(old, { life: 'fish' }).changed, false); assert.equal(weekView(old).life, undefined);
 });
 
 test('방 안 토스트 문구: 진행도와 완료·첫 승리', () => {

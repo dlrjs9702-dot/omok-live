@@ -6,6 +6,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 const { boot } = require('../test-support/test-server');
+const { lifeOptIn, lifeCount } = require('../test-support/life-count');
 
 // (Codex 검토 2026-10-25 #2) two players at the same insect at once: one gets it, the other is told it is gone -- the
 // insect is taken before the bag's wait, not after. A few insects, each raced by a fresh pair standing by it (a first
@@ -37,10 +38,9 @@ test('곤충 동시 잡기: 두 계정이 같은 곤충을 동시에 잡으면 �
   assert.deepEqual([ran.status, ran.data.error], [409, 'BUG_SCARED']);
   assert.equal(((await req('/api/island/bag', runner)).data.items || []).find((e) => e.tool === 'bugnet').uses, 30, 'v1.10.221: a miss wears nothing');
   assert.ok(!(await req('/api/island/insects', first)).data.list.some((x) => x.id === bug.id), '달아남');
-  // (12-22) the week's tenth activity is a catch: its 50,000P is in the answer, and in the points
-  const lucky = await server.enter(await server.issue('열번째손')); const next = (await req('/api/island/insects', first)).data.list[0]; assert.ok(next);
-  for (let i = 0; i < 9; i += 1) await req('/api/test/island/give', lucky, { itemId: i ? 'clover_four' : 'bugnet', qty: 1 });
-  await req('/api/plaza/state', lucky, { x: next.x, z: next.z, yaw: 0, moving: false }); const before = (await req('/api/points', lucky)).data.balance;
-  const tenth = await req('/api/island/insect/catch', lucky, { id: next.id });
-  assert.deepEqual([tenth.status, tenth.data.bonus, (await req('/api/points', lucky)).data.balance - before], [200, 50000, 50000]);
+  // (575) a catch is one of the week's life activities, counted once
+  const lucky = await server.enter(await server.issue('세는손')); const next = (await req('/api/island/insects', first)).data.list[0]; assert.ok(next); await lifeOptIn(req, lucky);
+  await req('/api/test/island/give', lucky, { itemId: 'bugnet', qty: 1 }); await req('/api/plaza/state', lucky, { x: next.x, z: next.z, yaw: 0, moving: false });
+  assert.equal((await req('/api/island/insect/catch', lucky, { id: next.id })).status, 200); await req('/api/island/insect/catch', lucky, { id: next.id });
+  assert.equal(await lifeCount(req, lucky, 'bug'), 1);
 });

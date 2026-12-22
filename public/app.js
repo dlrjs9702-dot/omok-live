@@ -8860,6 +8860,7 @@
       count.className = 'count';
       count.textContent = `${item.progress}/${item.target}`;
       row.append(bar, count);
+      if (item.note) { const note = document.createElement('span'); note.className = 'count'; note.textContent = item.note; row.append(note); } // (575: the week's five kinds)
     } else {
       const note = document.createElement('span');
       note.className = 'count';
@@ -8884,7 +8885,7 @@
   function renderWeekly(data) {
     const [, month, day] = data.resetsOn.split('-').map(Number);
     weeklySummary.textContent = `${month}월 ${day}일(월) 0시에 새로 시작 · 이번 주 더 받을 수 있는 포인트 ${Number(data.remainingReward).toLocaleString('ko-KR')}P`;
-    weeklyList.replaceChildren(...data.missions.map(item => missionRow(item)), missionRow({ title: data.bonus.title, reward: data.bonus.reward, done: data.bonus.done, progress: data.doneCount, target: data.total }));
+    weeklyList.replaceChildren(...data.missions.map(item => missionRow(item)), missionRow({ title: data.bonus.title, reward: data.bonus.reward, done: data.bonus.done, progress: data.doneCount, target: data.total }), ...(data.life ? [missionRow(data.life)] : []));
   }
 
   async function loadMissions() {

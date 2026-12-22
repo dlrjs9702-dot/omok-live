@@ -8,6 +8,7 @@ const os = require('node:os');
 const F = require('../lib/island-fishing');
 const T = require('../public/plaza/island-terrain.js');
 const { boot } = require('../test-support/test-server');
+const { lifeOptIn, lifeCount } = require('../test-support/life-count');
 
 // v1.10.42 낚시·도감: the odds (60/28/11/1) and about 1,400P a cast; fishing by the water only; a pull in time, never
 // before the bite or after it; the fish into the bag and the 도감 once per cast; 도감 titles worn like legend titles.
@@ -76,7 +77,7 @@ test('낚시 규칙: 확률·기대값, 물가에서만, 입질 시간 판정, �
 test('낚시 서버: 물가에서만 던지고, 입질 때 당기면 가방·도감에 한 번, 이르면 실패, 어부에게 판매, 도감 칭호', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'fish-')); rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */
   const server = await boot(t, dir); const { req } = server;
-  const sa = await server.enter(await server.issue('낚시꾼')); assert.ok(sa, server.logs());
+  const sa = await server.enter(await server.issue('낚시꾼')); assert.ok(sa, server.logs()); await lifeOptIn(req, sa);
   const at = async (x, z) => req('/api/plaza/state', sa, { x, z, yaw: 0, moving: false });
   await at(0, 8);
   assert.equal((await req('/api/island/fish/start', sa, {})).data.error, 'NOT_FISHING_SPOT');
@@ -139,6 +140,7 @@ test('낚시 서버: 물가에서만 던지고, 입질 때 당기면 가방·도
   await req('/api/test/fishking/settle', null, { now: nextWeek, asCurrent: true }); // closed once
   const hall = (await req('/api/island/titles', sa)).data.titles.find((x) => x.id === 'fishking');
   assert.deepEqual([hall.entries.length, hall.entries[0].names, hall.entries[0].mine], [1, ['낚시꾼'], true]); // (its week is this one: the hook only moved the holder)
+  assert.ok(await lifeCount(req, sa, 'fish') >= 1, '575: 낚시');
 });
 
 test('낚시왕 집계: 어디서 팔든 물고기 판 값만, 그 주 안의 것만, 계정별 합계와 마지막 판매 시각', () => {
