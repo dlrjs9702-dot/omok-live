@@ -6069,7 +6069,7 @@
   async function orderOnce(path, body) {
     const what = `${path} ${JSON.stringify(body)}`; const requestId = orderIds.get(what) || stockRid(); orderIds.set(what, requestId);
     try { const r = await api(path, { method: 'POST', body: JSON.stringify({ ...body, requestId }) }); orderIds.delete(what); return r; }
-    catch (error) { if (error.status >= 400 && error.status < 500) orderIds.delete(what); throw error; }
+    catch (error) { if (error.status >= 400 && error.status < 500 && error.status !== 429) orderIds.delete(what); throw error; } /* (429: asked too often, the first one's end still not known) */
   }
   // (1.10.322 섬 주식 보드 고침: the line's colour and the ▲▼ beside it on one basis -- today's first price to now, 「오늘」)
   const stockToday = (c) => { const t = (c.today || []).filter((x) => Number(x) > 0); return t.length ? stockPct(c.price, t[0]) : 0; };
