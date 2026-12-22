@@ -1681,9 +1681,9 @@ async function soloNames() { const labels = new Map((await accessStore.list()).m
 const soloFirsts = new Map();
 /* improve 12 · 네온 G2: a solo game finished (its record kept, not a too-fast one) is a game played for the daily and weekly missions -- 「draw」:
    a played game, never a win (the 1승 · 3승 ones stay the rooms'); its own id once. Achievements still read the rooms' match records */
-function soloMission(account, game, id, kept, at = nowMs(), room = null) { /* (at: Codex 561~600 P2 · 596 -- the game's own end, its weekly record's day and week) */
+function soloMission(account, game, id, kept, at = nowMs(), room = null, opponents = []) { /* (at: Codex 561~600 P2 · 596 -- the game's own end, its weekly record's day and week) */
   if (!kept || !account || !rewardsEnabled(account)) return;
-  pointStore.recordMissionMatch({ userId: account, matchId: `solo:${id}`, gameType: String(game).toLowerCase().replace(/[^a-z0-9]/g, '') || 'solo', result: 'draw', clean: true, opponents: [], friendly: false }, at)
+  pointStore.recordMissionMatch({ userId: account, matchId: `solo:${id}`, gameType: String(game).toLowerCase().replace(/[^a-z0-9]/g, '') || 'solo', result: 'draw', clean: true, opponents, friendly: true /* (nobody else: no cap; two people: their two games a day, as any friendly one) */ }, at)
     .then((done) => missionNews(account, done, done.applied ? [...toastLines(done), ...weeklyToastLines(done)] : [], room))
     .catch((error) => console.error('[solo] 미션 실패:', error.message));
 }
@@ -4267,7 +4267,10 @@ function settleRoomBet(room) {
 const PARTY_MISSIONS = new Set(['pictionary', 'twentyquestions', 'liar', 'pandemic']);
 function partyMissions(room) {
   if (!PARTY_MISSIONS.has(room.gameType) || !['finished', 'draw'].includes(room.game.status) || ['resign', 'disconnect'].includes(room.game.endReason)) return;
-  for (const seat of recordSeats(room)) soloMission(pointAccountForParticipant(holderOf(room, seat)), room.gameType, `${room.id}:${room.game.round}`, true, nowMs(), room);
+  if (room.gameType === 'twentyquestions' && room.game.roundResults.every((r) => r.voided)) return; // (every round void: nobody asked or answered)
+  const id = `${room.id}:${room.game.round}`; if (room.partyEnd?.id !== id) room.partyEnd = { id, at: nowMs() }; // (called again by 다음 판, past midnight maybe: still the day it ended)
+  const accounts = recordSeats(room).map((seat) => pointAccountForParticipant(holderOf(room, seat)));
+  accounts.forEach((account, i) => soloMission(account, room.gameType, id, true, room.partyEnd.at, room, accounts.filter((other, j) => j !== i && other)));
 }
 const usageGames = new WeakMap(); /* (1.10.469: room -> the game last counted -- recordFinishedMatch runs again on a retry) */
 async function recordFinishedMatch(room) {
@@ -9319,7 +9322,7 @@ async function requestHandler(req, res) {
     const out = await pointStore.soloClear({ userId: account, gameId: `pz-${claim}`, game, level, ms: score, points: 0,
       title: `${PuzzleDaily.GAMES[game]} ${PuzzleDaily.LEVELS[level]} 오늘의 문제`, week: fast ? null : climbWeekOf(Math.min(now, Date.parse(`${date}T23:59:59+09:00`))) /* (too fast: on no week's board; Sunday's sent on Monday: Sunday's week) */ }); if (out.applied && !fast) await soloFairNote(account, game, level, score); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */ soloMission(account, game, `pz-${claim}`, !fast && (out.applied || date === kstDate(now)) /* (Codex P1 · 596: a retry of a kept one again -- today's only: yesterday's is not in today's mission day, 2nd read) */);
     islandProgress(`minigame:${game}`, account, 1, { level }); /* (2a043d7e: the level solved) */ // A2b 마을 주민 부탁: a right answer of the day counts
-    return sendJson(res, 200, { ok: true, already: !out.applied, fast, best: out.best, newBest: Boolean(out.applied && out.newBest), weekRank: await soloWeekRank(account, game, level) });
+    return sendJson(res, 200, { ok: true, already: !out.applied, fast, best: out.best, newBest: Boolean(out.applied && out.newBest), weekRank: await soloWeekRank(account, game, level, Math.min(now, Date.parse(`${date}T23:59:59+09:00`))) });
   }
   // v1.10.70 카드 게임 (lib/cards.js): the server deals (the round's seed) and pays a clear only after playing its action
   // log again with the page's own game code; a time record is the server's own (from the deal to the report -- the page's
@@ -9370,7 +9373,7 @@ async function requestHandler(req, res) {
       const kept = await pointStore.soloClear({ userId: account, gameId: body.id, game: run.game, level: run.level, ms: score, higher: G.higher, points: 0, title: `${G.name} ${G.levels[run.level]}`, week: fast ? null : climbWeekOf(endAt) }); soloMission(account, run.game, body.id, !fast /* (Codex P1 · 596) */, endAt); if (kept.applied && !fast) await soloFairNote(account, run.game, run.level, score, G.higher); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */
       const contest = run.contest && !fast ? await contestNote(account, session, run.contest, run.game, score) : null; // (A4: a deal opened at the tent)
       cardRuns.delete(body.id); // one report a round, gone once it is kept (the DB failed: the page sends it again; a resend after: its saved result, above)
-      return sendJson(res, 200, { ok: true, fast, score, best: kept.best, newBest: kept.newBest, contest, weekRank: await soloWeekRank(account, run.game, run.level) });
+      return sendJson(res, 200, { ok: true, fast, score, best: kept.best, newBest: kept.newBest, contest, weekRank: await soloWeekRank(account, run.game, run.level, endAt) });
     } finally { run.saving = false; }
   }
   // v1.10.61 두 세계 영웅전 (/herosurv/, a Godot build we host as is): the game's own online leaderboard API, answered
