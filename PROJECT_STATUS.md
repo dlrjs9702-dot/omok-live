@@ -13,6 +13,10 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.626 — 한 기기를 여럿이 쓸 때
+
+- 다른 사람이 로그인하면 앞사람의 자동 로그인과 메신저가 남지 않아요.
+
 ## v1.10.625 — 안전 고침
 
 - 포인트와 물건, 계정을 더 안전하게 지켜요.
