@@ -10068,7 +10068,7 @@ async function requestHandler(req, res) {
       return sendError(res, 409, 'EVENT_GONE', '이미 사라졌어요.');
     }
     const done = islandEvents.settle(claimed, true, account);
-    if (outcome.applied && claimed.action === 'item') lifeMission(account, 'pick');
+    if (outcome.applied && (claimed.action === 'item' || claimed.event?.type === 'coin')) lifeMission(account, 'pick'); /* (a coin is picked up too, paid at once) */
     if (done?.removed) broadcastIslandRemoved([done.removed]);
     if (gather && outcome.applied && gatherRestored) await pointStore.setWorldValue('gatherGrowing', islandEvents.gatherGrowing()).catch(() => {}); /* (G4b: what grows back kept over a restart -- Codex #2: never over a list not read yet) */
     let photoThanks = null; // (v1.10.274 사진 부탁: the islander +1 호감도 -- one request a day from each, apart from the talks' cap -- and the album's line)

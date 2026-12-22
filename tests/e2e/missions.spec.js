@@ -138,3 +138,21 @@ test('주간 탭: 초기화 안내, 미션 3개(20판·10승·5종)와 모두 �
   await expect(page.locator('#missionPanelWeekly')).toBeHidden();
   await context.close();
 });
+
+// 574 · 575: an island activity counted -- told on the island, by its lobby stream (a catch asked by the page's own login)
+test('섬 생활활동: 곤충 세 마리에 「이번 주 생활활동 1/3」, 미션 창에 한 칸', async ({ browser, request }) => {
+  test.setTimeout(150000);
+  const { shopper, get, post } = require('./skin-support'); const a = await shopper(browser, request, '생활미션'); const { page } = a;
+  await page.evaluate(() => localStorage.removeItem('gc.testClassic')); await page.reload();
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
+  expect((await post(request, '/api/test/missions', a.token, { ids: ['fish3', 'play3', 'win1'] })).status).toBe(200);
+  await post(request, '/api/test/island/give', a.token, { itemId: 'bugnet', qty: 1 }); let caught = 0;
+  await page.evaluate(() => { window.__notes = []; new MutationObserver(() => window.__notes.push(document.getElementById('toast').textContent)).observe(document.getElementById('toast'), { childList: true, subtree: true, characterData: true }); });
+  await expect.poll(async () => {
+    const bug = (await get(request, '/api/island/insects', a.token)).data.list?.[0]; if (!bug) return caught;
+    await page.evaluate(([x, z]) => window.PlazaDebug().teleport(x, z), [bug.x, bug.z]); await page.waitForTimeout(700);
+    if ((await post(request, '/api/island/insect/catch', a.token, { id: bug.id })).status === 200) caught += 1; return caught;
+  }, { timeout: 60000, intervals: [2200] }).toBe(3);
+  await expect.poll(() => page.evaluate(() => window.__notes.join('|')), { timeout: 15000 }).toContain('이번 주 생활활동 1/3');
+  await a.context.close();
+});
