@@ -3605,7 +3605,7 @@ async function settleEventContests() {
 async function noticeEvents() {
   const now = festivalNow(); const override = await calendarOverride(); const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
   const f = IslandCalendar.festivalAt(now, override); const c = IslandCalendar.contestAt(now, override); const notes = [];
-  if (f) notes.push([`festival:${f.id}`, `[행사] ${f.name} (${md(f.start)}~${md(f.end)})`, `${f.name} 기간이에요! 대청마당 남쪽 행사 주민에게서 할 일을 보고 도장을 모아, 옆 가판대에서 한정 물건·칭호로 바꿔요. 남은 도장은 행사가 끝나면 사라져요.`]);
+  if (f) notes.push([`festival:${f.id}`, `[행사] ${f.name} (${md(f.start)}~${md(f.end)})`, f.shop.length ? `${f.name} 기간이에요! 대청마당 남쪽 행사 주민에게서 할 일을 보고 도장을 모아, 옆 가판대에서 한정 물건·칭호로 바꿔요. 남은 도장은 행사가 끝나면 사라져요.` : f.say]);
   if (IslandTerrain.STREET_Z) notes.push(['village:230', '[섬 소식] 울타리 마을이 생겼어요', '툇마루섬 남쪽, 기차 고리 너머에 새 땅이 생겼어요. 집들이 모두 울타리 마을로 이사했어요 — 울타리 안이 내 마당이에요. 새 집터 신청도 관공서에서 할 수 있어요.']); // (v1.10.230)
   if (weeklyOn()) { const w = newWeek(); const clothes = SkinCatalog.weeklySkins(w).map((id) => skinById(id)?.name).filter(Boolean); const pieces = IslandFurniture.weeklyOf(w).map((id) => IslandFurniture.good(id).name); notes.push([`weeklynew:${w}`, '[이번 주 신상] 옷 10 · 가구 6', `월요일마다 바뀌어요. 백화점 2층 옷가게: ${clothes.join(', ')}. 3층 가구 「이번 주 신상」: ${pieces.join(', ')}. 다음 월요일 0시까지만 팔아요(이미 산 건 그대로).`]); } // (v1.10.227 주간 신상)
   if (c && c.day === IslandCalendar.CONTEST.first) notes.push(['weekly:first', '[대회] 매주 대회 시작', `토요일은 낚시 대회, 일요일은 곤충 대회(${c.from}~${c.to}시)! 대청마당 남쪽 행사 주민 곁에서 3분 판을 시작해요. 그날 최고 기록 1~3등에게 트로피·칭호·포인트, 토요일 낚시 1등은 영웅마루에 서요.`]);

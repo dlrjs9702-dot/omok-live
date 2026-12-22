@@ -3534,7 +3534,7 @@
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); const weekAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 6 * 86400000).toISOString().slice(0, 10);
     const fresh = f.shop.filter((g) => g.from && g.from <= today && g.from >= weekAgo).map((g) => g.name); const soon = f.shop.filter((g) => g.from && g.from > today).sort((a, b) => (a.from < b.from ? -1 : 1))[0];
-    const rows = [['기간', `${mdOf(f.start)} ~ ${mdOf(f.end)}`], ['이번 주 할 일', f.tasks.filter((t) => t.open).map((t) => `${t.name}(도장 ${t.stamps})`).join(' · ') || '—'],
+    const rows = [['기간', `${mdOf(f.start)} ~ ${mdOf(f.end)}`], f.shop.length ? ['이번 주 할 일', f.tasks.filter((t) => t.open).map((t) => `${t.name}(도장 ${t.stamps})`).join(' · ') || '—'] : ['할 일', f.say], /* (검토 C 12-22: nothing to trade stamps for -- what the festival says) */
       ...(fresh.length ? [['이번 주 새 물건', fresh.join(' · ')]] : []), ...(soon ? [['곧 나올 물건', `${soon.name} · ${mdOf(soon.from)}부터`]] : []),
       ...(f.peak ? [['절정', `${mdOf(f.peak.from)} ~ ${mdOf(f.peak.to)}${f.peak.on ? ' · 지금 절정이에요!' : ''}`]] : [])];
     const card = el('section', 'card noticeCard monthFestival'); /* (its own classes: the 근무표 card is the board's one .rosterCard) */ card.setAttribute('aria-label', '이달의 행사');
@@ -3546,7 +3546,7 @@
     const key = `${new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10)}:${f?.id || ''}:${c?.kind || ''}`;
     try { if (localStorage.getItem('gc.festivalNote') === key) return; localStorage.setItem('gc.festivalNote', key); } catch {}
     const parts = [];
-    if (f) parts.push(`${festEmoji(f.id)} ${f.name} 중이에요! 대청마당 남쪽 행사 주민을 찾아가요${f.lastDay ? ' · 오늘이 마지막 날, 남은 도장은 오늘 써요' : ''}`);
+    if (f) parts.push(f.shop.length ? `${festEmoji(f.id)} ${f.name} 중이에요! 대청마당 남쪽 행사 주민을 찾아가요${f.lastDay ? ' · 오늘이 마지막 날, 남은 도장은 오늘 써요' : ''}` : `${festEmoji(f.id)} ${f.say}`);
     if (c?.open) parts.push(`${c.kind === 'fish' ? '🎣' : '🦋'} 오늘은 ${c.name}(${c.from}~${c.to}시)`);
     showToast(parts.join(' · '), 6000);
   }
@@ -4258,7 +4258,7 @@
       /* (483 위 두 칸: the festival now, then what is new) */
       const f = fv?.festival;
       if (f?.tasks) { const days = Math.max(0, Number(f.daysLeft) || 0); /* (not counting today) */ const left = f.tasks.filter((t) => t.today < t.perDay).length;
-        const s = part(`🎉 ${f.name} · ${days ? `${days + 1}일 남음` : '오늘까지'}`); s.classList.add('todayNoticeTop'); s.append(line(`도장 ${f.stamps}개 · 오늘 남은 일 ${left}개`), btn('행사 창 열기', 'secondary', () => { plazaDialog.close(); openFestival(); })); }
+        const s = part(`🎉 ${f.name}${f.shop.length ? ` · ${days ? `${days + 1}일 남음` : '오늘까지'}` : ''}`); s.classList.add('todayNoticeTop'); s.append(line(f.shop.length ? `도장 ${f.stamps}개 · 오늘 남은 일 ${left}개` : f.say), btn('행사 창 열기', 'secondary', () => { plazaDialog.close(); openFestival(); })); }
       const news = newsNow();
       if (news.length) { const s = part('✨ 새로 생겼어요'); s.classList.add('todayNoticeTop'); for (const n of news) { const row = document.createElement('div'); row.className = 'todayNoticeRow'; row.append(line(n.line ? `${n.title} · ${n.line}` : n.title), btn('가 보기', 'secondary', () => newsGo(n.go))); s.append(row); }
         try { localStorage.setItem('gc.newsSeen', JSON.stringify([...new Set([...newsSeen(), ...news.map((n) => n.id)])])); } catch {} newsDot(); }
