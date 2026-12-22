@@ -98,6 +98,14 @@ test('메신저 사진 API: JPEG만·2MB까지, 보낼 때 붙이기·사진만�
   assert.equal(got.status, 200); assert.equal(got.headers.get('content-type'), 'image/jpeg'); assert.equal(got.headers.get('cache-control'), 'private, max-age=3600'); assert.equal(got.data.length, JPEG(201).length);
   assert.equal((await call(`/api/messenger/photos/${ids[1]}`, undefined, c.token)).status, 404, '방 밖 사람');
   assert.equal((await call(`/api/messenger/rooms/${room.id}/messages`, { text: '설명 한 줄', photos: [ids[0]] }, a.token)).data.error, 'PHOTO_NOT_READY', '한 번만');
+  // the line went in, its photo did not: the same line sent again puts it on, and the others' open pages are told; once more: no news
+  const late = (await up(JPEG())).data.id; const line = { text: '늦은 사진', photos: [late], pid: 'photo-mark-1' }; const again = () => call(`/api/messenger/rooms/${room.id}/messages`, line, a.token);
+  const ctl = new AbortController(); let told = ''; const stream = await fetch(`${base}/api/messenger/stream`, { headers: { 'X-Account-Token': b.token }, signal: ctl.signal });
+  (async () => { const dec = new TextDecoder(); for await (const chunk of stream.body) told += dec.decode(chunk, { stream: true }); })().catch(() => {});
+  const news = async () => { await new Promise((r) => setTimeout(r, 200)); const n = told.split('event: msg\n').length - 1; told = ''; return n; };
+  await req('/api/test/store/fail', null, { method: 'attachPhotos', messenger: true }); assert.ok((await again()).status >= 500); await news();
+  const mended = await again(); assert.equal(mended.status, 200); assert.deepEqual(mended.data.message.photos.map((p) => p.id), [late]); assert.equal(await news(), 1, '받는 사람에게 알림');
+  assert.equal((await again()).status, 200); assert.equal(await news(), 0, '이미 붙었으면 알림 없음'); ctl.abort();
   // v1.10.279 이모티콘: one from the list, alone; its words are the text (the room list, an old page); unsent as a line is
   const say = (body, who = b) => call( /* (받는이: 사진가 is near the 5-second limit) */`/api/messenger/rooms/${room.id}/messages`, body, who.token);
   const data = require('../public/messenger/stickers/stickers.json'); const list = data.stickers; assert.equal(list.length, 224); assert.equal(new Set(list.map((s) => s.id)).size, 224); /* (v1.10.298 assets 114: 28 islanders x 8) */
@@ -121,9 +129,9 @@ test('메신저 사진 API: JPEG만·2MB까지, 보낼 때 붙이기·사진만�
   assert.equal((await call(`/api/messenger/rooms/${room.id}/unsend`, { seq: st.data.message.seq }, b.token)).status, 200);
   const undone = (await call(`/api/messenger/rooms/${room.id}/messages?after=0`, undefined, b.token)).data.messages.find((m) => m.seq === st.data.message.seq);
   assert.equal(undone.deleted, true); assert.equal(undone.sticker, undefined, '보내기 취소');
-  await req('/api/test/messenger/photo-day', null, { max: 4 }); assert.equal((await up(JPEG())).status, 201, '하루 4장째');
+  await req('/api/test/messenger/photo-day', null, { max: 5 }); assert.equal((await up(JPEG())).status, 201, '하루 5장째');
   const over = await up(JPEG()); assert.equal(over.status, 429); assert.equal(over.data.error, 'PHOTO_DAY_LIMIT', '하루 상한');
-  await req('/api/test/messenger/photo-day', null, { max: 6 }); const three = await Promise.all([0, 1, 2].map(() => up(JPEG(400000))));
+  await req('/api/test/messenger/photo-day', null, { max: 7 }); const three = await Promise.all([0, 1, 2].map(() => up(JPEG(400000))));
   assert.deepEqual(three.map((r) => r.status).sort(), [201, 201, 429], '(Codex 6차 P3) 동시에 올려도 하루 상한'); await req('/api/test/messenger/photo-day', null, { max: 200 });
   /* (보안 #31: bytes a day too -- a key's, and everyone's) */ await req('/api/test/messenger/photo-day', null, { bytes: 1 }); const big = await up(JPEG()); assert.equal(big.status, 429); assert.equal(big.data.error, 'PHOTO_DAY_LIMIT', '하루 바이트 상한');
   await req('/api/test/messenger/photo-day', null, { allBytes: 1 }); assert.equal((await up(JPEG())).status, 429, '모두의 하루 바이트 상한'); await req('/api/test/messenger/photo-day', null, {});

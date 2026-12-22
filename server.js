@@ -6053,7 +6053,7 @@ async function requestHandler(req, res) {
       if (text.length > MESSENGER_TEXT_MAX) return sendError(res, 400, 'CHAT_TOO_LONG', `메시지는 ${MESSENGER_TEXT_MAX}자까지 보낼 수 있습니다.`);
       // the same line sent again (its answer lost on the way): the one already posted -- or being posted -- is the answer
       const mark = /^[\w-]{8,40}$/.test(String(body.pid || '')) ? `${key.id}:${room.id}:${body.pid}` : null; const lineOf = async (x) => (await messengerStore.messages(room.id, x.seq - 1, 1)).find((y) => y.seq === x.seq) || x;
-      while (mark && messengerSent.has(mark)) { const first = await messengerSent.get(mark); if (first && ids.length) await messengerStore.attachPhotos(room.id, key.id, first.seq, ids).catch(() => {}); /* (the line went in, its photos did not: now; there already: nothing) */ if (first) return sendJson(res, 200, { ok: true, message: { ...await lineOf(first), label: key.label } }); }
+      while (mark && messengerSent.has(mark)) { const first = await messengerSent.get(mark); if (first && ids.length && await messengerStore.attachPhotos(room.id, key.id, first.seq, ids).catch(() => false)) { pokeRoom(room.id); pushNew(room, key.id, key.label, text).catch((error) => console.warn('[messenger-push]', error.message)); } /* (the line went in, its photos did not: now, and the others told; there already: nothing) */ if (first) return sendJson(res, 200, { ok: true, message: { ...await lineOf(first), label: key.label } }); }
       let posted = () => {}; let sent = null; if (mark) messengerSent.set(mark, new Promise((done) => { posted = done; }));
       try {
         if (ids.length && !(await messengerStore.photosFree(room.id, key.id, ids))) return sendError(res, 409, 'PHOTO_NOT_READY', '사진을 다시 올려 주세요.');
@@ -10094,8 +10094,8 @@ async function requestHandler(req, res) {
     return sendJson(res, 200, { ok: true, phase: c.phase, kind: c.kind, id: c.id });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/store/fail' && req.method === 'POST') { // (Codex 검토 5차 P3-4: a save failing half way -- the store's `method` throws once, after `skip` calls)
-    const { method, skip = 0, key = null } = await parseJson(req); const real = pointStore[method]; if (typeof real !== 'function') return sendError(res, 400, 'BAD_REQUEST', '없는 저장소 함수예요.');
-    let left = Number(skip) || 0; pointStore[method] = async (...args) => { if (key !== null && args[0] !== key && args[1] !== key) return real.apply(pointStore, args); /* (1.10.345: `key` -- only that save; a background one passes) */ if (left > 0) { left -= 1; return real.apply(pointStore, args); } pointStore[method] = real; throw new Error('test store failure'); };
+    const { method, skip = 0, key = null, messenger = false } = await parseJson(req); const store = messenger ? messengerStore : pointStore; const real = store[method]; if (typeof real !== 'function') return sendError(res, 400, 'BAD_REQUEST', '없는 저장소 함수예요.');
+    let left = Number(skip) || 0; store[method] = async (...args) => { if (key !== null && args[0] !== key && args[1] !== key) return real.apply(store, args); /* (1.10.345: `key` -- only that save; a background one passes) */ if (left > 0) { left -= 1; return real.apply(store, args); } store[method] = real; throw new Error('test store failure'); };
     return sendJson(res, 200, { ok: true });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/island/free-residents' && req.method === 'POST') {
