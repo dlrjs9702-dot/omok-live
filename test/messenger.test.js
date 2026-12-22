@@ -52,7 +52,7 @@ async function storeBehaves(store) {
   assert.equal((await store.messages(back.room.id)).length, 1);
   assert.deepEqual([back.room.since, back.room.reads.b], [{ b: 1 }, 1]); // back in from here on: what was before is neither shown nor unread
   const late = await store.createRoom('늦게', 'a', []); await store.post(late.id, 'a', '하나'); await store.post(late.id, 'a', '둘');
-  assert.equal((await store.addMembers(late.id, ['b'])).reads.b, 2); await store.leave(late.id, 'a'); await store.leave(late.id, 'b'); // (a group: the lines from before are not unread)
+  const let2 = await store.addMembers(late.id, ['b']); assert.deepEqual([let2.reads.b, let2.since], [2, { b: 2 }]); /* (and not shown: from the line they came in on) */ await store.leave(late.id, 'a'); await store.leave(late.id, 'b'); // (a group: the lines from before are not unread)
   // v1.10.90: pin (mine), unsend (the text gone, the line kept), a system line never
   await store.setPinned(back.room.id, 'a', true); await store.setPinned(back.room.id, 'a', true);
   assert.deepEqual((await store.room(back.room.id)).pinned, ['a']);

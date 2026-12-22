@@ -320,7 +320,7 @@
     room.addEventListener('drop', (e) => { if (!has(e)) return; e.preventDefault(); depth = 0; room.classList.remove('dropping'); addPhotos(e.dataTransfer.files); }); }
   // sending: drawn at once, the answer makes it the server's
   async function upload(roomId, shot) {
-    const res = await fetch(`/api/messenger/rooms/${roomId}/photos`, { method: 'POST', cache: 'no-store', headers: { ...headers(), 'Content-Type': 'image/jpeg', 'X-Photo-W': String(shot.w), 'X-Photo-H': String(shot.h) }, body: shot.blob, signal: AbortSignal.timeout(60000) }).catch(lost);
+    const res = await fetch(`/api/messenger/rooms/${roomId}/photos`, { method: 'POST', cache: 'no-store', headers: { ...headers(), 'Content-Type': 'image/jpeg', 'X-Photo-W': String(shot.w), 'X-Photo-H': String(shot.h) }, body: shot.blob, signal: AbortSignal.timeout?.(60000) }).catch(lost);
     let data = {}; try { data = await res.json(); } catch {}
     if (!res.ok) throw Object.assign(new Error(data.message || '사진을 올리지 못했습니다.'), { status: res.status, code: data.error }); return data.id;
   }
@@ -334,7 +334,7 @@
     const g = gen;
     try {
       for (let k = p.ids.length; k < (p.local || []).length; k += 1) { p.ids.push(await upload(p.room, p.local[k])); p.done = k + 1; if (current?.id === p.room) render(); }
-      const data = await api(`/api/messenger/rooms/${p.room}/messages`, { pid: `${tabMark}-${p.pid}`, ...(p.sticker ? { sticker: p.sticker } : { text: p.local && p.text === PHOTO_ONLY ? '' : p.text, photos: p.ids }) }, 'POST', AbortSignal.timeout(20000)); // (no answer in 20 s: 다시 보내기 -- the same mark, so never twice)
+      const data = await api(`/api/messenger/rooms/${p.room}/messages`, { pid: `${tabMark}-${p.pid}`, ...(p.sticker ? { sticker: p.sticker } : { text: p.local && p.text === PHOTO_ONLY ? '' : p.text, photos: p.ids }) }, 'POST', AbortSignal.timeout?.(20000)); // (no answer in 20 s: 다시 보내기 -- the same mark, so never twice)
       if (g !== gen) return; pend = pend.filter((x) => x !== p);
       if (data.message?.photos && p.local) data.message.photos.forEach((q, k) => { if (p.local[k]) photoUrls.set(q.id, p.local[k].url); }); // (mine: the shrunk ones already here)
       if (current?.id === p.room && data.message && !msgs.some((x) => x.seq === data.message.seq)) {
@@ -679,6 +679,7 @@
   byId('messengerForm').querySelector('button[type="submit"]').addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') e.preventDefault(); });
   byId('messengerForm').addEventListener('submit', async (event) => {
     event.preventDefault(); const input = byId('messengerInput'); const text = input.value.trim(); if ((!text && !tray.length) || !current) return;
+    const again = !tray.length && pend.find((x) => x.failed && x.room === current.id && !x.local && !x.sticker && x.text === text); if (again) { resend(again); return; } // (the words a failed line put back in the box: that line sent again, by its own mark -- it may be there already)
     input.value = ''; grow(); const photos = tray; tray = []; drawTray(); queueSend(text, photos); // (v1.10.233: at once -- the answer confirms it)
   });
   // 메신저 다듬기 B3 여러 줄: the box grows with the words (up to 5 lines, then it scrolls; 500 letters); a PC sends with Enter
@@ -695,7 +696,7 @@
     if (!await refresh()) return;
     loginForm.classList.add('hidden'); app.classList.remove('hidden'); byId('mLogoutBtn').classList.remove('hidden');
     byId('mDevicesBtn').classList.toggle('hidden', !deviceToken.get()); byId('mProfileBtn').classList.remove('hidden'); /* (1.10.373) */
-    timers = [setInterval(() => { if (streamWanted && !streamUp) pull({ quiet: true }); }, 3000), setInterval(() => { if (!EMBED || streamWanted) refresh({ quiet: true }); }, 30000)]; wantStream(wanted()); // (a stream let go on purpose is not asked for every 3 s)
+    timers = [setInterval(() => { if (streamWanted && !streamUp) pull({ quiet: true }); }, 3000), setInterval(() => { if (streamWanted || (!EMBED && deviceKind() === 'pc')) refresh({ quiet: true }); }, 30000)]; wantStream(wanted()); // (a stream let go on purpose is not asked for every 3 s)
     const room = new URLSearchParams(location.search).get('room') || roomOfOpen(location.href); const r = room && state.rooms.find((x) => x.id === room); if (r) openRoom(r); // (a notice tapped; the 서랍's 「메신저 앱으로 열기」)
     // (opened by web+gcmessenger:) the 서랍 that asked is told the app is up -- as an app or a tab -- and closes its own tab
     const launched = () => { try { new BroadcastChannel('gc-messenger').postMessage({ type: 'gc-messenger-app', app: Boolean(window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone) }); } catch {} };

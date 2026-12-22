@@ -5980,6 +5980,7 @@ async function requestHandler(req, res) {
       return sendJson(res, 200, { ok: true });
     }
     if (pathname === '/api/messenger' && req.method === 'GET') {
+      if (acct.device) markSeen(acct.device).catch(() => {}); // (a PC's window put away asks here each 30 s, its notices left to the push -- which goes only to a PC seen within 12 hours)
       const rooms = (await messengerStore.roomsOf(key.id)).sort((a, b) => Number((b.pinned || []).includes(key.id)) - Number((a.pinned || []).includes(key.id)) || String(b.lastAt).localeCompare(String(a.lastAt))); // v1.10.90: pinned first
       /* (1.10.373 프로필 사진: each permitted account's picture version -- 0 or none: the letter circle) */
       const photos = Object.fromEntries(Object.entries(await messengerStore.avatarVersions()).filter(([id]) => allowed.has(id)));
@@ -6052,7 +6053,7 @@ async function requestHandler(req, res) {
       if (text.length > MESSENGER_TEXT_MAX) return sendError(res, 400, 'CHAT_TOO_LONG', `메시지는 ${MESSENGER_TEXT_MAX}자까지 보낼 수 있습니다.`);
       // the same line sent again (its answer lost on the way): the one already posted -- or being posted -- is the answer
       const mark = /^[\w-]{8,40}$/.test(String(body.pid || '')) ? `${key.id}:${body.pid}` : null; const lineOf = async (x) => (await messengerStore.messages(room.id, x.seq - 1, 1)).find((y) => y.seq === x.seq) || x;
-      while (mark && messengerSent.has(mark)) { const first = await messengerSent.get(mark); if (first) return sendJson(res, 200, { ok: true, message: { ...await lineOf(first), label: key.label } }); }
+      while (mark && messengerSent.has(mark)) { const first = await messengerSent.get(mark); if (first && ids.length) await messengerStore.attachPhotos(room.id, key.id, first.seq, ids).catch(() => {}); /* (the line went in, its photos did not: now; there already: nothing) */ if (first) return sendJson(res, 200, { ok: true, message: { ...await lineOf(first), label: key.label } }); }
       let posted = () => {}; let sent = null; if (mark) messengerSent.set(mark, new Promise((done) => { posted = done; }));
       try {
         if (ids.length && !(await messengerStore.photosFree(room.id, key.id, ids))) return sendError(res, 409, 'PHOTO_NOT_READY', '사진을 다시 올려 주세요.');
