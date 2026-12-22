@@ -19,7 +19,7 @@ test('새 몸 기본: 남자 226 · 여자 228, 서로에게도 새 몸, 메뉴�
   const boy = await shopper(browser, request, '새몸남', 500000, 'male');
   const girl = await shopper(browser, request, '새몸여', 0, 'female');
   const url = (p) => p.evaluate(() => window.PlazaDebug()?.body211()?.url || '');
-  expect((await post(request, '/api/skins/buy', boy.token, { skinId: 'avatar_outfit_6' })).status).toBe(200); /* (bought in the lobby: the island asks to stand at the shop) */
+  expect((await post(request, '/api/skins/buy', boy.token, { skinId: 'avatar_outfit_3' })).status).toBe(200); /* (bought in the lobby: the island asks to stand at the shop) */
   for (const p of [boy.page, girl.page]) { await p.evaluate(() => localStorage.removeItem('gc.testClassic')); await p.reload(); }
   await Promise.all([arrive(boy.page, 'boy'), arrive(girl.page, 'girl')]);
   await expect.poll(() => url(boy.page), DRAWN).toMatch(/\/player226\/player226\.glb$/);
@@ -36,14 +36,14 @@ test('새 몸 기본: 남자 226 · 여자 228, 서로에게도 새 몸, 메뉴�
   await expect.poll(async () => { if ((await carry()).mine !== lost.id) await boy.page.keyboard.press('Space'); await boy.page.waitForTimeout(1000); return (await carry()).mine; }, { timeout: 30000 }).toBe(lost.id);
   await expect.poll(carry, { timeout: 60000 }).toMatchObject({ arms: true, held: true, on: 'Chest', front: true });
   /* 545 next: an outfit on the new body -- its own file, the default top under it hidden; off again, the default clothes back; the other screen too */
-  expect((await post(request, '/api/skins/equip', boy.token, { skinId: 'avatar_outfit_6' })).status).toBe(200);
+  expect((await post(request, '/api/skins/equip', boy.token, { skinId: 'avatar_outfit_3' })).status).toBe(200);
   await boy.page.reload(); await arrive(boy.page, 'boy in an outfit');
-  await expect.poll(() => boy.page.evaluate(() => JSON.stringify(window.PlazaDebug().wardrobe)), DRAWN).toContain('wear226.outfit_casual');
+  await expect.poll(() => boy.page.evaluate(() => JSON.stringify(window.PlazaDebug().wardrobe)), DRAWN).toContain('wear226.outfit_hanbok');
   await expect.poll(() => boy.page.evaluate(() => window.PlazaDebug().bodyPieces().join(' ')), DRAWN).toMatch(/skin_head/);
   expect(await boy.page.evaluate(() => window.PlazaDebug().bodyPieces().join(' '))).not.toMatch(/default_top/);
-  await expect.poll(() => girl.page.evaluate(() => window.PlazaDebug().othersBody().map((o) => o.outfit).join(' ')), DRAWN).toContain('wear226.outfit_casual');
+  await expect.poll(() => girl.page.evaluate(() => window.PlazaDebug().othersBody().map((o) => o.outfit).join(' ')), DRAWN).toContain('wear226.outfit_hanbok');
   /* the outfit's file does not come: the body stands all the same, in its own clothes */
-  await boy.page.addInitScript(() => { const real = window.fetch; window.fetch = (r, o) => (sessionStorage.getItem('test.lost') && String(r.url || r).includes('/wear226/outfit_casual') ? Promise.reject(new TypeError('lost')) : real(r, o)); }); /* (not a route: the worker holds the file already) */
+  await boy.page.addInitScript(() => { const real = window.fetch; window.fetch = (r, o) => (sessionStorage.getItem('test.lost') && String(r.url || r).includes('/wear226/outfit_hanbok') ? Promise.reject(new TypeError('lost')) : real(r, o)); }); /* (not a route: the worker holds the file already) */
   await boy.page.evaluate(() => sessionStorage.setItem('test.lost', '1')); await boy.page.reload(); await arrive(boy.page, 'boy without the outfit file');
   expect(await boy.page.evaluate(() => [window.PlazaDebug().wardrobe, window.PlazaDebug().bodyPieces().includes('default_top')])).toEqual([[], true]);
   await boy.page.evaluate(() => sessionStorage.removeItem('test.lost'));

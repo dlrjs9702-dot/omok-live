@@ -19157,11 +19157,6 @@
       "sha256": "932051c39e77959a7300b67684ad924581042d49830437dae50aca046baf726f"
     },
     {
-      "out": "characters/wear226/outfit_casual.glb",
-      "src": "wardrobe228:05. Wardrobe/wear/outfit_casual_low.glb",
-      "sha256": "578cbc666135f239b118601d9cf9eb286485ce35ff95d84e8cc7877d04154be2"
-    },
-    {
       "out": "characters/wear226/outfit_hoodie.glb",
       "src": "wardrobe228:05. Wardrobe/wear/outfit_hoodie_low.glb",
       "sha256": "908a71945801678c71ef65e75488dfc09bfb22ce2c49083d3e91630de5de74df"
