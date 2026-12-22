@@ -139,6 +139,29 @@ test('G-포인트: 겨루는 판은 기본 친선(차감·지급 없음, 전적�
   assert.equal((await fx.req('/api/rooms', c.session, { gameType: 'pictionary' })).data.state.points.policy, 'none');
 });
 
+// 12-22 검토: the entry is paid when 숫자야구's seats fill, before the secrets -- the other leaving then left only 기권, and the pool went to the one who left
+test('숫자야구 비밀 숫자 정하는 중: 상대가 나가면 「대국 종료」로 남은 사람이 이기고 한 번만 받음, 잠깐 끊긴 사람은 돌아와 이어 둠', { timeout: 60000 }, async t => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'game-points-')); rmAtExit(dir);
+  const fx = await boot(t, dir); const [a, b] = [await fx.guest('남은이'), await fx.guest('나간이')];
+  const code = await openRoom(fx, 'baseball', a, [b]);
+  for (const [who, choice] of [[a, 'black'], [b, 'white']]) assert.equal((await fx.req('/api/room/choose-role', who.session, { choice })).status, 200);
+  assert.equal((await fx.room(a)).game.status, 'setup'); assert.deepEqual([await fx.balance(a), await fx.balance(b)], [99_000, 99_000]);
+  assert.equal((await fx.req('/api/room/end-game', a.session, {})).status, 409, '둘 다 있을 때는 못 끝냄');
+  const paused = async (want) => { for (let i = 0; i < 100; i += 1) { if ((await fx.room(a)).game.paused === want) return; await new Promise(r => setTimeout(r, 100)); } assert.fail(`paused ${want}`); };
+  // dropped, then back: the same seat, the same game
+  assert.equal((await fx.req('/api/logout', b.session, {})).status, 200); await paused(true);
+  b.session = await fx.enter(b.key); const back = await fx.room(b);
+  assert.deepEqual([back?.me.roomCode, back?.me.seat, back?.game.status, back?.game.paused], [code, 'white', 'setup', false]);
+  assert.equal((await fx.req('/api/room/set-secret', b.session, { secret: '123' })).status, 200);
+  assert.equal((await fx.req('/api/room/end-game', a.session, {})).status, 409, '돌아왔으니 못 끝냄');
+  // left: the one still there ends it and wins, once
+  assert.equal((await fx.req('/api/room/leave', b.session, {})).status, 200); await paused(true);
+  const ended = await fx.req('/api/room/end-game', a.session, {}); assert.equal(ended.status, 200);
+  assert.deepEqual([ended.data.state.game.status, ended.data.state.game.winner, ended.data.state.game.endReason], ['finished', 'black', 'disconnect']);
+  assert.equal((await fx.req('/api/room/end-game', a.session, {})).status, 409, '두 번째는 거절');
+  assert.deepEqual([await fx.balance(a), await fx.balance(b)], [100_600, 99_000], '2,000P 가운데 400P 소각, 1,600P는 남은 사람에게 한 번');
+});
+
 test('참가비 부족: 한 명이라도 1,000P 미만이면 시작하지 않고(자리 유지·아무도 차감 안 됨) 충전 후 시작된다', { timeout: 60000 }, async t => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'game-points-'));
   rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */

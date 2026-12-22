@@ -868,10 +868,11 @@ function releaseSessionToken(token, { message = null, voluntary = false } = {}) 
     // puts them back where they were. An explicit 접속 종료 keeps the old rule (only a seat in a
     // match still in progress is held for them).
     p.rejoinable = session.currentRoomId === room.id && (!voluntary
-      || Boolean(findSeat(room, token) && (room.game.status === 'playing' || (isTwenty(room) && room.game.status === 'round-ended'))));
+      || Boolean(findSeat(room, token) && (midGame(room) || (isTwenty(room) && room.game.status === 'round-ended'))));
     p.rejoinOnlyWhilePlaying = voluntary;
     // v1.9.10: see roomAwaits -- whether opening the entry file again brings this person straight back into the room.
-    p.droppedMidMatch = room.game.status === 'playing' || (isTwenty(room) && room.game.status === 'round-ended');
+    // (only the room they were in: one they had left themselves, an AI's too, drew them back at the next login)
+    p.droppedMidMatch = session.currentRoomId === room.id && (midGame(room) || (isTwenty(room) && room.game.status === 'round-ended'));
     syncGamePause(room);
     broadcast(room);
   }
@@ -3831,6 +3832,15 @@ function registerParticipant(room, session) {
   return p;
 }
 
+/* The host left the room themselves: someone still in it (seated first; never the AI) is the host now -- the next round, the end of the game are the
+   host's alone, and the room stood still. Nobody there: as it was. Not for a dropped connection -- they come back to it */
+function handOverHost(room) {
+  const here = Object.entries(room.participants).filter(([token, p]) => p.connected && sessions.get(token)?.currentRoomId === room.id);
+  const next = here.find(([token]) => findSeat(room, token)) || here[0]; if (!next) return;
+  room.hostSessionToken = next[0]; room.hostIdentity = participantIdentity(next[1]);
+  appendSystemMessage(room, `${next[1].label || '게스트'}님이 방장이 됐어요.`);
+}
+
 // v1.9.10: opening the entry file again is a fresh visit to Game Island, except when the room is still waiting for this
 // person: they dropped out of a match in progress, or other players are still connected there (a rematch after the
 // last game). An abandoned room is not entered by itself; the seat or host role is still given back on joining it again.
@@ -3877,10 +3887,12 @@ function voidStalledTwentyRound(room, reason) {
   return { stateChanged: true, gameFinished: room.game.status === 'finished' };
 }
 
+// 숫자야구's 'setup' (each choosing a secret, the entry already paid) is a game under way too: someone leaving then left the other only 기권
+const midGame = (room) => ['playing', 'setup'].includes(room.game.status);
 function syncGamePause(room, allowTimeouts = true) {
   // 잿빛 원정 is real time: a missing player's character simply stops (see tickRpgRooms); the run
   // itself only waits while nobody at all is connected.
-  if (room.game.status !== 'playing' || isRpg(room)) {
+  if (!midGame(room) || isRpg(room)) {
     room.game.paused = false;
     room.game.disconnectedSeats = [];
     room.turnWatch = null;
@@ -4016,7 +4028,7 @@ function syncGamePause(room, allowTimeouts = true) {
 // broadcasts them. It also records a Twenty Questions match if a final drawer timeout ends it.
 async function tickIdleRooms() {
   for (const room of rooms.values()) {
-    if (room.game.status !== 'playing' || isPictionary(room) || isLiar(room) || isDavinci(room) || isHalli(room) || isPandemic(room)) continue;
+    if (!midGame(room) || isPictionary(room) || isLiar(room) || isDavinci(room) || isHalli(room) || isPandemic(room)) continue;
     const wasPaused = room.game.paused;
     const pauseResult = syncGamePause(room);
     if (room.ai || room.bots) scheduleAiMove(room); // v1.10.72: e.g. the person came back after a pause on the AI's turn
@@ -4905,7 +4917,7 @@ async function tickDavinciRooms() {
     const timedOut = engine.tick(room.game, now);
     if (!feedbackExpired && !timedOut) continue;
     room.davinciDisconnectedTurn = null;
-    if (timedOut && room.game.status === 'finished') await recordFinishedMatch(room);
+    if (timedOut && room.game.status === 'finished') try { await recordFinishedMatch(room); } catch (error) { console.error('다빈치 시간 종료 전적 저장 실패:', error); } /* (the end is shown all the same, and the rooms after it are ticked) */
     touchRoom(room);
     broadcast(room);
   }
@@ -4927,7 +4939,7 @@ async function tickHalliRooms() {
     }
     syncGamePause(room, false);
     if (!engine.tick(room.game, now) && !changed) continue;
-    if (room.game.status === 'finished') await recordFinishedMatch(room);
+    if (room.game.status === 'finished') try { await recordFinishedMatch(room); } catch (error) { console.error('할리갈리 시간 종료 전적 저장 실패:', error); }
     touchRoom(room); broadcast(room);
   }
 }
@@ -5603,7 +5615,7 @@ async function handleRoomAction(req, res, action, session) {
   }
   if (action === 'resign') {
     const seat = findSeat(room, session.token);
-    if (!seat || (room.game.status !== 'playing' && !(room.gameType === 'baseball' && room.game.status === 'setup'))) return sendError(res, 409, 'NOT_PLAYING', '기권할 수 없는 상태입니다.');
+    if (!seat || !midGame(room)) return sendError(res, 409, 'NOT_PLAYING', '기권할 수 없는 상태입니다.');
     if (yutTakeOverOk(room, [seat])) { yutTakeOver(room, seat); room.turnWatch = null; syncGamePause(room, false); } /* (윷놀이 C: 3~4명 -- 기권 is leaving the seat to an AI; the others play on) */
     else {
     if (isPandemic(room)) getGame('pandemic').forfeit(room.game);
@@ -5657,7 +5669,7 @@ async function handleRoomAction(req, res, action, session) {
   if (action === 'end-game') {
     if (!findSeat(room, session.token)) return sendError(res, 403, 'SPECTATOR', '관전자는 대국을 종료할 수 없습니다.');
     syncGamePause(room);
-    if (room.game.status !== 'playing' || !room.game.paused) {
+    if (!midGame(room) || !room.game.paused) {
       return sendError(res, 409, 'NOT_PAUSED', '상대가 응답하지 않아 일시정지된 상태에서만 대국을 종료할 수 있습니다.');
     }
     const disconnectedSeats = room.game.disconnectedSeats.slice();
@@ -6247,7 +6259,7 @@ async function requestHandler(req, res) {
       for (const room of rooms.values()) {
         for (const [oldToken, p] of Object.entries(room.participants)) {
           if (participantIdentity(p) !== identity || !p.rejoinable || p.connected || sessions.has(oldToken) || !roomAwaits(room, oldToken, p)) continue;
-          if (p.rejoinOnlyWhilePlaying && !(room.game.status === 'playing' || (isTwenty(room) && room.game.status === 'round-ended'))) continue;
+          if (p.rejoinOnlyWhilePlaying && !(midGame(room) || (isTwenty(room) && room.game.status === 'round-ended'))) continue;
           if (!latest || String(p.lastSeen || '') > String(latest.lastSeen || '')) latest = { room, lastSeen: p.lastSeen };
         }
       }
@@ -12153,6 +12165,7 @@ async function requestHandler(req, res) {
       room.participants[session.token].connected = false;
       room.participants[session.token].lastSeen = nowIso();
       appendSystemMessage(room, (session.label || '게스트') + '님이 방에서 나갔습니다.');
+      if (room.hostIdentity === sessionIdentity(session)) handOverHost(room);
       const takeOver = leftSeat && yutTakeOverOk(room, [leftSeat]) && yutTakeOver(room, leftSeat); /* (윷놀이 C: after the leaving line -- the AI's is the last one said) */
       if (takeOver) { room.turnWatch = null; syncGamePause(room, false); scheduleAiMove(room); }
       touchRoom(room);

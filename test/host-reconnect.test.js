@@ -134,3 +134,31 @@ test('host and player seats reconnect in a non-numbered game, preserving server-
   assert.equal(restoredPlayer.me.isHost, false);
   assert.equal(restoredPlayer.me.seat, 'white');
 });
+
+// 12-22 검토: a room left by 「나가기」 (an AI's, still playing) drew its host back at the next login; dropped mid-match still comes back
+test('a room the host left does not draw them back at the next login; one dropped out of mid-match does', { timeout: 65000 }, async t => {
+  const { req, enter, guest } = await serverFixture(t); const host = await guest('방장');
+  const room = async () => (await req('/api/room', host.session, undefined, 'GET')).data.state;
+  const play = async () => { assert.equal((await req('/api/rooms', host.session, { gameType: 'omok', ai: 'easy' })).status, 201); assert.equal((await req('/api/room/choose-role', host.session, { choice: 'black' })).status, 200); assert.equal((await room()).game.status, 'playing'); };
+  const again = async () => { assert.equal((await req('/api/session/release', null, { sessionToken: host.session })).status, 200); host.session = await enter(host.key); };
+  await play(); assert.equal((await req('/api/room/leave', host.session, {})).status, 200); await again();
+  assert.equal(await room(), null);
+  await play(); await again(); /* (the old room, first in the list, is not the one) */
+  assert.equal((await room()).me.seat, 'black'); assert.equal((await room()).me.isHost, true);
+});
+
+// 12-22 검토: the host's own buttons (다음 라운드, 끝내기) went with a host who left
+test('the host leaving hands the room to someone still in it, seated first; coming back they are a guest of it', { timeout: 65000 }, async t => {
+  const { req, enter, guest } = await serverFixture(t);
+  const [host, watcher, player] = [await guest('방장'), await guest('구경꾼'), await guest('앉은이')];
+  const code = (await req('/api/rooms', host.session, { gameType: 'bingo' })).data.state.me.roomCode;
+  for (const who of [watcher, player]) assert.equal((await req('/api/rooms/join', who.session, { code })).status, 200);
+  assert.equal((await req('/api/room/choose-role', player.session, { choice: '2' })).status, 200);
+  assert.equal((await req('/api/room/leave', host.session, {})).status, 200);
+  const me = async (who) => (await req('/api/room', who.session, undefined, 'GET')).data.state?.me;
+  assert.equal((await me(player)).isHost, true); assert.equal((await me(player)).roomCode, code); assert.equal((await me(watcher)).isHost, false);
+  assert.equal((await req('/api/room/set-bingo-target', player.session, { targetLines: 2 })).status, 200);
+  assert.equal((await req('/api/session/release', null, { sessionToken: host.session })).status, 200); host.session = await enter(host.key);
+  assert.equal(await me(host), undefined); /* (on the island, not back in the room they left) */
+  assert.equal((await req('/api/rooms/join', host.session, { code })).status, 200); assert.equal((await me(host)).isHost, false);
+});

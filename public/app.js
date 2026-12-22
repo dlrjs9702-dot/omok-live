@@ -7801,9 +7801,12 @@
     } catch (err) { showToast(err.message, 4000); }
   }
 
+  /* (「나가기」 pressed with the connection down: the server still had them in the room and answered the lobby 409 for good -- told again, before the
+     lobby's stream, once the connection is back) */
+  let leavePending = null; // (the session it was pressed in: another one's room is not theirs to leave)
   async function leaveRoom() {
     stopStream();
-    try { await api('/api/room/leave', { method: 'POST', body: '{}' }); } catch {}
+    try { await api('/api/room/leave', { method: 'POST', body: '{}' }); leavePending = null; } catch { leavePending = sessionToken; }
     state = null;
     enterLobby();
     if (sessionRole === 'admin') loadGuestKeys().catch(() => {});
@@ -9869,7 +9872,7 @@
 
   function enterRoomState(next) {
     bubbleSeen = null; systemSeen = null; // (A3 G1-6: a room just entered shows no old line as a bubble -- nor, G-틀①, an old note)
-    closeEventDialogForRoom();
+    leavePending = null; closeEventDialogForRoom();
     stopPresenceRefresh();
     stopLobbyStream();
     resetTurnAlertTracking(); // the first snapshot of a (re)entered room is only a baseline
@@ -9928,6 +9931,7 @@
     lobbyConnectionBadge.textContent = '연결 중';
     lobbyConnectionBadge.classList.remove('online');
     try {
+      if (leavePending === sessionToken) { await api('/api/room/leave', { method: 'POST', body: '{}' }); leavePending = null; if (controller.signal.aborted) return; }
       const res = await fetch('/api/lobby/events', {
         headers: { 'X-Session-Token': sessionToken, Accept: 'text/event-stream' },
         cache: 'no-store',
@@ -11157,7 +11161,7 @@
 
   function updatePauseDialog() {
     const g = state?.game;
-    const active = g && g.status === 'playing' && g.paused && seat;
+    const active = g && ['playing', 'setup'].includes(g.status) && g.paused && seat; /* ('setup': 숫자야구's secrets, its only user) */
     const key = active ? pauseEpisodeKey(g) : null;
 
     if (key !== pauseDialogPendingKey) {
@@ -11255,7 +11259,7 @@
     // v1.6.40: a paused, disconnect-affected match takes over the status line for every game type
     // (it used to be shown only for the 4-seat team game); each game's own turn/phase text is only
     // shown while nobody required to act is disconnected.
-    const pauseStatusText = g.status === 'playing' && g.paused
+    const pauseStatusText = ['playing', 'setup'].includes(g.status) && g.paused
       ? `일시정지 · ${(g.disconnectedSeats || []).map((s) => seatKo(s)).join(', ')} 응답 대기`
       : null;
     if (isRpgGame()) {
@@ -11295,7 +11299,7 @@
         : g.status === 'finished' ? '빙고 종료'
         : `${seatKo(g.turn)} · ${state.players[g.turn]?.label || '플레이어'}님 숫자 선택 차례`);
     } else if (g.status === 'selecting') statusText.textContent = team ? '4명 자리 선택 중' : '역할 선택 중';
-    else if (g.status === 'setup') statusText.textContent = `비밀 숫자 ${g.digitCount || 3}자리 설정 중`;
+    else if (g.status === 'setup') statusText.textContent = pauseStatusText || `비밀 숫자 ${g.digitCount || 3}자리 설정 중`;
     else if (g.status === 'playing') {
       statusText.textContent = pauseStatusText || (team ? `${seatKo(g.nextSeat)} · ${state.players[g.nextSeat]?.label || '플레이어'}님 차례`
         : state.gameType === 'yut'
@@ -11346,7 +11350,7 @@
     const canResign = canAct && (g.status === 'playing' || (state.gameType === 'baseball' && g.status === 'setup'));
     // v1.6.40: any connected, seated participant may end a paused match -- not just the host of
     // the 4-seat team game it started on -- matching the server's generalized end-game handler.
-    const canEndPaused = canAct && g.status === 'playing' && g.paused;
+    const canEndPaused = canAct && ['playing', 'setup'].includes(g.status) && g.paused;
     const goOn = yutGoesOn(); /* (윷놀이 C: 3~4명 -- the silent seats to AIs, the game goes on) */
     for (const b of [endGameBtn, sideEndGameBtn]) {
       b.classList.toggle('hidden', !canEndPaused);
@@ -11726,7 +11730,7 @@
     }
 
     if (g.status === 'selecting') yutHint.textContent = `${seatKo('black')}과 ${seatKo('white')}이 정해지면 ${seatKo('black')}부터 시작합니다.`;
-    else if (g.status === 'finished') yutHint.textContent = `${seatKo(g.winner)}이 말 ${g.pieceCount || 4}개를 모두 완주했습니다.`; /* (윷놀이 C: 3~4명은 3개) */
+    else if (g.status === 'finished') yutHint.textContent = (g.scores?.[g.winner] ?? 0) < (g.pieceCount || 4) ? '' /* (기권 · 응답 없음: nobody brought them all home) */ : `${seatKo(g.winner)}이 말 ${g.pieceCount || 4}개를 모두 완주했습니다.`; /* (윷놀이 C: 3~4명은 3개) */
     else if (!seat) yutHint.textContent = `${seatKo(g.turn)}의 진행을 관전하고 있습니다.${g.lastPass ? ` · ${seatKo(g.lastPass)} 자동 패스(빽도로 물릴 말 없음)` : ''}`;
     else if (g.turn !== seat) yutHint.textContent = `${seatKo(g.turn)} 차례입니다.${g.lastPass ? ` · ${seatKo(g.lastPass)} 자동 패스(빽도로 물릴 말 없음)` : ''}`;
     else if (g.phase === 'throw') yutHint.textContent = (g.pend || []).length ? `한 번 더! 윷을 던져 주세요. (모은 결과 ${g.pend.map((r) => r.name).join(' · ')})` : '내 차례입니다. 윷을 던져 주세요.';
