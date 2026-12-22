@@ -159,3 +159,20 @@ test('재료 부탁: 모자라면 다시 부탁, 그만큼 있으면 한꺼번�
     await talkTo(n, {}); assert.equal(await balance(), before + offer.reward, '한 번만');
   } finally { await req('/api/test/roster', null, { on: false }); }
 });
+
+test('친한 사이 선물 가구는 한 사람에게 하나: 벼룩시장에 올린 뒤 호감도가 또 올라도 다시 받지 않음(새로 받은 것도, 표시가 없던 옛 것도)', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'affinity-gift-')); rmAtExit(dir);
+  let server = await boot(t, dir, CLOCK); let { req } = server; const key = await server.issue('선물하나'); let a = await server.enter(key);
+  const close = (n, delta) => req('/api/test/affinity', a, { n, delta });
+  const mine = (n) => req('/api/island/furniture/mine', a).then((r) => (r.data.pieces || []).filter((p) => p.id === A.CLOSE_GIFT[n]));
+  const putUp = async (n) => { const [piece] = await mine(n); const s = (await req('/api/island/flea/stock', a)).data.pieces.find((p) => p.uid === piece.uid); assert.ok(s, `팔 수 있는 가구: ${piece.id}`); const r = await req('/api/island/flea/list', a, { requestId: require('node:crypto').randomUUID(), uid: piece.uid, price: s.worth }); assert.equal(r.status, 200, JSON.stringify(r.data)); };
+  for (const n of [2, 3]) { assert.match((await close(n, 15)).data.stages.join(), /선물 「/); assert.equal((await mine(n)).length, 1); }
+  // (3: given before what was given was written apart -- taken out of the saved file)
+  await server.stop(); { const f = path.join(dir, 'points.json'); const raw = JSON.parse(await fs.readFile(f, 'utf8')); const k = Object.keys(raw.island.world).find((x) => x.startsWith('trophyClaims:')); assert.equal(raw.island.world[k].length, 2); raw.island.world[k] = raw.island.world[k].filter((c) => !c.startsWith('affinity:3:')); await fs.writeFile(f, JSON.stringify(raw)); }
+  server = await boot(t, dir, CLOCK); ({ req } = server); a = await server.enter(key);
+  for (const n of [2, 3]) {
+    await putUp(n); assert.equal((await mine(n)).length, 0);
+    const again = await close(n, 1); assert.equal(again.data.points, 16, JSON.stringify(again.data));
+    assert.doesNotMatch(again.data.stages.join(), /선물 「/); assert.equal((await mine(n)).length, 0, '다시 받지 않음');
+  }
+});

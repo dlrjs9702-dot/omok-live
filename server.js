@@ -1484,7 +1484,11 @@ async function affinityStages(account, before, after, label = '') {
       let gift = '';
       if (level === 2) {
         const id = IslandAffinity.CLOSE_GIFT[n]; const g = IslandFurniture.good(id); const claim = `affinity:${n}:2:${account}`; let given = false;
-        if (g) await worldEdit(async () => { const owned = (await pointStore.worldValue(`furniture:${account}`)) || []; if (!owned.some((p) => p.claim === claim)) { await pointStore.setWorldValue(`furniture:${account}`, [...owned, { uid: crypto.randomUUID(), id, at: nowMs(), price: 0, claim }]); given = true; } });
+        if (g) await worldEdit(async () => { /* (once a person and islander: what was given is written apart, kept when the piece is gone from the 창고 -- a piece still there from before is written now) */
+          const key = `trophyClaims:${account}`; const had = (await pointStore.worldValue(key)) || []; if (had.includes(claim)) return;
+          const owned = (await pointStore.worldValue(`furniture:${account}`)) || []; const here = owned.some((p) => p.claim === claim);
+          await pointStore.setWorldValues({ ...(here ? {} : { [`furniture:${account}`]: [...owned, { uid: crypto.randomUUID(), id, at: nowMs(), price: 0, claim }] }), [key]: [...had, claim] }); given = !here;
+        });
         if (given) gift = ` · 선물 「${g.name}」(가구 창고)`;
       }
       if (out.applied || gift) notes.push(`${IslandCast.josa(c.name, '과와')} ${name}!${out.applied ? ` +${Number(out.amount).toLocaleString('ko-KR')}P` : ''}${gift}${word(n, level)}`);
@@ -7947,7 +7951,7 @@ async function requestHandler(req, res) {
           if (r.error === 'PRICE') return priceError(base); if (r.error) return sendError(res, 409, `FLEA_${r.error}`, FLEA_ERRORS[r.error]);
           await pointStore.questApply(account, 'flea', (doc) => ({ doc: { ...doc, pending: { listing: { ...r.listing, seq: r.state.seq } } } })); /* (1.10.344 P2-5: kept before it leaves the 창고 -- a stop after: up at my next look) */
           /* (475 Codex 461-470 a-3: a 별 장식 given before 465 has no trophyClaims entry -- kept there as it leaves the 창고, or the next star look gives it again) */
-          if (String(piece.claim || '').startsWith('star-tier-')) { const given = (await pointStore.worldValue(`trophyClaims:${account}`)) || []; if (!given.includes(piece.claim)) await pointStore.setWorldValue(`trophyClaims:${account}`, [...given, piece.claim]); }
+          if (/^(star-tier-|affinity:)/.test(String(piece.claim || ''))) { /* (a close islander's piece too) */ const given = (await pointStore.worldValue(`trophyClaims:${account}`)) || []; if (!given.includes(piece.claim)) await pointStore.setWorldValue(`trophyClaims:${account}`, [...given, piece.claim]); }
           await pointStore.setWorldValue(`furniture:${account}`, owned.filter((p) => p.uid !== piece.uid)); await pointStore.setWorldValue('flea', r.state);
           await pointStore.questApply(account, 'flea', (doc) => (doc.pending?.listing?.id === r.listing.id ? { doc: { ...doc, pending: null } } : null));
           broadcastIsland('flea', {}); return sendJson(res, 200, { ok: true, listing: { id: r.listing.id, name: r.listing.name, price } });
