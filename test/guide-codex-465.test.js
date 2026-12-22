@@ -29,4 +29,10 @@ test('465 첫날 안내: 출석 · 낚싯대 · 물고기는 서버 기록으로
   assert.equal((await guide({ done: 'fish' })).data.step, 5);
   const b0 = await bal(); await guide({ done: 'games' }); const end = (await guide({ done: 'menu' })).data;
   assert.deepEqual([end.done, end.gift, (await bal()) - b0], [true, Together.GUIDE_GIFT, Together.GUIDE_GIFT]);
+  // 576 ⑦: the account's first day; a notice of what changed before it was made is not for it, one after is
+  assert.equal(end.firstDay, true);
+  const note = (id, startAt) => req('/api/test/events', a, { event: { id, notice: true, rewardPoints: 0, title: '바뀐 것', headline: '바뀌었어요', message: '내용', buttonLabel: '확인', note: '바뀐 것', successMessage: '확인', startAt, endAt: '2099-01-01T00:00:00+09:00', active: true } });
+  const now = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 23) + '+09:00';
+  assert.equal((await note('changed_before', '2026-10-01T00:00:00+09:00')).status, 200); assert.equal((await note('changed_after', now)).status, 200);
+  assert.deepEqual((await req('/api/events', a)).data.events.map((e) => e.id), ['changed_after']);
 });

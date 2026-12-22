@@ -51,7 +51,10 @@ test('마당 꾸미기: 3층 마당 진열대 → 내 마당(울타리 잇기·�
     await expect.poll(async () => { await page.evaluate(([x, z]) => window.PlazaDebug().teleport(x, z), [W.x, W.z]); await page.waitForTimeout(500); return page.locator('#plazaHint').textContent(); }, { timeout: 20000 }).toContain('꽃 아치');
     await page.evaluate(() => window.PlazaDebug().setCamYaw(-Math.PI / 2)); await shot('shop-shelf-view', page, 2500); await press(); await expect(page.locator('#furnitureCard')).toContainText('20,000P'); await expect(page.locator('#furnitureCard')).toContainText('마당 물건이에요');
     await shot('shop-shelf', page, 800);
-    await page.locator('#furnitureCard button', { hasText: '사기' }).click(); await expect(page.locator('#furnitureCard')).toBeHidden({ timeout: 15000 });
+    // (12-22: the answer lost on the way -- pressed again, the same order: one arch, paid once)
+    let orders = 0; await page.route('**/api/island/furniture/buy', async (route) => { orders += 1; if (orders > 1) return route.continue(); await route.fetch(); return route.abort(); });
+    const buy = page.locator('#furnitureCard button', { hasText: '사기' }); await buy.click(); await expect.poll(() => orders).toBe(1); await expect(buy).toBeEnabled({ timeout: 15000 });
+    await buy.click(); await expect(page.locator('#furnitureCard')).toBeHidden({ timeout: 15000 }); await page.unroute('**/api/island/furniture/buy');
     if (isMobile) await page.locator('#gameMenuBtn').tap(); else await page.locator('#gameMenuBtn').click();
     await page.locator('#furnitureStorageBtn').click(); await page.locator('#furnitureStorage .storageTabs button[data-tab="yard"]').click();
     await expect(page.locator('#furnitureStorage .furniturePiece')).toHaveText(['꽃 아치']); await page.locator('#plazaCloseBtn').click();

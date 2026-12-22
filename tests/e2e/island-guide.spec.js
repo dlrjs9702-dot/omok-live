@@ -29,6 +29,9 @@ test('안내 주민: 단계마다 큰 안내·화살표, 걷기·화면 돌리�
     const p = document.getElementById('guidePanel'); const bg = rgba(getComputedStyle(p).backgroundColor); const b = lum(bg);
     const worst = Math.min(...[p, ...p.querySelectorAll('*')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((e) => { const a = lum(rgba(getComputedStyle(e).color)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }));
     return { paper: bg[3] >= 0.99 && b > 0.7, ok: worst >= 4.5, worst: +worst.toFixed(1) }; })).toMatchObject({ paper: true, ok: true });
+  /* (576 ⑦: a note comes under the guide, not behind it) */
+  await page.evaluate(() => { const n = document.getElementById('toast'); document.getElementById('islandNoteLine').append(n); n.textContent = '알림 하나'; n.classList.remove('hidden'); });
+  const [guideBox, noteBox] = await Promise.all(['#guidePanel', '#toast'].map((id) => page.locator(id).boundingBox())); expect(noteBox.y).toBeGreaterThanOrEqual(guideBox.y + guideBox.height); expect(guideBox.y).toBeGreaterThan(20);
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/451-guide-${test.info().project.name}.png` });
   // 1 걷기, 2 화면 돌리기: watched on the page
   await page.evaluate((p) => window.PlazaDebug().teleport(p.x, p.z), T.PLAZA_C || { x: 0, z: 0 }); // (the plaza's middle, either island)
