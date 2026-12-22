@@ -443,7 +443,14 @@ function acceptsGzip(req) {
 }
 /* (487 보안 고침 #2: whose address -- from the tunnel on this machine, the one it names; a forwarded header only where a proxy of ours sets it) */
 const TRUST_FORWARDED = process.env.NODE_ENV === 'test' || Boolean(process.env.RENDER) || process.env.TRUST_FORWARDED === '1';
-function clientIp(req) {
+function clientIp(req) { return net64(addressOf(req)); }
+/* an IPv6 home has the whole of its first four groups: counted as one address */
+function net64(ip) {
+  if (!ip.includes(':') || ip.includes('.')) return ip; const [a, b] = ip.split('::'); const head = a ? a.split(':') : []; const tail = b ? b.split(':') : [];
+  return (b === undefined ? head : [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail]).slice(0, 4).join(':');
+}
+const knownNets = new Set(); // where someone has logged in from since the server started
+function addressOf(req) {
   const sock = req.socket?.remoteAddress || 'unknown';
   const cf = String(req.headers['cf-connecting-ip'] || '').trim();
   if (cf && /^(127\.|::1$|::ffff:127\.)/.test(sock)) return cf;
@@ -747,14 +754,6 @@ function checkRateLimit(key, limit, windowMs) {
   }
   row.count += 1;
   return row.count <= limit;
-}
-
-const rateCount = (key, windowMs) => { const row = rateLimits.get(key); return row && nowMs() - row.startedAt < windowMs ? row.count : 0; }; // (looked at only -- not one more)
-// an address for a limit: an IPv6 one by its /64 (one home has all of it), an IPv4 inside IPv6 as itself
-function netOf(ip) {
-  const s = String(ip).split('%')[0]; if (require('node:net').isIP(s) !== 6) return s; const v4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(s); if (v4) return v4[1];
-  const [head, tail] = s.split('::'); const a = head ? head.split(':') : []; const b = tail ? tail.split(':') : [];
-  const all = tail === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b]; return `${all.slice(0, 4).map((x) => parseInt(x, 16).toString(16)).join(':')}::/64`;
 }
 
 function createSession({ role, label, guestKeyId = null }) {
@@ -5798,7 +5797,7 @@ async function requestHandler(req, res) {
     // (v1.10.268 자동 로그인: from the island's first screen, keepGame -- a device token for the game, and the messenger's when permitted)
     const device = body.keepGame === true ? await issueDevice(key.id, body.device, body.deviceKind, account.messenger ? ['messenger', 'game'] : ['game'])
       : body.keep === true && account.messenger ? await issueDevice(key.id, body.device, body.deviceKind) : null;
-    res.usageWho = key.id; /* (475 Codex 461-470 a-18: the one who logged in, not the address -- two on one school network are two) */
+    knownNets.add(clientIp(req)); res.usageWho = key.id; /* (475 Codex 461-470 a-18: the one who logged in, not the address -- two on one school network are two) */
     return sendJson(res, 200, { ok: true, accountToken: issueTicket(accountTokens, key.id, ACCOUNT_TTL_MS), account, ...(device ? { deviceToken: device } : {}) });
   }
   // v1.10.268 자동 로그인: a device kept logged in for the game -- a new account token (내 계정; the island by its 「게임 접속」)
@@ -5809,7 +5808,7 @@ async function requestHandler(req, res) {
     if (!scopesOf(d).includes('game')) return sendError(res, 403, 'DEVICE_SCOPE', '이 기기는 자동 로그인으로 켜지 않았어요. 로그인해 주세요.');
     const key = await accessStore.get(d.keyId);
     if (!key || key.revokedAt || key.pendingAt || !key.loginId) return sendError(res, 401, 'DEVICE_GONE', '다시 로그인해 주세요.');
-    res.usageWho = key.id; return sendJson(res, 200, { ok: true, accountToken: issueTicket(accountTokens, key.id, ACCOUNT_TTL_MS), account: await accountOut(key) });
+    knownNets.add(clientIp(req)); res.usageWho = key.id; return sendJson(res, 200, { ok: true, accountToken: issueTicket(accountTokens, key.id, ACCOUNT_TTL_MS), account: await accountOut(key) });
   }
   if (pathname === '/api/account/setup' && req.method === 'POST') { // an entry-file account's first id and password
     if (!checkRateLimit(`account-setup:${clientIp(req)}`, 10, 15 * 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.');
@@ -6250,21 +6249,16 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/api/admin/login' && req.method === 'POST') {
-    /* wrong ones counted: 5 a quarter hour an address, 60 in all. A device the administrator has logged in on (its own token -- it opens
-       nothing by itself) has a count of its own, so the tries of others never keep the administrator out */
-    const span = 15 * 60 * 1000; const body = await parseJson(req); const device = String(body.device || '').slice(0, 100); const known = Boolean(device) && ((await pointStore.worldValue('adminDevices').catch(() => null)) || []).includes(deviceHash(device));
-    const own = known ? `admin-login-device:${deviceHash(device)}` : `admin-login:${netOf(clientIp(req))}`; /* (from here to the count no await: many at once are still counted one by one) */
-    if (rateCount(own, span) >= (known ? 10 : 5) || (!known && rateCount('admin-login-all', span) >= 60)) {
-      if (checkRateLimit('admin-login-shut', 1, span)) console.warn('[admin] 로그인 시도 제한에 걸림');
+    /* 5 a quarter hour an address, 60 wrong ones in all -- the second only for a network no one has logged in from since the start, so others' tries never
+       keep the administrator out (whoever plays at home has been in). A wrong one leaves its count in the log, never the word or the address */
+    const ip = clientIp(req); const span = 15 * 60 * 1000; const body = await parseJson(req); /* (read first: from the look at the count to one more, no await) */
+    const wrong = rateLimits.get('admin-login-wrong'); const shut = Boolean(wrong) && nowMs() - wrong.startedAt < span && wrong.count >= 60;
+    if (!checkRateLimit(`admin-login:${ip}`, 5, span) || (shut && !knownNets.has(ip))) {
       return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '로그인 시도가 너무 많습니다. 15분 후 다시 시도해 주세요.');
     }
-    if (!safeEqualText(body.password || '', ADMIN_PASSWORD)) {
-      checkRateLimit(own, 0, span); if (!known) checkRateLimit('admin-login-all', 0, span); console.warn(`[admin] 로그인 실패 · 최근 15분 ${rateCount(known ? own : 'admin-login-all', span)}번${known ? ' (들어온 적 있는 기기)' : ''}`);
-      return sendError(res, 403, 'BAD_PASSWORD', '관리자 비밀번호가 올바르지 않습니다.');
-    }
-    rateLimits.delete(own); const session = createSession({ role: 'admin', label: '관리자' }); const token = known ? null : newSecret(32);
-    if (token) await worldEdit(async () => pointStore.setWorldValue('adminDevices', [deviceHash(token), ...((await pointStore.worldValue('adminDevices')) || [])].slice(0, 10))).catch((error) => console.error('[admin] 기기 기억 실패:', error.message));
-    return sendJson(res, 200, { sessionToken: session.token, role: 'admin', label: session.label, ...(token ? { device: token } : {}) });
+    if (!safeEqualText(body.password || '', ADMIN_PASSWORD)) { checkRateLimit('admin-login-wrong', 60, span); console.warn(`[admin] 로그인 실패 · 최근 15분 ${rateLimits.get('admin-login-wrong').count}번`); return sendError(res, 403, 'BAD_PASSWORD', '관리자 비밀번호가 올바르지 않습니다.'); }
+    knownNets.add(ip); const session = createSession({ role: 'admin', label: '관리자' });
+    return sendJson(res, 200, { sessionToken: session.token, role: 'admin', label: session.label });
   }
 
   // Game Center points: read the balance (creating the account with its one-time grant) and claim
@@ -11702,8 +11696,8 @@ async function requestHandler(req, res) {
     const temporary = crypto.randomBytes(9).toString('base64url').slice(0, 10);
     const row = await accessStore.setPassword(resetMatch[1], await hashPassword(temporary));
     if (!row) return sendError(res, 404, 'NO_LOGIN', '아이디가 설정된 계정만 초기화할 수 있습니다.');
-    dropAccountTokens(row.id); /* (and all it was open on -- as when its owner changes it: the games, the kept logins, the messenger's open lines) */
-    invalidateGuestSessions(row.id, '비밀번호가 초기화되어 이 접속은 종료되었습니다. 새 비밀번호로 로그인해 주세요.'); await dropDevices((d) => d.keyId !== row.id);
+    /* (all it was open on ends, as when its owner changes it -- the kept logins first, or one could still take a new token in between) */
+    await dropDevices((d) => d.keyId !== row.id); dropAccountTokens(row.id); invalidateGuestSessions(row.id, '비밀번호가 초기화되어 이 접속은 종료되었습니다.');
     for (const line of [...(messengerStreams.get(row.id) || [])]) { try { line.end(); } catch {} }
     return sendJson(res, 200, { ok: true, loginId: row.loginId, password: temporary });
   }
