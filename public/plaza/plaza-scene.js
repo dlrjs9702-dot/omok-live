@@ -3278,6 +3278,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   // its small sounds (WebAudio, quiet): the swish, the bag's close, the flutter inside, a sparkle
   let netAudio = null;
   function netSound(kind) {
+    if (window.RoomSound?.isOn?.() === false) return; /* (the 효과음 setting, as every other sound -- bugRustle too) */
     try {
       netAudio ||= new (window.AudioContext || window.webkitAudioContext)(); const a = netAudio; const t = a.currentTime; const g = a.createGain(); g.connect(a.destination);
       const note = (type, f0, f1, at, len, vol) => { const o = a.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t + at); o.frequency.exponentialRampToValueAtTime(f1, t + at + len); const v = a.createGain(); v.gain.setValueAtTime(vol, t + at); v.gain.exponentialRampToValueAtTime(0.0001, t + at + len); o.connect(v); v.connect(g); o.start(t + at); o.stop(t + at + len + 0.02); };
@@ -5605,7 +5606,7 @@ function buildPlaza(host, { facilities, onInteract, onNear, blocked, startAt }, 
   const bugGroup = new THREE.Group(); scene.add(bugGroup); const bugSets = new Map(); let bugCheckAt = 0; let bugDashAt = performance.now() + 20000; let bugSoundAt = 0; let bugAudio = null;
   const bugDecals = {}; const bugDecal = (file) => (bugDecals[file] ||= (() => { const t = new THREE.TextureLoader().load(`/assets/island/house-bugs-v1/decals/${file}.webp`); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: 0.9 }); })());
   function bugRustle() { /* (a short dry rustle: filtered noise, quiet) */
-    if (performance.now() < bugSoundAt) return; bugSoundAt = performance.now() + 2500;
+    if (performance.now() < bugSoundAt || window.RoomSound?.isOn?.() === false) return; bugSoundAt = performance.now() + 2500;
     try { bugAudio ||= new (window.AudioContext || window.webkitAudioContext)(); const a = bugAudio; const len = Math.floor(a.sampleRate * 0.35); const buf = a.createBuffer(1, len, a.sampleRate); const d = buf.getChannelData(0); for (let i = 0; i < len; i += 1) d[i] = (Math.random() * 2 - 1) * (Math.random() < 0.35 ? 1 : 0.2) * (1 - i / len);
       const src = a.createBufferSource(); src.buffer = buf; const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 0.8; const g = a.createGain(); g.gain.value = 0.05; src.connect(f); f.connect(g); g.connect(a.destination); src.start(); } catch {}
   }
