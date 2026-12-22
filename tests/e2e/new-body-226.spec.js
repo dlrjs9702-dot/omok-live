@@ -75,7 +75,7 @@ test('새 몸 얼굴: 감은 눈 · 말하는 입으로 바뀌고 되돌아옴, 
     }
     await pose('think'); await expect.poll(face, { timeout: 15000 }).toEqual(['own.brows', 'own.eye_light', 'own.eyes', `wear.${kit}_mouth_x_frown`]);
     /* a real blink and a line said: both come, and its own face after */
-    await pose(null); const seen = await page.evaluate(() => new Promise((ok) => { const D = window.PlazaDebug(); const got = new Set(); const t0 = Date.now(); D.sayAs(null, '오늘 바람이 참 시원하네요!'); const id = setInterval(() => { for (const x of D.feeling().shown) if (x.includes('_x_')) got.add(x); if (got.size > 1 || Date.now() - t0 > 30000) { clearInterval(id); ok([...got].sort()); } }, 15); }));
+    await pose(null); const seen = await page.evaluate(() => new Promise((ok) => { const D = window.PlazaDebug(); const got = new Set(); const t0 = Date.now(); D.sayAs(null, '오늘 바람이 참 시원하네요!'); const id = setInterval(() => { const now = D.feeling().shown; for (const x of now) if (x.includes('_x_')) got.add(x); if (now.filter((x) => x.includes('mouth')).length !== 1) got.add(`mouths: ${now}`); /* (one mouth at a time, its own or the piece) */ if (got.size > 1 || Date.now() - t0 > 30000) { clearInterval(id); ok([...got].sort()); } }, 15); }));
     expect(seen).toEqual([`wear.${kit}_eyes_x_blink`, `wear.${kit}_mouth_x_o`]); await expect.poll(face, { timeout: 15000 }).toEqual(OWN);
     /* in the midst: the old body and the new one again */
     await pose('yawn'); await expect.poll(face, { timeout: 15000 }).toContain(`wear.${kit}_eyes_x_blink`);
