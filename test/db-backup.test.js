@@ -85,6 +85,13 @@ test('되살리기 순서 (1.10.353 Codex #7): 외래 키가 가리키는 표 �
   assert.deepEqual([...order].sort(), ['a', 'b', 'bank_deposits', 'point_accounts', 'point_ledger', 'tree'], '모두 한 번씩');
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'tools', 'backup', 'restore.js'), 'utf8'), /TRUNCATE \$\{tables\.map\(q\)\.join\(', '\)\}/, '한 번에 비움');
 });
+test('583 되살리기: 옛 백업에 없는 부적록 번호 비밀은 지금 것이 남음', () => {
+  const now = [{ key: 'world:bujeokSub', value: 'now' }, { key: 'world:other', value: 1 }];
+  const old = { island_world: [{ key: 'world:a', value: 1 }] }; assert.deepEqual(B.carryOver(old, now), [now[0]]); assert.deepEqual(old.island_world.map((r) => r.key), ['world:a', 'world:bujeokSub']);
+  const has = { island_world: [{ key: 'world:bujeokSub', value: 'kept' }] }; assert.deepEqual(B.carryOver(has, now), []); assert.deepEqual(has.island_world, [{ key: 'world:bujeokSub', value: 'kept' }]);
+  assert.deepEqual(B.carryOver({}, now), []);
+  const src = fs.readFileSync(path.join(__dirname, '..', 'tools', 'backup', 'restore.js'), 'utf8'); assert.ok(src.indexOf('B.carryOver(') > 0 && src.indexOf('B.carryOver(') < src.indexOf('`TRUNCATE'), '비우기 전에');
+});
 test('476 되살리기 계획: 대상에 없는 빈 표는 건너뛰고 줄 있는 표는 멈춤, json 칸은 늘 JSON 글자로', () => {
   const cols = [{ table_name: 'island_world', column_name: 'key', data_type: 'text' }, { table_name: 'island_world', column_name: 'value', data_type: 'jsonb' }];
   const plan = B.restorePlan({ island_world: [{ key: 'a', value: 'hello' }], tax_auto: [] }, cols);
