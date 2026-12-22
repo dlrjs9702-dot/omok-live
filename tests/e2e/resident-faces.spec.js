@@ -10,12 +10,10 @@ const { shopper, post, expectNoScriptError } = require('./skin-support');
 test('주민 표정: 내 엄지에 앞의 주민이 돌아보고 ThumbsUp + 표정 조각·기호·말, 끝나면 원래 얼굴 / 혼자 감정 / 말할 때 표정', async ({ browser, request, isMobile }) => {
   test.skip(isMobile); test.setTimeout(240000);
   const who = await shopper(browser, request, '주민표정', 40000, 'male'); const { page, token } = who;
-  expect((await post(request, '/api/avatar/surgery', token, { part: 'eyes', design: 'sleepy', requestId: require('node:crypto').randomUUID() })).status).toBe(200); /* (v1.10.287: 졸린 반달눈) */
   await page.evaluate(() => localStorage.removeItem('gc.testClassic')); await page.reload();
   await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
   const life = (n = null) => page.evaluate((x) => window.PlazaDebug().faceLife(x), n);
-  // (v1.10.287 1절) sleepy eyes blink too -- they were left out
-  await expect.poll(() => page.evaluate(() => window.PlazaDebug().wardrobe), { timeout: 60000 }).toContain('wear.eyes_sleepy');
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().wardrobe), { timeout: 60000 }).toContain('wear.face_eyes_cheeks'); /* (565 A: no designs sold now) */
   { const b0 = (await life()).blinks; await expect.poll(async () => (await life()).blinks, { timeout: 15000 }).toBeGreaterThan(b0); }
   if (process.env.THROTTLE) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.THROTTLE) }); /* (265 흔들림: CI's slow frames, here) */
   const face = (n) => page.evaluate((x) => window.PlazaDebug().residentFace(x), n);

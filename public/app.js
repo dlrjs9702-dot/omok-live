@@ -1570,7 +1570,7 @@
     { id: 'accessories', name: '소품 가게', open: () => openSkinShop('avatar:hat') }, // (v1.10.91: the 잡화점 is the new store of goods)
     { id: 'transform', name: '변신 의상실', open: () => openTransformShop() }, // v1.10.91 변신 따로 판매
     { id: 'store', name: '백화점', open: () => storeDoor(true) }, // v1.10.92 백화점: in through its door (the shops are its sectors inside)
-    { id: 'faces', name: '성형외과', open: () => openLookShop('surgery') },
+    { id: 'faces', name: '성형외과 · 쉬는 중', open: () => showToast('새 얼굴에 맞는 성형을 준비하는 중이라 잠시 쉬어요.') }, // 565 A (lib/skins.js SURGERY_OPEN): openLookShop('surgery') again when it opens
     { id: 'dye', name: '염색사', open: () => openLookShop('dye') },
     { id: 'records', name: '전적관', open: () => openPlazaWindow('전적관', [storyShelf(), byId('myRecordsCard')]) }, // (S1: the 기록관's bookshelf -- 이야기 책)
     { id: 'board', name: '게시판', open: () => { openPlazaWindow('게시판', [monthFestivalCard(), rosterNote(), byId('announcementsCard'), titleHall()].filter(Boolean)); plazaDialog.classList.add('boardMode'); } }, // (v1.10.215: 오늘의 근무표 first) // (창 2단계: a cork board) // v1.10.89 + 칭호 명예의 전당
@@ -5859,8 +5859,8 @@
   // window (each its shop's window as before, the prices as they were); stood up, the mirror is free for the next
   function openMirror() {
     const row = document.createElement('div'); row.className = 'goodBuy';
-    for (const [label, open] of [['머리 모양', () => openSkinShop('avatar:hair')], ['염색', () => openLookShop('dye')], ['얼굴', () => openLookShop('surgery')]]) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'primary'; b.textContent = label; b.addEventListener('click', () => { plazaDialog.close(); open(); }); row.append(b);
+    for (const [label, open] of [['머리 모양', () => openSkinShop('avatar:hair')], ['염색', () => openLookShop('dye')], ['얼굴 · 쉬는 중', null /* (565 A: closed) */]]) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'primary'; b.textContent = label; b.disabled = !open; b.addEventListener('click', () => { plazaDialog.close(); open(); }); row.append(b);
     }
     const note = document.createElement('p'); note.className = 'lookMeta'; note.textContent = '거울 앞에 앉았어요. 무엇을 바꿀까요?';
     const card = document.createElement('div'); card.className = 'mirrorCard'; card.append(note, row); openPlazaWindow('꾸미기 거울', [card]);
