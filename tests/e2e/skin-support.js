@@ -187,7 +187,7 @@ module.exports.standForGood = standForGood;
 // phone), then standing at the sector's spot (`place`: the shop's facility id) with its prompt showing. v1.10.211: the
 // clothes, the case and the costumes up on the 2nd floor (the lift); hair, colour and face at its 꾸미기 mirrors -- sat at
 // one, the window's button for it (`press` sits and picks it)
-const MIRROR_BUTTON = { hair: '머리 모양', dye: '염색', faces: '얼굴' };
+const MIRROR_BUTTON = { hair: '머리 모양', dye: '염색' };
 async function intoMall(page, place = null, isMobile = false) {
   const press = async () => { if (isMobile) await page.locator('#plazaHint').tap(); else { await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); } };
   // (on a busy runner the server may set me back from a first teleport, or not have my place yet when I press: to the

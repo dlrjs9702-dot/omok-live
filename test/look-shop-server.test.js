@@ -54,7 +54,7 @@ test('신규 꾸미기 염색: 주색 저장·요청당 한 번 차감·재입�
 });
 
 
-test('성형외과·염색사: 잔액 부족·잘못된 선택·미보유·잘못된 품목은 차감 없이 거절, 성공은 요청당 한 번 차감되고 외형에 반영', async (t) => {
+test('성형외과는 쉬는 중(565 A: 차감 없이 거절)·염색사: 미보유·잘못된 품목은 차감 없이 거절, 성공은 요청당 한 번 차감되고 외형에 반영', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'look-'));
   const server = await boot(t, dir);
   rmAtExit(dir); /* (after the servers stop: test-support/rm-at-exit) */ /* (CI 261: after the server closes, retried -- a write still landing) */
@@ -69,21 +69,11 @@ test('성형외과·염색사: 잔액 부족·잘못된 선택·미보유·잘�
   assert.deepEqual(Object.keys(shop.faceParts), ['eyes', 'nose', 'mouth']);
   for (const part of Object.values(shop.faceParts)) assert.equal(part.designs.length, 10);
   assert.ok(shop.palette.length >= 20 && shop.palette.length <= 28);
-  // 20,000P left: a surgery is refused, nothing taken
-  assert.equal((await req('/api/donation', sa, { amount: 80_000, requestId: crypto.randomUUID() })).status, 200);
-  assert.equal((await surgery('eyes', 'heart')).status, 409);
-  assert.equal(await balance(), 20_000);
-  assert.equal((await req('/api/test/points-credit', sa, { amount: 1_000_000 })).status, 200);
-  for (const [part, design] of [['eyes', 'nope'], ['ears', 'oval'], ['nose', '']]) assert.equal((await surgery(part, design)).status, 400, `${part} ${design}`);
-  assert.equal(await balance(), 1_020_000);
-  // one surgery, sent three times at once with the same request: one charge
-  const id = crypto.randomUUID();
-  const same = await Promise.all([surgery('eyes', 'heart', id), surgery('eyes', 'heart', id), surgery('eyes', 'heart', id)]);
-  for (const r of same) assert.equal(r.status, 200);
-  assert.equal(await balance(), 990_000);
-  assert.deepEqual(same[0].data.avatar.look.face, { eyes: 'heart' });
-  assert.equal((await surgery('mouth', 'cat')).status, 200);
-  assert.equal(await balance(), 960_000);
+  // 565 A: closed -- a face I could pay for is refused before anything is taken, and my face stays as it was
+  assert.equal((await req('/api/test/points-credit', sa, { amount: 860_000 })).status, 200);
+  const held = await balance(); assert.equal(held, 960_000);
+  const closed = await surgery('eyes', 'heart'); assert.equal(closed.status, 409); assert.equal(closed.data.error, 'SURGERY_CLOSED'); assert.match(closed.data.message, /잠시 쉬어요/);
+  assert.equal(await balance(), held); assert.equal((await req('/api/skins', sa)).data.avatar.look.face, undefined);
   // dye: only an owned, dyeable item
   assert.equal((await dye('avatar_hair_1', 'c12')).status, 409); // not owned
   assert.equal((await req('/api/skins/buy', sa, { skinId: 'avatar_hair_1' })).status, 200);
@@ -92,6 +82,9 @@ test('성형외과·염색사: 잔액 부족·잘못된 선택·미보유·잘�
   const before = await balance();
   assert.equal((await dye('avatar_outfit_999', 'c12')).status, 400); // no such owned outfit
   assert.equal((await dye('avatar_hair_1', 'c99')).status, 400);
+  for (const id of ['avatar_winter_outfit_santa', 'avatar_winter_outfit_xmas_sweater', 'avatar_hat_15']) { // (582: a dye changes nothing on these -- an old page asking is refused before anything is taken)
+    assert.ok(!shop.dyeable.includes(id), id); const no = await dye(id, 'c12'); assert.equal(no.status, 400); assert.equal(no.data.error, 'NOT_DYEABLE');
+  }
   assert.equal(await balance(), before);
   const dyed = await dye('avatar_hair_1', 'c12');
   assert.equal(dyed.status, 200);
@@ -111,9 +104,6 @@ test('성형외과·염색사: 잔액 부족·잘못된 선택·미보유·잘�
   assert.equal(await balance(), before - 20_000);
   assert.equal((await dye('skin', null)).data.avatar.look.skinColor, undefined);
   assert.equal(await balance(), before - 20_000);
-  // the face stays with the account (the look the plaza shows everyone)
-  const skins = (await req('/api/skins', sa)).data;
-  assert.deepEqual(skins.avatar.look.face, { eyes: 'heart', mouth: 'cat' });
 });
 
 // v1.10.32 캐릭터 스킨 상품화: a new character skin is bought once at its tier's price (a second buy charges nothing),

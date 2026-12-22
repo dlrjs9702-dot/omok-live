@@ -228,7 +228,7 @@ const FishTug = require('./public/fish-tug.js'); // v1.10.259 대어 줄다리�
 const fishModes = new Map(); // account -> its last two bite games (never three alike)
 const fishModeForced = new Map(); // (tests) session token -> the bite game asked
 const fishStillThere = (session, c) => { const at = plazaPresence.get(session.token) || plazaLastPos.get(session.token); return Boolean(at) && Math.hypot(at.x - c.at.x, at.z - c.at.z) <= IslandFishing.MOVE_R; };
-const { skinById, familyOf, catalogView, badgesOf, avatarLookOf, FAMILY_NAMES, SLOTS: SKIN_SLOTS, SURGERY_FEE, DYE_FEE, FACE_PARTS, FACE_LABELS, DYE_PALETTE, DYEABLE, BODY_DYES, SKIN_TONES, bodyDyeColor, faceDesign, dyeColor, transformationById, transformationModeAllowed } = require('./lib/skins');
+const { skinById, familyOf, catalogView, badgesOf, avatarLookOf, FAMILY_NAMES, SLOTS: SKIN_SLOTS, SURGERY_OPEN, SURGERY_FEE, DYE_FEE, FACE_PARTS, FACE_LABELS, DYE_PALETTE, DYEABLE, BODY_DYES, SKIN_TONES, bodyDyeColor, faceDesign, dyeColor, transformationById, transformationModeAllowed } = require('./lib/skins');
 const ClimbSim = require('./public/climb/climb-sim.js');
 const PageChunks = require('./lib/page-chunks'); // (1.10.363 메모리: the entry page in shared pieces)
 const IslandTerrain = require('./public/plaza/island-terrain.js');
@@ -443,7 +443,14 @@ function acceptsGzip(req) {
 }
 /* (487 보안 고침 #2: whose address -- from the tunnel on this machine, the one it names; a forwarded header only where a proxy of ours sets it) */
 const TRUST_FORWARDED = process.env.NODE_ENV === 'test' || Boolean(process.env.RENDER) || process.env.TRUST_FORWARDED === '1';
-function clientIp(req) {
+function clientIp(req) { return net64(addressOf(req)); }
+/* an IPv6 home has the whole of its first four groups: counted as one address */
+function net64(ip) {
+  if (!ip.includes(':') || ip.includes('.')) return ip; const [a, b] = ip.split('::'); const head = a ? a.split(':') : []; const tail = b ? b.split(':') : [];
+  return (b === undefined ? head : [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail]).slice(0, 4).join(':');
+}
+const knownNets = new Set(); // where someone has logged in from since the server started
+function addressOf(req) {
   const sock = req.socket?.remoteAddress || 'unknown';
   const cf = String(req.headers['cf-connecting-ip'] || '').trim();
   if (cf && /^(127\.|::1$|::ffff:127\.)/.test(sock)) return cf;
@@ -1502,10 +1509,10 @@ async function stockingGift(account, now) {
   const t = festivalNow(); const fest = IslandCalendar.festivalAt(t, await calendarOverride());
   if (!fest?.id?.startsWith('christmas') || IslandCalendar.dayOf(t) !== (fest.feastDay || fest.end) || IslandCalendar.hourOf(t) < 6) return; /* (결정 234: the 25th -- the festival runs to 12-30) */
   const h = await homeOf(account); if (!(h?.pieces || []).some((p) => String(p.id).startsWith('xmas_stocking'))) return;
-  const id = `stocking-${fest.id}`; if (((await pointStore.questDoc(account, 'mail')).doc.letters || []).some((l) => l.id === id)) return;
+  const id = `stocking-${fest.id}`; const mine = (l) => l.id === id && l.from === 'santa'; if (((await pointStore.questDoc(account, 'mail')).doc.letters || []).some(mine)) return;
   const got = await pointStore.islandGive({ userId: account, claimId: `stocking:${account}:${fest.id}`, itemId: 'candy', qty: 2 }, now).catch(() => null);
   if (!got || got.reason) return; /* (a full bag: tried again at the next look) */
-  await pointStore.questApply(account, 'mail', (d) => ((d.letters || []).some((l) => l.id === id) ? null : { doc: { ...d, letters: Together.withLetter(d.letters, { id, from: 'santa', fromName: '산타', text: '메리 크리스마스! 걸어 둔 양말에 사탕 주머니 두 개를 넣고 갔어요. 가방을 열어 보세요. 내년에도 양말 걸어 두는 거 잊지 말아요!', itemId: 'candy', itemName: IslandItems.ITEMS.candy?.name || '사탕 주머니', at: now, read: false }, now) } }));
+  await pointStore.questApply(account, 'mail', (d) => ((d.letters || []).some(mine) ? null : { doc: { ...d, letters: Together.withLetter(d.letters, { id, from: 'santa', fromName: '산타', text: '메리 크리스마스! 걸어 둔 양말에 사탕 주머니 두 개를 넣고 갔어요. 가방을 열어 보세요. 내년에도 양말 걸어 두는 거 잊지 말아요!', itemId: 'candy', itemName: IslandItems.ITEMS.candy?.name || '사탕 주머니', at: now, read: false }, now) } }));
 }
 // 주민세 고지서: each unpaid bill a letter in my 우체통, from the 관공서 (its own stamp) -- once a bill (its id the bill's day)
 // 1.10.339 섬 벼룩시장 (lib/island-flea.js): the board's state (world value `flea`), read and written inside worldEdit only
@@ -3605,7 +3612,7 @@ async function settleEventContests() {
 async function noticeEvents() {
   const now = festivalNow(); const override = await calendarOverride(); const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
   const f = IslandCalendar.festivalAt(now, override); const c = IslandCalendar.contestAt(now, override); const notes = [];
-  if (f) notes.push([`festival:${f.id}`, `[행사] ${f.name} (${md(f.start)}~${md(f.end)})`, `${f.name} 기간이에요! 대청마당 남쪽 행사 주민에게서 할 일을 보고 도장을 모아, 옆 가판대에서 한정 물건·칭호로 바꿔요. 남은 도장은 행사가 끝나면 사라져요.`]);
+  if (f) notes.push([`festival:${f.id}`, `[행사] ${f.name} (${md(f.start)}~${md(f.end)})`, f.shop.length ? `${f.name} 기간이에요! 대청마당 남쪽 행사 주민에게서 할 일을 보고 도장을 모아, 옆 가판대에서 한정 물건·칭호로 바꿔요. 남은 도장은 행사가 끝나면 사라져요.` : f.say]);
   if (IslandTerrain.STREET_Z) notes.push(['village:230', '[섬 소식] 울타리 마을이 생겼어요', '툇마루섬 남쪽, 기차 고리 너머에 새 땅이 생겼어요. 집들이 모두 울타리 마을로 이사했어요 — 울타리 안이 내 마당이에요. 새 집터 신청도 관공서에서 할 수 있어요.']); // (v1.10.230)
   if (weeklyOn()) { const w = newWeek(); const clothes = SkinCatalog.weeklySkins(w).map((id) => skinById(id)?.name).filter(Boolean); const pieces = IslandFurniture.weeklyOf(w).map((id) => IslandFurniture.good(id).name); notes.push([`weeklynew:${w}`, '[이번 주 신상] 옷 10 · 가구 6', `월요일마다 바뀌어요. 백화점 2층 옷가게: ${clothes.join(', ')}. 3층 가구 「이번 주 신상」: ${pieces.join(', ')}. 다음 월요일 0시까지만 팔아요(이미 산 건 그대로).`]); } // (v1.10.227 주간 신상)
   if (c && c.day === IslandCalendar.CONTEST.first) notes.push(['weekly:first', '[대회] 매주 대회 시작', `토요일은 낚시 대회, 일요일은 곤충 대회(${c.from}~${c.to}시)! 대청마당 남쪽 행사 주민 곁에서 3분 판을 시작해요. 그날 최고 기록 1~3등에게 트로피·칭호·포인트, 토요일 낚시 1등은 영웅마루에 서요.`]);
@@ -5739,7 +5746,7 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, version: '1.10.619' });
+    return sendJson(res, 200, { ok: true, version: '1.10.624' });
   }
   if (pathname === '/ready' && req.method === 'GET') { const ok = pointStore?.dbReady !== false; return sendJson(res, ok ? 200 : 503, { ok }); } // 300 (다): the DB warmed (Render's health check); /health stays the version
 
@@ -5790,7 +5797,7 @@ async function requestHandler(req, res) {
     // (v1.10.268 자동 로그인: from the island's first screen, keepGame -- a device token for the game, and the messenger's when permitted)
     const device = body.keepGame === true ? await issueDevice(key.id, body.device, body.deviceKind, account.messenger ? ['messenger', 'game'] : ['game'])
       : body.keep === true && account.messenger ? await issueDevice(key.id, body.device, body.deviceKind) : null;
-    res.usageWho = key.id; /* (475 Codex 461-470 a-18: the one who logged in, not the address -- two on one school network are two) */
+    knownNets.add(clientIp(req)); res.usageWho = key.id; /* (475 Codex 461-470 a-18: the one who logged in, not the address -- two on one school network are two) */
     return sendJson(res, 200, { ok: true, accountToken: issueTicket(accountTokens, key.id, ACCOUNT_TTL_MS), account, ...(device ? { deviceToken: device } : {}) });
   }
   // v1.10.268 자동 로그인: a device kept logged in for the game -- a new account token (내 계정; the island by its 「게임 접속」)
@@ -5801,7 +5808,7 @@ async function requestHandler(req, res) {
     if (!scopesOf(d).includes('game')) return sendError(res, 403, 'DEVICE_SCOPE', '이 기기는 자동 로그인으로 켜지 않았어요. 로그인해 주세요.');
     const key = await accessStore.get(d.keyId);
     if (!key || key.revokedAt || key.pendingAt || !key.loginId) return sendError(res, 401, 'DEVICE_GONE', '다시 로그인해 주세요.');
-    res.usageWho = key.id; return sendJson(res, 200, { ok: true, accountToken: issueTicket(accountTokens, key.id, ACCOUNT_TTL_MS), account: await accountOut(key) });
+    knownNets.add(clientIp(req)); res.usageWho = key.id; return sendJson(res, 200, { ok: true, accountToken: issueTicket(accountTokens, key.id, ACCOUNT_TTL_MS), account: await accountOut(key) });
   }
   if (pathname === '/api/account/setup' && req.method === 'POST') { // an entry-file account's first id and password
     if (!checkRateLimit(`account-setup:${clientIp(req)}`, 10, 15 * 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.');
@@ -6242,13 +6249,15 @@ async function requestHandler(req, res) {
   }
 
   if (pathname === '/api/admin/login' && req.method === 'POST') {
-    const ip = clientIp(req);
-    if (!checkRateLimit(`admin-login:${ip}`, 5, 15 * 60 * 1000)) {
+    /* 5 a quarter hour an address, 60 wrong ones in all -- the second only for a network no one has logged in from since the start, so others' tries never
+       keep the administrator out (whoever plays at home has been in). A wrong one leaves its count in the log, never the word or the address */
+    const ip = clientIp(req); const span = 15 * 60 * 1000; const body = await parseJson(req); /* (read first: from the look at the count to one more, no await) */
+    const wrong = rateLimits.get('admin-login-wrong'); const shut = Boolean(wrong) && nowMs() - wrong.startedAt < span && wrong.count >= 60;
+    if (!checkRateLimit(`admin-login:${ip}`, 5, span) || (shut && !knownNets.has(ip))) {
       return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '로그인 시도가 너무 많습니다. 15분 후 다시 시도해 주세요.');
     }
-    const body = await parseJson(req);
-    if (!safeEqualText(body.password || '', ADMIN_PASSWORD)) return sendError(res, 403, 'BAD_PASSWORD', '관리자 비밀번호가 올바르지 않습니다.');
-    const session = createSession({ role: 'admin', label: '관리자' });
+    if (!safeEqualText(body.password || '', ADMIN_PASSWORD)) { checkRateLimit('admin-login-wrong', 60, span); console.warn(`[admin] 로그인 실패 · 최근 15분 ${rateLimits.get('admin-login-wrong').count}번`); return sendError(res, 403, 'BAD_PASSWORD', '관리자 비밀번호가 올바르지 않습니다.'); }
+    knownNets.add(ip); const session = createSession({ role: 'admin', label: '관리자' });
     return sendJson(res, 200, { sessionToken: session.token, role: 'admin', label: session.label });
   }
 
@@ -6418,7 +6427,7 @@ async function requestHandler(req, res) {
     if (result.reason === 'owned') return sendError(res, 409, 'ALREADY_OWNED', `${key.label}님은 이미 가지고 있어요.`);
     notifyPointsChanged([account]);
     const now = nowMs(); const fromName = String(session.label || (session.role === 'admin' ? '관리자' : '게스트')).slice(0, 24);
-    const letter = { id: requestId, from: session.guestKeyId || 'admin', fromName, text: note || `${skin.name}을(를) 선물했어요!`, itemId: null, skinId: skin.id, skinName: skin.name, at: now, read: false };
+    const letter = { id: `p-${requestId}`, from: session.guestKeyId || 'admin', fromName, text: note || `${skin.name}을(를) 선물했어요!`, itemId: null, skinId: skin.id, skinName: skin.name, at: now, read: false };
     await pointStore.questApply(to, 'mail', (d) => ((d.letters || []).some((l) => l.id === letter.id) ? null : { doc: { ...d, letters: Together.withLetter(d.letters, letter, now) } }));
     notifyAccount(to, 'mail', { from: fromName }); notifyAccount(to, 'skins', {});
     return sendJson(res, 200, { ok: true, skinId: skin.id, to: key.label, balance: result.balance });
@@ -6500,6 +6509,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res);
     if (!session) return;
     if (!session.guestKeyId) return sendError(res, 403, 'GUEST_ONLY', '관리자는 외형을 바꿀 수 없습니다.');
+    if (pathname === '/api/avatar/surgery' && !SURGERY_OPEN) return sendError(res, 409, 'SURGERY_CLOSED', '새 얼굴에 맞는 성형을 준비하는 중이라 잠시 쉬어요.'); /* (565 A: before anything is charged) */
     const account = pointAccountForSession(session);
     if (!checkRateLimit(`look:${account}`, 30, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const body = await parseJson(req);
@@ -8906,7 +8916,7 @@ async function requestHandler(req, res) {
       if (out.reason === 'missing') return sendError(res, 409, 'NOT_IN_BAG', '가방에 없어요.');
       if (out.reason === 'full') return sendError(res, 409, 'THEIR_BAG_FULL', '상대의 가방이 가득 찼습니다.');
     }
-    const now = nowMs(); const letter = { id: requestId, from: session.guestKeyId || 'admin', fromName: String(session.label || (session.role === 'admin' ? '관리자' : '게스트')).slice(0, 24), text, itemId, itemName: itemId ? (IslandItems.ITEMS[itemId]?.name || null) : null, at: now, read: false };
+    const now = nowMs(); const letter = { id: `p-${requestId}` /* (a person's: never one of the server's own ids) */, from: session.guestKeyId || 'admin', fromName: String(session.label || (session.role === 'admin' ? '관리자' : '게스트')).slice(0, 24), text, itemId, itemName: itemId ? (IslandItems.ITEMS[itemId]?.name || null) : null, at: now, read: false };
     const put = await pointStore.questApply(to, 'mail', (d) => ((d.letters || []).some((l) => l.id === letter.id) ? null : { doc: { ...d, letters: Together.withLetter(d.letters, letter, now) } }));
     if (!put?.doc) await giveBack(); // (the same letter again: not counted twice)
     notifyAccount(to, 'mail', { from: letter.fromName });
@@ -10056,10 +10066,10 @@ async function requestHandler(req, res) {
     if (body.bigCatch) bigCatchAt.set(pointAccountForSession(session), nowMs()); else if (body.bigCatch === false) bigCatchAt.delete(pointAccountForSession(session));
     return sendJson(res, 200, { ok: true, always: dailyAlways });
   }
-  if (process.env.NODE_ENV === 'test' && pathname === '/api/test/contest/clock' && req.method === 'POST') { // move the contest's clock: 'live' (1 min in), 'end' (just after), 'after' (its tent down: none on), 'reset'
+  if (process.env.NODE_ENV === 'test' && pathname === '/api/test/contest/clock' && req.method === 'POST') { // move the contest's clock: 'soon' (1 min before), 'live' (1 min in), 'end' (just after), 'after' (its tent down: none on), 'reset'
     const body = await parseJson(req); const cfg = (await pointStore.worldValue('contest'))?.config; const k = IslandContest.dayContest(nowMs(), cfg); /* (today's) */
     if (body.forget) contestBoard = { id: null, rows: new Map() }; /* (485 Codex A1: as after a restart -- the board in memory gone) */
-    contestShiftMs = body.to === 'live' ? k.start + 60000 - nowMs() : body.to === 'end' ? k.end + 1000 - nowMs() : body.to === 'after' ? k.end + IslandContest.TENT_AFTER_MS + 60000 - nowMs() : 0;
+    contestShiftMs = body.to === 'soon' ? k.start - 60000 - nowMs() : body.to === 'live' ? k.start + 60000 - nowMs() : body.to === 'end' ? k.end + 1000 - nowMs() : body.to === 'after' ? k.end + IslandContest.TENT_AFTER_MS + 60000 - nowMs() : 0;
     if (body.to === 'live') { if ((await pointStore.worldValue('soloContestResult'))?.id === k.id) await pointStore.setWorldValue('soloContestResult', null); await pointStore.setWorldValue('contestHistory', ((await pointStore.worldValue('contestHistory')) || []).filter((h) => h.id !== k.id)); contestBoard = { id: null, rows: new Map() }; await pointStore.setWorldValue(`contestBoard:${k.id}`, null); } // (the real clock may have closed today's contest already, empty; 대회 순위: a fresh board each time -- the PC and phone runs on one local server left the PC's rows when the real clock had settled another day's in between)
     contestKindTest = body.to === 'reset' ? null : IslandContest.KINDS[body.kind] ? body.kind : contestKindTest;
     const c = await contestState(); if (c.phase === 'done') await settleContest(c); contestKeeperDuty(c); contestPhase = c.phase; broadcastIsland('contest', { phase: c.phase, id: c.id });
@@ -11686,7 +11696,9 @@ async function requestHandler(req, res) {
     const temporary = crypto.randomBytes(9).toString('base64url').slice(0, 10);
     const row = await accessStore.setPassword(resetMatch[1], await hashPassword(temporary));
     if (!row) return sendError(res, 404, 'NO_LOGIN', '아이디가 설정된 계정만 초기화할 수 있습니다.');
-    dropAccountTokens(row.id);
+    /* (all it was open on ends, as when its owner changes it -- the kept logins first, or one could still take a new token in between) */
+    await dropDevices((d) => d.keyId !== row.id); dropAccountTokens(row.id); invalidateGuestSessions(row.id, '비밀번호가 초기화되어 이 접속은 종료되었습니다.');
+    for (const line of [...(messengerStreams.get(row.id) || [])]) { try { line.end(); } catch {} }
     return sendJson(res, 200, { ok: true, loginId: row.loginId, password: temporary });
   }
 
@@ -12439,7 +12451,7 @@ async function main() {
   bootMark('before-listen');
   /* (1.10.376 별마루섬 호랑이: their ground made after the start in 20 ms slices, as 별마루섬's open table -- the tigers wait till it is) */
   if (process.env.NODE_ENV !== 'test') setTimeout(() => { const step = () => { try { if (!tigerSim.warm(20)) setImmediate(step); } catch (error) { console.error('호랑이 땅 만들기 실패:', error.message); } }; step(); }, 6000).unref?.();
-  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.619 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
+  server.listen(PORT, HOST, () => { console.log(`게임 서버 v1.10.624 실행: http://${HOST}:${PORT}`); bootMark('listening'); console.log(`[boot] ${bootMarks.join(' · ')} ms`); tigerPendingResume().catch(() => {}); /* (403 Codex #16: catches whose loss was not saved before the restart) */ if (process.env.NODE_ENV !== 'test') setTimeout(() => { /* (370: not in tests -- it holds the loop 0.6–2 s; their first ask makes it) */ const step = () => { try { if (IslandTerrain.isle2OpenWarm && !IslandTerrain.isle2OpenWarm(20)) setImmediate(step); } catch { /* (made on the first ask instead) */ } }; step(); /* (Codex 361~370 #16: in 20 ms slices -- requests and the live streams go on between them) */ }, 3000).unref?.(); }); /* (검토 369 P1: 별마루섬's open table made once at the start, not in a player's request) */
   // v1.10.86 주민세: the day's tax once the day has begun (checked every few minutes; a server asleep through a day
   // takes that day's when it wakes). Tests run it themselves (/api/test/tax).
   // (검토 2026-11-06: a cold start's first minute -- the weekly titles, the tickers and the first visitors on a small DB -- had

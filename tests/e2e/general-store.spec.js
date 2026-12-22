@@ -48,7 +48,7 @@ test('잡화점 물건 쓰기: 폭죽은 둘 다 보이고, 포장지로 선물�
   const a = await shopper(browser, request, '폭죽가', 100000, 'male');
   const b = await shopper(browser, request, '받는이', 100000, 'female');
   for (const w of [a, b]) { await w.page.evaluate(() => localStorage.removeItem('gc.testClassic')); await w.page.reload(); await expect.poll(() => w.page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true); }
-  for (const [itemId, qty] of [['firework', 1], ['gift_wrap', 1], ['bread', 2]]) expect((await post(request, '/api/test/island/give', a.token, { itemId, qty })).status).toBe(200);
+  for (const [itemId, qty] of [['firework', 1], ['gift_wrap', 2], ['bread', 2]]) expect((await post(request, '/api/test/island/give', a.token, { itemId, qty })).status).toBe(200);
   const PC = require('../../public/plaza/island-terrain.js').PLAZA_C || { x: 0, z: 0 }; // (the plaza, either island)
   await a.page.evaluate((p) => window.PlazaWarp(p.x + 4, p.z + 4), PC); await b.page.evaluate((p) => window.PlazaWarp(p.x + 5.2, p.z + 4), PC);
   for (const w of [a, b]) await expect.poll(() => w.page.evaluate(() => window.PlazaDebug().others.length), { timeout: 20000 }).toBeGreaterThan(0);
@@ -71,9 +71,10 @@ test('잡화점 물건 쓰기: 폭죽은 둘 다 보이고, 포장지로 선물�
   await expect.poll(async () => { const k = (await a.page.evaluate(() => (window.__zzSide = ((window.__zzSide || 0) + 1) % 4))); await a.page.evaluate(([id, k]) => { const o = window.PlazaDebug().others.find((x) => x.id === id); const [dx, dz] = [[-1, 0], [1, 0], [0, -1], [0, 1]][k]; window.PlazaDebug().teleport(o.x + dx, o.z + dz); }, [id, k]); await a.page.waitForTimeout(700); return a.page.locator('#plazaHint').textContent(); }, { timeout: 30000 }).toContain('인사');
   await a.page.locator('#plazaStage').focus(); await a.page.keyboard.press('Space');
   await a.page.getByRole('button', { name: '선물하기' }).click();
-  await a.page.locator('.giftList button', { hasText: '빵 봉투' }).click();
+  await a.page.locator('.giftList button', { hasText: '빵 봉투' }).dblclick(); /* (12-22: pressed twice in a hurry, one goes) */
   await expect.poll(async () => ((await get(request, '/api/island/bag', b.token)).data.items || []).find((e) => e.itemId === 'bread')?.qty || 0).toBe(1);
-  expect(((await get(request, '/api/island/bag', a.token)).data.items || []).find((e) => e.itemId === 'gift_wrap')).toBeUndefined();
+  await expect(a.page.locator('#plazaDialog')).toBeHidden(); await a.page.waitForTimeout(500);
+  const left = (await get(request, '/api/island/bag', a.token)).data.items || []; expect(['gift_wrap', 'bread'].map((id) => left.find((e) => e.itemId === id)?.qty)).toEqual([1, 1]);
   await expectNoScriptError(a.page);
   await a.context.close(); await b.context.close();
 });

@@ -25,7 +25,12 @@ test('양말 선물: 25일 06시부터 양말 걸이 건 집에 사탕 주머니
   const candy = async (who) => ((await req('/api/island/bag', who)).data.items || []).filter((i) => i.itemId === 'candy').reduce((n, i) => n + (i.qty || 1), 0);
   const santa = async (who) => (await req('/api/island/mail', who)).data.letters.filter((l) => l.from === 'santa');
   const clock = (iso) => req('/api/test/festival/clock', null, { at: Date.parse(`${iso}+09:00`) });
+  /* (a person's letter with the server's own number: another number once kept, so the server's still comes) */
+  const m = T.VILLAGE.mailbox; const aId = (await req('/api/admin/keys', server.admin)).data.keys.find((k) => k.label === '양말집').id; await stand(b, m.x + 1, m.z);
+  assert.equal((await req('/api/island/mail/send', b, { to: aId, text: '안녕', requestId: 'stocking-christmas-2026' })).status, 200);
+  assert.equal((await req('/api/island/mail/send', b, { to: aId, text: '안녕', requestId: 'stocking-christmas-2026' })).status, 200);
   try {
+    { const l = (await req('/api/island/mail', a)).data.letters.filter((x) => x.fromName === '빈집'); assert.equal(l.length, 1, '같은 요청은 한 통'); assert.equal(l[0].id, 'p-stocking-christmas-2026'); }
     await clock('2026-12-25T05:59:00'); assert.deepEqual(await santa(a), [], '06시 전에는 없음');
     await clock('2026-12-24T12:00:00'); assert.deepEqual(await santa(a), [], '24일에는 없음');
     await clock('2026-12-25T07:00:00');

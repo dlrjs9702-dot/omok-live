@@ -30,7 +30,7 @@ test('백화점 4층: 승강기 네 층, 층마다 계산대, 2층 거울 앉으
   const sit = await intoMall(page, 'hair', isMobile); // (the mirror's chair's prompt)
   await expect(hint).toContainText('앉아서 꾸미기');
   await (isMobile ? hint.tap() : (async () => { await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); })());
-  await expect(page.locator('.mirrorCard button')).toHaveText(['머리 모양', '염색', '얼굴']); await shot('mirror');
+  await expect(page.locator('.mirrorCard button')).toHaveText(['머리 모양', '염색', '얼굴 · 쉬는 중']); await expect(page.locator('.mirrorCard button').nth(2)).toBeDisabled(); /* (565 A) */ await shot('mirror');
   await page.locator('.mirrorCard button', { hasText: '머리 모양' }).click();
   await expect(page.locator('#skinShopTitle')).toHaveText('미용실');
   await page.locator('#skinShopCloseBtn').click(); void sit;
