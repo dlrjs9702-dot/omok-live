@@ -5804,12 +5804,14 @@ async function requestHandler(req, res) {
     if (!key || !await verifyPassword(String(body.password || ''), key.passwordHash)) return sendError(res, 403, 'BAD_LOGIN', '아이디 또는 비밀번호가 올바르지 않습니다.');
     if (key.pendingAt) return sendError(res, 403, 'PENDING', '관리자 승인 대기 중입니다. 승인 후 로그인할 수 있습니다.');
     if (key.revokedAt) return sendError(res, 403, 'REVOKED', '사용이 중지된 계정입니다. 관리자에게 문의해 주세요.');
+    /* (한 기기를 여럿이: another account's login kept on this device ends as someone else logs in here -- its notices too; the page forgets it by `deviceKept`) */
+    const old = String(req.headers['x-messenger-device'] || ''); const was = old && (await devicesNow()).find((d) => d.hash === deviceHash(old)); if (was && was.keyId !== key.id) await dropDevices((d) => d.id !== was.id);
     const account = await accountOut(key); // (메신저 ④: 「이 기기에서 로그인 유지」 on the messenger page -- a permitted account's device token too)
     // (v1.10.268 자동 로그인: from the island's first screen, keepGame -- a device token for the game, and the messenger's when permitted)
     const device = body.keepGame === true ? await issueDevice(key.id, body.device, body.deviceKind, account.messenger ? ['messenger', 'game'] : ['game'])
       : body.keep === true && account.messenger ? await issueDevice(key.id, body.device, body.deviceKind) : null;
     knownNets.add(clientIp(req)); res.usageWho = key.id; /* (475 Codex 461-470 a-18: the one who logged in, not the address -- two on one school network are two) */
-    return sendJson(res, 200, { ok: true, accountToken: issueTicket(accountTokens, key.id, ACCOUNT_TTL_MS), account, ...(device ? { deviceToken: device } : {}) });
+    return sendJson(res, 200, { ok: true, accountToken: issueTicket(accountTokens, key.id, ACCOUNT_TTL_MS), account, deviceKept: was?.keyId === key.id, ...(device ? { deviceToken: device } : {}) });
   }
   // v1.10.268 자동 로그인: a device kept logged in for the game -- a new account token (내 계정; the island by its 「게임 접속」)
   if (pathname === '/api/account/device-login' && req.method === 'POST') {

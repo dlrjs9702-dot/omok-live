@@ -15331,9 +15331,9 @@
     try {
       const keepGame = byId('loginKeep').checked; const ua = navigator.userAgent;
       const device = `${/Android/.test(ua) ? '안드로이드' : /iPhone|iPad/.test(ua) ? '아이폰' : /Windows/.test(ua) ? '윈도우' : /Mac OS/.test(ua) ? '맥' : '기기'} ${/Edg\//.test(ua) ? '엣지' : /Chrome\//.test(ua) ? '크롬' : '브라우저'}`; /* (the messenger's way of naming it) */
-      const data = await api('/api/account/login', { method: 'POST', body: JSON.stringify({ loginId: byId('loginIdInput').value, password: byId('loginPasswordInput').value, keepGame, device, deviceKind: document.body.classList.contains('touchIsland') || matchMedia('(pointer: coarse)').matches ? 'phone' : 'pc' }) });
-      byId('loginPasswordInput').value = ''; accountToken.set(data.accountToken); say(''); showAccount(data.account);
-      local('gc.loginId', byId('loginRemember').checked ? data.account.loginId : ''); if (data.deviceToken) local(DEVICE_KEY, data.deviceToken);
+      const data = await api('/api/account/login', { method: 'POST', headers: local(DEVICE_KEY) ? { 'X-Messenger-Device': local(DEVICE_KEY) } : {}, body: JSON.stringify({ loginId: byId('loginIdInput').value, password: byId('loginPasswordInput').value, keepGame, device, deviceKind: document.body.classList.contains('touchIsland') || matchMedia('(pointer: coarse)').matches ? 'phone' : 'pc' }) });
+      byId('loginPasswordInput').value = ''; messenger.show(false); /* (whoever was here before: their 서랍 gone) */ accountToken.set(data.accountToken); say(''); showAccount(data.account);
+      local('gc.loginId', byId('loginRemember').checked ? data.account.loginId : ''); if (data.deviceToken || !data.deviceKept) local(DEVICE_KEY, data.deviceToken || ''); /* (another's kept login never stays) */
     } catch (err) { say(err.message, true); }
   });
   byId('accountSignupForm').addEventListener('submit', async (event) => {
@@ -15364,7 +15364,7 @@
     if (restarting) return; restarting = true;
     stopStream(); stopLobbyStream(); showToast('새 판으로 바뀌는 중이에요. 잠시 뒤 저절로 이어져요', 20000);
     for (let k = 0; k < 100; k += 1) { await new Promise((r) => setTimeout(r, k ? 3000 : 2500)); try { if ((await fetch('/health', { cache: 'no-store' })).ok) break; } catch {} }
-    try { if (local(DEVICE_KEY)) { const d = await api('/api/account/device-login', { method: 'POST', headers: { 'X-Messenger-Device': local(DEVICE_KEY) }, body: '{}' }); accountToken.set(d.accountToken); enterWithAccount(); return; } } catch {}
+    try { if (local(DEVICE_KEY)) { const d = await api('/api/account/device-login', { method: 'POST', headers: { 'X-Messenger-Device': local(DEVICE_KEY) }, body: '{}' }); if (d.account.label === document.body.dataset.label) { accountToken.set(d.accountToken); enterWithAccount(); return; } } /* (this device's kept login another's than who is in here -- the administrator, another tab's: the first screen instead) */ } catch {}
     location.reload();
   }
   byId('accountPlayBtn').addEventListener('click', () => { try { sessionStorage.setItem('gc.coverNext', '1'); } catch { /* (no storage: no cover) */ } }); /* (366: the next page -- the island's first entry -- shows the loading cover) */
@@ -15540,7 +15540,7 @@
     // of 닫아도 받기 start again (a PC's)
     try { navigator.clearAppBadge?.().catch(() => {}); } catch {}
     const seen = () => { let device = ''; try { device = localStorage.getItem('gc.messengerDevice') || ''; } catch {} if (device) fetch('/api/messenger/seen', { method: 'POST', headers: { 'X-Account-Token': accountToken.get(), 'X-Messenger-Device': device } }).catch(() => {}); };
-    return { show: (want) => { on = Boolean(want); msgBtn.classList.toggle('hidden', !on); tab.classList.toggle('hidden', !on); if (on) { setTimeout(badge, 0); seen(); } else close(); wantStream(on); } }; // (after the account panel shows; A5: the stream while permitted)
+    return { show: (want) => { on = Boolean(want); msgBtn.classList.toggle('hidden', !on); tab.classList.toggle('hidden', !on); if (on) { setTimeout(badge, 0); seen(); } else { close(); if (frame.getAttribute('src')) { frame.contentWindow.location.replace('about:blank'); frame.removeAttribute('src'); } /* (its rooms and lines gone with the login) */ showCount(0); } wantStream(on); } }; // (after the account panel shows; A5: the stream while permitted)
   })();
   // (on the island too: the account this tab logged in with, if the messenger is theirs)
   if (accountToken.get()) accountApi('/api/account/me', null, 'GET').then((d) => messenger.show(d.account?.messenger === true)).catch(() => {});

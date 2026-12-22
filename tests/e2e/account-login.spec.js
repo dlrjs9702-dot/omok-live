@@ -104,3 +104,22 @@ test('아이디 없는 입장 파일 계정: 아이디·비밀번호 설정 뒤�
   await expect(page2.locator('#accountPanel')).toBeHidden(); await expect(page2.locator('#lobbyView')).toBeHidden();  await context.close();
   await other.close();
 });
+
+test('한 기기를 여럿이: 로그아웃하면 메신저 서랍이 비고, 다른 사람이 로그인하면 앞사람의 자동 로그인이 남지 않음', async ({ page, request }) => {
+  const admin = (await api(request, '/api/admin/login', null, { password: adminPassword })).data.sessionToken; const stamp = Date.now().toString(36); await page.setExtraHTTPHeaders({ 'X-Forwarded-For': ip() });
+  for (const [k, id] of ['a', 'b'].entries()) {
+    await api(request, '/api/account/signup', null, { realName: id, loginId: `sh${id}_${stamp}`, password: 'secret123', nickname: `같이${id}${(Date.now() + k) % 100000}` });
+    const row = (await api(request, '/api/admin/signups', admin)).data.signups.find((s) => s.loginId === `sh${id}_${stamp}`); await api(request, `/api/admin/signups/${row.id}/approve`, admin, {});
+    const key = (await api(request, '/api/admin/keys', admin)).data.keys.find((x) => x.loginId === `sh${id}_${stamp}`); await api(request, `/api/admin/keys/${key.id}/messenger`, admin, { allowed: true });
+  }
+  const kept = () => page.evaluate(() => localStorage.getItem('gc.messengerDevice') || ''); const frame = () => page.locator('#messengerDrawer iframe').evaluate((f) => [f.getAttribute('src'), f.contentWindow.location.href]);
+  const login = async (id, keep) => { await page.locator('#loginKeep').setChecked(keep); await page.locator('#loginIdInput').fill(`sh${id}_${stamp}`); await page.locator('#loginPasswordInput').fill('secret123'); await page.locator('#accountLoginForm').getByRole('button', { name: '로그인' }).click(); await expect(page.locator('#accountSub')).toContainText(`sh${id}_${stamp}`); };
+  await page.goto('/'); await login('a', true); await expect.poll(kept).not.toBe(''); const first = await kept();
+  await page.locator('#accountMessengerBtn').click(); await expect(page.frameLocator('#messengerDrawer iframe').locator('#mApp')).toBeVisible(); await page.frameLocator('#messengerDrawer iframe').locator('#mCloseEmbed').click();
+  await page.locator('#accountLogoutBtn').click(); await expect(page.locator('#accountLoginForm')).toBeVisible(); await expect.poll(frame).toEqual([null, 'about:blank']); expect(await kept()).toBe('');
+  // left without logging out: someone else logs in here, not kept -- the first one's kept login is gone, on the device and the server; the 서랍 theirs
+  await login('a', true); await expect.poll(kept).not.toBe(''); const second = await kept(); expect(second).not.toBe(first);
+  await page.evaluate(() => { sessionStorage.removeItem('gc.account'); localStorage.setItem('gc.autoLogin', ''); }); await page.reload(); await expect(page.locator('#accountLoginForm')).toBeVisible(); expect(await kept()).toBe(second);
+  await login('b', false); await expect.poll(kept).toBe(''); expect((await request.post('/api/account/device-login', { headers: { 'X-Forwarded-For': ip(), 'X-Messenger-Device': second }, data: {} })).status()).toBe(401);
+  await page.locator('#accountMessengerBtn').click(); await expect(page.frameLocator('#messengerDrawer iframe').locator('#mApp')).toBeVisible();
+});
