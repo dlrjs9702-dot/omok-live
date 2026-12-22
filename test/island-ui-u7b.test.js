@@ -17,7 +17,7 @@ test('U7 D2 마크업: 위 줄 안 대회 띠 다음에 알림 줄(행사 칩이
 });
 
 test('U7 D2 자리: 알림은 섬에서 알림 줄로, 조작 띠도 그 줄로, 알림이 뜨면 조작 띠는 숨김', () => {
-  assert.match(app, /const home = document\.body\.classList\.contains\('plazaMode'\) \? document\.getElementById\('islandNoteLine'\) : document\.body; if \(toast\.parentElement !== home\) home\.append\(toast\);/);
+  assert.match(app, /\|\| \(document\.body\.classList\.contains\('plazaMode'\) \? document\.getElementById\('islandNoteLine'\) : document\.body\);[^\n]*\r?\n\s*if \(toast\.parentElement !== home\) home\.append\(toast\);/); // (an open window's own line first: 12-22)
   assert.match(app, /bar\.append\(words, more, x\); byId\('islandNoteLine'\)\.append\(bar\);/);
   for (const s of ['.islandNoteLine{flex:0 0 100%;display:flex;flex-direction:column;align-items:center', '.islandNoteLine:has(>.toast:not(.hidden))>.controlsHint{display:none}', 'body.plazaMode .islandNoteLine>.toast{position:static', '.islandTopRow>.questTracker{position:static;flex:0 0 100%']) assert.ok(css.replace(/\s*([{}:;,>()])\s*/g, '$1').replace(/;\}/g, '}').includes(s), s);
   assert.doesNotMatch(css, /\.controlsHint\s*\{[^}]*position:\s*absolute/, 'the band in the flow, not over the 대회 띠');

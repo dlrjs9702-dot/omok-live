@@ -39,7 +39,7 @@ test('섬 가꾸기 서버: 기부 → 사업, 같은 요청 두 번은 한 번,
   assert.equal((await give(400000, 1)).status, 200); // (the same request again: one gift)
   v = (await req('/api/island/projects', a)).data; assert.deepEqual([v.cur.raised, v.cur.mine], [400000, 400000]);
   // (Codex 6차 P3) the points taken but the project not saved: the same request again puts it in, once
-  await req('/api/test/store/fail', a, { method: 'setWorldValue' }); assert.equal((await give(100000, 9)).status, 200);
+  await req('/api/test/store/fail', a, { method: 'setWorldValue', key: 'projects' }); assert.equal((await give(100000, 9)).status, 200); // (only that save: a background one took the failure, 12-22 CI)
   assert.equal((await req('/api/island/projects', a)).data.cur.raised, 400000, '사업 저장 실패');
   for (let i = 0; i < 2; i += 1) assert.equal((await give(100000, 9)).status, 200);
   assert.equal((await req('/api/island/projects', a)).data.cur.raised, 500000, '다시 보내면 한 번 들어감');

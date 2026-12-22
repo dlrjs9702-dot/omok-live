@@ -34,3 +34,19 @@ test('잠자리채: 앞 1.5 m(높이 0.3 · 1.2)와 옆 40°는 잡히고 3 m는
   await expectNoScriptError(page);
   await a.context.close();
 });
+
+// 네온 611-1 #2: 「원래 몸으로 돌아가기」 switched on and off with the net in hand -- the net back in the new character's hand
+test('잠자리채 든 채 원래 몸 켜고 끄기: 채가 손에 그대로', async ({ browser, request, isMobile }) => {
+  test.skip(isMobile, 'PC 실행이 같은 확인을 함'); test.setTimeout(120000);
+  const { page, context } = await shopper(browser, request, '몸바꿈채', 0, 'male');
+  await page.evaluate(() => localStorage.removeItem('gc.testClassic')); await page.reload();
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 60000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.PlazaDebug().holdTool('bugnet')), { timeout: 30000 }).toBe(true);
+  for (const old of [true, false]) {
+    await page.evaluate((on) => { const t = document.getElementById('newBodyToggle'); t.checked = on; t.dispatchEvent(new Event('change')); }, old);
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().body211().on), { timeout: 30000 }).toBe(!old);
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().body211().model), { timeout: 30000 }).toBe(true);
+    await expect.poll(() => page.evaluate(() => window.PlazaDebug().hoopAt()), { timeout: 30000, message: `old body ${old}: the net in hand` }).not.toBeNull();
+  }
+  await context.close();
+});

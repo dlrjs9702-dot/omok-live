@@ -23,7 +23,7 @@ async function server(t, env) {
 }
 
 test('자동 로그인: 게임 용도 기기 토큰만 device-login, 메신저 토큰은 403, 비밀번호 바꾸면·로그아웃하면 끝', async (t) => {
-  const { req, issue, call, admin } = await server(t);
+  const s = await server(t); const { req, issue, call, admin } = s;
   const k = await issue('자동손님'); await req('/api/test/login-id', admin, { keyId: k.id, loginId: 'auto_guest' });
   const login = (keepGame, keep) => call('/api/account/login', { loginId: 'auto_guest', password: 'secret123', keepGame, keep, device: '윈도우 크롬', deviceKind: 'pc' });
   assert.equal((await login(false)).data.deviceToken, undefined); // (off by default: nothing kept)
@@ -45,6 +45,13 @@ test('자동 로그인: 게임 용도 기기 토큰만 device-login, 메신저 �
   // a new password: every kept login ends
   assert.equal((await call('/api/account/password', { current: 'secret123', next: 'newsecret9' }, { 'X-Account-Token': again.data.accountToken })).status, 200);
   assert.equal((await dev(game)).status, 401);
+  // the administrator's reset: the kept login and the game open on it end too
+  const kept = await call('/api/account/login', { loginId: 'auto_guest', password: 'newsecret9', keepGame: true, device: '예전 기기', deviceKind: 'pc' }); assert.equal((await dev(kept.data.deviceToken)).status, 200);
+  const page = await fetch(s.base + '/guest-entry', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ account: kept.data.accountToken }).toString() });
+  const open = (await page.text()).match(/data-session="([^"]+)"/)?.[1]; assert.equal((await req('/api/session', open)).data.label, '자동손님');
+  assert.equal((await req(`/api/admin/keys/${k.id}/password-reset`, admin, {})).status, 200);
+  assert.equal((await dev(kept.data.deviceToken)).status, 401); assert.equal((await req('/api/session', open)).data.authenticated, false);
+  assert.equal((await call('/api/account/me', undefined, { 'X-Account-Token': kept.data.accountToken })).status, 401);
 });
 
 test('아이디 없는 계정 「모두 막기」: 아이디 있는 계정은 그대로, 막힌 계정은 복구 가능; 관리자만', async (t) => {

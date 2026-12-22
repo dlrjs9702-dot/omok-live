@@ -41,7 +41,9 @@
     if (wish != null) { const d = wrap(wish - yaw); yaw = speed < P.spin ? wish /* (hovering: turns on the spot) */ : wrap(yaw + Math.sign(d) * Math.min(Math.abs(d), P.turn * dt)); speed = Math.min(P.top, speed + P.accel * dt); }
     else speed = Math.max(0, speed - P.coast * dt);
     const hx = Math.sin(yaw); const hz = Math.cos(yaw); const side = (s.vx * hz - s.vz * hx) * Math.pow(P.slide, dt); /* (along the heading: the speed; across it: what was left, fading) */
-    return { yaw, speed, vx: hx * speed + hz * side, vz: hz * speed - hx * side };
+    let vx = hx * speed + hz * side; let vz = hz * speed - hx * side;
+    const v = Math.hypot(vx, vz); if (v > P.top) { vx *= P.top / v; vz *= P.top / v; speed = Math.max(0, vx * hx + vz * hz); /* (네온 785 #1: the speed along the heading cut with it -- else letting go coasts down from the top, not from what is left) */ } /* (사용자 12-21: a turn or the reverse key added the slide on top of the full speed -- 28 m/s for 아이언맨's 16; never over the top) */
+    return { yaw, speed, vx, vz };
   }
 
   /* one frame of the height: abs = y now, g = the ground (the sea's top over water); climb / down = SPACE / Shift (or the engine out) */

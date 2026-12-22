@@ -59,3 +59,9 @@
 /* (449: text the generated file left the colour of its own background -- 4.5:1 or more, checked in e2e theme-light-contrast) */
 :root[data-theme="light"] .chatJumpBtn { color: #fff; }
 :root[data-theme="light"] .boardOverlay, :root[data-theme="light"] .twentyCategory, :root[data-theme="light"] .twentyStatus, :root[data-theme="light"] .twentyPrivate { color: var(--l-text); } /* (.twentyResult keeps its dark green and its light letters) */
+/* 12-22 검토 B ui #2: before a game, between rounds and after it (no body.roomPlaying) -- the dark green boards' words light, the cream heads' words dark */
+:root[data-theme="light"] :is(#twentyPanel, #pandemicSetup) { color: #f4f5fc; }
+:root[data-theme="light"] #twentyPanel :is(.twentyEmpty, .twentyOlderLog summary) { color: rgba(244, 245, 252, .7); }
+:root[data-theme="light"] .gamePanelHead :is(#oldmaidStatus, #gostopMeta, #yutLastThrow), :root[data-theme="light"] .halliPanel #halliStatus.gamePanelHead { color: var(--l-text); }
+:root[data-theme="light"] body.roomPlaying.partyGame #twentyCategory { color: #fff; }
+:root[data-theme="light"] .resultTitle { color: #f8fafc; } /* (화려한 승리! · +포인트: on its dark card in either theme) */

@@ -24,6 +24,18 @@ test('JSON notices: pinned first, release versions descending despite inconsiste
   assert.deepEqual((await store.list()).map(row => row.id), expected);
 });
 
+// 검토 C 12-22: the board of the real server -- over 50 release notices, an ordinary one of this week before them all
+test('게시판: 업데이트 글이 50개를 넘어도 최근 7일 보통 공지는 고정 글 바로 다음에 보이고, 지난 공지는 업데이트 글 뒤 (JSON · PostgreSQL)', async () => {
+  const ago = (days) => new Date(Date.now() - days * 86_400_000).toISOString(); const plain = (id, days, pinned = false) => ({ id, title: id, body: '', pinned, releaseKey: null, createdAt: ago(days) });
+  const rows = [plain('행사 시작', 6.9), plain('이번 주 신상', 1), plain('지난 신상', 7.1), plain('고정', 90, true), ...Array.from({ length: 60 }, (_, i) => ({ id: `r${i}`, title: `v1.10.${i}`, body: '', pinned: false, releaseKey: `v1.10.${i}`, createdAt: ago(0) }))];
+  const json = new JsonAnnouncementStore('unused'); json.rows = rows;
+  const pg = new PostgresAnnouncementStore('postgres://example.invalid/db'); pg.pool = { query: async () => ({ rows: rows.map((r) => ({ ...r, release_key: r.releaseKey, created_at: new Date(r.createdAt), updated_at: new Date(r.createdAt) })) }) };
+  for (const store of [json, pg]) {
+    const ids = (await store.list()).map((r) => r.id); assert.equal(ids.length, 50);
+    assert.deepEqual(ids.slice(0, 4), ['고정', '이번 주 신상', '행사 시작', 'r59']); assert.ok(!ids.includes('지난 신상'));
+  }
+});
+
 test('Postgres notices use same ordering and apply the 50-item limit after version sorting', async () => {
   const store = new PostgresAnnouncementStore('postgres://example.invalid/db');
   const rows = [...input.map(row => ({ id: row.id, title: row.title, body: row.body, pinned: row.pinned,
