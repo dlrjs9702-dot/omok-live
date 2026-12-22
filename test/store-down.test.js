@@ -22,6 +22,10 @@ test('저장소가 잠깐 멈췄을 때: 사기는 500(400 아님), 스킨 선�
   await fail({ method: 'giftSkin' }); { const r = await req('/api/skins/gift', a, gift); assert.equal(r.status, 500, JSON.stringify(r.data)); }
   const sent = await req('/api/skins/gift', a, gift); assert.equal(sent.status, 200, JSON.stringify(sent.data)); assert.equal(sent.data.already, undefined);
   assert.ok((await req('/api/skins', b)).data.owned.includes(hair.id)); assert.equal(await balance(), purse - hair.price);
+  { const next = Skins.skinById('avatar_hair_2'); const lost = { skinId: next.id, to: bKey.id, requestId: crypto.randomUUID() }; const had = await balance(); // (down for longer: the count not taken back either)
+    await fail({ method: 'giftSkin' }); await fail({ method: 'questApply', skip: 1, key: 'skinGifts' }); assert.equal((await req('/api/skins/gift', a, lost)).status, 500);
+    const again = await req('/api/skins/gift', a, lost); assert.deepEqual([again.status, again.data.error], [409, 'GIFT_NOT_SENT']); assert.equal(await balance(), had);
+    const fresh = { ...lost, requestId: crypto.randomUUID() }; assert.equal((await req('/api/skins/gift', a, fresh)).status, 200); assert.equal((await req('/api/skins/gift', a, fresh)).data.already, true); assert.equal(await balance(), had - next.price); }
 
   // 사기
   await req('/api/plaza/state', a, { ...T.facilityDoor('store'), yaw: 0, moving: false }); assert.equal((await req('/api/island/store/enter', a, {})).status, 200);

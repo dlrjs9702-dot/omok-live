@@ -14,7 +14,7 @@ test('예금 구간 이자 (1.10.330 사용자 75A): 50만까지 3%, 500만까�
   assert.equal(bankInterest(100_000), 3000);
   assert.equal(bankInterest(1_000_000), 15_000 + 2500);
   assert.equal(bankInterest(10_000_000), 15_000 + 22_500 + 5000);
-  { const Economy = require('../lib/economy'); assert.deepEqual(Economy.change(null, { 'bank:tier1': 900_000, 'bank:tier2': 800_000 }, '관리자', 1), { error: 'RANGE', key: 'bank:tier1' }, '첫 구간 끝이 둘째보다 뒤일 수 없음'); assert.ok(Economy.change(null, { 'bank:tier1': 900_000 }, '관리자', 1).saved); }
+  { const Economy = require('../lib/economy'); assert.deepEqual(Economy.change(null, { 'bank:tier1': 900_000, 'bank:tier2': 800_000 }, '관리자', 1), { error: 'RANGE', key: 'bank:tier1' }, '첫 구간 끝이 둘째보다 뒤일 수 없음'); assert.ok(Economy.change(null, { 'bank:tier1': 900_000 }, '관리자', 1).saved); assert.ok(Economy.change({ values: { 'bank:tier1': 900_000, 'bank:tier2': 800_000 } }, { 'bank:rate1': 20 }, '관리자', 1).saved, '전에 어긋나게 저장된 구간이 다른 값을 막지 않음'); }
   assert.equal(bankAccrue(100_000, '2026-10-16', '2026-10-17'), 103_000);
   assert.ok(bankAccrue(100_000_000, '2026-01-01', '2026-12-31') < 100_000_000 * 8, '큰 예금은 4% 복리처럼 끝없이 불지 않음');
   assert.deepEqual(bankTerms(1_000_000), { tiers: [{ upTo: 500_000, percent: 3 }, { upTo: 5_000_000, percent: 0.5 }, { upTo: null, percent: 0.1 }], tomorrow: 17_500 });

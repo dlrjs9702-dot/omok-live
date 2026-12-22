@@ -1583,18 +1583,19 @@ async function fleaTidy(now, account = null, { look = false } = {}) {
 if (process.env.NODE_ENV !== 'test') setInterval(() => { worldEdit(() => fleaTidy(nowMs())).catch(() => {}); }, 10 * 60 * 1000).unref(); /* (the 3 days' returns and money: on time, not only at the next look) */
 // (1.10.343 P1-2) a sale done for `buyer` (paid): off the board, the seller owed, the thing handed over (kept when there is no room),
 // saved, the seller's letter -- the same claim each time, so finishing it twice hands it over once
+const fleaTake = (net) => (net > 0 ? ' 섬 벼룩시장 게시판에서 「받기」를 눌러 받아 가세요.' : ''); /* (sold for 1P: the fee took it all) */
 async function fleaFinish(s, l, buyer, now) {
   if (l.unit) { /* (1.10.347 묶음: the part reserved -- `buyQty` of it -- as a sale of its own: its claim, its owed line, its letter; the rest stays up) */
     const count = Math.min(l.qty, l.buyQty || l.qty); const at = l.taken || 0; const part = { ...IslandFlea.release({ list: [l] }, l.id).list[0], id: `${l.id}.${at}`, qty: count, price: l.unit * count };
     s = IslandFlea.soldPart(s, l, count, now); if (!(await fleaHandOver(buyer, part, `flea:${l.id}:buy:${at}`))) s = IslandFlea.hold(s, buyer, part);
     await pointStore.setWorldValue('flea', s); const fee = IslandFlea.feeOf(part.price);
-    await fleaLetter(l.seller, `flea-sold-${part.id}`, `${IslandCast.josa(fleaWhat(part), '이가')} ${part.price.toLocaleString('ko-KR')}P(개당 ${l.unit.toLocaleString('ko-KR')}P)에 팔렸어요. 섬 벼룩시장 게시판에서 「받기」를 눌러 받아 가세요. (수수료 5% ${fee.toLocaleString('ko-KR')}P를 뗀 ${(part.price - fee).toLocaleString('ko-KR')}P)`, now);
+    await fleaLetter(l.seller, `flea-sold-${part.id}`, `${IslandCast.josa(fleaWhat(part), '이가')} ${part.price.toLocaleString('ko-KR')}P(개당 ${l.unit.toLocaleString('ko-KR')}P)에 팔렸어요.${fleaTake(part.price - fee)} (수수료 5% ${fee.toLocaleString('ko-KR')}P를 뗀 ${(part.price - fee).toLocaleString('ko-KR')}P)`, now);
     notifyAccount(l.seller, 'flea', { owed: true }); return s;
   }
   s = IslandFlea.sold(s, l, now); if (!(await fleaHandOver(buyer, l, `flea:${l.id}:buy`))) s = IslandFlea.hold(s, buyer, IslandFlea.release({ list: [l] }, l.id).list[0]);
   await pointStore.setWorldValue('flea', s);
   const fee = IslandFlea.feeOf(l.price);
-  await fleaLetter(l.seller, `flea-sold-${l.id}`, `${IslandCast.josa(fleaWhat(l), '이가')} ${l.price.toLocaleString('ko-KR')}P에 팔렸어요. 섬 벼룩시장 게시판에서 「받기」를 눌러 받아 가세요. (수수료 5% ${fee.toLocaleString('ko-KR')}P를 뗀 ${(l.price - fee).toLocaleString('ko-KR')}P)`, now);
+  await fleaLetter(l.seller, `flea-sold-${l.id}`, `${IslandCast.josa(fleaWhat(l), '이가')} ${l.price.toLocaleString('ko-KR')}P에 팔렸어요.${fleaTake(l.price - fee)} (수수료 5% ${fee.toLocaleString('ko-KR')}P를 뗀 ${(l.price - fee).toLocaleString('ko-KR')}P)`, now);
   notifyAccount(l.seller, 'flea', { owed: true }); return s;
 }
 const FLEA_ERRORS = Object.freeze({ LIMIT: `한 사람이 ${IslandFlea.MINE_MAX}개까지 올릴 수 있어요.`, MISSING: '가방에 없는 물건이에요.', QTY: '개수를 다시 정해 주세요.', NOT_SELLABLE: '벼룩시장에 올릴 수 없는 물건이에요.', PAID: '이미 처리된 요청이에요.', POINTS: '포인트가 모자라요.' });
@@ -6438,7 +6439,10 @@ async function requestHandler(req, res) {
       return { doc: { day, n: today.n + 1, ids: [...(today.ids || []), requestId].slice(-50) } };
     });
     if (!reserved?.doc) return sendError(res, 409, 'GIFT_LIMIT', `스킨 선물은 하루 ${cap}번까지 할 수 있어요.`);
-    if (reserved.already) return sendJson(res, 200, { ok: true, skinId: skin.id, to: key.label, already: true });
+    if (reserved.already) { // (asked again: 「보냈어요」 only when they have it -- the store down, the taking back failed too; not sent on under the same number, the day's count would slip)
+      if (!(await pointStore.skinState(to)).owned.includes(skin.id)) return sendError(res, 409, 'GIFT_NOT_SENT', '선물이 가지 않았어요. 창을 닫고 다시 보내 주세요.');
+      return sendJson(res, 200, { ok: true, skinId: skin.id, to: key.label, already: true });
+    }
     const giveBack = () => pointStore.questApply(account, 'skinGifts', (d) => (d.day === day && (d.ids || []).includes(requestId) ? { doc: { ...d, n: Math.max(0, d.n - 1), ids: d.ids.filter((x) => x !== requestId) } } : null)).catch(() => {});
     if ((await pointStore.skinState(to)).owned.includes(skin.id)) { await giveBack(); return sendError(res, 409, 'ALREADY_OWNED', `${key.label}님은 이미 가지고 있어요.`); }
     const note = Together.letterText(body.text || '') || '';

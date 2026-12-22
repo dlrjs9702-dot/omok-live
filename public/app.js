@@ -6064,6 +6064,13 @@
   const stockTone = (v) => (v > 0 ? 'stockUp' : v < 0 ? 'stockDown' : 'stockFlat');
   const stockNewsText = (x) => `${x.name}, ${x.line} ${x.pct > 0 ? '▲' : x.pct < 0 ? '▼' : '–'}${Math.abs(x.pct)}%`; /* (102A 주식 소식: 「해송 제과, 새 과자가 대박 났어요 ▲32%」) */
   const stockRid = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
+  /* (검토 A 12-22: an order whose answer never came, pressed again, is that order -- its number kept till it is done or refused (4xx); then the same thing again is one more) */
+  const orderIds = new Map();
+  async function orderOnce(path, body) {
+    const what = `${path} ${JSON.stringify(body)}`; const requestId = orderIds.get(what) || stockRid(); orderIds.set(what, requestId);
+    try { const r = await api(path, { method: 'POST', body: JSON.stringify({ ...body, requestId }) }); orderIds.delete(what); return r; }
+    catch (error) { if (error.status >= 400 && error.status < 500) orderIds.delete(what); throw error; }
+  }
   // (1.10.322 섬 주식 보드 고침: the line's colour and the ▲▼ beside it on one basis -- today's first price to now, 「오늘」)
   const stockToday = (c) => { const t = (c.today || []).filter((x) => Number(x) > 0); return t.length ? stockPct(c.price, t[0]) : 0; };
   function stockSpark(values, w = 96, h = 26, tone = null, ref = null) { /* (1.10.351 ③: `ref` -- my average cost, a level line) */
@@ -6168,8 +6175,8 @@
     qty.addEventListener('input', preview); preview();
     const order = (side) => async (ev) => {
       const n = Math.floor(Number(qty.value)); const btn = ev.currentTarget; btn.disabled = true; /* (Codex 311-320 #10: kept before the await) */
-      try { const r = await api('/api/island/stocks/order', { method: 'POST', body: JSON.stringify({ code, side, qty: n, requestId: stockRid() }) }); if (Number.isFinite(r.balance)) loadPoints(); showToast(`${r.name} ${n}주를 ${side === 'buy' ? '샀어요' : '팔았어요'}. 수수료 ${stockWon(r.fee)}`); openStocks('board', code); }
-      catch (error) { note.textContent = error.message; btn.disabled = false; }
+      try { const r = await orderOnce('/api/island/stocks/order', { code, side, qty: n }); if (Number.isFinite(r.balance)) loadPoints(); showToast(`${r.name} ${n}주를 ${side === 'buy' ? '샀어요' : '팔았어요'}. 수수료 ${stockWon(r.fee)}`); openStocks('board', code); }
+      catch (error) { if (error.data?.error === 'PAID') { loadPoints(); showToast(error.message); openStocks('board', code); return; } /* (done the first time: what I hold now) */ note.textContent = error.message; btn.disabled = false; }
     };
     const row = sEl('div', 'stocksOrder'); row.append(qty, sEl('span', 'lookMeta', '주'));
     if (c.status !== 'cleanup') row.append(btn('사기', 'primary', order('buy'))); row.append(btn('팔기', 'secondary', order('sell')));
@@ -6234,7 +6241,7 @@
     pick.addEventListener('change', reset); qty.addEventListener('input', show); price.addEventListener('input', show); reset();
     const go = btn('올리기', 'primary', async (ev) => {
       const b = ev.currentTarget; b.disabled = true; const t = cur();
-      try { const r = await api('/api/island/flea/list', { method: 'POST', body: JSON.stringify({ requestId: stockRid(), ...(t.uid ? { uid: t.uid } : { entryId: t.entryId, qty: n() }), price: Math.floor(Number(price.value)) }) }); if (r.bag) drawIslandBag(r.bag); showToast(r.listing.unit ? `${r.listing.name} ${r.listing.qty}개를 개당 ${stockWon(r.listing.unit)}에 올렸어요.` : `${r.listing.name}을(를) ${stockWon(r.listing.price)}에 올렸어요.`); openFlea('mine'); }
+      try { const r = await orderOnce('/api/island/flea/list', { ...(t.uid ? { uid: t.uid } : { entryId: t.entryId, qty: n() }), price: Math.floor(Number(price.value)) }); if (r.bag) drawIslandBag(r.bag); showToast(r.listing.unit ? `${r.listing.name} ${r.listing.qty}개를 개당 ${stockWon(r.listing.unit)}에 올렸어요.` : `${r.listing.name}을(를) ${stockWon(r.listing.price)}에 올렸어요.`); openFlea('mine'); }
       catch (error) { note.textContent = error.message; b.disabled = false; }
     });
     const row = sEl('div', 'stocksOrder'); row.append(qty, sEl('span', 'lookMeta', '개'), price, priceLabel, go);
