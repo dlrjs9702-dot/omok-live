@@ -39,11 +39,17 @@ test('설날 서버: 떡국집은 설날에만 · 사면 도장 하루 1, 세배
   assert.equal((await req('/api/island/festival/tteokguk', a, {})).data.added, 1); assert.equal((await req('/api/island/festival/tteokguk', a, {})).status, 409, '하루 한 그릇');
   assert.notEqual((await req('/api/island/festival/market', a, {})).status, 200, '설날엔 마켓 도장 없음');
   // 세배: by a walking islander (the server's walk, seen a few seconds behind too)
+  /* (the server says whose bow it was -- the nearest within 1.5 m, or a keeper whose counter they pass: only the one bowed to counts, twice; one gone off
+     meanwhile, the next. #782 CI: the first stamp was another's, so the second bow stamped too. Their round is worked out at the first ask: asked once before) */
   let got = null; let actN = 0;
-  for (const n of N.walking()) { const p = N.residentAt(n, Date.now()); if (!p) continue; actN += 1; const res = (await stand(p, { act: 'bow', actN })).data; if (res.sebae) { got = { n, p, s: res.sebae }; break; } }
+  for (const n of N.walking()) {
+    N.residentAt(n, Date.now()); const bow = async () => { const p = N.residentAt(n, Date.now()); actN += 1; return p ? (await stand(p, { act: 'bow', actN })).data.sebae : undefined; };
+    const s = await bow(); if (s?.n !== n || !s.added) continue;
+    let again; for (let k = 0; k < 10 && again?.n !== n; k += 1) { if (k) await new Promise((r) => { setTimeout(r, 250); }); again = await bow(); }
+    if (again?.n === n) { got = { n, s, again }; break; }
+  }
   assert.ok(got, '걷는 이웃 곁에서 절'); assert.equal(got.s.added, 1); assert.match(got.s.say, /새해/);
-  let again; for (let k = 0; k < 10 && again === undefined; k += 1) { actN += 1; again = (await stand(N.residentAt(got.n, Date.now()), { act: 'bow', actN })).data.sebae; } /* (a slow CI box: the walker is past 1.5 m by the time the server looks -- bow again, as the first loop does) */
-  assert.equal(again?.added, 0, '같은 이웃은 하루 한 번');
+  assert.equal(got.again.added, 0, '같은 이웃은 하루 한 번');
   assert.equal((await stand(N.residentAt(got.n, Date.now()), { act: 'bow', actN })).data.sebae, undefined, '같은 절(actN)은 다시 안 봄');
 });
 
