@@ -275,6 +275,12 @@
   // map (2 cm cells) of the outfit's front and back less the body's, spread two cells and smoothed (meshes: [{ pos, index }]
   // in the rest space). Built-in pieces give way as above (hideWith: an outfit's shoes, its cape).
   const TAIL_TUCK226 = { kind: 'tuck', z0: -0.15, k: 0.3, lift: 0.7, back: true };
+  // seated on the new body (assets 232 seat-fold.md): every seat is set for a body whose underside is 0.26 above its root (SitIdle, the old
+  // one's); the new man's is 0.34 and the woman's 0.28 -- lowered by the rest. What hangs under the seat's top then (a cape, a ribbon's ends)
+  // is laid back on it: the top in the rest space is as much higher as the hips go down to sit (0.81 -> 0.486)
+  const SEAT_UNDER = 0.26; const SEAT_DROP226 = { male: 0.08, female: 0.02 };
+  const FOLD226 = Object.fromEntries(Object.entries(SEAT_DROP226).map(([k, drop]) => [k, { kind: 'fold', y: SEAT_UNDER + drop + 0.324 + 0.02 }]));
+  const sitOps = (slot, body, material = '') => (!body ? (slot === 'tail' ? [TAIL_TUCK] : null) : slot === 'tail' ? [TAIL_TUCK226, FOLD226[body]] : slot === 'cape' || /^cape_/.test(material) ? [FOLD226[body]] : null);
   const GRID226 = { step: 0.02, x0: -0.42, y0: 0.36, nx: 43, ny: 64, soft: 0.05 };
   function depthMap(meshes, sign) { // the outermost z (along `sign`) in each cell; NaN where nothing is
     const { step, x0, y0, nx, ny } = GRID226; const out = new Float32Array(nx * ny).fill(NaN); const fine = step * 0.9;
@@ -354,6 +360,9 @@
         P ||= Float32Array.from(pos);
         const s = op.back ? -1 : 1; /* (564: the new body's back is -z) */
         for (let i = 0; i < P.length; i += 3) { const d = (P[i + 2] - op.z0) * s; if (d <= 0) continue; P[i + 1] += d * op.lift; P[i + 2] = op.z0 + d * op.k * s; }
+      } else if (op.kind === 'fold') { // (seated: the hem over the seat's top laid back along it)
+        P ||= Float32Array.from(pos);
+        for (let i = 0; i < P.length; i += 3) { const d = op.y - P[i + 1]; if (d <= 0) continue; P[i + 1] = op.y + d * 0.03; P[i + 2] -= d * 0.35; }
       } else if (op.kind === 'drape') {
         P ||= Float32Array.from(pos); const { step, x0, y0, nx, ny, soft } = GRID226; const { front } = op.field; const back = op.field[op.back];
         for (let i = 0; i < P.length; i += 3) {
@@ -530,5 +539,5 @@
     return parts;
   }
 
-  return { tintMaterial, sampleRigidPoses, SEASONS, NEUTRAL_LOOK, entryOf, pick, enabledIds, createLoadCache, GAIT, nextGait, createAnimator, LOD_SCALE, LOD_FAR, SHADOW_FLOOR, lodDistance, FADE_MS, BAYER4, bayer, fadeStep, GOV, qualityGovernor, HIGH_BAND, highState, FIT, TAIL_TUCK, fitWardrobe, TAIL_TUCK226, drapeBody, drapeOver, fitWardrobe226, applyFit, roofShape, drapeSnow, createLazyAssets };
+  return { tintMaterial, sampleRigidPoses, SEASONS, NEUTRAL_LOOK, entryOf, pick, enabledIds, createLoadCache, GAIT, nextGait, createAnimator, LOD_SCALE, LOD_FAR, SHADOW_FLOOR, lodDistance, FADE_MS, BAYER4, bayer, fadeStep, GOV, qualityGovernor, HIGH_BAND, highState, FIT, TAIL_TUCK, fitWardrobe, SEAT_DROP226, sitOps, drapeBody, drapeOver, fitWardrobe226, applyFit, roofShape, drapeSnow, createLazyAssets };
 });

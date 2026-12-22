@@ -35,5 +35,9 @@ test('새 몸 꾸밈 맞춤: 목걸이 · 망토는 옷 두께만큼 앞뒤로, 
   assert.ok(JSON.stringify(fit.cape.ops).length < 80); // (the fitted geometry's key)
   const hem = P.applyFit(Float32Array.from([0.3, 0.5, -0.2]), null, fit.cape.ops).pos; assert.ok(Math.abs(hem[2] + 0.25) < 1e-3, `망토 끝 ${hem[2]}`); // (below the shirt: hanging from where it went out)
   made = 0; assert.deepEqual(P.fitWardrobe226([part('necklace'), part('shoes')], drape).necklace.ops, []); assert.deepEqual(P.fitWardrobe226([outfit, part('hat')], drape).o, { ops: [], hide: [] }); assert.equal(made, 0);
-  const tail = P.applyFit(Float32Array.from([0, 1, -0.65]), null, [P.TAIL_TUCK226]).pos; assert.ok(Math.abs(tail[2] + 0.3) < 1e-6 && tail[1] > 1.3); // (seated: short of a bench's back)
+  const tail = P.applyFit(Float32Array.from([0, 1, -0.65]), null, P.sitOps('tail', 'male')).pos; assert.ok(Math.abs(tail[2] + 0.3) < 1e-6 && tail[1] > 1.3); // (seated: short of a bench's back)
+  // seated: what hangs under the seat's top laid back on it -- 0.68 up a man's rest pose, 0.62 a woman's; the old body as it was
+  const laid = (slot, body, y, name) => { const ops = P.sitOps(slot, body, name); return ops && P.applyFit(Float32Array.from([0, y, -0.2]), null, ops).pos; };
+  for (const [body, top] of [['male', 0.684], ['female', 0.624]]) { const h = laid('cape', body, 0.4); assert.ok(h[1] >= top && h[1] < top + 0.01 && h[2] < -0.27, `${body} ${h}`); assert.equal(laid('cape', body, 0.8)[2], Math.fround(-0.2)); }
+  assert.ok(laid('outfit', 'male', 0.4, 'cape_main')[1] > 0.68); assert.equal(P.sitOps('outfit', 'male', 'main'), null); assert.equal(P.sitOps('cape', undefined), null); assert.deepEqual(P.sitOps('tail', undefined), [P.TAIL_TUCK]);
 });
