@@ -12422,10 +12422,12 @@ async function main() {
     bootMark('notices');
   }
 
+  const loopRan = new Set(); const loopOn = new Map(); /* (for the loop's own line below: the requests begun since the last beat, and those not finished) */
   const server = http.createServer((req, res) => {
     /* (780e9cae: a request over 0.3 s -- its route, time, status and the requests waiting for a DB connection, one line; no query, any part
        not a plain word (an id, a name) as :x; the three held-open streams left out -- their headers go by writeHead, not getHeader: 네온 #710) */
-    const t0 = Date.now(); if (req.url?.startsWith('/api/plaza/state')) { req.slowT0 = t0; req.slowMarks = []; } res.on('finish', () => { const ms = Date.now() - t0; if (ms > 300 && !/^\/api\/(lobby\/events|room\/events|messenger\/stream)/.test(String(req.url || ''))) console.log(`[slow] ${req.method} ${String(req.url || '').split('?')[0].split('/').map((p) => (/^[a-z][a-z-]*$/.test(p) || !p ? p : ':x')).join('/')} ${ms}ms ${res.statusCode} dbwait=${pointStore.pool?.waitingCount ?? '-'}${req.slowMarks?.length ? ` at=${req.slowMarks.join(',')} send:${ms - parseInt(req.slowMarks.at(-1).split(':')[1], 10)}` : ''}`); });
+    const route = `${req.method} ${String(req.url || '').split('?')[0].split('/').map((p) => (/^[a-z][a-z-]*$/.test(p) || !p ? p : ':x')).join('/')}`; const stream = /^\/api\/(lobby\/events|room\/events|messenger\/stream)/.test(String(req.url || '')); if (!stream) { loopRan.add(route); loopOn.set(req, route); res.on('close', () => loopOn.delete(req)); }
+    const t0 = Date.now(); if (req.url?.startsWith('/api/plaza/state')) { req.slowT0 = t0; req.slowMarks = []; } res.on('finish', () => { const ms = Date.now() - t0; if (ms > 300 && !stream) console.log(`[slow] ${route} ${ms}ms ${res.statusCode} dbwait=${pointStore.pool?.waitingCount ?? '-'}${req.slowMarks?.length ? ` at=${req.slowMarks.join(',')} send:${ms - parseInt(req.slowMarks.at(-1).split(':')[1], 10)}` : ''}`); });
     requestHandler(req, res).catch((err) => {
       console.error(err);
       if (!res.headersSent) sendError(res, err.status || 500, 'SERVER_ERROR', err.status === 400 ? '요청 형식이 올바르지 않습니다.' : '서버 오류가 발생했습니다.');
@@ -12435,7 +12437,10 @@ async function main() {
 
   { /* (780e9cae: the server's own loop held up over 0.2 s in the last 10 s -- one line) */
     const loop = require('node:perf_hooks').monitorEventLoopDelay({ resolution: 20 }); loop.enable();
-    setInterval(() => { const max = loop.max / 1e6; if (max > 200) console.log(`[slow] loop max ${Math.round(max)}ms (${new Date(Date.now() + 9 * 3600000).toISOString().slice(11, 19)})`); loop.reset(); }, 10000).unref();
+    /* (총괄 12-22, 17:00 430 ms with no slow request beside it: a beat that comes late says when, and which requests were on or came since the beat before; `-` = none, the server's own work) */
+    let beat = performance.now(); let held = null; let were = [];
+    setInterval(() => { const t = performance.now(); const late = t - beat - 100; if (late > 200 && late > (held?.late || 0)) held = { late, at: new Date(Date.now() + 9 * 3600000).toISOString().slice(11, 19), by: [...new Set([...were, ...loopRan])].slice(0, 6).join(', ') || '-' }; beat = t; loopRan.clear(); were = [...loopOn.values()]; }, 100).unref();
+    setInterval(() => { const max = loop.max / 1e6; if (max > 200) console.log(`[slow] loop max ${Math.round(max)}ms${held ? ` (${held.at} ${held.by})` : ''}`); loop.reset(); held = null; }, 10000).unref();
   }
   setInterval(() => {
     const now = nowMs();
