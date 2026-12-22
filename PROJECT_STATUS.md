@@ -13,6 +13,14 @@
 
 - 서버 `server.js`, 화면 `public/index.html`·`public/app.js`·`public/styles.css`, 게임 로직 `lib/games/`, 영구 저장 `lib/access-store.js`·`lib/announcement-store.js`·`lib/match-records.js`, 자동 공지 `lib/release-announcements.js`, 테스트 `test/`. 초기 `README.md`는 현재 기능의 기준 문서가 아니다.
 
+## v1.10.623 — 새 몸 눈 깜빡임 · 주운 물건
+
+- 새 몸이 눈을 깜빡일 때 뒤통수에 조각이 보이던 것과, 주운 물건이 등에 매달리던 것을 고쳤어요.
+
+## v1.10.622 — 편지 · 계정 로그인 작은 고침
+
+- 편지와 계정 로그인에서 찾은 작은 문제들을 고쳤어요.
+
 ## v1.10.621 — 성형외과 잠시 닫기(565 A) · 새 몸 머리색 · 눈 색 염색 · DB 연결 끊김에 서버가 안 꺼짐
 
 - 성형외과는 새 얼굴에 맞는 성형을 준비하는 동안 쉬어요. 머리색과 눈 색 염색이 새 몸에도 보여요.

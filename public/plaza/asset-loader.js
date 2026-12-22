@@ -634,7 +634,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   function handOver(from, to, key) {
     const rec = from.holding?.[key]; if (!rec?.object) return false;
     delete from.holding[key]; letGo(to, key);
-    const given = { ...rec, bone: 'Hand.R', at: [0, -0.12, -0.05] }; (to.holding ||= {})[key] = given; seat(to, given);
+    const given = { ...rec, bone: 'Hand.R', at: [0, -0.12, -0.05], at226: null, rot226: null }; (to.holding ||= {})[key] = given; seat(to, given);
     return true;
   }
 
@@ -1154,7 +1154,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       for (const key of Object.keys(c.holding || {})) if (c.holding[key].object) seat(c, c.holding[key]); // a thing held before the model came: into its hands
       const rec = { c, high, low, isHigh: true }; if (low.length) { for (const m of low) m.visible = false; wearing.push(rec); }
       c.wearRec = rec; c.wearPlan = plan; c.faceParts = new Map(); c.faceOn = null; /* (v1.10.263: the expression parts, below) */
-      if (!facesAsked) { facesAsked = true; for (const [id, e] of Object.entries(registry)) if (/^wear\.(eyes|mouth)_x_/.test(id) && e?.url) cache.get(e.url).catch(() => {}); } /* (fetched once, early: the first feeling's face would come after its time) */
+      if (!facesAsked && !plan.body226) { facesAsked = true; for (const [id, e] of Object.entries(registry)) if (/^wear\.(eyes|mouth)_x_/.test(id) && e?.url) cache.get(e.url).catch(() => {}); } /* (fetched once, early: the first feeling's face would come after its time) */
       for (const [list, k] of [[high, 'high'], [low, 'low'], [always, 'always']]) for (const m of list) m.userData.lod = k;
     }).catch((error) => { shown['character.base'] = 'procedural'; onError('character.base', error); });
   }
@@ -1225,7 +1225,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
   }
   function face(c, want) {
     if (c?.npcPerson) return npcFace(c, want && { eyes: want.eyes?.replace(/^wear\.eyes_x_/, '') || null, mouth: want.mouth?.replace(/^wear\.mouth_x_/, '') || null }); /* (v1.10.264: an islander's own pieces) */
-    if (!c?.wearRec || !c.assetRoot) return false;
+    if (!c?.wearRec || !c.assetRoot || /\/player226\//.test(c.bodyUrl || '')) return false; /* (the new body: the old expression pieces came on the back of its head -- its own to come) */
     const ids = want ? [want.eyes, want.mouth].filter(Boolean) : []; c.faceOn = ids.length ? ids : null; c.faceWant = want || null;
     for (const [id, list] of c.faceParts) if (!ids.includes(id)) for (const m of list) m.visible = false;
     ownFace(c, want);
