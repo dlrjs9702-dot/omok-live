@@ -4222,7 +4222,7 @@ function maybeStart(room) {
 
 function prepareNextRound(room) {
   const gameEngine = getGame(room.gameType) || getGame('omok');
-  gameEngine.reset(room.game);
+  gameEngine.reset(room.game); room.partyEnd = null;
   // A prior round's disconnect-forced ending must not leak into the fresh round (no engine's own
   // reset() knows about these connection-drop fields, so they're cleared here in one place).
   room.game.paused = false;
@@ -4268,9 +4268,9 @@ const PARTY_MISSIONS = new Set(['pictionary', 'twentyquestions', 'liar', 'pandem
 function partyMissions(room) {
   if (!PARTY_MISSIONS.has(room.gameType) || !['finished', 'draw'].includes(room.game.status) || ['resign', 'disconnect'].includes(room.game.endReason)) return;
   if (room.gameType === 'twentyquestions' && room.game.roundResults.every((r) => r.voided)) return; // (every round void: nobody asked or answered)
-  const id = `${room.id}:${room.game.round}`; if (room.partyEnd?.id !== id) room.partyEnd = { id, at: nowMs() }; // (called again by 다음 판, past midnight maybe: still the day it ended)
+  const end = (room.partyEnd ||= { id: `${room.id}:${crypto.randomUUID()}`, at: nowMs() }); // (called again by 다음 판, past midnight maybe: the same game, on the day it ended; the next one has its own -- 스무고개 keeps no game.round)
   const accounts = recordSeats(room).map((seat) => pointAccountForParticipant(holderOf(room, seat)));
-  accounts.forEach((account, i) => soloMission(account, room.gameType, id, true, room.partyEnd.at, room, accounts.filter((other, j) => j !== i && other)));
+  accounts.forEach((account, i) => soloMission(account, room.gameType, end.id, true, end.at, room, accounts.filter((other, j) => j !== i && other)));
 }
 const usageGames = new WeakMap(); /* (1.10.469: room -> the game last counted -- recordFinishedMatch runs again on a retry) */
 async function recordFinishedMatch(room) {
@@ -9360,7 +9360,7 @@ async function requestHandler(req, res) {
     }
     if (typeof body.log !== 'string' || body.log.length > 46000) return sendError(res, 400, 'BAD_LOG', '잘못된 기록이에요.');
     if (run.saving) return sendError(res, 503, 'TRY_LATER', '기록을 저장하는 중이에요. 잠시 후 다시 시도해 주세요.');
-    run.saving = true; const endAt = (run.endedAt ||= now); // (as the reflex rounds: over at its first report -- a resend adds no time)
+    run.saving = true; const endAt = run.endedAt || now;
     try {
       let out;
       try { out = await Cards.replay({ game: run.game, level: run.level, seed: run.seed, log: body.log }); }
@@ -9369,6 +9369,7 @@ async function requestHandler(req, res) {
       const G = Cards.GAMES[run.game]; const elapsed = endAt - run.at;
       const score = G.higher ? out.score : elapsed; // spider: the replay's own score; the others: the server's clock
       if (!Number.isSafeInteger(score) || score < 0) return sendError(res, 400, 'BAD_SCORE', '잘못된 기록이에요.');
+      run.endedAt = endAt; // (cleared: over at this report -- sent again after a failed save, no time is added; not before the replay, or a broken log would stop the clock early)
       const fast = elapsed < Cards.MIN_MS; // (too fast: kept, on no week's board)
       const kept = await pointStore.soloClear({ userId: account, gameId: body.id, game: run.game, level: run.level, ms: score, higher: G.higher, points: 0, title: `${G.name} ${G.levels[run.level]}`, week: fast ? null : climbWeekOf(endAt) }); soloMission(account, run.game, body.id, !fast /* (Codex P1 · 596) */, endAt); if (kept.applied && !fast) await soloFairNote(account, run.game, run.level, score, G.higher); soloStarsSync(account).catch(() => {}); /* (457; 465 #7) */
       const contest = run.contest && !fast ? await contestNote(account, session, run.contest, run.game, score) : null; // (A4: a deal opened at the tent)

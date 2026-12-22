@@ -132,6 +132,21 @@ test('Twenty Questions HTTP: host starts, secret stays private, turns and two-ro
   assert.deepEqual(finished.data.state.game.scores, { '1': 1, '2': 1 });
   assert.equal(finished.data.state.game.roundResults.length, 2);
   assert.equal((await req('/api/room/twenty-guess', host, { guess: '셋째' })).status, 409);
+  // the next game in the same room is a game of its own; the same two people's third today is not counted (as any friendly game)
+  const week = async () => (await req('/api/missions', host, undefined, 'GET')).data.weekly.missions.find(m => m.id === 'weekly_play20').progress;
+  const played = await week(); assert.equal(played, 1);
+  for (const total of [2, 2]) {
+    assert.equal((await req('/api/room/rematch', host, {})).status, 200);
+    assert.equal((await req('/api/room/twenty-start', host, { mode: 'individual', totalRounds: 2 })).status, 200);
+    for (const [drawer, other] of [[host, guest], [guest, host]]) {
+      assert.equal((await req('/api/room/twenty-secret', drawer, { secret: '우산' })).status, 200);
+      assert.equal((await req('/api/room/twenty-guess', other, { guess: '우산' })).status, 200);
+      assert.equal((await req('/api/room/twenty-judge', drawer, { correct: true })).status, 200);
+      if (drawer === host) assert.equal((await req('/api/room/twenty-next', host, {})).status, 200);
+    }
+    for (let i = 0; i < 25 && await week() < total; i += 1) await new Promise(r => setTimeout(r, 40));
+    assert.equal(await week(), total);
+  }
 
   const appSource = await fs.readFile(path.join(__dirname, '..', 'public/app.js'), 'utf8');
   assert.match(appSource, /function chatLockedForTwentyDrawer\(\)/);
