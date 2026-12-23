@@ -25,11 +25,11 @@ test('every game gets a debounced wait/end popup and a generalized end-game affo
 
   // The end-game button is no longer restricted to the team game's host -- any connected, seated
   // participant may end a paused match, matching the server's generalized handler.
-  assert.match(app, /const canEndPaused = canAct && g\.status === 'playing' && g\.paused;/);
+  assert.match(app, /const canEndPaused = canAct && \['playing', 'setup'\]\.includes\(g\.status\) && g\.paused;/);
   assert.doesNotMatch(app, /const canEndPaused = team && isHost/);
 
   // The pause/disconnect status text and board overlay are no longer gated to team games only.
-  assert.match(app, /const pauseStatusText = g\.status === 'playing' && g\.paused/);
+  assert.match(app, /const pauseStatusText = \['playing', 'setup'\]\.includes\(g\.status\) && g\.paused/);
   assert.match(app, /} else if \(g\.status === 'playing' && g\.paused\) \{/);
   assert.doesNotMatch(app, /else if \(team && g\.status === 'playing' && g\.paused\)/);
 
