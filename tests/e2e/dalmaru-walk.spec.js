@@ -67,6 +67,9 @@ test('달마루섬 2단계: 보이는 것 = 막는 것, 뜨거나 묻힌 것 없
     return { cell: Math.hypot(e.x - out.x, e.z - out.z), chair: f.z - ch.z, held, times, slide: { along: s0.z - sl.z, x: sl.x - (R.x - R.w / 2) } };
   });
   await page.unroute('**/api/plaza/state', roomsOnly);
+  /* (5-2 「x 163」: the page was left in the 관공서 while its steps went over the island -- the server's second 'island' answer took it out as if stuck in a room, keys let go:
+     the W just pressed was gone and never pressed again. Out here, as a person is) */
+  await page.evaluate(() => window.PlazaDebug().setSpace('island', 0, 236)); await expect.poll(() => page.evaluate(() => [window.PlazaDebug().space, window.PlazaReady().shaped].join()), { timeout: 40000 }).toBe('island,true');
   console.log('ROOMS', JSON.stringify({ chair: rooms.chair, held: rooms.held, times: rooms.times }));
   expect(rooms.cell, 'out of the cell').toBeGreaterThanOrEqual(0); expect(rooms.cell, 'out of the cell').toBeLessThan(0.3);
   expect(rooms.chair, 'stopped before the waiting chair').toBeGreaterThan(0.4);

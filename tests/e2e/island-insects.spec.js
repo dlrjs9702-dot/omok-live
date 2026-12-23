@@ -54,7 +54,8 @@ test('보이는 곤충: 모두에게 같은 곤충, 걸어서 다가가 잡으�
   let last = null; let caught = null; let missed = false; const passed = new Set(); /* (1.10.396 CI mobile-2 20:00 KST: two snow scorpionflies on trunks, no spot within a metre of either -- it went back and forth between the two for 40 s; every one missed is passed over) */
   // (CI #278: a flyer went out of the swing's fan in the 450 ms before the net comes down on the slow runner, every try --
   // the crawlers and those on a trunk first, as island-tool-swing, and another one after a miss)
-  const slow = (b) => (/^dragonfly/.test(b.species) ? 2 : /^butterfly|firefly/.test(b.species) ? 1 : 0);
+  /* (#793 CI, 13:30 KST: a slow runner spent its 40 s on one with no spot within a metre of where it is drawn -- those last) */
+  const slow = (b) => (!by([b], b, [0.6, 0.8, 1.0]) ? 3 : /^dragonfly/.test(b.species) ? 2 : /^butterfly|firefly/.test(b.species) ? 1 : 0);
   // (CI #325: the page's frames seconds long -- the catch's answer (200) came after a try's 5 s wait, the next try then went
   // for another insect, every try: an answer from the page is kept whenever it comes)
   const answers = []; page.on('response', (r) => { if (r.url().includes('/api/island/insect/catch')) answers.push(r); });

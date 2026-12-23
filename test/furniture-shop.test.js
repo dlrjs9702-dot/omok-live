@@ -51,12 +51,12 @@ test('가구점: 승강기로 2층, 먼저 산 한 명만(다음 사람은 포�
   assert.equal((await req('/api/island/furniture/buy', a, { slot: 'garden2' })).data.error, 'TOO_FAR');
   // both at the same piece at once: one buys it, the other is told it was just sold and keeps their points
   await stand(a, 'living0'); await stand(b, 'living0');
-  const bBefore = await balance(b);
+  const before = new Map([[a, await balance(a)], [b, await balance(b)]]);
   const [ra, rb] = await Promise.all([req('/api/island/furniture/buy', a, { slot: 'living0' }), req('/api/island/furniture/buy', b, { slot: 'living0' })]);
   const won = [ra, rb].filter((r) => r.status === 200); const lost = [ra, rb].filter((r) => r.status !== 200);
   assert.equal(won.length, 1, JSON.stringify([ra.data, rb.data])); assert.equal(lost[0].data.error, 'SOLD');
   const winner = ra.status === 200 ? a : b; const loser = winner === a ? b : a;
-  if (loser === b) assert.equal(await balance(b), bBefore, '못 산 사람은 포인트 그대로');
+  assert.equal(await balance(loser), before.get(loser), '못 산 사람은 포인트 그대로');
   assert.equal((await req('/api/island/furniture', loser)).data.display.find((d) => d.slot === 'living0').sold, true, '모두에게 팔림');
   // three a day: the 4th display piece is refused, an always-on-sale one is not
   for (const slot of ['living1', 'living2']) { await stand(winner, slot); assert.equal((await req('/api/island/furniture/buy', winner, { slot })).status, 200, slot); }

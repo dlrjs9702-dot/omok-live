@@ -36,5 +36,14 @@ test('탐방선: 배 타는 곳에서 타기 → 곧 출발 → 다리 밑으로
   await expect.poll(() => page.evaluate(() => { const d = window.PlazaDebug(); const e = window.IslandBoat.exitOf('byeol', 2); return Math.hypot(d.x - e.x, d.z - e.z) < 3; }), { timeout: 15000 }).toBe(true);
   // quiet: two and two again (the third at 별마루섬 went back empty, and backed into the outer boarding berth there)
   await expect.poll(async () => { const s = (await shown()).state; return ['dal', 'byeol'].map((d) => s.boats.filter((b) => b.at === d && b.phase === 'docked').length).join('/'); }, { timeout: 60000 }).toBe('2/2');
+  // 12-22 검토: hidden while it crosses (the page's frames stopped, its poses go on) -- let off on the float, not left standing on the water; frames back, still there
+  await expect.poll(async () => { await page.evaluate(() => window.PlazaDebug().teleport(0, 1.5)); return page.locator('#plazaHint').textContent(); }, { timeout: 30000 }).toContain('타기');
+  await page.locator('#plazaStage').focus(); await page.keyboard.press('Space');
+  await expect.poll(async () => { const s = await shown(); return !s.walking && s.mine && s.state.boats.find((b) => b.id === s.mine.id)?.phase; }, { timeout: 60000, intervals: [100] }).toBe('sail');
+  await page.evaluate(() => { const real = window.requestAnimationFrame; const kept = []; window.requestAnimationFrame = (f) => kept.push(f); window.__seen = () => { window.requestAnimationFrame = real; for (const f of kept) real(f); }; });
+  await expect.poll(async () => (await shown()).mine, { timeout: 60000 }).toBeNull();
+  const stands = () => page.evaluate(() => { const d = window.PlazaDebug(); const e = window.IslandBoat.exitOf('byeol', 2); return { ground: window.IslandTerrain.walkable(d.x, d.z), off: +Math.hypot(d.x - e.x, d.z - e.z).toFixed(1) }; });
+  { const s = await stands(); expect(s.ground, JSON.stringify(s)).toBe(true); expect(s.off).toBeLessThan(3); }
+  await page.evaluate(() => window.__seen()); await page.waitForTimeout(1500); expect((await stands()).ground).toBe(true);
   await expectNoScriptError(page); await a.context.close();
 });

@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { shopper, get, post, expectNoScriptError } = require('./skin-support');
+const { shopper, get, post, expectNoScriptError, intoMall, outOfMall, standForGood } = require('./skin-support');
 const T = require('../../public/plaza/island-terrain.js');
 
 // B 47 처음 온 사람 안내 (IDEAS #future-onboarding; 사용자 2026-10-18: 첫 접속이면 무조건, 끝난 뒤에도 광장 한쪽 안내 주민이
@@ -8,7 +8,7 @@ const T = require('../../public/plaza/island-terrain.js');
 test.skip(({ isMobile }) => isMobile, 'PC 전용 검증');
 
 test('안내 주민: 단계마다 큰 안내·화살표, 걷기·화면 돌리기·말 걸기로 진행, 끝나면 환영 선물 한 번, 말 걸면 다시 배우기', async ({ browser, request }) => {
-  test.setTimeout(150000);
+  test.setTimeout(240000);
   const a = await shopper(browser, request, '새내기', 0, 'female');
   const { page } = a;
   await page.evaluate(() => localStorage.removeItem('gc.testClassic')); await page.reload();
@@ -45,6 +45,13 @@ test('안내 주민: 단계마다 큰 안내·화살표, 걷기·화면 돌리�
   { const S = T.facilityDoor('store'); await page.evaluate((p) => window.PlazaDebug().teleport(p.x - 20, p.z - 20), T.PLAZA_C || { x: 0, z: 0 }); await expect.poll(() => page.evaluate(() => window.PlazaDebug().guide()), { timeout: 15000 }).toMatchObject({ arrow: true, target: { x: S.x, z: S.z } }); }
   // a step out of order counts for nothing; the rest in order (5 물고기: an arrow to a shore), the welcome once
   expect((await post(request, '/api/island/guide', a.token, { done: 'menu' })).data.step).toBe(3);
+  // 12-22 검토: inside the 백화점 the arrow is to the rod on its wall (it pointed back through the door); bought there, no arrow till out -- then the shore nearest that door
+  { const guide = () => page.evaluate(() => window.PlazaDebug().guide()); await intoMall(page); const rod = await page.evaluate(() => window.IslandStore.standFor('fishing_rod'));
+    await expect.poll(guide, { timeout: 15000 }).toMatchObject({ arrow: true, aim: { x: rod.x, z: rod.z } });
+    await standForGood(page, 'fishing_rod', '낚싯대'); await page.locator('#plazaStage').focus(); await page.keyboard.press('Space'); await page.locator('#goodCard').getByRole('button', { name: /^1개/ }).click();
+    await expect(page.locator('#guidePanel')).toContainText('물고기 1마리 낚기', { timeout: 15000 }); await page.evaluate(() => document.getElementById('plazaDialog').close());
+    await page.waitForTimeout(500); expect(await guide()).toMatchObject({ arrow: false, target: null }); await outOfMall(page); await expect.poll(async () => Boolean((await guide()).target), { timeout: 15000 }).toBe(true);
+    const S = T.facilityDoor('store'); const to = (p) => Math.hypot(p.x - S.x, p.z - S.z); const best = Math.min(...(await page.evaluate(() => window.IslandTerrain.shoreSpots())).map(to)); expect(to((await guide()).target)).toBeLessThan(best + 6); }
   /* (465 Codex 452~460 #9: the rod and the fish steps by the server's records -- a rod in the bag, a fish in the 도감) */
   await post(request, '/api/test/island/give', a.token, { itemId: 'fishing_rod', qty: 1 });
   let last = (await post(request, '/api/island/guide', a.token, { done: 'rod' })).data; expect(last.step).toBe(4);
