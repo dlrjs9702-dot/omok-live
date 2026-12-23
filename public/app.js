@@ -3800,6 +3800,11 @@
     };
     card.append(el('p', 'emptyState', '불러오는 중입니다.')); draw(tab);
   }
+  /* (576: a thing picked by hand -- the word, the sound, a short buzz, its picture into the bag; island-feel.js minds 효과음 끄기 and 동작 줄이기) */
+  function pickFeel(item, { word = '쏙!', sound = 'thud' } = {}) {
+    const F = window.IslandFeel; const p = plaza.controller?.pagePoint?.(); if (!F || !p) return;
+    F.word(word, p.x, p.y - 40); F.sound(sound); F.vibrate(15); const icon = itemIcon(item); F.flyToBag(icon.getAttribute?.('src') || item.icon, p.x, p.y);
+  }
   async function pullWeed(key) {
     const id = key.slice('weed:'.length);
     if (!id || weedBusy || islandEventBusy) return;
@@ -3813,7 +3818,7 @@
       const body = JSON.stringify({ weedId: id, requestId: crypto.randomUUID() });
       let data;
       try { data = await api('/api/island/weed/finish', { method: 'POST', body }); } catch (error) { if (error.status) throw error; data = await api('/api/island/weed/finish', { method: 'POST', body }); }
-      completed=true; plaza.controller?.finishGather?.(true); plaza.controller?.removeWeeds?.([id]); plaza.controller?.holdWeed?.(); guideDone('weed');
+      completed=true; plaza.controller?.finishGather?.(true); plaza.controller?.removeWeeds?.([id]); plaza.controller?.holdWeed?.(); guideDone('weed'); pickFeel({ itemId: 'weed', icon: '🌱' });
       showToast(`🌱 잡초 +1${data.bonus ? ` · 주간 생활활동 +${Number(data.bonus).toLocaleString('ko-KR')}P` : ''}`);
       if (data.bonus) loadPoints();
     } catch (error) {
@@ -4171,6 +4176,9 @@
       clearTimeout(homesWorkTimer); const left = Math.min(...(r.lots || []).filter((l) => l.ext?.work).map((l) => l.ext.work.left), ...(r.lots || []).filter((l) => l.build).map((l) => Math.max(0, l.build.to - (Date.now() + homesOffset)))); /* (1.10.463: a grown house at its next 00:00 -- the finished house drawn as usual; 464: by the server's clock -- #618 review P3) */ if (Number.isFinite(left)) homesWorkTimer = setTimeout(refreshHomes, left + 800);
       if (decorOpen) drawHomeDecor(); }
   }
+  /* (576: a yard sown or reaped at once is up to 24 of these in a row -- the first asked at once, then at most one a second) */
+  let homesSoon = 0; let homesAgain = false;
+  function homesChanged() { if (homesSoon) { homesAgain = true; return; } refreshHomes(); homesSoon = setTimeout(() => { homesSoon = 0; if (homesAgain) { homesAgain = false; homesChanged(); } }, 1000); }
   // 1.10.450 집 꾸미기 ① 색 (notes home-decor-overhaul-draft §5-3): by my door, a band -- the right side on a PC, the bottom on a phone -- the
   // camera drawn back to the house; a colour tried shows on my house here at once; the dye from the bag, 「이대로 하기」 then 5 minutes' painting
   let homesWorkTimer = null; let decorOpen = null;
@@ -4349,19 +4357,50 @@
       const tk = r.snack?.id === 'tteokguk'; api(`/api/island/festival/${tk ? 'tteokguk' : 'market'}`, { method: 'POST', body: '{}' }).then((f) => { if (f.added) showToast(tk ? `🍲 떡국 먹기 · 도장 +${f.added}` : `🎄 마켓 들르기 · 도장 +${f.added}`, 2600); }).catch(() => {}); /* (only in the festival) */
     } catch (error) { showToast(error.message, 3500); } finally { buyingSnack = false; }
   }
+  let bedAll = false; // (576: 「이 밭 빈 칸 모두 심기」 as it was last ticked)
   async function openBedCell(id) {
     const [, uid, slotRaw] = String(id).split(':'); const slot = Number(slotRaw);
     const mine = homesState?.lots?.find((l) => l.mine); const cell = (mine?.farm?.[uid] || [])[slot] || null;
     const items = await bagItems(); const card = document.createElement('div'); card.className = 'mirrorCard farmCard'; const status = line('', 'lookMeta farmStatus'); const row = document.createElement('div'); row.className = 'farmActions';
-    const act = (body, done) => async (ev) => { const btn = ev.currentTarget; /* (Codex 311-320 #10: currentTarget is null after the await -- the button kept) */ btn.disabled = true; try { const r = await homePost('/api/home/farm', { uid, slot, ...body }); if (r.bag) drawIslandBag(r.bag); plazaDialog.close(); showToast(done(r)); await refreshHomes(); plazaStage.focus({ preventScroll: true }); } catch (error) { status.textContent = error.message; btn.disabled = false; } };
+    const act = (body, done) => async (ev) => { const btn = ev.currentTarget; /* (Codex 311-320 #10: currentTarget is null after the await -- the button kept) */ btn.disabled = true; try { const r = await homePost('/api/home/farm', { uid, slot, ...body }); if (r.bag) drawIslandBag(r.bag); plazaDialog.close(); showToast(done(r)); if (r.crop) feelFarm(r.crop); else if (body.action === 'plant') plaza.controller?.playMine?.('pickup'); await refreshHomes(); plazaStage.focus({ preventScroll: true }); } catch (error) { status.textContent = error.message; btn.disabled = false; } };
+    /* (576: many cells at once -- the very request of one cell, one after another. A cell changed meanwhile is passed over; a full bag, no
+       more seeds, the window closed or no answer: it ends there and says how many are left) */
+    const many = (cells, body, say) => async () => {
+      for (const b of card.querySelectorAll('button, input')) b.disabled = true; let n = 0; let why = ''; const sum = {};
+      for (const c of cells) {
+        if (!card.isConnected || !plazaDialog.open) break; status.textContent = `${n + 1} / ${cells.length}칸`;
+        try { const r = await homePost('/api/home/farm', { ...body, uid: c.uid, slot: c.slot }); n += 1; if (r.bag) drawIslandBag(r.bag); if (r.crop) sum[r.crop] = (sum[r.crop] || 0) + r.qty; }
+        catch (error) { if (['TAKEN', 'EMPTY', 'NOT_RIPE', 'NO_BED'].includes(error.data?.error)) continue; why = error.message; break; }
+      }
+      if (card.isConnected && plazaDialog.open) { plazaDialog.close(); plazaStage.focus({ preventScroll: true }); }
+      showToast(say(n, why, sum), 4500); await refreshHomes();
+    };
+    const feelFarm = (crop) => { plaza.controller?.playMine?.('pickup'); pickFeel({ itemId: FARM.cropId(crop), icon: FARM.CROPS[crop].icon }); };
     if (!cell) {
       card.append(line('빈 칸이에요. 어떤 씨앗을 심을까요?'));
       const seeds = FARM.ORDER.filter((c) => held(items, FARM.seedId(c)) > 0);
-      for (const c of seeds) { const d = FARM.CROPS[c]; row.append(btn(`${d.icon} ${d.name} (${held(items, FARM.seedId(c))}) · ${Math.round(d.growMs / 3600000)}시간`, 'primary', act({ action: 'plant', seed: FARM.seedId(c) }, () => `${d.name} 씨앗을 심었어요.`))); }
+      const empty = FARM.SLOTS.map((_, i) => ({ uid, slot: i })).filter((c) => !(mine?.farm?.[uid] || [])[c.slot]);
+      if (seeds.length && empty.length > 1) {
+        const all = document.createElement('label'); all.className = 'farmAll'; const box = document.createElement('input'); box.type = 'checkbox'; box.checked = bedAll; box.addEventListener('change', () => { bedAll = box.checked; });
+        all.append(box, ` 이 밭 빈 칸 모두 심기 (${empty.length}칸)`); card.append(all);
+      } else bedAll = false;
+      for (const c of seeds) {
+        const d = FARM.CROPS[c]; const seed = FARM.seedId(c); const have = held(items, seed); const one = act({ action: 'plant', seed }, () => `${d.name} 씨앗을 심었어요.`);
+        const all = many(empty.slice(0, have), { action: 'plant', seed }, (n, why) => {
+          if (n) plaza.controller?.playMine?.('pickup'); const left = empty.length - n;
+          return `${n ? `${d.name} 씨앗을 ${n}칸에 심었어요.` : ''}${left ? ` ${why || (n >= have ? '씨앗이 떨어졌어요.' : '')} 빈 칸이 ${left}개 남았어요.` : ''}`.replace(/ +/g, ' ').trim();
+        });
+        row.append(btn(`${d.icon} ${d.name} (${have}) · ${Math.round(d.growMs / 3600000)}시간`, 'primary', (ev) => (bedAll ? all() : one(ev))));
+      }
       if (!seeds.length) status.textContent = '가방에 씨앗이 없어요. 백화점 1층 잡화점에서 살 수 있어요.';
     } else {
       const d = FARM.CROPS[cell.crop]; const srv = Date.now() + homesOffset; const st = FARM.stageOf(cell, srv);
-      if (st >= 3) { card.append(line(`${d.icon} ${d.name}이(가) 다 자랐어요. ${d.yield}개를 거둘 수 있어요.`)); row.append(btn('거두기', 'primary', act({ action: 'harvest' }, (r) => `${d.name} ${r.qty}개를 거뒀어요. 상인에게 팔 수 있어요.`))); }
+      if (st >= 3) { card.append(line(`${d.icon} ${d.name}이(가) 다 자랐어요. ${d.yield}개를 거둘 수 있어요.`)); row.append(btn('거두기', 'primary', act({ action: 'harvest' }, (r) => `${d.name} ${r.qty}개를 거뒀어요. 상인에게 팔 수 있어요.`)));
+        const ripe = Object.entries(mine.farm).flatMap(([u, cells]) => cells.map((c, i) => (c && FARM.ripe(c, srv) ? { uid: u, slot: i } : null)).filter(Boolean));
+        if (ripe.length > 1) row.append(btn(`다 자란 칸 모두 거두기 (${ripe.length}칸)`, 'secondary', many(ripe, { action: 'harvest' }, (n, why, sum) => {
+          const got = Object.entries(sum); if (got.length) feelFarm(got[0][0]); const left = ripe.length - n;
+          return `${n ? `${n}칸에서 ${got.map(([k, q]) => `${FARM.CROPS[k].name} ${q}개`).join(' · ')}를 거뒀어요.` : ''}${left ? ` ${why} 다 자란 칸이 ${left}개 남았어요.` : ''}`.replace(/ +/g, ' ').trim();
+        }))); }
       else {
         const left = Math.max(0, FARM.ripeAt(cell) - srv); card.append(line(`${d.icon} ${d.name} · ${['심음', '싹', '자라는 중'][st] || ''} · 약 ${FARM.leftWord(left)} 뒤 다 자라요`));
         if (cell.fed) card.append(line('거름을 줬어요. 남은 시간이 두 배로 빨리 지나요.'));
@@ -4399,7 +4438,7 @@
   let yardWeedBusy = false;
   async function pullYardWeed(id) {
     if (yardWeedBusy) return; yardWeedBusy = true; const [, lot, ...rest] = String(id).split(':'); const weedId = rest.join(':');
-    try { if (!(await plaza.controller?.playPull?.(id))) return; const r = await homePost('/api/home/yard/weed', { lot, id: weedId }); if (r.bag) drawIslandBag(r.bag); showToast('잡초를 뽑았어요.'); await refreshHomes(); }
+    try { if (!(await plaza.controller?.playPull?.(id))) return; const r = await homePost('/api/home/yard/weed', { lot, id: weedId }); if (r.bag) drawIslandBag(r.bag); showToast('잡초를 뽑았어요.'); pickFeel({ itemId: 'weed', icon: '🌱' }); await refreshHomes(); }
     catch (error) { showToast(error.message); } finally { yardWeedBusy = false; }
   }
   function showHome(inside, pets = false) { homeInside = inside; plaza.controller?.setHome?.(inside ? (pets ? inside : { ...inside, pets: null }) : null); homeEditBtn.classList.toggle('hidden', !inside?.mine); }
@@ -7101,7 +7140,10 @@
         if (departureController === plaza.controller && data.story === 'fisher' && data.done && data.reward) { questDepartureDialog = departureController; departureDialog = true; }
         openQuestTalk(data); if (data.reward) loadPoints(); return;
       } // v1.10.37
-      if (data.action === 'pickup' || data.action === 'item') showToast(`${data.item.icon} ${data.item.name} +${data.item.qty}`);
+      if (data.action === 'pickup' || data.action === 'item') {
+        showToast(`${data.item.icon} ${data.item.name} +${data.item.qty}`);
+        pickFeel({ ...data.item, itemId: data.item.id }, ev?.tree ? { word: '톡!', sound: 'plop' } : ['clover_four', 'wallet', 'lost'].includes(data.item.id) ? { word: '반짝!', sound: 'sparkle' } : {});
+      }
       else showToast(`+${Number(data.points).toLocaleString('ko-KR')}P${data.bonus ? ` · 주간 생활활동 +${Number(data.bonus).toLocaleString('ko-KR')}P` : ''}`);
       // v1.10.31: the character's motion for what the server took -- picked up, a photo taken, given back
       // v1.10.32: given back hand to hand (the owner takes it, then goes), picked with a basket
@@ -10025,7 +10067,7 @@
     if (event === 'soloFirst') { plaza.controller?.recordRibbon?.(parsed); recordBoardAt = 0; refreshRecordBoard(true);
       const R = window.SoloRanking; const g = R?.BY_ID[parsed.game]; if (g && document.body.classList.contains('plazaMode')) showToast(`🏆 기록의 탑 · ${g.name} 이번 주 새 1위! ${parsed.name} · ${R.format(g.id, parsed.best)}`, window.matchMedia?.('(max-width: 640px)').matches ? 2500 : 4000); /* (§1-2: the island told; a phone's covers the board -- shorter) */
       return; } // v1.10.251 기록의 탑: a new week's 1st
-    if (event === 'homes') { refreshHomes(); return; } // 묶음 4: a house new somewhere, or its roof
+    if (event === 'homes') { homesChanged(); return; } // 묶음 4: a house new somewhere, or its roof
     if (event === 'quarry') { plaza.controller?.setQuarry?.(parsed.rocks); return; } // (1.10.323 채석장: a rock mined out or grown back)
     if (event === 'gemFound') { if (document.body.classList.contains('plazaMode') && Date.now() - lastGemCardAt > 8000 && parsed.text) showToast(`💎 ${parsed.text}`, 5000); return; } // (366: someone's first of a gem -- the island told; mine has its card)
     if (event === 'homeInside') { if (homeInside && homeInside.home?.lot === parsed.lot && !homeInside.mine) api('/api/home/inside').then((r) => { if (homeInside?.home?.lot === parsed.lot) showHome(r, true); }).catch(() => {}); return; } // v1.10.226: the house I visit changed (a piece placed, a colour)
