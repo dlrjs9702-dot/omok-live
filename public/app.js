@@ -6743,7 +6743,7 @@
     if (task) taskSeen.set(n, { talk: talkSeq, topic: task[0], key: task[2] ?? null });
     const open = k.left > 0 ? k.topics.filter((x) => !x.done).sort((a, b) => Number(b.fresh) - Number(a.fresh)) : [];
     const chat = open[0] ? ['tree', open[0].label, open[0].id] : !t.asked ? ['ask', '이야기 나눠요'] : ['chat', '이야기 나눠요']; /* (their question of the day once the topics are done) */
-    const work = talkWork?.n === n && talkWork.open ? ['work', talkWork.label] : n === 5 ? ['board', '수사판 보기'] : Date.now() - (betAskedBy.get(n) || 0) < 120000 ? ['bet', '🎲 내기해요'] : !t.gifted ? ['gift', '선물해요'] : null;
+    const work = talkWork?.n === n && talkWork.open ? ['work', talkWork.label] : Date.now() - (betAskedBy.get(n) || 0) < 120000 ? ['bet', '🎲 내기해요'] /* (12-23: before 누리's board -- his own ask had no button to take it) */ : n === 5 ? ['board', '수사판 보기'] : !t.gifted ? ['gift', '선물해요'] : null;
     return [task, chat, work].filter(Boolean);
   }
   // a seated islander (마루 · 한들 · 느티 · 김우성, a shop's keeper): speaking to them opens the talk; their old window is its third
@@ -6941,7 +6941,7 @@
   }
   async function startBet(info, stake) {
     let go; try { go = await api('/api/island/bet/start', { method: 'POST', body: JSON.stringify({ n: info.n, stake }) }); } catch (error) { showToast(error.message); return; }
-    betInfoCache = null; loadPoints(); plazaDialog.close();
+    betInfoCache = null; betAskedBy.delete(info.n); /* (taken: their usual third place back) */ loadPoints(); plazaDialog.close();
     if (go.kind === 'score') {
       const r = await window.GameLaunch.play(go.game, { level: go.level, place: 'bet', bet: go.id });
       let done = null; /* (the round's report reaches the server a moment after the game says it ended -- waited for; left: lost) */
