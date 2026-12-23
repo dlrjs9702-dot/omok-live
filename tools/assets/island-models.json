@@ -19132,6 +19132,126 @@
       "precompressed": true
     },
     {
+      "out": "characters/player226/p226_eyes_x_angry.glb",
+      "src": "face235:01. High/p226_eyes_x_angry.glb",
+      "sha256": "d79cd71e90feaf1f10d83b6d8e50000ba8b4d5e8c6580425e27479bc3198af33"
+    },
+    {
+      "out": "characters/player226/p226_eyes_x_blink.glb",
+      "src": "face235:01. High/p226_eyes_x_blink.glb",
+      "sha256": "966a4d2c6b0dcbcb021dab3615535e2afb19d509dfde656829b28c0995290249"
+    },
+    {
+      "out": "characters/player226/p226_eyes_x_happy.glb",
+      "src": "face235:01. High/p226_eyes_x_happy.glb",
+      "sha256": "4385d477fe276d7e8644c272cc659b2b0294305d636dc3a89d0100c71ee791e9"
+    },
+    {
+      "out": "characters/player226/p226_eyes_x_sad.glb",
+      "src": "face235:01. High/p226_eyes_x_sad.glb",
+      "sha256": "ea482b8f01c5367b08527c893587ed8a4972c69ceed41baca1c038b6033efccd"
+    },
+    {
+      "out": "characters/player226/p226_eyes_x_shy.glb",
+      "src": "face235:01. High/p226_eyes_x_shy.glb",
+      "sha256": "616b9e531f53063ae0f14d7eb9341656cb2831a3c151181ea38830791c4e4aca"
+    },
+    {
+      "out": "characters/player226/p226_eyes_x_surprised.glb",
+      "src": "face235:01. High/p226_eyes_x_surprised.glb",
+      "sha256": "f90a0a620df21a86495c80b3f8ceec65200a6982b7fcc72f5dde3a9ad28cdb14"
+    },
+    {
+      "out": "characters/player226/p226_mouth_x_frown.glb",
+      "src": "face235:01. High/p226_mouth_x_frown.glb",
+      "sha256": "2acc8747550240e60315079c7ec0b73940db5c31adfb130207265c42acc2b721"
+    },
+    {
+      "out": "characters/player226/p226_mouth_x_grin.glb",
+      "src": "face235:01. High/p226_mouth_x_grin.glb",
+      "sha256": "6291ca14316025570c20ce440e79e15b9c1d391ff524b9f2b5dc78b243e5efb2"
+    },
+    {
+      "out": "characters/player226/p226_mouth_x_grit.glb",
+      "src": "face235:01. High/p226_mouth_x_grit.glb",
+      "sha256": "dcab56fac7f382340dc2c88e8ac8ed70ba6c985c4ef7d20a943cc1c89c42f1bc"
+    },
+    {
+      "out": "characters/player226/p226_mouth_x_laugh.glb",
+      "src": "face235:01. High/p226_mouth_x_laugh.glb",
+      "sha256": "343b67164e562696d832edcdd2ed16baba66a8ae76d38a15d942db0da314d036"
+    },
+    {
+      "out": "characters/player226/p226_mouth_x_o.glb",
+      "src": "face235:01. High/p226_mouth_x_o.glb",
+      "sha256": "89b84d16afb22458e4a9938a51bc36f3281a3fd2a69ffa4d96b8c59762083db0"
+    },
+    {
+      "out": "characters/player226/p226_mouth_x_wavy.glb",
+      "src": "face235:01. High/p226_mouth_x_wavy.glb",
+      "sha256": "32575cdadc18639e98ea79ad618de8a57699f9761bbcc38b0a03914a38b730a1"
+    },
+    {
+      "out": "characters/player226/p228_eyes_x_angry.glb",
+      "src": "face235:01. High/p228_eyes_x_angry.glb",
+      "sha256": "49ac64b820e3c1b27fb0ef0247ecde6ddbc0f8b238f080eea511942dfee43862"
+    },
+    {
+      "out": "characters/player226/p228_eyes_x_blink.glb",
+      "src": "face235:01. High/p228_eyes_x_blink.glb",
+      "sha256": "680a19e9e2a674be51ff659e353166f2663dab09827ef8167cf000c38ce181d3"
+    },
+    {
+      "out": "characters/player226/p228_eyes_x_happy.glb",
+      "src": "face235:01. High/p228_eyes_x_happy.glb",
+      "sha256": "a4be9b8ea5c3ef54d03c3ecc69f0c3519e81c90433540747c5e6aacaa332a770"
+    },
+    {
+      "out": "characters/player226/p228_eyes_x_sad.glb",
+      "src": "face235:01. High/p228_eyes_x_sad.glb",
+      "sha256": "e63e927f9af7f5266516cc85e64c73bbd744bf7d323d1dc00d8eebd34b08ffbb"
+    },
+    {
+      "out": "characters/player226/p228_eyes_x_shy.glb",
+      "src": "face235:01. High/p228_eyes_x_shy.glb",
+      "sha256": "fd6daaad63118467ed990fc2d5e7d7dc1bc26d14b950446f1e28942ca2296f8c"
+    },
+    {
+      "out": "characters/player226/p228_eyes_x_surprised.glb",
+      "src": "face235:01. High/p228_eyes_x_surprised.glb",
+      "sha256": "ab23f255f7e2f7b3264ba4c0dfc779ce6c8eb36997427225010950afcbee6ce5"
+    },
+    {
+      "out": "characters/player226/p228_mouth_x_frown.glb",
+      "src": "face235:01. High/p228_mouth_x_frown.glb",
+      "sha256": "2ddeadba17f4192c1b98cc0f15990353c8a75f20329f8e5133ed6fb46d5c55c2"
+    },
+    {
+      "out": "characters/player226/p228_mouth_x_grin.glb",
+      "src": "face235:01. High/p228_mouth_x_grin.glb",
+      "sha256": "71cc863cc55c508c40f490eacb23d1e2f55c7fd50280769af5328f8096633463"
+    },
+    {
+      "out": "characters/player226/p228_mouth_x_grit.glb",
+      "src": "face235:01. High/p228_mouth_x_grit.glb",
+      "sha256": "7bbe766902293cc224e5ffcad712432789af476876b2633379aa0bb667e961fc"
+    },
+    {
+      "out": "characters/player226/p228_mouth_x_laugh.glb",
+      "src": "face235:01. High/p228_mouth_x_laugh.glb",
+      "sha256": "80184baa2d367a837699d1aba567a2d3e9325857d2aed0765e2193348a563ed8"
+    },
+    {
+      "out": "characters/player226/p228_mouth_x_o.glb",
+      "src": "face235:01. High/p228_mouth_x_o.glb",
+      "sha256": "4d71d7e1654f050dd198187cdd4c1637538fd59215f4be614aeab5eb78ec2db2"
+    },
+    {
+      "out": "characters/player226/p228_mouth_x_wavy.glb",
+      "src": "face235:01. High/p228_mouth_x_wavy.glb",
+      "sha256": "d730006791da8f362022fe1417a5112c47bf9237f104e00d3ac84e810a6204eb"
+    },
+    {
       "out": "characters/player226/player226.glb",
       "src": "body226:10. Rig542/player226_low.glb",
       "sha256": "a613f5912fc564fe9410a6fae13114b9d9bba43815d2bbb8917446e8b2dde9bb"
@@ -19821,6 +19941,7 @@
   ],
   "sources": {
     "astra229": "229. Game Island residents Astra remake 2026-12-21",
+    "face235": "235. Game Island new face expressions 2026-12-22",
     "body226": "226. Game Island player new body 2026-12-20",
     "rebake225": "225. Game Island resident motion rebake 2026-12-20",
     "taxi183": "183. Game Island taxi doors split 2026-11-28",
