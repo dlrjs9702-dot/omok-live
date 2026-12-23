@@ -8,10 +8,18 @@
 import * as THREE from '/vendor/three/three.module.js';
 import { GLTFLoader } from '/vendor/three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '/vendor/three/addons/libs/meshopt_decoder.module.js';
-import { clone as cloneObject } from '/vendor/three/addons/utils/SkeletonUtils.js';
+import { clone as cloneRig } from '/vendor/three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from '/vendor/three/addons/utils/BufferGeometryUtils.js';
 import { seeThrough, seeBuilding, SEE_IDS, SEE_CLIFF_IDS, SEE_BUILDING_IDS } from './see-through.js'; // (1.10.369 §6 가려도 내 캐릭터 보이기)
 import { preparePlatformSurfaces, prepareTownhallSurfaces } from './platform-surfaces.js';
+/* (#782: three's clone gives each mesh its own copy of the file's one skeleton, each worked out and sent to the GPU every frame -- 11 for the new body,
+   29 in pieces: the meshes of one skin share one copy, as in the file) */
+function cloneObject(source) {
+  const copy = cloneRig(source); const from = []; source.traverse((o) => { if (o.isSkinnedMesh) from.push(o.skeleton); });
+  const shared = new Map(); let i = 0;
+  copy.traverse((o) => { if (!o.isSkinnedMesh) return; const s = from[i]; i += 1; if (shared.has(s)) o.skeleton = shared.get(s); else shared.set(s, o.skeleton); });
+  return copy;
+}
 
 const P = globalThis.AssetPipeline;
 
@@ -1008,6 +1016,21 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       if (!disposed && c.assetPending === token && c.root.parent) { shown[native.id] = 'procedural'; wear(c, { ...plan, transformation: null }); }
     });
   }
+  /* (#782: the new body comes in 28 pieces so that an outfit can hide the ones under it -- the shown ones of one material drawn as one mesh again (17 of
+     skin), its geometry kept by which they are and shared by everyone dressed so; the body's own file, so the same attributes and one skeleton) */
+  const joined = new Map(); // body url | material | piece names -> geometry
+  function joinPieces(list, url) {
+    const groups = new Map(); const out = [];
+    for (const o of list) { const k = Array.isArray(o.material) ? o.uuid : o.material.uuid; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); }
+    for (const group of groups.values()) {
+      const [first, ...rest] = group; out.push(first); if (!rest.length) continue;
+      const names = group.map((o) => o.userData.pieces[0]); const key = `${url}|${first.material.name}|${names.join()}`;
+      if (!joined.has(key)) { const g = mergeGeometries(group.map((o) => o.geometry)); if (g) made.push(g); joined.set(key, g); }
+      const geometry = joined.get(key); if (!geometry) { out.push(...rest); continue; } /* (not alike after all: drawn apart, as they were) */
+      first.geometry = geometry; first.userData.pieces = names; for (const o of rest) o.removeFromParent();
+    }
+    return out;
+  }
   const lifted = new Map(); /* (545: a shared clip for the new body -- one copy per clip and name) */
   function lifted226(a, name, lift) { /* (#777 review P3: kept by the file's own clip -- its uuid -- so a new wear finds the copy made before) */
     const k = `${a.uuid}|${name}|${lift}`; if (lifted.has(k)) return lifted.get(k);
@@ -1035,7 +1058,11 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
     Promise.all([...urls, ...clipUrls].map((url) => cache.get(url))).then((loaded) => {
       if (disposed || c.assetPending !== token || !c.root.parent) return;
       const byUrl = new Map([...urls, ...clipUrls].map((url, i) => [url, loaded[i]]));
-      if (urls.some((url) => !byUrl.get(url))) { console.warn('wear: missing', urls.filter((url) => !byUrl.get(url))); shown['character.base'] = 'procedural'; return; } // a file failed: procedural
+      const lost = urls.filter((url) => !byUrl.get(url));
+      if (lost.length) { // a file failed: procedural -- the new body in the clothes that came, its own where one did not (#782)
+        console.warn('wear: missing', lost); const came = plan.parts.filter((id, i) => [parts[i].entry, parts[i].entry.body].every((e) => !lost.includes(e?.url) && !lost.includes(e?.lowUrl)));
+        if (plan.body226 && came.length < plan.parts.length) wear(c, { ...plan, parts: came }); else shown['character.base'] = 'procedural'; return;
+      }
       const object = cloneObject(byUrl.get(body.url).scene);
       place(object, base.entry);
       const bones = new Map(); let rootBone = null;
@@ -1051,6 +1078,7 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
       const fits = P.fitWardrobe(parts.map((p, i) => ({ id: plan.parts[i], fit: p.entry.fit || null, pos: meshesOf(byUrl.get(p.entry.url)).flatMap((m) => Array.from(restOf(m))) })));
       const tails = []; // v1.10.46: seated, a tail is swept up against the back (c.tuckTail)
       const adopt = (gltf, colors, into, fit, tail = false, baked = false, id = null) => {
+        const rigs = new Map(); /* (the file's skeleton -> the one on this body's bones: a part of five materials binds one, not five) */
         for (const m of meshesOf(gltf)) {
           if (id) m.userData.wearId = id; /* (v1.10.263: which part -- an expression hides the worn eyes and mouth) */
           if (fit?.hide.some((name) => [].concat(m.material).some((x) => x.name === name))) continue; // given way to a worn part
@@ -1058,14 +1086,19 @@ const depthOf = (o) => { const m = o.material; if (!m || Array.isArray(m) || m.a
           const sitGeometry = tail ? fittedGeometry(m, [...(fit?.ops || []), P.TAIL_TUCK]) : null;
           if (fit?.ops.length) { const bare = m.geometry; m.geometry = fittedGeometry(m, fit.ops); if (fit.ops.some((op) => op.kind === 'cover')) { m.userData.bareHair = bare; m.userData.hatHair = m.geometry; } } /* (294 C: the hair uncut kept -- shown while the hat is put away) */
           if (sitGeometry) { m.userData.stand = m.geometry; m.userData.sit = sitGeometry; tails.push(m); }
-          const skeleton = new THREE.Skeleton(m.skeleton.bones.map((b) => bones.get(b.name)), m.skeleton.boneInverses.map((x) => x.clone()));
-          if (skeleton.bones.some((b) => !b)) throw new Error(`rig mismatch: ${m.name}`);
+          if (!rigs.has(m.skeleton)) rigs.set(m.skeleton, new THREE.Skeleton(m.skeleton.bones.map((b) => bones.get(b.name)), m.skeleton.boneInverses.map((x) => x.clone())));
+          const skeleton = rigs.get(m.skeleton); if (skeleton.bones.some((b) => !b)) throw new Error(`rig mismatch: ${m.name}`);
           const bindMatrix = m.bindMatrix.clone(); m.removeFromParent(); rootBone.parent.add(m); m.bind(skeleton, bindMatrix);
           m.frustumCulled = false; m.castShadow = true; depthOf(m); own(m, colors); into.push(m);
         }
       };
-      object.updateMatrixWorld(true); object.traverse((o) => { if (o.isSkinnedMesh) { if (!body.baked) o.geometry = slimmedGeometry(o, base.entry.slim); o.frustumCulled = false; o.castShadow = true; depthOf(o); own(o, null); high.push(o); } }); // (v1.10.93 체형)
-      const lowBody = body.lowUrl ? byUrl.get(body.lowUrl) : null;
+      const lowBody = body.lowUrl ? byUrl.get(body.lowUrl) : null; const own1 = lowBody ? high : always; /* (구현 2, 12-22: a body without a Low file stays at every distance -- a Low part alone took it away) */
+      const pieces = []; object.updateMatrixWorld(true); object.traverse((o) => { if (o.isSkinnedMesh) { if (!body.baked) o.geometry = slimmedGeometry(o, base.entry.slim); let piece = o.name; for (let p = o.parent; p && p !== object; p = p.parent) if (p.name) piece = p.name; o.userData.pieces = [piece]; pieces.push(o); } }); // (v1.10.93 체형)
+      /* (545 next: an outfit on the new body hides the body's pieces under it -- the default clothes and the skin there; three.js drops the dots of
+         the names, a packed piece is a mesh under its named node, one of two materials a group under it) */
+      const hide226 = new Set(parts.flatMap((p) => p.entry.hides226 || []).map((n) => n.replace(/\./g, '')));
+      const kept = pieces.filter((o) => { if (hide226.has(o.userData.pieces[0])) { o.removeFromParent(); return false; } return true; });
+      for (const o of base.entry.pieces ? joinPieces(kept, body.url) : kept) { o.frustumCulled = false; o.castShadow = true; depthOf(o); own(o, null); own1.push(o); }
       if (lowBody) adopt(lowBody, null, low, null, false, body.baked);
       let sleeve = null; // v1.10.228: the top's (or the outfit's) own colour, for the first person's cuff
       parts.forEach((p, i) => {

@@ -2394,7 +2394,9 @@
   }
   for (const type of ['pointerover', 'focusin', 'click']) lookCard.addEventListener(type, (event) => { const b = event.target.closest('button[data-key]'); if (b && lookState) dressView(lookDress, lookTried(b), b.textContent.replace(/^한 번 더 누르면.*/, '').trim() || '미리 보기'); });
   // (12-22 총괄: till the new body's clothes are out, whoever buys or dyes one is told so -- goes with them, or stays for the ones still to come)
-  const newBodyNote = () => Object.assign(document.createElement('p'), { className: 'smallMuted newBodyNote', textContent: '새 몸에서는 산 옷과 꾸밈이 아직 안 보여요. 준비되는 대로 산 것과 염색한 색이 그대로 보여요.' });
+  const newBodyNote = (what) => Object.assign(document.createElement('p'), { className: 'smallMuted newBodyNote', textContent: `${what} 새 몸에서 아직 안 보여요. 준비되는 대로 산 것과 염색한 색이 그대로 보여요.` });
+  const onNewBody = (id) => { const A = window.IslandAssets; const part = A?.WARDROBE?.[id]; return !part || Boolean(A.REGISTRY[`wear226.${part.slice(5)}`]); }; // (made for the new body yet: its part has a file of its own there)
+  const newBodyTag = (skin) => (onNewBody(skin.id) ? '' : ' · 새 몸 준비 중');
   function renderLookShop() {
     const { kind, shop, skins } = lookState; lookCard.textContent = '';
     const price = kind === 'surgery' ? shop.surgeryFee : shop.dyeFee;
@@ -2428,7 +2430,7 @@
       const items = document.createElement('div'); items.className = 'lookChoices';
       for (const id of mine) { const b = document.createElement('button'); b.type = 'button'; b.className = id === lookState.item ? 'secondary' : 'ghost'; b.textContent = names.get(id) || id; b.dataset.item = id; items.append(b); }
       if (mine.length) lookCard.append(items);
-      if (lookState.item && !shop.bodyDyes?.[lookState.item]) head.after(newBodyNote()); // (the hair, eyes and skin show already)
+      if (lookState.item && !onNewBody(lookState.item)) head.after(newBodyNote('이것은')); // (the hair, eyes and skin show already)
       if (lookState.item) {
         const current = skins.equipped?.avatar?.[`dye_${lookState.item}`] || null;
         const row = document.createElement('div'); row.className = 'lookChoices';
@@ -9390,7 +9392,7 @@
           name.className = 'skinName'; name.textContent = skin.name;
           const meta = document.createElement('span');
           meta.className = 'skinMeta';
-          meta.textContent = `${skin.slotLabel ? `${skin.tierLabel} · ${skin.slotLabel}` : skin.tierLabel}${skin.ip ? ` · ${skin.ip} 캐릭터` : ''}`; // v1.10.74: a character skin names its owner
+          meta.textContent = `${skin.slotLabel ? `${skin.tierLabel} · ${skin.slotLabel}` : skin.tierLabel}${skin.ip ? ` · ${skin.ip} 캐릭터` : ''}${newBodyTag(skin)}`; // v1.10.74: a character skin names its owner
           const button = document.createElement('button');
           button.type = 'button';
           button.dataset.skin = skin.id;
@@ -9518,10 +9520,10 @@
       if (!slots.includes(skinShopSlot)) skinShopSlot = slots[0];
       slotOnly = skinShopSlot;
       if (slots.length > 1) skinShopBody.append(slotTabsOf(family.skins.filter(skin => slots.includes(skin.slot)), slotOnly));
-      if (slotOnly !== 'transform') skinShopBody.prepend(newBodyNote());
     }
     const hiddenNow = new Set(skinShop.weekly?.hidden || []); // (v1.10.227: not this week's -- unless mine)
     const skinsHere = family.skins.filter(skin => (!slotOnly || skin.slot === slotOnly) && !hiddenNow.has(skin.id));
+    if (family.family === 'avatar' && skinsHere.some((skin) => !onNewBody(skin.id))) skinShopBody.prepend(newBodyNote('「새 몸 준비 중」이 붙은 것은'));
     skinShopBody.append(skinFilterBar('shop', skinsHere, { own: true })); // v1.10.89 검색·등급·시리즈·보유
     const results = document.createElement('div'); results.className = 'skinResults'; skinShopBody.append(results);
     const cardOf = (skin) => { // (v1.10.227: one card, for a tier's list and the week's row alike)
@@ -9543,7 +9545,7 @@
       name.textContent = skin.name;
       const meta = document.createElement('span');
       meta.className = 'skinMeta';
-      const tier = document.createElement('span'); tier.textContent = `${skin.slotLabel ? `${skin.tierLabel} · ${skin.slotLabel}` : skin.tierLabel}${skin.ip ? ` · ${skin.ip} 캐릭터` : ''}`; // v1.10.74
+      const tier = document.createElement('span'); tier.textContent = `${skin.slotLabel ? `${skin.tierLabel} · ${skin.slotLabel}` : skin.tierLabel}${skin.ip ? ` · ${skin.ip} 캐릭터` : ''}${newBodyTag(skin)}`; // v1.10.74
       const price = document.createElement('span'); price.textContent = owned ? '보유 중' : skinPrice(skin.price);
       meta.append(tier, price);
       const button = document.createElement('button');
