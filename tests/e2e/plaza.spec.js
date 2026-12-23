@@ -543,7 +543,8 @@ test('광장 충돌: 정면 막힘·대각선 미끄러짐·동시 접근·입�
   // what each player sees: my character against the other one as drawn on my screen
   const onScreen = async (who, id) => { const [m, o] = [await me(who), await seen(who, id)]; return o ? Math.hypot(m.x - o.x, m.z - o.z) : 99; };
   let prevA = await meR(a); let prevB = await meR(b); let biggestStep = 0; let nearestSeen = 99;
-  for (let i = 0; i < 15; i += 1) {
+  /* (12-23: 15 s at most -- a traced retry's 15 rounds took 70 s on CI, and a minute held at one spot is 「자리 비움」 (380), whom others walk through) */
+  for (let i = 0, until = Date.now() + 15000; i < 15 && Date.now() < until; i += 1) {
     await a.page.waitForTimeout(100);
     const [na, nb] = [await meR(a), await meR(b)];
     nearestSeen = Math.min(nearestSeen, await onScreen(a, bId), await onScreen(b, aId));

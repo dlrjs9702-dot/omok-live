@@ -1978,8 +1978,9 @@ function plazaSeparate(token, x, z, prev, flying = false) {
       for (const [other, entry] of plazaPresence) {
         if (other === token || entry.ride || entry.platform || entry.taxi || entry.boat || entry.fly > 1 || plazaAway(entry)) continue; /* (v1.10.271: a taxi passes people by; 380 one away too; 390 a boat's riders; improve 7: one up in the air) */
         const fx = prev.x - entry.x; const fz = prev.z - entry.z;
-        const c = fx * fx + fz * fz - PLAZA_SERVER_MIN * PLAZA_SERVER_MIN;
-        if (c <= 0) continue; // already overlapping at the start: the separation below handles it
+        /* (12-23: stopped at the contact, the next step counted as "already overlapping" and went unchecked -- through them. Touching, the same check with a circle just inside where I stand) */
+        const min = Math.min(PLAZA_SERVER_MIN, Math.max(0, Math.hypot(fx, fz) - 0.05)); const c = fx * fx + fz * fz - min * min;
+        if (c <= 0) continue; // right on top of them: the separation below handles it
         const bq = 2 * (fx * sx + fz * sz); const disc = bq * bq - 4 * len2 * c;
         if (bq >= 0 || disc < 0) continue; // moving away, or the line misses the circle
         const t = (-bq - Math.sqrt(disc)) / (2 * len2);
