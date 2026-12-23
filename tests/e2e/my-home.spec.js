@@ -68,6 +68,7 @@ test('내 집: 민원 창구에서 신청 → 섬에 집 → 꾸미기(놓기·�
   // its dye short (red, 「이대로 하기」 off); given it, painted -- 5 minutes' painting (the other screen still blue), then orange there too
   const band = page.locator('#homeDecorBand');
   const openDecor = async () => { await goTo(page, 'home:decor', '집 꾸미기'); await press(); await expect(band).toBeVisible(); };
+  const kept = () => page.evaluate(() => { const { homes, boards } = window.PlazaDebug().kept; return { homes, boards }; }); const keptFirst = await kept();
   await openDecor();
   { const box = await band.boundingBox(); const vp = page.viewportSize(); if (isMobile) expect(box.y + box.height / 2).toBeGreaterThan(vp.height / 2); else expect(box.x + box.width / 2).toBeGreaterThan(vp.width / 2); }
   if (isMobile) { await expectNoScriptError(page); await a.context.close(); await b.context.close(); return; } /* (CI 정리 결정 251 A, 네온: the phone keeps its touch part -- the rest of the flow once, on PC) */ // (the phone: the band at the bottom, then stops)
@@ -77,6 +78,7 @@ test('내 집: 민원 창구에서 신청 → 섬에 집 → 꾸미기(놓기·�
   expect(await b.page.evaluate((id) => window.PlazaDebug().homes()[id], lot)).toMatch(/:blue:false:/);
   await band.getByRole('button', { name: '닫기' }).click(); await expect(band).toBeHidden();
   await expect.poll(() => page.evaluate((id) => window.PlazaDebug().homes()[id], lot)).toMatch(/:blue:true:/); // (the trying gone with the band)
+  await expect.poll(kept).toEqual(keptFirst); /* (and the house built for it, its boards) */
   expect((await post(request, '/api/test/island/give', a.token, { itemId: 'crop_pumpkin', qty: 6 })).status).toBe(200);
   await openDecor(); await band.locator('button[data-zone="roof"]').click(); await band.locator('button[data-color="orange"]').click();
   await expect(band.locator('.homeDecorNeed')).toContainText('호박 6/6'); await band.locator('.homeDecorGo').click();
