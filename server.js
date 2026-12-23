@@ -1725,11 +1725,18 @@ function soloMission(account, game, id, kept, at = nowMs()) { /* (at: Codex 561~
     .then((done) => { const lines = done.applied ? [...toastLines(done), ...weeklyToastLines(done)] : []; if (lines.length) notifyAccount(account, 'missionUpdate', { lines, doneCount: done.view.doneCount, total: done.view.total }); if (done.rewards.length) notifyPointsChanged([account]); })
     .catch((error) => console.error('[solo] 미션 실패:', error.message));
 }
+/* (576: the one whose week's 1st was just taken -- a letter, one a game a day at most) */
+async function soloTakenNote(was, name, g, at) {
+  const id = `solo-first-${g.id}-${kstDate(at)}`;
+  const put = await pointStore.questApply(was, 'mail', (d) => ((d.letters || []).some((l) => l.id === id) ? null : { doc: { ...d, letters: Together.withLetter(d.letters, { id, from: 'gamehall', fromName: '게임관', text: `${name}님이 「${g.name}」 새 기록을 세워서 이번 주 1등이 바뀌었어요.`, itemId: null, itemName: null, at, read: false }, at) } }));
+  if (put?.doc) notifyAccount(was, 'mail', { from: '게임관', office: true });
+}
 async function soloWeekRank(account, game, level, at = nowMs()) { /* (443 Codex 433~440 #9: the week of the round's end, as its record's) */
   soloBoardCache = null; /* (a clear: the board reads it at once) */ const g = SoloRanking.BY_ID[game]; if (!g) return null; const week = climbWeekOf(at);
   const ranked = SoloRanking.rank(game, await pointStore.soloLeaders({ game, level, week }));
   if (level === g.board && ranked[0]) { const key = `${week}|${game}`; const was = soloFirsts.get(key); soloFirsts.set(key, ranked[0].userId);
-    if (ranked[0].userId === account && (was ? was !== account : ranked.length === 1)) broadcastIsland('soloFirst', { game, name: (await soloNames())(account), best: ranked[0].best }); }
+    if (ranked[0].userId === account && (was ? was !== account : ranked.length === 1)) broadcastIsland('soloFirst', { game, name: (await soloNames())(account), best: ranked[0].best });
+    if (was && was !== account && ranked[0].userId === account) soloTakenNote(was, (await soloNames())(account), g, nowMs()).catch((error) => console.error('[solo] 1등 편지 실패:', error.message)); }
   return ranked.find((r) => r.userId === account)?.rank ?? null;
 }
 let soloBoardCache = null; // { at, value } -- the board read at most every 15 s (each island visitor's page asks)
@@ -2391,6 +2398,15 @@ function museumGive(account, itemId, name) {
 // one account's open lobby streams get an event (a letter came)
 function notifyAccount(account, type, data) {
   for (const entry of [...lobbyStreams]) { const session = sessions.get(entry.sessionToken); if (!session || pointAccountForSession(session) !== account) continue; try { sseWrite(entry.res, type, data); } catch { lobbyStreams.delete(entry); } }
+}
+/* (576: someone pulled weeds in my yard -- one letter a day of who and how many, written over as more are pulled; the word that it came only once) */
+async function yardHelpNote(owner, name, now) {
+  const day = kstDate(now); const id = `yard-help-${day}`; let first = false;
+  const put = await pointStore.questApply(owner, 'mail', (d) => {
+    const old = (d.letters || []).find((l) => l.id === id); first = !old; const by = (old?.by || []).map(([n, k]) => [n, n === name ? k + 1 : k]); if (!by.some(([n]) => n === name)) by.push([name, 1]);
+    return { doc: { ...d, letters: Together.withLetter(d.letters, { id, from: 'office', fromName: '내 마당', text: `${taxMd(day)}에 내 마당 잡초를 뽑아 줬어요 · ${by.map(([n, k]) => `${n}님 ${k}포기`).join(' · ')}`, by, itemId: null, itemName: null, at: now, read: false }, now) } };
+  });
+  if (put?.doc && first) notifyAccount(owner, 'mail', { from: '내 마당', office: true });
 }
 const nearMailbox = (session) => { const me = plazaPresence.get(session.token); const m = IslandTerrain.VILLAGE.mailbox; return Boolean(me && (me.space || 'island') === 'island' && Math.hypot(me.x - m.x, me.z - m.z) <= 3); };
 // the day each account last came in, once a day per account (lib/point-store.js bankAccrue: no interest after 7 days away)
@@ -8344,6 +8360,7 @@ async function requestHandler(req, res) {
     if (!out.applied) return out.reason === 'full' ? bagFull(res, 'weed') : sendError(res, 409, 'GONE', '방금 뽑힌 잡초예요.');
     upkeepDocs.set(owner, out.doc);
     broadcastIsland('homes', { lot: lot.id });
+    if (owner !== account) yardHelpNote(owner, at.name || '게스트', nowMs()).catch((error) => console.error('[home] 마당 잡초 편지 실패:', error.message));
     return sendJson(res, 200, { ok: true, bag: out.bag || null, left: out.doc.weeds.list.length });
   }
   // 1.10.450 집 꾸미기 ① 색 (notes home-decor-overhaul-draft §5-2, 결정 28 · 29 · 31): the owner's wall · roof · door · trim -- each changed zone's
@@ -9011,6 +9028,7 @@ async function requestHandler(req, res) {
     if (out.reason === 'missing') return sendError(res, 409, 'NOT_IN_BAG', '가방에 없어요.');
     if (out.reason === 'full') return sendError(res, 409, 'THEIR_BAG_FULL', '상대의 가방이 가득 찼습니다.');
     if (out.reason === 'used') return sendError(res, 409, 'ALREADY_DONE', '이미 처리한 요청이에요.');
+    if (out.applied) { const def = IslandItems.itemDef(String(body.itemId)); notifyAccount(to, 'islandGift', { from: me.name || '게스트', name: def?.name || '선물', icon: def?.icon || '🎁' }); } /* (576: the one given to hears of it) */
     return sendJson(res, 200, { ok: true, to: them.name || '상대', bag: out.bag || null });
   }
   if (pathname === '/api/island/goods/use' && req.method === 'POST') { // v1.10.92: a show good from the bag (on the island)
@@ -9242,7 +9260,7 @@ async function requestHandler(req, res) {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const body = await parseJson(req); const g = SoloRanking.BY_ID[body.game];
     if (!g) return sendError(res, 400, 'BAD_REQUEST', 'game'); await pointStore.soloClear({ userId: account, gameId: crypto.randomUUID(), game: g.id, level: String(body.level), ms: Number(body.ms), higher: g.higher, points: 0, title: g.name, week: climbWeekOf(nowMs()) });
     if (SoloStars.fairRec(g.id, String(body.level), { best: Number(body.ms), clears: 1 })) await soloFairNote(account, g.id, String(body.level), Number(body.ms), g.higher); /* (465 #7: as the games note a fair one) */
-    return sendJson(res, 200, { ok: true });
+    return sendJson(res, 200, { ok: true, weekRank: await soloWeekRank(account, g.id, String(body.level)) /* (576) */ });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/solo/settle' && req.method === 'POST') { // (a week settled now: `now` a time in the week after it)
     const body = await parseJson(req); const now = Number(body.now) || nowMs(); await settleSoloWeeks(now);
