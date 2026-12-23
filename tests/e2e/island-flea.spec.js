@@ -7,7 +7,7 @@ const { shopper, post, get, spaceOn } = require('./skin-support');
 test('섬 벼룩시장: 게시판 SPACE → 팔기로 올리기 → 다른 사람이 사면 받을 돈 표시 → 받기', async ({ browser, request, isMobile }) => {
   test.setTimeout(240000);
   const a = await shopper(browser, request, isMobile ? '벼룩파는이m' : '벼룩파는이', 0, 'female'); const { page } = a;
-  await post(request, '/api/test/island/give', a.token, { itemId: 'herb', qty: 3 });
+  await post(request, '/api/test/island/give', a.token, { itemId: 'herb', qty: 5 });
   await page.evaluate(() => { localStorage.removeItem('gc.testClassic'); localStorage.setItem('gc.view.out', 'third'); }); await page.reload();
   await expect.poll(() => page.evaluate(() => window.PlazaDebug()?.running), { timeout: 90000 }).toBe(true);
   const door = await page.evaluate(() => window.PlazaDebug().flea().door); expect(door).toBeTruthy();
@@ -27,8 +27,12 @@ test('섬 벼룩시장: 게시판 SPACE → 팔기로 올리기 → 다른 사�
   const herbKey = await pick.evaluate((s) => [...s.options].find((o) => o.textContent.includes('희귀 약재')).value); await pick.selectOption(herbKey);
   await page.locator('#plazaDialog .fleaQty').fill('2'); await page.locator('#plazaDialog .fleaPrice').fill('4000');
   await expect(page.locator('#plazaDialog .stocksNote')).toContainText('2개가 다 팔리면 7,600P');
-  await page.locator('#plazaDialog button', { hasText: '올리기' }).click();
-  await expect(page.locator('#plazaDialog .fleaRow')).toContainText('희귀 약재 ×2'); /* (내 물건) */
+  /* (검토 A 12-22) the answer lost: pressed again it is the same putting-up; put up once more on purpose, a second */
+  const put = page.locator('#plazaDialog button', { hasText: '올리기' }); await page.route('**/api/island/flea/list', async (route) => { await route.fetch(); await route.abort(); }, { times: 1 });
+  await put.click(); await expect(page.locator('#plazaDialog .stocksNote')).toContainText('인터넷 연결이 끊겼어요'); await put.click();
+  await expect(page.locator('#plazaDialog .fleaRow')).toContainText('희귀 약재 ×2'); /* (내 물건) */ await expect(page.locator('#plazaDialog .fleaRow')).toHaveCount(1);
+  await page.locator('#plazaDialog .stocksTabs button', { hasText: '팔기' }).click(); await pick.selectOption(herbKey); await page.locator('#plazaDialog .fleaQty').fill('2'); await page.locator('#plazaDialog .fleaPrice').fill('4000'); await put.click();
+  await expect(page.locator('#plazaDialog .fleaRow')).toHaveCount(2);
   // someone else buys it: the seller's board shows money waiting
   const b = await shopper(browser, request, '벼룩사는이', 100000, 'male');
   const list = (await get(request, '/api/island/flea', b.token)).data.list; const up = list.find((x) => x.name === '희귀 약재' && x.seller === '벼룩파는이'); expect(up).toBeTruthy();

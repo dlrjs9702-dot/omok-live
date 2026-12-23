@@ -124,6 +124,7 @@ test('마당 농사·집 손보기 서버: 텃밭 개수(마당 단계) · 심�
   await give('stone', 6); const r2 = await req('/api/home/upkeep', a, { action: 'craft', recipe: 'stepping_stones' }); assert.equal(r2.status, 200, JSON.stringify(r2.data)); assert.notEqual(r2.data.uid, r.data.uid, '만들 때마다 하나씩');
   assert.equal(r2.data.owed, undefined, '빚진 것 없이 바로 받음');
   // (366 별 가구: two kinds in one recipe -- both needed, both taken)
+  { await give('stone', 12); const same = { action: 'craft', recipe: 'stepping_stones', requestId: 'craft-0001' }; const one = await req('/api/home/upkeep', a, same); assert.equal(one.status, 200, JSON.stringify(one.data)); const two = await req('/api/home/upkeep', a, same); assert.equal(two.status, 200); assert.equal(two.data.uid, one.data.uid, '답을 못 받아 다시 물으면 그 하나'); assert.equal(await count(a, 'stone'), 6); }
   await give('star_fragment', 10); assert.equal((await req('/api/home/upkeep', a, { action: 'craft', recipe: 'star_rug' })).data.error, 'MISSING', '반짝이 없으면 못 만듦');
   await give('star_fragment_shiny', 1); const rug = await req('/api/home/upkeep', a, { action: 'craft', recipe: 'star_rug' }); assert.equal(rug.status, 200, JSON.stringify(rug.data)); assert.equal(rug.data.good, 'star_rug__plain');
   assert.equal(await count(a, 'star_fragment'), 0); assert.equal(await count(a, 'star_fragment_shiny'), 0);

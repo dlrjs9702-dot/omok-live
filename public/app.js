@@ -4393,7 +4393,7 @@
     card.append(line('재료로 쓰기', 'lookMeta upkeepHead'));
     const crafts = document.createElement('div'); crafts.className = 'upkeepCrafts';
     const NAMES = { weed: '잡초', stone: '작은 돌', branch: '나뭇가지', star_fragment: '별 조각', star_fragment_shiny: '반짝이는 별 조각' }; /* (366: the star furniture -- more than one kind a recipe) */
-    for (const [key, r] of Object.entries(FARM.CRAFTS)) { const takes = Object.entries(r.takes); const b = btn(`${r.name} 만들기 · ${takes.map(([id, n]) => `${NAMES[id] || id} ${n}개`).join(' + ')}`, 'secondary', post({ action: 'craft', recipe: key }, (o) => `${o.made}을(를) 만들었어요.${o.good ? ' 가구 창고에 넣었어요.' : ''}`)); b.disabled = takes.some(([id, n]) => held(items, id) < n); crafts.append(b); }
+    for (const [key, r] of Object.entries(FARM.CRAFTS)) { const takes = Object.entries(r.takes); const b = btn(`${r.name} 만들기 · ${takes.map(([id, n]) => `${NAMES[id] || id} ${n}개`).join(' + ')}`, 'secondary', post({ action: 'craft', recipe: key, requestId: stockRid() }, (o) => `${o.made}을(를) 만들었어요.${o.good ? ' 가구 창고에 넣었어요.' : ''}`)); b.disabled = takes.some(([id, n]) => held(items, id) < n); crafts.append(b); }
     card.append(crafts, status); openPlazaWindow('🧰 손보기 상자', [card], 'm');
   }
   let yardWeedBusy = false;
@@ -6064,6 +6064,13 @@
   const stockTone = (v) => (v > 0 ? 'stockUp' : v < 0 ? 'stockDown' : 'stockFlat');
   const stockNewsText = (x) => `${x.name}, ${x.line} ${x.pct > 0 ? '▲' : x.pct < 0 ? '▼' : '–'}${Math.abs(x.pct)}%`; /* (102A 주식 소식: 「해송 제과, 새 과자가 대박 났어요 ▲32%」) */
   const stockRid = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
+  /* (검토 A 12-22: an order whose answer never came, pressed again, is that order -- its number kept till it is done or refused (4xx); then the same thing again is one more) */
+  const orderIds = new Map();
+  async function orderOnce(path, body) {
+    const what = `${path} ${JSON.stringify(body)}`; const requestId = orderIds.get(what) || stockRid(); orderIds.set(what, requestId);
+    try { const r = await api(path, { method: 'POST', body: JSON.stringify({ ...body, requestId }) }); orderIds.delete(what); return r; }
+    catch (error) { if (error.status >= 400 && error.status < 500 && error.status !== 429) orderIds.delete(what); throw error; } /* (429: asked too often, the first one's end still not known) */
+  }
   // (1.10.322 섬 주식 보드 고침: the line's colour and the ▲▼ beside it on one basis -- today's first price to now, 「오늘」)
   const stockToday = (c) => { const t = (c.today || []).filter((x) => Number(x) > 0); return t.length ? stockPct(c.price, t[0]) : 0; };
   function stockSpark(values, w = 96, h = 26, tone = null, ref = null) { /* (1.10.351 ③: `ref` -- my average cost, a level line) */
@@ -6168,8 +6175,8 @@
     qty.addEventListener('input', preview); preview();
     const order = (side) => async (ev) => {
       const n = Math.floor(Number(qty.value)); const btn = ev.currentTarget; btn.disabled = true; /* (Codex 311-320 #10: kept before the await) */
-      try { const r = await api('/api/island/stocks/order', { method: 'POST', body: JSON.stringify({ code, side, qty: n, requestId: stockRid() }) }); if (Number.isFinite(r.balance)) loadPoints(); showToast(`${r.name} ${n}주를 ${side === 'buy' ? '샀어요' : '팔았어요'}. 수수료 ${stockWon(r.fee)}`); openStocks('board', code); }
-      catch (error) { note.textContent = error.message; btn.disabled = false; }
+      try { const r = await orderOnce('/api/island/stocks/order', { code, side, qty: n }); if (Number.isFinite(r.balance)) loadPoints(); showToast(`${r.name} ${n}주를 ${side === 'buy' ? '샀어요' : '팔았어요'}. 수수료 ${stockWon(r.fee)}`); openStocks('board', code); }
+      catch (error) { if (error.data?.error === 'PAID') { loadPoints(); showToast(error.message); openStocks('board', code); return; } /* (done the first time: what I hold now) */ note.textContent = error.message; btn.disabled = false; }
     };
     const row = sEl('div', 'stocksOrder'); row.append(qty, sEl('span', 'lookMeta', '주'));
     if (c.status !== 'cleanup') row.append(btn('사기', 'primary', order('buy'))); row.append(btn('팔기', 'secondary', order('sell')));
@@ -6234,7 +6241,7 @@
     pick.addEventListener('change', reset); qty.addEventListener('input', show); price.addEventListener('input', show); reset();
     const go = btn('올리기', 'primary', async (ev) => {
       const b = ev.currentTarget; b.disabled = true; const t = cur();
-      try { const r = await api('/api/island/flea/list', { method: 'POST', body: JSON.stringify({ requestId: stockRid(), ...(t.uid ? { uid: t.uid } : { entryId: t.entryId, qty: n() }), price: Math.floor(Number(price.value)) }) }); if (r.bag) drawIslandBag(r.bag); showToast(r.listing.unit ? `${r.listing.name} ${r.listing.qty}개를 개당 ${stockWon(r.listing.unit)}에 올렸어요.` : `${r.listing.name}을(를) ${stockWon(r.listing.price)}에 올렸어요.`); openFlea('mine'); }
+      try { const r = await orderOnce('/api/island/flea/list', { ...(t.uid ? { uid: t.uid } : { entryId: t.entryId, qty: n() }), price: Math.floor(Number(price.value)) }); if (r.bag) drawIslandBag(r.bag); showToast(r.listing.unit ? `${r.listing.name} ${r.listing.qty}개를 개당 ${stockWon(r.listing.unit)}에 올렸어요.` : `${r.listing.name}을(를) ${stockWon(r.listing.price)}에 올렸어요.`); openFlea('mine'); }
       catch (error) { note.textContent = error.message; b.disabled = false; }
     });
     const row = sEl('div', 'stocksOrder'); row.append(qty, sEl('span', 'lookMeta', '개'), price, priceLabel, go);
@@ -15352,7 +15359,7 @@
     if (byId('setupPasswordInput').value !== byId('setupPasswordConfirm').value) { say('비밀번호 확인이 일치하지 않습니다.', true); return; }
     try {
       const data = await api('/api/account/setup', { method: 'POST', body: JSON.stringify({ ticket: setupTicket, loginId: byId('setupIdInput').value, password: byId('setupPasswordInput').value }) });
-      setupTicket = ''; accountToken.set(data.accountToken); say(''); showAccount(data.account); history.replaceState(null, '', `/island/${physicsQuery()}`);
+      setupTicket = ''; event.target.reset(); accountToken.set(data.accountToken); say(''); showAccount(data.account); history.replaceState(null, '', `/island/${physicsQuery()}`);
     } catch (err) { say(err.message, true); }
   });
   function enterWithAccount() { byId('accountEntryToken').value = accountToken.get(); byId('accountEntryForm').submit(); } // the same entry as a file's
@@ -15517,6 +15524,7 @@
       if (!streamWanted || streamCtl) return; streamCtl = new AbortController();
       try {
         const res = await fetch('/api/messenger/stream', { headers: { 'X-Account-Token': accountToken.get() }, signal: streamCtl.signal, cache: 'no-store' });
+        if (res.status === 401 || res.status === 403) streamWanted = false; /* (this login is over: the next one asks again) */
         if (!res.ok || !res.body) throw new Error(String(res.status));
         const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
         for (;;) {

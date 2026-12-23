@@ -40,6 +40,13 @@ test('잡화점 도구: 하나씩, 낚싯대·잠자리채는 종류마다 3개�
   // a bike still once; the 소모품 five at a time
   assert.equal((await buy(a, 'bike_mint')).status, 200); assert.equal((await buy(a, 'bike_mint')).data.error, 'ALREADY_HAVE');
   assert.equal((await buy(a, 'bait', 5)).status, 200, '소모품은 그대로 5개');
+  { const m = S.standFor('bike_mint'); await req('/api/plaza/state', b, { x: m.x, z: m.z, yaw: 0 }); const two = await Promise.all([1, 2].map((k) => req('/api/island/store/buy', b, { itemId: 'bike_mint', qty: 1, requestId: `bike-${k}-000000000` })));
+    assert.deepEqual(two.map((r) => r.status).sort(), [200, 409], `자전거 둘을 한꺼번에: 하나만 ${JSON.stringify(two.map((r) => r.data.error))}`); }
+  // on it outdoors, off it in a room (the 거래소)
+  const c = await server.enter(await server.issue('자전거손님')); await req('/api/test/island/give', c, { itemId: 'bike_mint', qty: 1 });
+  const door = T.facilityDoor('stocks'); const ridden = async () => { const v = (await req('/api/test/plaza-snapshot', c)).data; return (v.players || []).find((p) => p.name === '자전거손님')?.bike ?? null; };
+  await req('/api/plaza/state', c, { x: door.x, z: door.z, yaw: 0, bike: 'mint' }); assert.equal(await ridden(), 'mint');
+  const inside = await req('/api/island/exchange/enter', c, {}); assert.equal(inside.status, 200, JSON.stringify(inside.data)); await req('/api/plaza/state', c, { x: inside.data.x, z: inside.data.z, yaw: 0, bike: 'mint' }); assert.equal(await ridden(), null, '방 안에서는 자전거를 타지 않음');
 });
 
 test('도구 닳기: 가장 낡은 것부터 하나씩, 0이면 부러져 빠짐, 전에 산 것은 가득', () => {

@@ -39,6 +39,7 @@ test('섬 증권거래소: 문으로 들어가 보드 SPACE → 시세 30종 →
     await expect(win.locator('.stocksLabel').nth(1)).toHaveText(/^(상장 [1-6]일째|지난 7일)$/); /* (fewer than 7 days listed: 「상장 n일째」) */
     await win.locator('.stocksQtyInput').fill('3'); await expect(win.locator('.stocksNote')).toContainText('수수료 0.5%');
     await shot(page, 'exchange-company');
+    { /* (검토 A 12-22: the answer lost, pressed again: bought once) */ await page.route('**/api/island/stocks/order', async (route) => { await route.fetch(); await route.abort(); }, { times: 1 }); await win.getByRole('button', { name: '사기', exact: true }).click(); await expect(win.locator('.stocksNote')).toContainText('인터넷 연결이 끊겼어요'); }
     await win.getByRole('button', { name: '사기', exact: true }).click();
     await expect.poll(bal, { timeout: 15000 }).toBe(before - price * 3 - Math.max(1, Math.ceil(price * 3 * 0.005)));
     await expect(page.locator('.stocksCard').locator('.lookMeta').filter({ hasText: '가진 주식 3주' })).toBeVisible({ timeout: 15000 });

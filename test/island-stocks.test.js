@@ -115,6 +115,8 @@ test('주식 개편 (1.10.351): 거래 기록 200건·판 거래의 번 돈(평�
   assert.equal(Object.keys(S.watchSet(wdoc, { code: c.code, clear: true }).doc.alerts).length, 9);
   /* (362 Codex 351-360 #6: the gone companies' alerts let go when one is set -- the 10 not taken for good) */
   const onlyLive = (code) => code === c.code || code === '29.9'; const freed = S.watchSet(wdoc, { code: '29.9', below: 100 }, onlyLive); assert.ok(freed.doc, '폐지된 알림은 빠지고 새 알림 됨'); assert.deepEqual(Object.keys(freed.doc.alerts).sort(), [c.code, '29.9'].sort());
+  assert.equal(S.watchSet(wdoc, { code: '1.9', star: true }, onlyLive).error, 'GONE', '폐지된 회사는 별을 못 붙임'); assert.deepEqual(S.watchSet({ star: ['1.9', c.code] }, { code: '29.9', star: true }, onlyLive).doc.star, [c.code, '29.9'], '폐지된 별은 빠짐'); assert.ok(S.watchSet({ star: ['1.9'] }, { code: '1.9', star: false }, onlyLive).doc, '떼는 것은 됨');
+  assert.equal(S.watchSet(wdoc, { code: c.code, above: true }).error, 'ALERT');
   // ⑤ the company: industry, listing day, the last three news; ① a news line's price then
   const v2 = m.view(at(6, 20)); const cc = v2.companies.find((x) => x.status === 'active'); assert.ok(cc.industry, '업종'); assert.equal(cc.listedAt, S.tickTime(0)); assert.ok(cc.recent.length <= 3);
   for (const x of S.createMarket('o').newsOf(at(6, 20))) assert.ok(x.price > 0, '소식 그때 값');
@@ -190,7 +192,7 @@ test('섬 주식 서버: 사고팔면 포인트가 같이 빠지고 들어옴, �
   const p1 = r1.data.price; const cost = p1 * 20 + Math.max(1, Math.ceil(p1 * 20 * 0.005)); assert.equal(r1.data.fee, cost - p1 * 20); assert.equal(await bal(a), before - cost);
   assert.equal((await req('/api/island/stocks/order', a, { code: co.code, side: 'buy', qty: 20, requestId: rid })).status, 409, '같은 주문 번호는 한 번');
   assert.equal(await bal(a), before - cost); assert.equal(r1.data.mine.rows[0].qty, 20);
-  const r2 = await req('/api/island/stocks/order', a, { code: co.code, side: 'sell', qty: 5, requestId: crypto.randomUUID() }); assert.equal(r2.status, 200);
+  const r2 = await req('/api/island/stocks/order', a, { code: co.code, side: 'sell', qty: 5, requestId: crypto.randomUUID() }); assert.equal(r2.status, 200, JSON.stringify(r2.data));
   const p2 = r2.data.price; assert.equal(r2.data.fee, Math.max(1, Math.ceil(p2 * 5 * 0.005))); assert.equal(await bal(a), before - cost + p2 * 5 - r2.data.fee); assert.equal(r2.data.mine.rows[0].qty, 15);
   const hist = (await req('/api/points/history?limit=10', a)).data; const reasons = JSON.stringify(hist); assert.ok(reasons.includes('stock_buy') && reasons.includes('stock_sell'), '포인트 내역에 주식');
   // b buys another; a day later the ranking shows both, the better first

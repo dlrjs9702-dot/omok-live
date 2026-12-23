@@ -27,6 +27,7 @@ test('벼룩시장 규칙: 올릴 수 있는 것, 값 범위, 수수료, 한 사
   { const od = F.overdue(s, now + 3 * 86400000); assert.equal(od.due.length, 1); assert.equal(od.state.owed.a.amount, 3800); assert.equal(F.overdue(s, now + 1000).due.length, 0); } assert.equal(F.view(s, 'a', now).owed, 7600); assert.equal(F.view(s, 'b', now).list[0].mine, false);
   assert.ok(!JSON.stringify(F.view(s, 'b', now)).includes('"a"'), '파는 사람 계정은 보이지 않음');
   s = F.claimed(s, 'a'); assert.deepEqual(s.owed.a, { amount: 0, n: 1, list: [] });
+  { const one = F.put(F.stateOf(null), 'z', '하', { kind: 'item', itemId: 'herb', qty: 1 }, 1, 1, now); assert.deepEqual(F.sold(one.state, one.listing, now).owed.z.list, [], '1P에 팔린 것은 남는 돈이 없어 기다리지 않음'); }
   assert.equal(F.expired(s, now + 3 * 86400000 + 10).length, s.list.length);
   const bag = [{ entryId: 'f', itemId: 'fish_anchovy', qty: 3, meta: { sizes: [40, 30, 20] } }];
   assert.deepEqual(I.takeEntry(bag, 'f', 2), { keep: [{ entryId: 'f', itemId: 'fish_anchovy', qty: 1, meta: { sizes: [40] } }], sizes: [30, 20] }, '작은 것부터, 크기 그대로');
@@ -95,7 +96,9 @@ test('벼룩시장 서버: 올리기·사기(크기 그대로)·내 물건 못 �
   // a piece of furniture not placed: up, bought into the buyer's 가구 창고 (the same piece)
   const added = (await req('/api/test/home/furniture', a, { ids: ['aquarium_big__oak'] })).data.pieces[0];
   const sp = (await req('/api/island/flea/stock', a)).data.pieces.find((p) => p.uid === added.uid); assert.ok(sp && sp.worth > 0, JSON.stringify(sp));
-  const pp = await req('/api/island/flea/list', a, { requestId: rid(), uid: added.uid, price: sp.worth }); assert.equal(pp.status, 200, JSON.stringify(pp.data));
+  const ppRid = rid(); const pp = await req('/api/island/flea/list', a, { requestId: ppRid, uid: added.uid, price: sp.worth }); assert.equal(pp.status, 200, JSON.stringify(pp.data));
+  { const r = await req('/api/island/flea/list', a, { requestId: ppRid, uid: added.uid, price: sp.worth }); assert.equal(r.status, 200, `답을 못 받은 가구 올리기를 다시: ${JSON.stringify(r.data)}`); assert.equal(r.data.listing.id, pp.data.listing.id); }
+  assert.equal((await req('/api/island/flea/buy', b, { id: pp.data.listing.id, requestId: '짧' })).status, 400, '잘못된 번호는 번호 없는 사기가 되지 않음');
   assert.ok(!(await req('/api/island/furniture/mine', a)).data.pieces.some((p) => p.uid === added.uid));
   assert.equal((await req('/api/island/flea/buy', b, { id: pp.data.listing.id })).status, 200);
   assert.ok((await req('/api/island/furniture/mine', b)).data.pieces.some((p) => p.uid === added.uid && p.id === 'aquarium_big__oak'));
@@ -107,7 +110,8 @@ test('벼룩시장 서버: 올리기·사기(크기 그대로)·내 물건 못 �
   // ten at most a seller
   await req('/api/test/island/give', a, { itemId: 'branch', qty: 20 });
   const br = (await req('/api/island/flea/stock', a)).data.items.find((x) => x.itemId === 'branch');
-  for (let k = 0; k < 10; k += 1) assert.equal((await req('/api/island/flea/list', a, { requestId: rid(), entryId: br.entryId, qty: 1, price: 500 })).status, 200);
+  let last = null; for (let k = 0; k < 10; k += 1) { last = { requestId: rid(), entryId: br.entryId, qty: 1, price: 500 }; last.was = await req('/api/island/flea/list', a, last); assert.equal(last.was.status, 200); }
+  { const { was, ...same } = last; const r = await req('/api/island/flea/list', a, same); assert.equal(r.status, 200, `열째도 다시 물으면 그 답: ${JSON.stringify(r.data)}`); assert.equal(r.data.listing.id, was.data.listing.id); assert.equal((await req('/api/island/flea', a)).data.list.length, 10); }
   assert.equal((await req('/api/island/flea/list', a, { requestId: rid(), entryId: br.entryId, qty: 1, price: 500 })).data.error, 'FLEA_LIMIT');
 
   /* (보안 #32: a look -- 120 a minute an account) */ const looks = await Promise.all(Array.from({ length: 121 }, () => req('/api/island/flea', a))); assert.ok(looks.some((r) => r.status === 429) && looks.filter((r) => r.status === 200).length <= 120, '1분에 120번까지');
