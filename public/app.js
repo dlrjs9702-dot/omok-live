@@ -2177,7 +2177,7 @@
       });
       document.body.classList.remove('townhallRoom'); // a new island starts outside (v1.10.84)
       plaza.controller.onBike?.((on, why) => { drawQuick(); if (why) showToast(why, 3000); }); /* (v1.10.281: the bike's 빠른 칸 raised while riding) */ refreshBikes(); refreshHomes(); refreshInsects(); plaza.controller.onInsectScare?.((id) => api('/api/island/insect/scare', { method: 'POST', body: JSON.stringify({ id }) }).catch(() => {})); // (자전거; 묶음 4 집들; 묶음 5 곤충)
-      wireHomeMoves(); refreshPlazaAvatar(skins); plaza.controller.setStatues?.(plazaStatues, plazaStatuesWeek); loadWeeds(); refreshIslandTime(); refreshIslandWeather(); refreshStars(); refreshContest(); refreshPlants(); refreshFestival(); refreshBirthday(); refreshMail(true); refreshGuide(); refreshFleaBadge(); refreshDen();
+      wireHomeMoves(); refreshPlazaAvatar(skins); plaza.controller.setStatues?.(plazaStatues, plazaStatuesWeek); loadWeeds(); refreshIslandTime(); refreshIslandWeather(); refreshStars(); refreshContest(); refreshPlants(); refreshFestival(); refreshBirthday(); refreshMail(true); guideFirst = refreshGuide(); refreshFleaBadge(); refreshDen();
       syncPlaza(lobbyView.classList.contains('hidden') ? '' : 'lobby'); refreshFarm(); refreshErrands(); // v1.10.80, v1.10.91
       plaza.controller.setHeldTool?.(heldTool); loadQuick(); setTimeout(islandNoticeOnce, 1500); // (1103 4: a note once) (3회차 22: the tool I held, in hand again; v1.10.236 my 빠른 칸)
       plaza.controller.setQualityMode?.(qualityMode()); plaza.controller.setRenderScale?.(renderScaleMode()); /* (314) */ plaza.controller.onAutoTier?.(autoTierNote); watchSlowStart(); showControlsHint(); reportFrames(); /* (1.10.322 U1, U4; 1.10.324 the frame rate) */ api('/api/island/quarry').then((d) => plaza.controller?.setQuarry?.(d.rocks)).catch(() => {}); /* (1.10.323 채석장: the rocks as they are) */ plaza.controller.setMotionMode?.(motionMode()); // (5회차 1: the menu's 「섬 화질」, this device's)
@@ -3381,6 +3381,14 @@
     } catch (error) { taxStatus.textContent = error.message; }
   }
   document.getElementById('islandTaxPay').addEventListener('click', () => payTax({ all: true }));
+  /* 576 ⑥: what a sale paid runs up for 0.6 s with a sparkle (「움직임 줄이기」: the sum at once); read out once, at its end */
+  function paidUp(paid, line) {
+    if (!(paid > 0) || lessMotionNow()) { islandPlaceStatus.textContent = line; return; }
+    const run = document.createElement('span'); run.setAttribute('aria-hidden', 'true'); islandPlaceStatus.replaceChildren(run); window.RoomSound?.play('sparkle');
+    const t0 = performance.now();
+    const tick = () => { if (run.parentElement !== islandPlaceStatus) return; const k = Math.min(1, (performance.now() - t0) / 600); if (k === 1) { islandPlaceStatus.textContent = line; return; } run.textContent = `+${Math.round(paid * k * (2 - k)).toLocaleString('ko-KR')}P`; requestAnimationFrame(tick); };
+    tick();
+  }
   async function openIslandPlace(place) {
     islandPlace = place; islandPlaceStatus.textContent = ''; byId('homeApplyBtn').classList.toggle('hidden', place !== 'office'); byId('projectGive').classList.toggle('hidden', place !== 'office'); if (place === 'office') refreshProjects().then(() => showDonationProject(byId('projectGive'))); // (v1.10.223) // (묶음 4: the 민원 창구 takes the house too)
     byId('yardGrowBtn').classList.add('hidden'); byId('storehouseBtn').classList.add('hidden'); if (place === 'office') refreshHomes().then(() => { byId('yardGrowBtn').classList.toggle('hidden', !homesState?.mine); const sb = byId('storehouseBtn'); sb.classList.toggle('hidden', !homesState?.mine); sb.textContent = !homesState?.storehouse ? '마당 창고 짓기' : homesState.storehouse >= 4 ? '마당 창고' : '마당 창고 넓히기'; }); // (v1.10.225: once there is a house; 1.10.386 마당 창고)
@@ -3402,7 +3410,7 @@
       if (p) await api('/api/plaza/state', { method: 'POST', body: JSON.stringify(p) }).catch(() => {});
       const data = await api('/api/island/sell', { method: 'POST', body: JSON.stringify({ place: ISLAND_PLACES[place].send || place, requestId: request.id, pick }) });
       if (islandPlaceRequest === request) islandPlaceRequest = null; sellBusy = false; if (place === 'office') guideDone('deliver');
-      islandPlaceStatus.textContent = `+${Number(data.paid || 0).toLocaleString('ko-KR')}P${data.extra > 0 ? ` (🎉 이벤트 +${Number(data.extra).toLocaleString('ko-KR')}P)` : ''}${data.capped ? ' · 오늘은 여기까지 받습니다' : ''}`;
+      paidUp(Number(data.paid || 0), `+${Number(data.paid || 0).toLocaleString('ko-KR')}P${data.extra > 0 ? ` (🎉 이벤트 +${Number(data.extra).toLocaleString('ko-KR')}P)` : ''}${data.capped ? ' · 오늘은 여기까지 받습니다' : ''}`);
       drawIslandPlace(data.bag); if (data.bag) drawIslandBag(data.bag); loadPoints();
     } catch (error) {
       islandPlaceStatus.textContent = error.message; sellBusy = false;
@@ -4166,7 +4174,7 @@
   async function refreshHomes() {
     const ask = api('/api/home').catch(() => null); homesAsk = ask; const r = await ask;
     if (homesAsk !== ask) { await homesAsk; return; }
-    if (r) { homesState = r; if (Number.isFinite(r.now)) homesOffset = r.now - Date.now(); plaza.controller?.setHomes?.(r.lots); yardWeedNote(r); todayNotice(r);
+    if (r) { homesState = r; if (Number.isFinite(r.now)) homesOffset = r.now - Date.now(); plaza.controller?.setHomes?.(r.lots); yardWeedNote(r); guideFirst.then(() => todayNotice(homesState || r));
       /* (1.10.450 집 꾸미기 ①: a house being painted -- asked again as its 5 minutes end, the new colours then on every screen) */
       clearTimeout(homesWorkTimer); const left = Math.min(...(r.lots || []).filter((l) => l.ext?.work).map((l) => l.ext.work.left), ...(r.lots || []).filter((l) => l.build).map((l) => Math.max(0, l.build.to - (Date.now() + homesOffset)))); /* (1.10.463: a grown house at its next 00:00 -- the finished house drawn as usual; 464: by the server's clock -- #618 review P3) */ if (Number.isFinite(left)) homesWorkTimer = setTimeout(refreshHomes, left + 800);
       if (decorOpen) drawHomeDecor(); }
@@ -4262,7 +4270,9 @@
   }
   byId('islandNewsTab')?.addEventListener('click', () => todayNotice(homesState || {}, true));
   setTimeout(newsDot, 0);
+  let guideFirst = Promise.resolve(); let todayHeld = false; /* (576 ⑦: whether I am being guided, known before the window; the window held back till the guide's end -- an account's first day only) */
   async function todayNotice(r, force = false) {
+    if (!force && guideNow?.firstDay) { todayHeld = true; return; }
     if (todayNoticeBusy || !plaza.controller || document.querySelector('dialog[open]')) return;
     try { if (!force && navigator.webdriver && !localStorage.getItem('gc.testTodayNotice')) return; } catch { return; } /* (tests: only the one that asks for it) */
     const now = Date.now() + homesOffset; const key = `gc.todayNotice.${FARM.dayOf(now)}`; try { if (!force && localStorage.getItem(key)) return; } catch { return; }
@@ -5964,7 +5974,7 @@
     menu: { title: '메뉴 열어 보기', pc: 'Esc 키를 누르면 메뉴가 열려요. 테마·전체 화면·접속 종료가 여기 있어요.', phone: '왼쪽 위 ☰ 버튼을 누르면 메뉴가 열려요.' },
   };
   let guideNow = null; let guideWatch = null;
-  const guidePanel = document.createElement('div'); guidePanel.id = 'guidePanel'; guidePanel.className = 'guidePanel hidden'; guidePanel.setAttribute('role', 'status'); document.body.append(guidePanel);
+  const guidePanel = document.createElement('div'); guidePanel.id = 'guidePanel'; guidePanel.className = 'guidePanel hidden'; guidePanel.setAttribute('role', 'status'); byId('islandNoteLine').prepend(guidePanel); /* (576 ⑦: in the note line, so a note comes under it, not behind) */
   function guideTargetOf(kind) {
     const T = globalThis.IslandTerrain; if (!T) return null;
     if (kind === 'attend') return T.facilityDoor('attendance'); /* (1103 9: the guide's work at the attendance desk) */
@@ -5989,8 +5999,9 @@
   function refreshGuide(body = null) {
     return api('/api/island/guide', body ? { method: 'POST', body: JSON.stringify(body) } : {}).then((d) => {
       showGuide(d);
-      if (d.gift) showToast(`🎉 안내를 모두 마쳤어요! 환영 선물 +${Number(d.gift).toLocaleString('ko-KR')}P · 잡은 물고기는 백화점 1층 노점에서 팔아요`, 8000); /* (458 결정 143 A) */
-      else if (d.done && body?.done) showToast('🎉 안내를 모두 마쳤어요! 잡은 물고기는 백화점 1층 노점에서 팔아요', 6000);
+      if (d.gift) showToast(`🎉 안내를 모두 마쳤어요! 환영 선물 +${Number(d.gift).toLocaleString('ko-KR')}P · 이제 머리 위에 별이 뜬 주민에게 말을 걸어 봐요`, 8000); /* (458 결정 143 A) */
+      else if (d.done && body?.done) showToast('🎉 안내를 모두 마쳤어요! 이제 머리 위에 별이 뜬 주민에게 말을 걸어 봐요', 6000);
+      if (!guideNow && todayHeld) { todayHeld = false; setTimeout(() => whenNoWindow(() => todayNotice(homesState || {})), 9000); } /* (after the line above) */
       return d;
     }).catch(() => null);
   }
@@ -6169,7 +6180,7 @@
     const order = (side) => async (ev) => {
       const n = Math.floor(Number(qty.value)); const btn = ev.currentTarget; btn.disabled = true; /* (Codex 311-320 #10: kept before the await) */
       try { const r = await api('/api/island/stocks/order', { method: 'POST', body: JSON.stringify({ code, side, qty: n, requestId: stockRid() }) }); if (Number.isFinite(r.balance)) loadPoints(); showToast(`${r.name} ${n}주를 ${side === 'buy' ? '샀어요' : '팔았어요'}. 수수료 ${stockWon(r.fee)}`); openStocks('board', code); }
-      catch (error) { note.textContent = error.message; btn.disabled = false; }
+      catch (error) { if (error.data?.error === 'PAID') { showToast(error.message); openStocks('board', code); return; } /* (the lost answer's order was in: what I hold now) */ note.textContent = error.message; btn.disabled = false; }
     };
     const row = sEl('div', 'stocksOrder'); row.append(qty, sEl('span', 'lookMeta', '주'));
     if (c.status !== 'cleanup') row.append(btn('사기', 'primary', order('buy'))); row.append(btn('팔기', 'secondary', order('sell')));

@@ -928,7 +928,9 @@ const MESSENGER_ROOM_MAX = 30; const MESSENGER_ROOMS_MAX = 20; const MESSENGER_T
 let messengerSlowMs = 0; let messengerFailNext = false; // (tests: /api/test/messenger/slow)
 let MESSENGER_PHOTO_BYTES_DAY = 100 * 1024 * 1024; let MESSENGER_PHOTO_BYTES_ALL = 600 * 1024 * 1024; /* (보안 #31: a key's and everyone's bytes a Seoul day -- the phone server's disk) */
 let MESSENGER_PHOTOS_DAY = 200; /* v1.10.233 총괄: a key's photos a Seoul day at most (the test route lowers it) */
-const ISLAND_NOTICES = Object.freeze([ /* (문제 기록 1103 4) */ { id: 'trash-20261104', title: '📢 섬 소식', text: '섬에 이웃이 많이 늘어서 해안과 풀밭, 길가에 쓰레기가 부쩍 많아졌어요. 보이는 대로 주워 관공서 민원 창구에 가져가 주세요. 섬이 깨끗해지면 모두가 좋아해요!' }]);
+const ISLAND_NOTICES = Object.freeze([ /* (문제 기록 1103 4) */ { id: 'trash-20261104', at: Date.parse('2026-11-04T00:00:00+09:00'), title: '📢 섬 소식', text: '섬에 이웃이 많이 늘어서 해안과 풀밭, 길가에 쓰레기가 부쩍 많아졌어요. 보이는 대로 주워 관공서 민원 창구에 가져가 주세요. 섬이 깨끗해지면 모두가 좋아해요!' }]);
+/* (576 ⑦ 처음 온 사람: a notice of what changed is not for an account made after it -- it never knew the 「전」. 0 for an administrator or none) */
+const bornAt = async (session) => Date.parse((session?.guestKeyId && await accessStore.get(session.guestKeyId).catch(() => null))?.createdAt || 0) || 0;
 const testNotices = new Set(); /* (a tests' server: on per account, so a parallel test's first island has none) */
 const photoUploading = new Map(); /* (Codex 6차 P3 · 235 검토: a key's uploads one after another -- the day's count read with none on its way up) */
 const MESSENGER_STICKERS = new Map(require('./public/messenger/stickers/stickers.json').stickers.map((s) => [s.id, s])); // v1.10.279 이모티콘: the ones one may send
@@ -6385,7 +6387,8 @@ async function requestHandler(req, res) {
     const userId = pointAccountForSession(session);
     if (!checkRateLimit(`events:${userId}`, 60, 60 * 1000)) return sendError(res, 429, 'TOO_MANY_ATTEMPTS', '잠시 후 다시 시도해 주세요.');
     const now = Date.now();
-    const open = eventsForAccount(userId).filter(event => eventStatus(event, now) === 'open');
+    const born = await bornAt(session);
+    const open = eventsForAccount(userId).filter(event => eventStatus(event, now) === 'open' && !(event.notice && !boardNotices.includes(event) && born > Date.parse(event.startAt)));
     const claimed = new Set(await pointStore.claimedEvents(userId, open.map(event => event.id)));
     // `account` is the caller's own point account: the page keys its per-account "hide today" choice with it.
     return sendJson(res, 200, { ok: true, account: userId, events: open.map(event => publicEvent(event, claimed.has(event.id))) });
@@ -7290,7 +7293,7 @@ async function requestHandler(req, res) {
   if (pathname === '/api/island/notices' && (req.method === 'GET' || req.method === 'POST')) {
     const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); const key = `notices:${account}`;
     if (req.method === 'POST') { const id = String((await parseJson(req)).id || ''); if (!ISLAND_NOTICES.some((n) => n.id === id)) return sendError(res, 400, 'BAD_NOTICE', '없는 공지예요.'); await worldEdit(async () => { const seen = (await pointStore.worldValue(key)) || []; if (!seen.includes(id)) await pointStore.setWorldValue(key, [...seen, id]); }); return sendJson(res, 200, { ok: true }); }
-    const seen = (await pointStore.worldValue(key)) || []; return sendJson(res, 200, { ok: true, notices: process.env.NODE_ENV === 'test' && !testNotices.has(account) ? [] : ISLAND_NOTICES.filter((n) => !seen.includes(n.id)) });
+    const seen = (await pointStore.worldValue(key)) || []; const born = process.env.NODE_ENV === 'test' ? 0 : await bornAt(session); return sendJson(res, 200, { ok: true, notices: process.env.NODE_ENV === 'test' && !testNotices.has(account) ? [] : ISLAND_NOTICES.filter((n) => !seen.includes(n.id) && born < n.at) });
   }
   if (process.env.NODE_ENV === 'test' && pathname === '/api/test/notices' && req.method === 'POST') { const session = requireSession(req, res); if (!session) return; const account = pointAccountForSession(session); if ((await parseJson(req)).on) testNotices.add(account); else testNotices.delete(account); return sendJson(res, 200, { ok: true }); }
   // v1.10.236 빠른 칸: my five slots, the same on every screen (IslandItems.quickSlots: the kinds, one each, five at most)
@@ -8784,7 +8787,7 @@ async function requestHandler(req, res) {
         const next = Together.guideAfter(d, body.done); if (!next) return null; return next.done && !d.paid ? { doc: { ...next, paid: true }, reward: Together.GUIDE_GIFT, payKey: `guide:${account}` } : { doc: next }; });
       if (out?.doc) doc = out.doc; if (out?.reward) { gift = out.reward; notifyPointsChanged([account]); }
     }
-    return sendJson(res, 200, { ok: true, active: Boolean(doc.started && !doc.skipped && !doc.done), step: doc.step || 0, done: Boolean(doc.done), steps: Together.GUIDE_STEPS, gift });
+    return sendJson(res, 200, { ok: true, active: Boolean(doc.started && !doc.skipped && !doc.done), step: doc.step || 0, done: Boolean(doc.done), steps: Together.GUIDE_STEPS, gift, firstDay: Date.now() - await bornAt(session) < 86400e3 });
   }
   // B 47 박물관: what is on show (each fish and insect once, the first giver's name) and a gift from my bag at its door
   if (pathname === '/api/island/museum' && req.method === 'GET') {
